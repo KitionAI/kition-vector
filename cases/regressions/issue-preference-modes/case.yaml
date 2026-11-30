@@ -1,0 +1,13 @@
+format: 1
+id: regressions/issue-preference-modes
+feature: vector.agent.premises
+intent: A command whose result depends on a preference (scale strokes and corners, transform patterns, preview bounds, move locked art with artboards, keyboard increment) declares the mode; the editor state shows those preferences and a call puts them back.
+layer: gate
+dimension: data-safety
+source: {kind: synthetic, from: a review of what the agent tools' writes rest on, license: Apache-2.0}
+input: []
+steps:
+  - cargo-test: {package: kition-vector-kit, test: preferences}
+expected:
+  - {actual: exit, compare: exit, value: 0}
+since: "2026-11-17"

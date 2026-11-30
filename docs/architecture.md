@@ -1,0 +1,86 @@
+# Architecture
+
+How the Vector engine is built. Day-to-day rules (other vendors' products, never crash, quality gates) are in
+[development.md](development.md).
+
+## Shape
+
+A Cargo workspace of engine crates under `crates/`, the headless kit executable `bindings/headless` and
+`xtask`, pure Rust. `bindings/wasm` compiles the same engine to
+WebAssembly for Kition's in-page editor (`web/`); `bindings/headless` serves the same engine headless, over
+Kition's Kit Protocol, for Kition's agent.
+
+## Layers
+
+`cargo xtask layers` (part of `cargo xtask ci`) enforces that a crate depends only on lower layers. Table: `tools/xtask/src/layers.rs`.
+
+| Layer | Crates | Role |
+|---|---|---|
+| L0 | `geom`, `color`; `affinity` (standalone, no workspace deps) | curves and transforms (on `kurbo`), colour models, ICC and conversions; the Affinity reader |
+| L1 | `doc` | the document model: artboards, layers, objects, appearance, text, symbols; pure data + serde, structural sharing |
+| L2 | `pathops`, `brush`, `trace`, `text`, `effects`, `plugins`, `three-d` | booleans/Shape Builder/offset/outline; brushes; Image Trace; fonts, shaping (HarfRust, skrifa), bidi and layout; live effects and the pixel-filter pipeline; sandboxed WebAssembly plug-ins (wasmi); 3D surfaces of revolution, projection and shading (`three-d`, on `geom` only) |
+| L3 | `render`, `svg`, `pdf`, `format`, `eps`, `cad`, `metafile` | document to pixels (`vello_cpu`, multithreaded); SVG, PDF, native JSON, EPS/PostScript (with its own interpreter), DXF, EMF/WMF readers and writers |
+| L4 | `tools` | tool state machines: pointer events in, commands and overlays out (Pen, Direct Selection, smart guides…) |
+| L4 | `kdm-model` | Kition's own: the drawing as a `kit.vector` KDM replica (layer tree, per-object registers, type objects' and threaded stories' rich text, symbols' art trees, named lists, guides, settings, image blobs), its reader, diff writer and post-merge repair, and `VectorSession` for the engine's command bridge |
+| L5 | `engine` | sessions, history (unlimited undo by structural sharing), selection, the command registry (721 commands), file I/O, the panic guard |
+| L6 | `kition-vector-kit` | Kition's in-page Vector engine, compiled to WebAssembly |
+| L7 | `bindings/headless`, `xtask` | the headless kit executable for Kition's agent; build tooling |
+
+`testkit` holds test helpers (fixtures, generators, render comparison) and is only a dev-dependency.
+
+## Everything is a command
+
+Every user-visible action is a `CommandSpec` in `crates/engine/engine/src/cmd/*` (id, label, menu path, shortcut,
+params doc, `enabled`, `run`, journal flag). Tools emit commands (begin, preview, commit). The editor and
+Kition's agent both reach the same registry, so anything a user can do an agent can do. `command.batch` runs
+several as one undo step.
+
+## Editor
+
+The kit draws its own editor: `web/` is a React app on `@kition/sdk/editor` (the shared kit UI library
+in kition-sdk's `@kition/sdk`) with the menu bar, the tool rail with flyouts, the artboard canvas, and the
+Properties, Layers, Swatches, Align and Pathfinder panels. A host (Kition, or `web/dev.html` for
+development) shows it in an iframe and talks to it over the Kit UI protocol (`kition-kit-ui/1`,
+kition-sdk's `docs/platform/reference/ui-protocol.md`). Labels and command titles are English,
+translated by the catalogs in `web/src/i18n/upstream/` and, where those lack a label, by `PHRASES` in
+`web/src/strings.ts` (beside the editor's own `en-US` and `zh-CN` strings). Files go only through the
+host.
+
+The editor is thin: its panels read engine state and act through commands, and it is styled only with
+the host's theme tokens and `@kition/sdk/editor` components. Tools run in the engine (`KitTools`):
+pointer, key and text events in; requests, overlays and a cursor out. Editor chrome is never drawn into
+the rendered pixels.
+
+`bindings/wasm` compiles the engine to WebAssembly on the kition-sdk crate. The contract and the Kition
+platform rules are kition-sdk's (`docs/platform/kits/engine.md`,
+`docs/platform/reference/ui-protocol.md`), and the agent protocol is KHP's
+([kitharness](https://github.com/kitharness/kitharness)); they change there, not here.
+`kition-vector-kit` keeps passing `kition_kit::testing::check_contract`, and `kit.json` passes
+kition-sdk's `tools/check-manifest.mjs`.
+
+## Rendering
+
+The canvas is rasterized on the CPU by `vello_cpu`, with caches per object and per effect: multithreaded in
+native builds, single-threaded in the WebAssembly build, which the editor runs in a Web Worker, off the page's
+thread. The editor draws the rendered pixels on a 2D canvas (`@kition/sdk/editor`). Raster effects are rendered
+offscreen per object and cached while panning. See [hardware-parity.md](parity/hardware-parity.md).
+
+## Files
+
+The native `.kvector` format is pretty-printed JSON (gzip-compressed with Use Compression) with
+embedded images, saved atomically, and tagged `"format": "kvector"`; other products' native format
+tags are refused. It has one format version, 1: files of any other version are
+refused, and there is no saving for older versions. The `FORMATS` table in `crates/engine/engine/src/cmd/fileio/mod.rs`
+lists every format read or written; importers are fuzzed (`crates/engine/engine/tests/import_fuzz.rs`). See
+[file-format-parity.md](parity/file-format-parity.md).
+
+## Agent control
+
+Kition's agent drives the same engine as the editor through `bindings/headless`, the headless kit executable,
+over Kition's Kit Protocol (see kition-sdk's `docs/platform/`).
+
+## Robustness
+
+No panics in shipped code (workspace clippy lints ban `unwrap`, `expect`, `panic!` and friends outside tests);
+`kition_vector_engine::guard` catches a panic at every entry point and rolls the document back. See
+[development.md](development.md#never-crash-no-panics-in-shipped-code).

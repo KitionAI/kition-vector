@@ -1,0 +1,13 @@
+format: 1
+id: regressions/issue-command-contents
+feature: vector.agent.premises
+intent: "What a command reaches inside the objects it is given is what it says: a fill on a clip group leaves the clipping path unpainted, a blend is painted the same way whether it is reached directly or inside a group, and text.setFormat and text.fitHeadlineSelection format the text inside groups and layers as text.setStyle does."
+layer: gate
+dimension: data-safety
+source: {kind: synthetic, from: a review of what the agent tools' writes rest on, license: Apache-2.0}
+input: []
+steps:
+  - cargo-test: {package: kition-vector-engine, test: other_objects}
+expected:
+  - {actual: exit, compare: exit, value: 0}
+since: "2026-11-17"

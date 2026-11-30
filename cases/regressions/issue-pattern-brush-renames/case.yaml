@@ -1,0 +1,13 @@
+format: 1
+id: regressions/issue-pattern-brush-renames
+feature: vector.agent.premises
+intent: "Renaming or deleting a pattern or a brush reaches every place that names it: layer art, symbol definitions, other patterns' tiles, graphic styles and text runs; before, only layer art followed and the rest kept naming a pattern or brush that was gone."
+layer: gate
+dimension: data-safety
+source: {kind: synthetic, from: a review of what the agent tools' writes rest on, license: Apache-2.0}
+input: []
+steps:
+  - cargo-test: {package: kition-vector-engine, test: loses_data}
+expected:
+  - {actual: exit, compare: exit, value: 0}
+since: "2026-11-17"

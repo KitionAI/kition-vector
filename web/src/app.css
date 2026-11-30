@@ -1,0 +1,1120 @@
+/* The Vector editor's own layout; colors and shapes come from @kition/sdk/editor's tokens. */
+
+.vector-rail {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  min-height: 0;
+  border-right: 1px solid var(--kit-border);
+  background: var(--kit-surface-muted);
+}
+
+.vector-rail .kui-tool-rail {
+  flex: 1;
+  border-right: 0;
+}
+
+.vector-proxies {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 44px;
+  padding: 4px 0;
+}
+
+.vector-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 8px;
+  padding: 0 12px;
+}
+
+.vector-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--kui-font-size-sm);
+  color: var(--kit-text-muted);
+}
+
+.vector-field > span {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.vector-field input[type='number'] {
+  width: 100%;
+  min-width: 0;
+}
+
+.vector-field input[type='color'] {
+  width: 32px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--kit-border);
+  border-radius: var(--kui-radius-sm);
+  background: none;
+}
+
+.vector-field-wide {
+  grid-column: span 2;
+}
+
+.vector-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 0 8px;
+}
+
+.vector-swatches {
+  padding: 0 12px;
+}
+
+/* The panel dock: kit-editor's DockArea fills the column. */
+.vector-dock {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: none;
+}
+
+.vector-dock-body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* The divider under a panel group: inside the group's bottom edge, where it can be grabbed. */
+.vector-dock .kui-dock-handle {
+  bottom: 0;
+  z-index: 2;
+}
+
+/* A tab whose sections are taller than its group scrolls inside it. */
+.vector-panel-scroll {
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 8px;
+}
+
+/* Layers, Artboards and History: a list that scrolls over a footer of buttons. */
+.vector-layers,
+.vector-artboards,
+.vector-history {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.vector-layers-list,
+.vector-artboards-list,
+.vector-history-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  font-size: var(--kui-font-size-sm);
+}
+
+/* A layer row (Tessera's TreeView row): full width, a line under it, the controls close together. */
+.vector-layers-list .vector-layer-row {
+  gap: 2px;
+  padding: 0 8px 0 0;
+  border-bottom: 1px solid var(--kit-border);
+  border-radius: 0;
+}
+
+.vector-layer-eye,
+.vector-layer-lock {
+  display: inline-flex;
+  flex: none;
+}
+
+/* Hidden or locked by a row above it: its own eye and lock dimmed. */
+.vector-layer-eye[data-above='true'],
+.vector-layer-lock[data-above='true'] {
+  opacity: 0.45;
+}
+
+.vector-layer-color {
+  width: 3px;
+  height: 18px;
+  flex: none;
+  border-radius: var(--kui-radius-xs);
+}
+
+.vector-layer-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: default;
+}
+
+.vector-layer-name[data-layer='true'] {
+  font-weight: 600;
+}
+
+/* The target circle: a ring, doubled when the row is targeted or selected. */
+.vector-layer-target svg {
+  border-radius: 50%;
+}
+
+.vector-layer-target[data-targeted='true'] svg {
+  box-shadow: 0 0 0 1px var(--kit-text);
+}
+
+/* The selection column: a square in the layer's colour, small when the row holds selected art. */
+.vector-layer-select:not([data-mark]) svg {
+  stroke-dasharray: 2 2;
+  opacity: 0.6;
+}
+
+.vector-layer-select[data-mark] svg {
+  fill: currentColor;
+}
+
+.vector-layer-select[data-mark='inside'] svg {
+  transform: scale(0.6);
+}
+
+.vector-layers-count {
+  font-size: var(--kui-font-size-xs);
+  color: var(--kit-text-muted);
+  white-space: nowrap;
+}
+
+.vector-artboard-number {
+  width: 20px;
+  flex: none;
+  color: var(--kit-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.vector-history-list .kui-list-row[data-undone='true'] {
+  color: var(--kit-text-muted);
+  font-style: italic;
+}
+
+/* The status bar's end: the selection's size, then the artboard navigation. */
+.vector-status-end {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.vector-artboard-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.vector-artboard-pick {
+  max-width: 140px;
+}
+
+.vector-empty {
+  padding: 0 12px;
+  font-size: var(--kui-font-size-sm);
+}
+
+.vector-export {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.vector-export-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 300px;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+/* The export's preview: the file itself on a checkerboard, its size below. */
+.vector-export-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 240px;
+  min-height: 200px;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--kit-border);
+  border-radius: var(--kit-radius-control);
+  background-color: var(--kit-surface);
+  background-image: conic-gradient(var(--kit-surface-muted) 25%, transparent 0 50%, var(--kit-surface-muted) 0 75%, transparent 0);
+  background-size: 16px 16px;
+}
+
+.vector-export-preview img {
+  max-width: 100%;
+  max-height: 220px;
+  object-fit: contain;
+}
+
+.vector-export-preview[data-updating] img {
+  opacity: 0.6;
+}
+
+.vector-export-preview figcaption {
+  font-size: var(--kui-font-size-sm);
+  color: var(--kit-text-muted);
+  background: var(--kit-surface);
+  padding: 0 4px;
+  border-radius: var(--kui-radius-sm);
+}
+
+.vector-export-note {
+  margin: 0;
+  font-size: var(--kui-font-size-sm);
+  color: var(--kit-text-muted);
+}
+
+
+/* The command dialogs: label column, fields, option boxes. */
+.vector-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 340px;
+  max-width: 460px;
+}
+
+.vector-dialog-fields,
+.vector-dialog-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vector-dialog-options {
+  padding-top: 6px;
+  border-top: 1px solid var(--kit-border);
+}
+
+.vector-dialog-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+}
+
+.vector-dialog-row > .kui-choice {
+  flex: 1 1 auto;
+}
+
+.vector-dialog-row > .kui-choice > span,
+.vector-dialog-label {
+  flex: 0 0 120px;
+  overflow: hidden;
+  color: var(--kit-text-muted);
+  font-size: var(--kui-font-size-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vector-dialog-row > .kui-choice select {
+  max-width: none;
+  flex: 1 1 auto;
+}
+
+.vector-dialog-row > .kui-input {
+  flex: 1 1 auto;
+}
+
+.vector-dialog-number,
+.vector-dialog-color {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.vector-dialog-number > input,
+.vector-dialog-color > input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.vector-dialog-unit {
+  flex: none;
+  min-width: 18px;
+  color: var(--kit-text-muted);
+  font-size: var(--kui-font-size-sm);
+}
+
+.vector-dialog-color > .kui-swatch-button {
+  flex: none;
+}
+
+.vector-dialog-copy {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.vector-dialog-warning {
+  color: var(--kit-danger);
+  font-size: var(--kui-font-size-sm);
+}
+
+/* Help › Keyboard Shortcuts. */
+.vector-shortcuts {
+  max-height: 60vh;
+  overflow: auto;
+  font-size: var(--kui-font-size-md);
+}
+
+.vector-shortcuts h3 {
+  margin: 12px 0 4px;
+  font-size: var(--kui-font-size-md);
+  font-weight: 600;
+}
+
+.vector-shortcuts dl {
+  margin: 0;
+}
+
+.vector-shortcuts dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--kit-border);
+}
+
+.vector-shortcuts dd {
+  margin: 0;
+  color: var(--kit-text-muted);
+  white-space: nowrap;
+}
+
+/* The canvas. The rail's tools take what height is left above the
+   proxies, in two columns when one does not fit. */
+.vector-rail-tools {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.vector-rail-tools .kui-tool-rail {
+  flex: 1;
+  border-right: 0;
+}
+
+
+/* Isolation mode's bar, over the canvas's top edge. */
+.vector-isolation {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--kit-border);
+  background: var(--kit-surface-muted);
+  color: var(--kit-text-muted);
+  font-size: var(--kui-font-size-sm);
+}
+
+.vector-isolation-path {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.vector-isolation-step[data-current] {
+  color: var(--kit-text);
+  font-weight: 600;
+}
+
+.vector-isolation-sep {
+  margin-right: 4px;
+}
+
+/* Colour, paint and the panels. */
+.vector-field .kui-input {
+  width: 100%;
+  min-width: 0;
+}
+
+.vector-field[data-wide] {
+  grid-column: span 2;
+}
+
+.vector-field-label {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* A panel number field (Tessera's NumberField) in a panel's narrow columns: tighter than its default. */
+.vector-field.vector-number {
+  gap: 0;
+  color: var(--kit-text);
+}
+
+.vector-number .kui-number-field-label {
+  padding: 0 6px;
+}
+
+.vector-number .kui-number-field-input {
+  padding: 0 4px;
+}
+
+.vector-number .kui-number-field-unit {
+  padding-right: 6px;
+  font-size: var(--kui-font-size-xs);
+}
+
+.vector-field-unit {
+  flex: none;
+  min-width: 10px;
+  color: var(--kit-text-muted);
+  font-size: var(--kui-font-size-xs);
+}
+
+.vector-field .kui-choice {
+  flex: 1;
+  min-width: 0;
+}
+
+.vector-field .kui-choice select {
+  max-width: none;
+  flex: 1;
+  min-width: 0;
+}
+
+/* A paint chip (Tessera's SwatchButton): a colour, a gradient's ramp, None's slash, a pattern's mark, a mixed "?". */
+.vector-chip.kui-swatch-button {
+  width: 22px;
+  height: 22px;
+  padding: 2px;
+}
+
+.vector-color-compare-new[data-none] {
+  background-color: var(--kit-surface);
+  background-image: linear-gradient(to top right, transparent calc(50% - 1px), var(--kit-danger) calc(50% - 1px), var(--kit-danger) calc(50% + 1px), transparent calc(50% + 1px));
+}
+
+.vector-paint-field .kui-input::placeholder {
+  color: var(--kit-text-muted);
+  font-style: italic;
+}
+
+/* Transform: the reference grid beside the fields. */
+.vector-transform {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding-left: 12px;
+}
+
+.vector-transform > .kui-reference-points {
+  flex: none;
+  margin-top: 6px;
+}
+
+.vector-transform .vector-fields {
+  flex: 1;
+  min-width: 0;
+  padding-left: 0;
+}
+
+.vector-fields {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.vector-dashes {
+  display: grid;
+  grid-column: span 2;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px 6px;
+}
+
+/* Gradient: the panel's rows (its stop bar is Tessera's GradientStops). */
+.vector-gradient,
+.vector-gradient-none {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 12px;
+}
+
+.vector-gradient .vector-fields {
+  padding: 0;
+}
+
+/* Swatches: Tessera's ColorGrid (columns="fit", 20px swatches); a global swatch's white corner and
+   a spot colour's dot in the mark Tessera puts in the swatch's bottom end corner. */
+.vector-swatches .kui-color-grid {
+  padding: 0;
+}
+
+.vector-swatch-corner[data-global]::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 0;
+  height: 0;
+  border-width: 0 0 7px 7px;
+  border-style: solid;
+  border-color: transparent transparent var(--kit-surface) transparent;
+  filter: drop-shadow(0 0 0.5px var(--kit-text));
+  content: '';
+}
+
+.vector-swatch-corner[data-spot]::before {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  z-index: 1;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--kit-text);
+  content: '';
+}
+
+.vector-swatch-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.vector-swatch-group-name {
+  padding: 0 12px;
+  color: var(--kit-text-muted);
+  font-size: var(--kui-font-size-xs);
+}
+
+.vector-swatch-actions {
+  display: inline-flex;
+}
+
+/* Align and Pathfinder: captioned rows of buttons. */
+.vector-align {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.vector-align-caption {
+  padding: 0 12px;
+  color: var(--kit-text-muted);
+  font-size: var(--kui-font-size-xs);
+}
+
+.vector-align .vector-field {
+  padding: 4px 12px 0;
+}
+
+.vector-align-spacing {
+  align-items: center;
+}
+
+.vector-align-spacing .vector-field {
+  flex: 1;
+  padding: 0 0 0 4px;
+}
+
+/* The control bar, in the frame's tool-options row. */
+.vector-control-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 32px;
+  padding: 0 12px;
+  overflow-x: auto;
+  font-size: var(--kui-font-size-sm);
+  white-space: nowrap;
+}
+
+.vector-control-what {
+  color: var(--kit-text-muted);
+}
+
+.vector-control-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--kit-text-muted);
+}
+
+.vector-control-bar .vector-field {
+  width: 120px;
+}
+
+.vector-control-align {
+  display: inline-flex;
+}
+
+/* The Color Picker: square, hue strip, then the colours and fields. */
+.vector-color-dialog {
+  display: flex;
+  gap: 12px;
+}
+
+.vector-color-square {
+  position: relative;
+  width: 220px;
+  height: 220px;
+  border: 1px solid var(--kit-border);
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.vector-color-square-mark {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -6px 0 0 -6px;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #000;
+  pointer-events: none;
+}
+
+.vector-color-hue {
+  position: relative;
+  width: 18px;
+  height: 220px;
+  border: 1px solid var(--kit-border);
+  background: linear-gradient(to top, #f00 0%, #ff0 16.67%, #0f0 33.33%, #0ff 50%, #00f 66.67%, #f0f 83.33%, #f00 100%);
+  cursor: ns-resize;
+  touch-action: none;
+}
+
+.vector-color-hue-mark {
+  position: absolute;
+  right: -3px;
+  left: -3px;
+  height: 4px;
+  margin-top: -3px;
+  border: 1px solid var(--kit-text);
+  background: var(--kit-surface);
+  pointer-events: none;
+}
+
+.vector-color-square:focus-visible,
+.vector-color-hue:focus-visible {
+  outline: 2px solid var(--kit-primary);
+  outline-offset: 2px;
+}
+
+.vector-color-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 190px;
+}
+
+.vector-color-compare {
+  display: grid;
+  grid-template-columns: 48px auto;
+  grid-template-rows: auto 24px 24px auto;
+  column-gap: 8px;
+  align-items: center;
+}
+
+.vector-color-compare-label {
+  grid-column: 1;
+  color: var(--kit-text-muted);
+  font-size: var(--kui-font-size-xs);
+  text-align: center;
+}
+
+.vector-color-compare-new,
+.vector-color-compare-current {
+  grid-column: 1;
+  width: 48px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--kit-border);
+}
+
+.vector-color-compare-current.kui-swatch-button {
+  width: 48px;
+  height: 24px;
+  padding: 0;
+  border-radius: 0;
+}
+
+.vector-color-compare-current .kui-swatch-button-sample {
+  border: 0;
+  border-radius: 0;
+}
+
+.vector-color-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vector-color-group {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: start;
+  gap: 4px 6px;
+}
+
+.vector-color-group[data-group='cmyk'] {
+  grid-template-columns: repeat(2, auto);
+}
+
+.vector-color-field {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--kui-font-size-sm);
+}
+
+.vector-color-field-label {
+  width: 12px;
+  color: var(--kit-text-muted);
+}
+
+.vector-color-field input {
+  width: 56px;
+  min-width: 0;
+  padding-inline: 6px;
+}
+
+.vector-color-field-unit {
+  width: 12px;
+  color: var(--kit-text-muted);
+  font-size: var(--kui-font-size-xs);
+}
+
+.vector-color-field-hex input {
+  width: 76px;
+}
+
+/* Type: the font menu, the Character and Paragraph panels, the control bar's type fields. */
+.vector-font-field {
+  display: flex;
+  min-width: 0;
+}
+
+.vector-font-combo.kui-combo-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.vector-font-combo .kui-combo-input-panel {
+  width: 280px;
+}
+
+.vector-font-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vector-font-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--kui-font-size-lg);
+}
+
+.vector-font-sample {
+  color: var(--kit-text-muted);
+  font-size: var(--kui-font-size-lg);
+}
+
+.vector-font-state {
+  flex-shrink: 0;
+  color: var(--kit-text-muted);
+  font-size: var(--kui-font-size-xs);
+}
+
+.vector-font-load {
+  justify-content: flex-start;
+  width: 100%;
+}
+
+.vector-type-family {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding: 0 12px 6px;
+}
+
+.vector-type-style .kui-select,
+.vector-type-style select {
+  width: 100%;
+}
+
+.vector-type-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 12px 0;
+  font-size: var(--kui-font-size-sm);
+}
+
+.vector-type-toggles,
+.vector-type-align {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.vector-type-align {
+  padding: 0 12px 8px;
+}
+
+.vector-type-toggles [data-active='true'],
+.vector-type-align [data-active='true'] {
+  background: var(--kit-primary-soft);
+  color: var(--kit-primary);
+}
+
+.vector-type-more {
+  display: flex;
+  gap: 4px;
+  padding: 6px 8px 0;
+}
+
+.vector-hint {
+  margin: 0 12px 8px;
+  color: var(--kit-text-muted);
+  font-size: var(--kui-font-size-sm);
+}
+
+.vector-control-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vector-control-type .vector-font-field {
+  width: 160px;
+}
+
+.vector-control-type .vector-type-style {
+  width: 110px;
+}
+
+.vector-control-bar .vector-control-type .vector-field {
+  width: 96px;
+}
+
+/* The view: rulers on the canvas's top and left, scrollbars over its
+   right and bottom edges, the status bar's zoom with a typed percentage. */
+.vector-canvas-area[data-rulers] {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  grid-template-rows: 18px minmax(0, 1fr);
+}
+
+.vector-canvas-area[data-rulers] > .kui-canvas-region {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.vector-ruler-corner {
+  grid-column: 1;
+  grid-row: 1;
+  background: var(--kit-surface-muted);
+  border-right: 1px solid var(--kit-border);
+  border-bottom: 1px solid var(--kit-border);
+}
+
+.vector-ruler {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  touch-action: none;
+  user-select: none;
+}
+
+.vector-ruler-x {
+  grid-column: 2;
+  grid-row: 1;
+  cursor: row-resize;
+}
+
+.vector-ruler-y {
+  grid-column: 1;
+  grid-row: 2;
+  cursor: col-resize;
+}
+
+.vector-scroll {
+  position: absolute;
+  display: flex;
+  z-index: 2;
+  opacity: 0.85;
+}
+
+.vector-scroll > .kui-scrollbar {
+  flex: 1;
+}
+
+.vector-scroll-y {
+  top: 0;
+  right: 0;
+  bottom: 0;
+}
+
+.vector-scroll-x {
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+
+.vector-scroll-x[data-corner] {
+  right: 14px;
+}
+
+.kui-zoom .vector-zoom-value {
+  font-weight: normal;
+  font-variant-numeric: tabular-nums;
+  cursor: text;
+}
+
+.kui-zoom .vector-zoom-input {
+  width: 64px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Files in and out: the drop mark over the canvas, the paste catcher,
+   a slow job's progress bar. */
+.vector-canvas-area {
+  position: relative;
+}
+
+.vector-canvas-area[data-drop]::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border: 2px dashed var(--kit-primary);
+  border-radius: var(--kit-radius-control);
+  background: color-mix(in srgb, var(--kit-primary) 10%, transparent);
+  pointer-events: none;
+  z-index: 20;
+}
+
+.vector-canvas-area[data-drop]::after {
+  content: attr(data-drop-label);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 8px 14px;
+  border-radius: var(--kit-radius-control);
+  background: var(--kit-surface);
+  color: var(--kit-text);
+  box-shadow: var(--kit-shadow-card);
+  font-size: var(--kui-font-size-lg);
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 21;
+}
+
+.vector-paste-catcher {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.vector-busy {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 320px;
+  padding: 8px 12px;
+  border: 1px solid var(--kit-border);
+  border-radius: var(--kit-radius-card);
+  background: var(--kit-surface);
+  color: var(--kit-text);
+  box-shadow: var(--kit-shadow-card);
+  font-size: var(--kui-font-size-sm);
+  /* Only Cancel takes the pointer: the canvas under the bar keeps working. */
+  pointer-events: none;
+}
+
+.vector-busy button {
+  pointer-events: auto;
+}
+
+.vector-busy-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.vector-busy-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 220px;
+}
+
+.vector-busy-time {
+  color: var(--kit-text-muted);
+}
+
+.vector-busy-bar {
+  position: relative;
+  flex: 1;
+  height: 4px;
+  min-width: 80px;
+  border-radius: var(--kui-radius-xs);
+  background: var(--kit-surface-muted);
+  overflow: hidden;
+}
+
+.vector-busy-bar > span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 35%;
+  border-radius: var(--kui-radius-xs);
+  background: var(--kit-primary);
+  animation: vector-busy-slide 1.2s ease-in-out infinite;
+}
+
+@keyframes vector-busy-slide {
+  from {
+    left: -35%;
+  }
+  to {
+    left: 100%;
+  }
+}

@@ -1,0 +1,13 @@
+format: 1
+id: regressions/issue-restored-state
+feature: vector.agent.premises
+intent: "State a command restores or reads is the one it names: stopping opacity-mask editing makes current again the layer that was current, a dataset capture reads the first bound object in the document's order, variable.bind refuses a compound path member, asset.add collects each object it is given (and asset.rename renames by id)."
+layer: gate
+dimension: data-safety
+source: {kind: synthetic, from: a review of what the agent tools' writes rest on, license: Apache-2.0}
+input: []
+steps:
+  - cargo-test: {package: kition-vector-engine, test: other_objects}
+expected:
+  - {actual: exit, compare: exit, value: 0}
+since: "2026-11-17"

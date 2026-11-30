@@ -1,0 +1,20 @@
+format: 1
+id: regressions/issue-layer-rows
+feature: vector.editor.layers
+intent: >-
+  inspect reports the Layers panel's highlighted rows. Before, the binding read them from a scratch
+  session that never copied them, so layerRows was always empty whatever the panel clicked, and the
+  panel could not show which rows its Delete, Duplicate and Options act on.
+layer: gate
+source:
+  kind: issue
+  from: found building the Layers panel
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-vector-kit, test: layer_rows_inspect }
+expected:
+  - actual: out:cargo-test
+    compare: exit
+    value: 0
+since: "2026-11-26"

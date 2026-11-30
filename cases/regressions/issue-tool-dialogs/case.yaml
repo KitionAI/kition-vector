@@ -1,0 +1,25 @@
+format: 1
+id: regressions/issue-tool-dialogs
+feature: vector.editor.canvas
+intent: >-
+  A double-click on the Rotate, Scale, Reflect or Shear tool of the rail opens its dialog on the
+  selection, the Selection tool's (and Enter with it) opens Move…, a double-click on the Zoom tool
+  shows 100% and on the Hand tool fits the artboard. Before, none of these double-clicks opened a
+  dialog: numbers could only be given through the Object menu.
+layer: gate
+source:
+  kind: issue
+  from: a hand walkthrough of the editor
+  license: owned
+input: []
+steps:
+  - exec:
+      cmd: [pnpm, --dir, web, exec, node, tests/rail-and-fields.mjs, chromium]
+expected:
+  - actual: out:exec
+    compare: exit
+    value: 0
+tags: [browser]
+requires: [chromium]
+timeout_s: 300
+since: "2026-11-26"
