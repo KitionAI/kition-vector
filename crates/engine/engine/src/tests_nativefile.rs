@@ -108,8 +108,8 @@ fn a_native_save_embeds_no_preview() {
     let j = json_of(&saved(&mut s, json!({"preview": true})));
     assert!(j.get("preview").is_none());
     // A PNG of the drawing is an export.
-    let png = s.execute("file.exportBytes", &json!({"format": "png"})).unwrap();
-    let png = kition_vector_format::base64_decode(png["data"].as_str().expect("data")).unwrap();
+    let png = s.execute("file.export", &json!({"format": "png"})).unwrap();
+    let png = kition_vector_format::base64_decode(png["dataBase64"].as_str().expect("dataBase64")).unwrap();
     assert!(png.starts_with(b"\x89PNG"));
 }
 
