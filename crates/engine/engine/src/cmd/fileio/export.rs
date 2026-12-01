@@ -148,8 +148,9 @@ fn with_pages(f: &Format, mut q: Value, current: usize) -> Value {
     if SEVERAL_PAGES.contains(&f.id) || matches!(f.id, "ai" | "txt") {
         return q;
     }
+    // `useArtboards: false` keeps the art's bounds; a value that is no boolean is the encoder's to refuse.
     if let Some(o) = q.as_object_mut()
-        && o.get("useArtboards").and_then(Value::as_bool) != Some(false)
+        && matches!(o.get("useArtboards"), None | Some(Value::Null | Value::Bool(true)))
     {
         o.entry("range").or_insert_with(|| json!((current + 1).to_string()));
         o.insert("useArtboards".into(), json!(true));

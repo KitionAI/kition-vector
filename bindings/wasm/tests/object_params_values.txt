@@ -60,6 +60,12 @@ file.new	artboards	a value, no object: read as a number
 file.new	rasterEffectsPpi	a value, no object: a resolution
 file.node	childLimit	a value, no object: a count of children shown
 file.node	depth	a value, no object: a bit depth or nesting depth
+file.pdfSettings	advanced.fontSubsetPercent	a value, no object: a percentage
+file.pdfSettings	compression.gray.abovePpi	a value, no object: a resolution
+file.pdfSettings	compression.gray.ppi	a value, no object: a resolution
+file.pdfSettings	compression.mono.abovePpi	a value, no object: a resolution
+file.pdfSettings	compression.mono.ppi	a value, no object: a resolution
+file.pdfSettings	marks.offset	a value, no object: a distance
 file.place	page	a position inside the file being read (pages/artboards of the placed file (1-based))
 file.place	text.replaceSpaces	a value, no object: a count of spaces
 file.place.info	page	a position inside the file being read (pages of the file (1-based))

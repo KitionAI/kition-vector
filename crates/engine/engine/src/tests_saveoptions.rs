@@ -162,7 +162,8 @@ fn ai_without_pdf_content_and_compression() {
     let ai = |s: &mut Session, p: Value| -> (Vec<u8>, Value) {
         let mut p = p;
         p["format"] = json!("ai");
-        let r = s.execute("file.saveCopy", &p).unwrap();
+        // A copy is the kit's own format; .ai is an export.
+        let r = s.execute("file.export", &p).unwrap();
         (bytes_of(&r["dataBase64"]), r["warnings"].clone())
     };
     let (full, _) = ai(&mut s, json!({}));

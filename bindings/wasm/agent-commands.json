@@ -3130,6 +3130,7 @@
   },
   "params": {
    "set": {
+    "additionalProperties": false,
     "description": "the metadata to change; the fields left out stay as they are",
     "properties": {
      "author": {
