@@ -18,7 +18,7 @@ const alone = window.setTimeout(() => {
 // The translation catalogs of the English labels and command titles, and this editor's own.
 const UPSTREAM = import.meta.glob('./i18n/upstream/*.tsv', { query: '?raw', import: 'default' })
 
-void connectHost({ id: 'kit.vector', version: '0.1.0', capabilities: ['ai', 'replica'], brand: manifest.ui.brand, display: manifest.ui.display }).then(async (host) => {
+void connectHost({ id: manifest.id, version: manifest.version, capabilities: ['ai', 'replica'], brand: manifest.ui.brand, display: manifest.ui.display, exports: manifest.exports, exportData: manifest.agent.export.data }).then(async (host) => {
   window.clearTimeout(alone)
   const phrases = withPhrases(await loadPhrases(UPSTREAM, host.init.locale), PHRASES, host.init.locale)
   // A title the catalogs have only without its "…" ("Rasterize…") keeps the mark after its translation.

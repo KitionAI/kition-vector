@@ -79,7 +79,6 @@ export function routeOf(command: KitCommand | undefined): DialogKind | null {
  */
 const READS: Readonly<Record<string, string>> = {
   'file.rasterEffectsSettings': 'file.rasterEffectsSettings',
-  'file.setInfo': 'file.setInfo',
   'object.envelope.options': 'object.envelope.info',
   'object.textWrap.options': 'object.textWrap.options',
   'text.pathOptions': 'text.pathOptions',
@@ -165,7 +164,8 @@ export function VectorDialogs({ api, info, effects, onEffectApplied }: { api: Re
       }
       const command = now.byId.get(id)
       const kind = routeOf(command)
-      if (!command || !kind) return false
+      // The frame's own (Export…, Find…): run without parameters, it opens them.
+      if (!command || !kind || kind === 'frame') return false
       if (blocked() || !now.enabled(id) || uiNow.state(`command:${id}`, command.menu).denied) return true
       if (kind !== 'params' && kind !== 'colorBalance') {
         // The transform dialogs' option boxes start as the preferences have them.
@@ -194,7 +194,10 @@ export function VectorDialogs({ api, info, effects, onEffectApplied }: { api: Re
       invoke: (id) => {
         if (!openDialog(id)) void latest.current.editor.run(id)
       },
-      asks: (id) => routeOf(latest.current.editor.byId.get(id)) !== null,
+      asks: (id) => {
+        const kind = routeOf(latest.current.editor.byId.get(id))
+        return kind !== null && kind !== 'frame'
+      },
       ask: (dialog) => {
         const { editor: now, ui: uiNow } = latest.current
         const command = now.byId.get(dialog.command)

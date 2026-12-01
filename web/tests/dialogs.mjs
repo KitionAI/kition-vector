@@ -192,14 +192,15 @@ try {
 
   // Rows the editor cannot run yet are not in the menus; Pathfinder's stay under Window.
   await kit.getByTestId('vector-menu-File').click()
+  // Place… is File's shared row (KitCommon CM-S1), which places through the host's picker.
   const place = await count('vector-cmd-file.place')
-  const newRow = await count('vector-menu-new')
+  const newRow = await count('vector-control-file.new')
   await page.keyboard.press('Escape')
   await kit.getByTestId('vector-menu-Window').click()
   const layerRow = await kit.locator('[data-kit-ui-id="menu:Window/Layers"]').count()
   const pathfinder = await kit.locator('[data-kit-ui-id="menu:Window/Pathfinder"]').count()
   await page.keyboard.press('Escape')
-  step('File has New… and no Place yet; Window keeps Pathfinder, not the panels\' own rows', place === 0 && newRow === 1 && layerRow === 0 && pathfinder === 1, JSON.stringify({ place, newRow, layerRow, pathfinder }))
+  step('File has New… and Place… (through the host); Window keeps Pathfinder, not the panels\' own rows', place === 1 && newRow === 1 && layerRow === 0 && pathfinder === 1, JSON.stringify({ place, newRow, layerRow, pathfinder }))
 
   // The engine's errors in the editor's words: Join on the closed rectangle, which has no open ends.
   await selectShape()
@@ -208,16 +209,18 @@ try {
   const said = await toast()
   step('an engine error reads as a Chinese sentence, not the engine\'s English', /[一-鿿]/.test(said) && !/invalid parameters|not available right now/.test(said), said)
 
-  // Help › Keyboard Shortcuts lists the tools and Move…'s shortcut.
-  await openRow('Help', null, 'vector-control-help.shortcuts')
+  // More › Keyboard Shortcuts… (the frame's list) lists the tools, Move…'s and Document Setup…'s shortcuts.
+  await kit.getByTestId('vector-more').click()
+  await kit.getByTestId('vector-shortcuts-open').click()
   const listed = await until(async () => (await count('vector-shortcuts')) === 1, 40)
   const text = listed ? ((await kit.getByTestId('vector-shortcuts').textContent()) ?? '') : ''
-  step('Help › Keyboard Shortcuts lists tool keys and menu shortcuts', listed && text.includes('Cmd+Shift+M') && text.includes('Cmd+Alt+P'), text.slice(0, 80))
+  step('Keyboard Shortcuts lists tool keys and menu shortcuts', listed && text.includes('Cmd+Shift+M') && text.includes('Cmd+Alt+P'), text.slice(0, 80))
   await shot('help-shortcuts')
-  await kit.getByTestId('vector-help-close').click()
+  await page.keyboard.press('Escape')
+  await until(async () => (await count('vector-shortcuts')) === 0, 40)
 
   // File › New…: a preset, three artboards, written beside the drawing through the host.
-  await openRow('File', null, 'vector-menu-new')
+  await openRow('File', null, 'vector-control-file.new')
   const newOpen = await until(async () => (await dialog.count()) === 1, 40)
   step('File › New… opens the New Document dialog with presets', newOpen && (await kit.getByTestId('vector-dialog-preset').locator('option').count()) > 1)
   await kit.getByTestId('vector-dialog-name').locator('input').fill('Poster').catch(() => kit.getByTestId('vector-dialog-name').fill('Poster'))

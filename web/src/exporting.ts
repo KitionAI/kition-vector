@@ -1,14 +1,17 @@
 /**
- * Export's file handling, apart from the dialog: the engine answers the file as base64
- * (`file.export` without a path), and the host writes it as a new file next to the drawing
- * (`host/write`, mode `export`). Nothing here reaches the engine or the host, so it is tested on
- * its own.
+ * Export's file names, apart from the dialog: the engine answers the file as base64
+ * (`file.export` without a path), and the editor names the files it writes next to the drawing.
+ * Nothing here reaches the engine or the host, so it is tested on its own.
  */
 
-export type ExportFormat = 'svg' | 'pdf' | 'png' | 'jpg' | 'webp'
+/** A format `file.export` writes (an extension of the manifest's `exports`). */
+export type ExportFormat = string
 
-/** What `file.export` answers without a path: the first file, and every file when the format writes several. */
-export type ExportAnswer = { dataBase64: string; format?: string; files?: Array<{ name: string; dataBase64: string }> }
+/**
+ * What `file.export` answers without a path: the first file, every file when it writes several
+ * (an artboard or an object each), and the images and image maps it links to.
+ */
+export type ExportAnswer = { dataBase64: string; format?: string; files?: Array<{ name: string; dataBase64: string }>; linked?: Array<{ name: string; dataBase64: string }> }
 
 /** One file to write: its workspace path and bytes. */
 export type ExportFile = { path: string; bytes: Uint8Array }

@@ -9,6 +9,7 @@ import {
   commandForShortcut,
   commandMenuTabs,
   createKitStrings,
+  fileTab,
   shortcutMatches,
   toast,
   useEngineTools,
@@ -18,8 +19,10 @@ import {
   useKitStore,
   type FrameTab,
   type DockAreaHandle,
+  type FileMenuRow,
   type HostConnection,
   type KitCanvasHandle,
+  type KitShortcutRow,
   type MenuRow,
   type Phrases,
   type RasterRect,
@@ -29,8 +32,7 @@ import { PaintPair } from '@kition/tessera/ui'
 import manifest from '../../kit.json'
 import { engineManifest } from './engine'
 import { CATALOGS } from './strings'
-import { MENU_ORDER, HIDDEN_TOOLS, VECTOR_PRIMARY, describe, nodePath, type VectorInfo } from './vector'
-import { ExportDialog } from './ExportDialog'
+import { MENU_ORDER, HIDDEN_TOOLS, describe, nodePath, type VectorInfo } from './vector'
 import { HomeTab } from './HomeTab'
 import { DialogsProvider, VectorDialogs, type Dialogs } from './dialogs/DialogHost'
 import { APPLY_LAST, EFFECT_ROW, LAST_DIALOG, effectRows } from './dialogs/effects'
@@ -64,12 +66,13 @@ import { RevealPanel } from './type/TypeSection'
 import { useView } from './view/useView'
 import { both, viewMarks } from './view/decorations'
 import { Ruler, type RulerDrag } from './view/Rulers'
-import { CanvasScrollbars, ZoomField } from './view/ZoomField'
-import { isToggle, viewChecked, viewKey, viewRowOf, viewRows, type ViewZoom } from './view/model'
+import { CanvasScrollbars } from './view/Scrollbars'
+import { ZOOM_MAX, isToggle, viewChecked, viewKey, viewRowOf, viewRows, type ViewZoom } from './view/model'
 import { VectorFileIo, fileAbilities, type FileIo } from './io/VectorFileIo'
 import { Busy } from './io/busy'
 import { BusyIndicator } from './io/BusyIndicator'
 import { isNative } from './io/files'
+import { useVectorExport } from './io/useVectorExport'
 
 /** The view tools are the host's (the Zoom tool Kition Vector's own, with its marquee); the engine's other tools run in the engine. */
 const HOST_TOOLS = { hand: HAND_TOOL, zoom: VECTOR_ZOOM_TOOL }
@@ -85,8 +88,12 @@ const DOCUMENT_SETUP_KEY = 'Cmd+Alt+P'
 const PLACE_KEY = 'Cmd+Shift+P'
 const SAVE_COPY_KEY = 'Cmd+Alt+S'
 const TEMPLATE_KEY = 'Cmd+Shift+N'
-const HELP_SHORTCUTS = 'kit:help.shortcuts'
 const HELP_ABOUT = 'kit:help.about'
+/** File's own rows (its fourth group, KitCommon CM-S1): the drawing's files through the host, and its setup. */
+const FILE_NEW = 'kit:file.new'
+const FILE_OPEN = 'kit:file.open'
+const FILE_SAVE = 'kit:file.save'
+const FILE_SETUP = 'kit:file.documentSetup'
 
 /** The editor's workspace: where the keyboard belongs when no field has it. */
 const workspace = () => document.querySelector<HTMLElement>('.kui-app')
@@ -163,7 +170,6 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
   viewNow.current = view
   const bounds = state?.selectionBounds
   const { commands } = editor
-  const [exporting, setExporting] = useState(false)
   // Files in and out: open, save, place, the system clipboard, drops; slow jobs' progress.
   const fileIo = useRef<FileIo | null>(null)
   const busy = useMemo(() => new Busy(), [])
@@ -425,8 +431,11 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
     (command: string) => {
       if (command.startsWith(EFFECT_ROW)) return dialogs.effectRow(command)
       if (windowTab(command)) return windowNow.current(command)
-      if (command === HELP_SHORTCUTS) return setHelp('shortcuts')
       if (command === HELP_ABOUT) return setHelp('about')
+      if (command === FILE_NEW) return dialogs.newDocument()
+      if (command === FILE_OPEN) return fileIo.current?.open()
+      if (command === FILE_SAVE) return fileIo.current?.save()
+      if (command === FILE_SETUP) return dialogs.documentSetup()
       const row = viewRowOf(command)
       if (row) return isToggle(row) ? viewNow.current.toggle(row) : zoomNow.current(row)
     },
@@ -434,43 +443,53 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
   )
 
   const lastName = lastEffect ? withoutEllipsis(phrase(lastEffect.label)) : null
-  const ownShortcuts = useMemo(
-    () => [
-      { label: `${phrase('File')} › ${withoutEllipsis(t('dialog.documentSetupMenu'))}`, shortcut: DOCUMENT_SETUP_KEY },
-      { label: `${phrase('File')} › ${withoutEllipsis(t('file.placeMenu'))}`, shortcut: PLACE_KEY },
-      { label: `${phrase('File')} › ${withoutEllipsis(t('file.saveCopyMenu'))}`, shortcut: SAVE_COPY_KEY },
-      { label: `${phrase('File')} › ${withoutEllipsis(t('file.templateMenu'))}`, shortcut: TEMPLATE_KEY },
-      { label: `${phrase('Effect')} › ${t('effect.applyLastPlain')}`, shortcut: 'Cmd+Shift+E' },
-      { label: `${phrase('Effect')} › ${t('effect.lastDialogPlain')}`, shortcut: 'Cmd+Alt+Shift+E' },
-    ],
-    [phrase, t],
-  )
+  // The list of keyboard shortcuts (the frame's, from the commands' keys) with the tools' letters
+  // and the keys of Kition's own rows.
+  const toolList = tools.tools
+  const shortcutRows = useMemo<KitShortcutRow[]>(() => {
+    const byKey = new Map<string, string[]>()
+    for (const tool of toolList ?? []) if (tool.shortcut) byKey.set(tool.shortcut, [...(byKey.get(tool.shortcut) ?? []), phrase(tool.label)])
+    return [
+      ...[...byKey].map(([key, labels]) => ({ group: t('help.tools'), label: labels.join(', '), keys: [key] })),
+      { group: phrase('File'), label: withoutEllipsis(t('dialog.documentSetupMenu')), keys: [DOCUMENT_SETUP_KEY] },
+      { group: phrase('Effect'), label: t('effect.lastDialogPlain'), keys: ['Cmd+Alt+Shift+E'] },
+    ]
+  }, [toolList, phrase, t])
   // Home first (its own ribbon; a drop-down panel in Menus), then the engine's menus (without the
   // rows `menus/hidden.ts` leaves out, each "…" row opening its dialog), File starting with
   // Kition's own New…, Document Setup… and Export…, Effect made from the effect catalogue, and Help.
+  // The File menu (KitCommon CM-S1): New from Template…, Place…, Save a Copy…, Export…, Print… and
+  // Properties… in the shared order, with Kition's own rows (New…, Open…, Save, Document Setup…,
+  // Document Color Mode) in the fourth group; the rows that pick or write files go through the host.
+  const fileRows = useMemo<FileMenuRow[]>(
+    () => [
+      { label: t('dialog.newDocumentMenu'), command: FILE_NEW },
+      ...(abilities.open ? [{ label: t('file.openMenu'), command: FILE_OPEN }] : []),
+      ...(abilities.edit ? [{ label: native ? t('file.saveMenu') : t('file.saveNativeMenu'), command: FILE_SAVE }] : []),
+      { label: t('dialog.documentSetupMenu'), command: FILE_SETUP, shortcut: DOCUMENT_SETUP_KEY },
+      ...(commands.some((command) => command.id === 'file.documentColorMode') ? [{ label: phrase('Document Color Mode'), rows: [{ label: phrase('Document Color Mode'), command: 'file.documentColorMode' }] }] : []),
+    ],
+    [t, phrase, commands, abilities.open, abilities.edit, native],
+  )
+  const fileCommand = useCallback(
+    (command: string) => {
+      if (command === 'file.newFromTemplate') return abilities.pick ? fileIo.current?.newFromTemplate() : undefined
+      if (command === 'file.place') return abilities.pick && abilities.edit ? fileIo.current?.place() : undefined
+      if (command === 'file.saveCopy') return fileIo.current?.saveCopy()
+      return dialogs.invoke(command)
+    },
+    [dialogs, abilities.pick, abilities.edit],
+  )
   const tabs = useMemo<FrameTab[]>(() => {
     const engineTabs = commandMenuTabs(commands, {
       order: MENU_ORDER,
       phrase,
       view: VIEW_MENUS,
-      primary: VECTOR_PRIMARY,
       hidden: isHiddenRow,
       onCommand: dialogs.invoke,
       onKitCommand: kitCommand,
-      before: {
-        // The File menu a person expects when the editor runs alone: every file goes through the host.
-        File: [
-          { label: t('dialog.newDocumentMenu'), onSelect: dialogs.newDocument, testId: 'vector-menu-new', primary: true },
-          ...(abilities.pick ? [{ label: t('file.templateMenu'), onSelect: () => fileIo.current?.newFromTemplate(), testId: 'vector-menu-new-from-template' }] : []),
-          ...(abilities.open ? [{ label: t('file.openMenu'), onSelect: () => fileIo.current?.open(), testId: 'vector-menu-open', primary: true }] : []),
-          ...(abilities.edit ? [{ label: native ? t('file.saveMenu') : t('file.saveNativeMenu'), onSelect: () => fileIo.current?.save(), testId: 'vector-menu-save' }] : []),
-          { label: t('file.saveCopyMenu'), onSelect: () => fileIo.current?.saveCopy(), testId: 'vector-menu-save-copy' },
-          ...(abilities.pick && abilities.edit ? [{ label: t('file.placeMenu'), onSelect: () => fileIo.current?.place(), testId: 'vector-menu-place', primary: true }] : []),
-          { label: t('exportMenu'), onSelect: () => setExporting(true), testId: 'vector-menu-export', primary: true },
-          { label: t('dialog.documentSetupMenu'), onSelect: dialogs.documentSetup, testId: 'vector-menu-document-setup' },
-        ],
-      },
     })
+    const files = fileTab(editor, { own: fileRows, onCommand: fileCommand, onKitCommand: kitCommand })
     const effectMenu = effectRows(effects, lastName, {
       applyLast: (name) => (name ? t('effect.applyLast', { name }) : t('effect.applyLastPlain')),
       lastDialog: (name) => (name ? t('effect.lastDialog', { name }) : t('effect.lastDialogPlain')),
@@ -478,6 +497,7 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
     // Window lists the panels first (their check marks: shown with their tab in front), then Pathfinder's rows.
     const panelRows = windowRows().map((row) => ({ ...row, label: phrase(row.label) }))
     const withEffects = engineTabs.map((tab) => {
+      if (tab.id === 'File') return files
       if (tab.id === 'Effect' && tab.menu) return { ...tab, menu: { ...tab.menu, rows: [...effectMenu.slice(0, 2), ...tab.menu.rows, ...effectMenu.slice(2)] as MenuRow[] } }
       // View lists its own toggles and zooms among the engine's view commands, with check marks.
       if (tab.id === 'View' && tab.menu)
@@ -485,16 +505,14 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
       if (tab.id === 'Window' && tab.menu) return { ...tab, menu: { ...tab.menu, rows: [...panelRows, ...tab.menu.rows] as MenuRow[], checked: (command: string) => windowShown(shownNow.current, command, (group) => dock.current?.activeTab(group) ?? null) } }
       return tab
     })
-    const helpRows: MenuRow[] = [
-      { path: ['Help'], label: t('help.shortcutsMenu'), command: HELP_SHORTCUTS },
-      { path: ['Help'], label: t('help.aboutMenu'), command: HELP_ABOUT },
-    ]
+    const helpRows: MenuRow[] = [{ path: ['Help'], label: t('help.aboutMenu'), command: HELP_ABOUT }]
     return [
       { id: 'home', label: t('homeTab'), ribbon: <HomeTab /> },
       ...withEffects,
-      { id: 'Help', label: phrase('Help'), view: true, menu: { rows: helpRows, onKitCommand: kitCommand, primary: [HELP_SHORTCUTS] } },
+      { id: 'Help', label: phrase('Help'), view: true, menu: { rows: helpRows, onKitCommand: kitCommand } },
     ]
-  }, [commands, phrase, t, dialogs, kitCommand, effects, lastName, shown, view.toggles, view.engine, abilities.open, abilities.pick, abilities.edit, native])
+  }, [commands, phrase, t, dialogs, kitCommand, effects, lastName, shown, view.toggles, view.engine, editor, fileRows, fileCommand])
+  const exportOptions = useVectorExport(editor, state, active)
 
   return (
     <KitEditorProvider editor={editor} tools={tools}>
@@ -505,8 +523,12 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
           tabs={tabs}
           defaultTab="home"
           canvas={canvas}
-          // The status bar's zoom is the editor's own (a typed percentage), in `statusEnd`.
-          zoom={null}
+          zoom={state ? zoom : null}
+          // Fit (the status bar's menu, Cmd+0) fits the active artboard; Fit All is View's and Cmd+Alt+0.
+          onFit={() => zoomNow.current('fitArtboard')}
+          zoomControl={{ min: 0.05, max: ZOOM_MAX, onActualSize: () => zoomNow.current('actualSize'), testIds: { value: 'vector-zoom-value' } }}
+          exportOptions={exportOptions}
+          shortcuts={shortcutRows}
           hiddenCommands={isHiddenEverywhere}
           onKeyDown={(event) => {
             // An input method's keys are its own while it composes.
@@ -627,7 +649,6 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
                 </span>
               ) : null}
               {state ? <ArtboardNavigator info={state} /> : null}
-              {state ? <ZoomField zoom={zoom} canvas={canvas} onFit={() => canvas.current?.fit()} labels={{ out: t('view.zoomOut'), in: t('view.zoomIn'), fit: t('view.fit'), field: t('view.zoomField') }} /> : null}
             </span>
           }
           rail={
@@ -690,9 +711,8 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
             onClose={() => setMenuAt(null)}
           />
           <VectorDialogs api={dialogApi} info={state} effects={effects} onEffectApplied={setLastEffect} />
-          {exporting && state ? <ExportDialog info={state} busy={busy} onClose={() => setExporting(false)} /> : null}
           {state ? <VectorFileIo api={fileIo} area={region} canvas={canvas} origin={state.origin} busy={busy} editing={() => typingNow.current} selection={() => stateNow.current?.selectionBounds ?? null} /> : null}
-          {help ? <HelpDialog topic={help} version={manifest.version} own={ownShortcuts} onClose={() => setHelp(null)} /> : null}
+          {help ? <HelpDialog topic={help} version={manifest.version} onClose={() => setHelp(null)} /> : null}
           <ColorPickerOutlet />
           <StopPicker api={stopPicker} />
         </EditorFrame>

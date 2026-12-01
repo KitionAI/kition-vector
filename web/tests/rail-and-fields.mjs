@@ -78,7 +78,7 @@ try {
   await until(async () => (await dialog.count()) === 0, 40)
 
   // ---------- a double-click on the Zoom tool shows 100%, on the Hand tool fits the artboard ----------
-  const zoom = async () => Number(((await kit.locator('.kui-zoom-value').first().textContent()) ?? '').replace(/[^0-9.]/g, ''))
+  const zoom = async () => Number(((await kit.getByTestId('vector-zoom-value').inputValue().catch(() => '')) ?? '').replace(/[^0-9.]/g, ''))
   const fitted = await zoom()
   await kit.locator('.vector-rail-tools [data-testid="vector-tool-zoom"]').first().dblclick()
   const actual = await until(async () => (await zoom()) === 100, 40)

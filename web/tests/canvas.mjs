@@ -325,7 +325,7 @@ try {
 
   // Cmd+1 is actual size; a mouse wheel notch with Cmd zooms by at most 1.2 times.
   await page.keyboard.press(`${primary}+1`)
-  const percent = async () => Number(((await kit.locator('.kui-zoom-value').first().textContent()) ?? '').replace(/[^0-9.]/g, ''))
+  const percent = async () => Number(((await kit.getByTestId('vector-zoom-value').inputValue().catch(() => '')) ?? '').replace(/[^0-9.]/g, ''))
   step('Cmd+1 shows actual size', await until(async () => (await percent()) === 100), String(await percent()))
   const canvasBox = await kit.getByTestId('kit-canvas-surface').boundingBox()
   await page.mouse.move(canvasBox.x + canvasBox.width / 2, canvasBox.y + canvasBox.height / 2)

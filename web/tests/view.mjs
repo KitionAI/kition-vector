@@ -52,7 +52,7 @@ try {
     return `${d.history.length}/${d.redo.length}`
   }
   const primary = (await page.evaluate(() => /Mac|iPhone|iPad/i.test(navigator.platform))) ? 'Meta' : 'Control'
-  const zoomOf = async () => Number(((await kit.locator('.kui-zoom-value').first().textContent()) ?? '').replace(/[^0-9.]/g, ''))
+  const zoomOf = async () => Number(((await kit.getByTestId('vector-zoom-value').inputValue().catch(() => '')) ?? '').replace(/[^0-9.]/g, ''))
 
   // A clean artboard: everything deleted (one agent batch, which keeps its own selection).
   await batch([{ command: 'edit.selectAll', params: {} }, { command: 'edit.delete', params: {} }])
@@ -280,9 +280,10 @@ try {
   }
 
   // ---------- Zoom: typed, Alt+wheel, scrollbars ----------
-  await kit.getByTestId('vector-zoom-value').click()
-  const field = kit.getByTestId('vector-zoom-input')
+  // The percentage is a field (the frame's zoom control): typed and Enter.
+  const field = kit.getByTestId('vector-zoom-value')
   await field.waitFor({ state: 'visible', timeout: 5000 })
+  await field.click()
   await field.fill('250')
   await field.press('Enter')
   const typed = await until(async () => (await zoomOf()) === 250, 30)

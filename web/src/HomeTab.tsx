@@ -32,7 +32,7 @@ export function HomeTab() {
   return (
     <>
       <RibbonGroup label={t('home.draw')} icon={Shapes}>
-        <RibbonMenu icon={Shapes} label={t('home.shapes')} size="large" disabled={!tools} testId="vector-home-shapes" primary>
+        <RibbonMenu icon={Shapes} label={t('home.shapes')} size="large" disabled={!tools} testId="vector-home-shapes">
           {SHAPE_TOOLS.flatMap((id) => {
             const tool = tools?.tools.find((item) => item.id === id)
             return tool ? [<MenuItem key={id} icon={toolIcon(tool.icon, id)} label={p(tool.label)} checked={tools?.active === id} onSelect={() => tools?.select(id)} testId={`vector-home-shape-${id}`} />] : []
@@ -57,7 +57,7 @@ export function HomeTab() {
           <CommandButton onRun={invoke} command="arrange.ungroup" icon={Ungroup} primary />
           <CommandButton onRun={invoke} command="arrange.sendToBack" icon={SendToBack} />
         </RibbonStack>
-        <RibbonMenu icon={ALIGN[1].icon} label={p('Align')} size="large" disabled={!enabled('object.align')} testId="vector-home-align" primary>
+        <RibbonMenu icon={ALIGN[1].icon} label={p('Align')} size="large" disabled={!enabled('object.align')} testId="vector-home-align">
           {ALIGN.map((item) => (
             <MenuItem key={item.label} icon={item.icon} label={p(item.label)} onSelect={() => void run('object.align', item.params)} testId={`vector-home-align-${Object.values(item.params)[0]}`} />
           ))}
@@ -72,10 +72,10 @@ export function HomeTab() {
       </RibbonGroup>
 
       <RibbonGroup label={t('home.paint')} icon={PaintBucket}>
-        <RibbonMenu icon={PaintBucket} label={t('fill')} disabled={!enabled('paint.setFill')} testId="vector-home-fill" primary>
+        <RibbonMenu icon={PaintBucket} label={t('fill')} disabled={!enabled('paint.setFill')} testId="vector-home-fill">
           <ColorGrid onPick={(color) => void run('paint.setFill', { color })} testId="vector-home-fill-colors" />
         </RibbonMenu>
-        <RibbonMenu icon={PenLine} label={t('stroke')} disabled={!enabled('paint.setStroke')} testId="vector-home-stroke" primary>
+        <RibbonMenu icon={PenLine} label={t('stroke')} disabled={!enabled('paint.setStroke')} testId="vector-home-stroke">
           <ColorGrid onPick={(color) => void run('paint.setStroke', { color })} testId="vector-home-stroke-colors" />
         </RibbonMenu>
         <RibbonStack>

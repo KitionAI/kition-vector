@@ -59,18 +59,18 @@ features:
     dimension: [conversion, function]
     priority: P1
     status: partial
-    commands: [file.serialize, file.export, file.exportSelection, file.exportForScreens, file.formats, file.pdfInfo, file.exportForOffice, file.exportSettings, file.formatOptions, file.exportPdf, file.pdfSettings, file.exportDxf, file.exportEps, file.package, file.print, file.dxfInfo, file.exportForWeb, file.exportForWeb.preview]
-    paths: [bindings/wasm/src/files.rs, crates/engine/engine/src/cmd/fileio/mod.rs, crates/engine/engine/src/cmd/fileio/export.rs, bindings/wasm/src/lib.rs, bindings/wasm/src/params.rs, web/src/ExportDialog.tsx, web/src/exporting.ts]
+    commands: [file.serialize, file.export, file.render, file.exportForScreens, file.formats, file.pdfInfo, file.exportSettings, file.formatOptions, file.pdfSettings, file.package, file.print, file.dxfInfo, file.exportForWeb, file.exportForWeb.preview]
+    paths: [bindings/wasm/src/files.rs, crates/engine/engine/src/cmd/fileio/mod.rs, crates/engine/engine/src/cmd/fileio/export.rs, bindings/wasm/src/lib.rs, bindings/wasm/src/params.rs, web/src/io/useVectorExport.tsx, web/src/exporting.ts]
     target: "Illustrator"
     cases: [vector.file.export/export-bytes]
-    gap: "File › Export… writes SVG, PDF, PNG, JPEG and WebP through the host with a preview and the file's size (web/tests/flow.mjs, web/tests/files.mjs; feature vector.editor.files). Export for Screens, Export Selection, Save for Office and Save as Template have no editor dialog that writes through the host, so the editor's menus leave them out; agents still run them."
+    gap: "File › Export… (the shared export dialog) writes every format of exports through the host, with the format's options, every artboard, the current one, a range or the selection, a preview and the file's size (web/tests/flow.mjs, web/tests/files.mjs; feature vector.editor.files). Export for Screens, Save for Web and Save as Template have no editor dialog that writes through the host, so the editor's menus leave them out; agents still run them."
     since: "2026-11-17"
   - id: vector.file.templates
     title: "Templates, new-document presets, placed files, file info and recovery data"
     dimension: [function]
     priority: P1
     status: partial
-    commands: [file.saveAsTemplate, file.newFromTemplate, file.documentColorMode, file.setInfo, file.newPresets, file.newPresets.save, file.newPresets.delete, file.place, file.place.info, file.place.queue, file.recovery.save, file.recovery.list, file.recovery.restore, file.recovery.discard]
+    commands: [file.saveAsTemplate, file.newFromTemplate, file.documentColorMode, file.properties, file.newPresets, file.newPresets.save, file.newPresets.delete, file.place, file.place.info, file.place.queue, file.recovery.save, file.recovery.list, file.recovery.restore, file.recovery.discard]
     paths: [bindings/wasm/src/files.rs, crates/engine/engine/src/cmd/recovery.rs, crates/engine/engine/src/cmd/newdoc.rs, crates/engine/engine/src/cmd/place/mod.rs, web/src/io/VectorFileIo.tsx]
     target: "Illustrator"
     cases: [vector.editor.files/files-gestures, regressions/issue-place-file]
@@ -161,7 +161,7 @@ features:
     dimension: [function]
     priority: P1
     status: partial
-    commands: [edit.pasteInFront, edit.pasteInBack, edit.pasteInPlace, edit.pasteOnAllArtboards, edit.colorSettings, edit.assignProfile, edit.findReplace, edit.findNext, edit.pasteWithoutFormatting]
+    commands: [edit.pasteInFront, edit.pasteInBack, edit.pasteInPlace, edit.pasteOnAllArtboards, edit.colorSettings, edit.assignProfile, edit.find, edit.replace, edit.pasteWithoutFormatting]
     paths: [crates/engine/engine/src/cmd/edit.rs, crates/engine/engine/src/cmd/typemenu.rs, crates/support/testkit/src/strategies.rs, bindings/wasm/src/lib.rs]
     target: "Illustrator"
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
@@ -504,7 +504,7 @@ features:
     dimension: [function]
     priority: P1
     status: partial
-    commands: [effect.apply, effect.list, effect.remove, effect.setParams, effect.expandAppearance, effect.duplicate, effect.move]
+    commands: [effect.apply, effect.applyLast, effect.list, effect.remove, effect.setParams, effect.expandAppearance, effect.duplicate, effect.move]
     paths: [crates/engine/engine/src/cmd/effectcmd.rs, crates/support/testkit/src/strategies.rs, crates/engine/engine/src/cmd/expand.rs, crates/engine/engine/src/cmd/rasterfx.rs]
     target: "Illustrator"
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
@@ -692,7 +692,7 @@ features:
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
     since: "2026-11-17"
   - id: vector.editor.display-modes
-    title: "The editor in each display mode: Classic gives way before stepping down, Single line does not repeat the rail's tools, and Escape cancels first in Focus"
+    title: "The editor in each display mode (Menus and Classic): Classic gives way before stepping down, and Escape cancels first (ends a pen path, deselects)"
     dimension: [function]
     priority: P1
     status: has
@@ -764,7 +764,7 @@ features:
     dimension: [function, conversion]
     priority: P1
     status: partial
-    paths: [web/src/io, web/src/ExportDialog.tsx, web/src/exporting.ts, web/src/App.tsx, web/src/devHost.ts, web/src/dialogs/NewDocumentDialog.tsx, web/src/menus/hidden.ts, web/src/layers/tree.ts, web/src/layers/LayersPanel.tsx, web/src/strings.ts, web/src/app.css, web/tests/files.mjs]
+    paths: [web/src/io, web/src/io/useVectorExport.tsx, web/src/exporting.ts, web/src/App.tsx, web/src/devHost.ts, web/src/dialogs/NewDocumentDialog.tsx, web/src/menus/hidden.ts, web/src/layers/tree.ts, web/src/layers/LayersPanel.tsx, web/src/strings.ts, web/src/app.css, web/tests/files.mjs]
     target: "Illustrator"
     gap: "Open and a new document's Open go through host/open, so the host chooses the kit (in Kition a PDF opens in the PDF kit, not here); no PDF/AI page chooser; Place puts the file in the middle of the view at 100% (no place cursor, no link to the file, no Show Import Options); a drop places, it never opens a document; Paste in Front, in Back and in Place use the engine's clipboard, only Cmd+V and Edit › Paste read the system's; when the browser refuses to write the system clipboard the next Cmd+V pastes the engine's copy whatever the system clipboard holds; PDF export takes the engine's default preset (the dialog shows no PDF options: compatibility, editing kept, layers; file.export takes them); WebP is lossless only; a slow job's Cancel drops its result when the engine is done (the engine cannot be stopped midway, and reports no fraction done); new type's placeholder copy stays English (the engine's text.add takes only a bool)."
     cases: [vector.editor.files/files-gestures, vector.editor.files/files-rules, regressions/issue-place-file, regressions/issue-clipboard-out]

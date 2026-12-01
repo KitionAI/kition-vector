@@ -9,6 +9,8 @@
 export type HiddenRow = { command: string; path: readonly string[] }
 
 const HOST_FILE = 'The host opens, saves, and closes documents.'
+/** The File menu is the shared one (KitCommon CM-S1), not the engine's rows. */
+const FILE_MENU = "File is the shared File menu (KitCommon CM-S1): its rows are the shared ones (New from Template…, Place…, Save a Copy…, Export…, Print…, Properties…), which the editor runs through the host, and Kition's own (New…, Open…, Save, Document Setup…, Document Color Mode)."
 const HOST_WRITES = 'Writes a file the page cannot keep; File › Export… writes through the host instead.'
 const LOCAL_FILE = 'Reads a file from a local folder, which an editor in the browser cannot reach.'
 
@@ -18,11 +20,8 @@ const NEVER: Readonly<Record<string, string>> = {
   'file.close': HOST_FILE,
   'file.closeAll': HOST_FILE,
   'file.saveAs': HOST_FILE,
-  'file.saveCopy': "Kition's own File › Save a Copy… row writes the copy beside the drawing through the host; the engine's would write to a local path.",
   'file.revert': 'The host reverts a document to its saved copy.',
   'file.exportForScreens': HOST_WRITES,
-  'file.exportSelection': HOST_WRITES,
-  'file.exportForOffice': HOST_WRITES,
   'file.saveAsTemplate': HOST_WRITES,
   'plugin.reload': 'Reloads plug-ins from a local folder, which an editor in the browser cannot reach.',
 }
@@ -31,14 +30,11 @@ const NEVER: Readonly<Record<string, string>> = {
  * Rows hidden until what they need is built, with the reason.
  */
 const NOT_BUILT: Readonly<Record<string, string>> = {
-  'file.place': "Kition's own File › Place… row (Cmd+Shift+P) picks the file through the host and places its bytes; the engine's row asks for a local path.",
   'view.printTiling': 'Shows the pages of the print settings on the canvas, which the canvas does not draw (the Print Tiling tool is off the rail); printing goes through the host.',
-  'file.newFromTemplate': "Kition's own File › New from Template… row picks the template through the host and writes the new drawing beside this one; the engine's row asks for a local path.",
   'file.setUnits': "Kition's own File › Document Setup… row sets the units with the rest of the document's settings.",
   'recolor.apply': 'Recolor Artwork needs a colour-mapping dialog of its own, cut for the launch (plan section 1).',
   'edit.colorSettings': 'Needs a list of colour profiles to choose from; the engine has none to offer in the browser.',
   'edit.assignProfile': 'Needs a list of colour profiles to choose from; the engine has none to offer in the browser.',
-  'edit.findNext': 'Finds what Find and Replace… last searched for, which the editor does not keep yet; Find and Replace… finds it.',
   'text.insert': 'Inserts a glyph into the text being edited: it needs the Glyphs panel, not built yet; type it with the Type tool.',
   'text.insertInline': 'Inserts a symbol into text: symbols are cut for the launch (plan section 1).',
   'graph.setData': "Graphs are cut for the launch (their tools are off the rail); the data sheet is not built.",
@@ -80,6 +76,7 @@ const KEPT_PANELS = new Set(['Pathfinder'])
 export function hiddenReason(row: HiddenRow): string | null {
   const own = NEVER[row.command] ?? NOT_BUILT[row.command]
   if (own) return own
+  if (row.path[0] === 'File' && row.command !== 'file.documentColorMode') return FILE_MENU
   const [top, panel] = row.path
   if (top === 'Window' && panel && !KEPT_PANELS.has(panel)) return PANELS[panel] ?? 'A panel command: it comes back in its panel’s menu when the panel is built.'
   return null

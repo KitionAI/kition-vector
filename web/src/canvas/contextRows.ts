@@ -26,15 +26,18 @@ const isText = (kind: string) => /type|text/i.test(kind)
 /** The rows of the menu for `selection`, separators only between groups of rows. */
 export function contextRows(selection: ContextSelection): ContextRow[] {
   const groups: ContextRow[][] = []
+  const { kinds } = selection
+  // Something selected: Cut, Copy and Paste come first (KitCommon CM-S4; `CanvasMenu` draws them
+  // as the shared clipboard rows, with Delete).
+  if (kinds.length) groups.push([item('Cut', 'edit.cut'), item('Copy', 'edit.copy'), item('Paste', 'edit.paste')])
   if (selection.isolated) groups.push([item('Exit Isolation Mode', 'object.exitIsolation')])
   groups.push([item('Undo', 'edit.undo'), item('Redo', 'edit.redo')])
-  const { kinds } = selection
   if (!kinds.length) {
     groups.push([item('Paste', 'edit.paste'), item('Paste in Place', 'edit.pasteInPlace')])
     groups.push([item('Select All', 'edit.selectAll')])
     return join(groups)
   }
-  groups.push([item('Cut', 'edit.cut'), item('Copy', 'edit.copy'), item('Paste', 'edit.paste'), item('Paste in Front', 'edit.pasteInFront')])
+  groups.push([item('Paste in Front', 'edit.pasteInFront')])
   const structure: ContextRow[] = []
   if (kinds.length === 1 && isGroup(kinds[0]) && selection.only !== null) structure.push(item('Isolate Selected Group', 'object.isolate', { id: selection.only }))
   if (kinds.length > 1) structure.push(item('Group', 'arrange.group'))

@@ -20,7 +20,7 @@ test('a "…" row with values to ask opens the generic dialog; the transforms op
   // A row that needs a value without "…" asks too; a hidden row never opens a dialog.
   assert.equal(dialogFor({ id: 'file.documentColorMode', title: 'Document Color Mode', menu: ['File'], asks: true }), 'params')
   assert.equal(dialogFor({ id: 'layer.new', title: 'New Layer…', menu: ['Window', 'Layers'], asks: true }), null)
-  assert.ok(previews('object.move') && previews('effect.apply') && !previews('object.rasterize') && !previews('file.setInfo'))
+  assert.ok(previews('object.move') && previews('effect.apply') && !previews('object.rasterize') && !previews('file.properties'))
   assert.ok(isEllipsis('Rasterize…') && isEllipsis('Rasterize...') && !isEllipsis('Rasterize'))
   assert.equal(withoutEllipsis('Offset Path…'), 'Offset Path')
 })
@@ -29,9 +29,11 @@ test('the hidden table keeps the panel rows off the menus but their shortcuts on
   assert.ok(hiddenReason({ command: 'layer.new', path: ['Window', 'Layers'] }))
   assert.equal(hiddenReason({ command: 'object.pathfinder.unite', path: ['Window', 'Pathfinder'] }), null)
   assert.equal(hiddenReason({ command: 'object.move', path: ['Object', 'Transform'] }), null)
-  assert.ok(hiddenReason({ command: 'file.place', path: ['File'] }))
+  assert.ok(hiddenReason({ command: 'view.printTiling', path: ['View'] }))
   assert.ok(!isHiddenEverywhere('layer.new'), "New Layer's Cmd+L still runs it")
-  assert.ok(isHiddenEverywhere('file.place') && isHiddenEverywhere('file.saveAs'))
+  assert.ok(isHiddenEverywhere('view.printTiling') && isHiddenEverywhere('file.saveAs'))
+  // File's shared rows run the editor's own placing, copy and template through the host (KitCommon CM-S1).
+  assert.ok(!isHiddenEverywhere('file.place') && !isHiddenEverywhere('file.saveCopy') && !isHiddenEverywhere('file.newFromTemplate'))
 })
 
 test('the generic dialog reads ranges, defaults and choices from the schema and the notes', () => {

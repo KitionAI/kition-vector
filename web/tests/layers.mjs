@@ -365,7 +365,7 @@ try {
   await until(async () => (await details()).artboards[1]?.width === 400)
   step('Artboard Options sets the width', (await details()).artboards[1]?.width === 400, JSON.stringify((await details()).artboards[1]))
   // The status bar: next, previous and the list move the view to the artboard.
-  const zoomOf = async () => Number(((await kit.locator('.kui-zoom-value').first().textContent()) ?? '').replace(/[^0-9.]/g, ''))
+  const zoomOf = async () => Number(((await kit.getByTestId('vector-zoom-value').inputValue().catch(() => '')) ?? '').replace(/[^0-9.]/g, ''))
   const pick = kit.getByTestId('vector-artboard-pick')
   await kit.getByTestId('vector-artboard-previous').click()
   await until(async () => (await pick.inputValue()) === '0')

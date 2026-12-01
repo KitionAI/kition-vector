@@ -118,7 +118,7 @@ test("every generic dialog's control and choice has a Chinese label (the editor'
 /** A drawing ready for `command`: a rich drawing with everything selected, or the objects it needs. */
 function documentFor(command) {
   const doc = richDocument(true)
-  if (command.startsWith('text.') || command === 'edit.findReplace') {
+  if (command.startsWith('text.') || command === 'edit.replace') {
     doc.execute('edit.deselectAll', '{}')
     doc.execute('select.object.textObjects', '{}')
   }
@@ -142,7 +142,7 @@ test("every generic dialog's starting values run in the engine (the rows that fa
       const fields = paramFields(command)
       const params = paramsOf(fields, initialValues(fields))
       // Find and Replace needs something to find; the dialog's OK waits for it.
-      if (command.id === 'edit.findReplace') params.find = 'Kition'
+      if (command.id === 'edit.replace') params.text = 'Kition'
       doc.execute(command.id, JSON.stringify(params))
       ran += 1
     } catch (error) {

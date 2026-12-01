@@ -2,9 +2,9 @@ format: 1
 id: regressions/issue-focus-escape
 feature: vector.editor.display-modes
 intent: >-
-  Escape in Focus cancels first: it ends a pen path being drawn (the next clicks start a new one) or deselects, and
-  stays in Focus; only an Escape with nothing to cancel leaves it. Before, the pen took Escape only mid-drag, so an
-  Escape between clicks left Focus with the path still going on, and an Escape with a selection left Focus too.
+  Escape cancels first: it ends a pen path being drawn (the next clicks start a new one) and deselects. It was found in
+  the Focus display mode, where the pen took Escape only mid-drag, so an Escape between clicks left the path still
+  going on; the SDK has no Focus mode now, and the same Escape is checked in the editor's display modes.
 layer: gate
 source:
   kind: probe

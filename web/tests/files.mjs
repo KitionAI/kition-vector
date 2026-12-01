@@ -96,7 +96,7 @@ try {
 
   // ---------- File › New…, and its notice's Open ----------
   await kit.getByTestId('vector-menu-File').click()
-  await kit.getByTestId('vector-menu-new').click()
+  await kit.getByTestId('vector-control-file.new').click()
   const dialog = kit.getByTestId('vector-dialog')
   await dialog.waitFor({ state: 'visible', timeout: 10000 })
   await kit.getByTestId('vector-dialog-name').locator('input').fill('Card').catch(() => kit.getByTestId('vector-dialog-name').fill('Card'))
@@ -204,7 +204,7 @@ try {
   let count = (await nodes()).length
   let history = await steps()
   await kit.getByTestId('vector-menu-File').click()
-  await kit.getByTestId('vector-menu-place').click()
+  await kit.getByTestId('vector-cmd-file.place').click()
   const placed = await until(async () => (await nodes()).length === count + 1, 80)
   const image = (await nodes()).find((node) => !reopened.some((old) => old.id === node.id))
   await shot('files-placed')
@@ -290,16 +290,16 @@ try {
   // ---------- Export: SVG with outlined text; PNG at 2x is twice the size of 1x ----------
   const exportWith = async (setup) => {
     await kit.getByTestId('vector-menu-File').click()
-    await kit.getByTestId('vector-menu-export').click()
+    await kit.getByTestId('vector-cmd-file.export').click()
     await kit.getByTestId('vector-export-dialog').waitFor({ state: 'visible', timeout: 10000 })
     await setup()
     await until(async () => /\d/.test((await kit.getByTestId('vector-export-size').textContent()) ?? ''), 60)
-    await kit.getByTestId('vector-export-run').click()
+    await kit.getByTestId('vector-export-dialog-export').click()
     await until(async () => (await kit.getByTestId('vector-export-dialog').count()) === 0, 100)
   }
   await exportWith(async () => {
-    await kit.getByTestId('vector-export-format').selectOption('svg')
-    const box = kit.getByTestId('vector-export-outline-text')
+    await kit.getByTestId('vector-export-dialog-format').selectOption('svg')
+    const box = kit.getByTestId('vector-export-dialog-field-outlineText')
     if (!(await box.isChecked())) await box.check()
     await shot('files-export-svg')
   })
@@ -307,15 +307,15 @@ try {
   const outlined = await text('Card.svg')
   step('Export SVG with text as outlines has no <text>', outlined.includes('<svg') && !outlined.includes('<text'), `${outlined.length} bytes`)
   await exportWith(async () => {
-    await kit.getByTestId('vector-export-format').selectOption('png')
-    await kit.getByTestId('vector-export-scope').selectOption('artboard:0')
-    await kit.getByTestId('vector-export-scale').selectOption('1')
+    await kit.getByTestId('vector-export-dialog-format').selectOption('png')
+    await kit.getByTestId('vector-export-dialog-scope-current').click()
+    await kit.getByTestId('vector-export-dialog-field-scale-1').click()
   })
   await until(async () => ((await file('Card.png'))?.bytes.length ?? 0) > 0, 100)
   await exportWith(async () => {
-    await kit.getByTestId('vector-export-format').selectOption('png')
-    await kit.getByTestId('vector-export-scope').selectOption('artboard:0')
-    await kit.getByTestId('vector-export-scale').selectOption('2')
+    await kit.getByTestId('vector-export-dialog-format').selectOption('png')
+    await kit.getByTestId('vector-export-dialog-scope-current').click()
+    await kit.getByTestId('vector-export-dialog-field-scale-2').click()
     await shot('files-export-png')
   })
   await until(async () => ((await file('Card 2.png'))?.bytes.length ?? 0) > 0, 100)
@@ -329,14 +329,14 @@ try {
     window.devHost.scriptHostPick('Badge.svg')
   }, svgMarkup)
   await kit.getByTestId('vector-menu-File').click()
-  await kit.getByTestId('vector-menu-open').click()
+  await kit.getByTestId('vector-control-file.open').click()
   await openIn('Badge.svg')
   await page.waitForTimeout(1200)
   const badge = await nodes()
   step('File › Open… opens an SVG picked through the host, as editable art', badge.flatMap((node) => [node.kind, ...(node.children ?? []).map((child) => child.kind)]).filter((kind) => kind === 'Rectangle' || kind === 'Ellipse').length === 2, JSON.stringify(badge.map((node) => node.kind)))
   await kit.getByTestId('vector-menu-File').click()
-  const saveLabel = (await kit.getByTestId('vector-menu-save').textContent()) ?? ''
-  await kit.getByTestId('vector-menu-save').click()
+  const saveLabel = (await kit.getByTestId('vector-control-file.save').textContent()) ?? ''
+  await kit.getByTestId('vector-control-file.save').click()
   const native = await until(async () => ((await file('Badge.kvector'))?.bytes.length ?? 0) > 0, 100)
   await shot('files-saved-native')
   step('Save on a drawing read from SVG writes Badge.kvector beside it and leaves the SVG as it was', native && saveLabel.includes('.kvector') && (await text('Badge.svg')) === svgMarkup && (await text('Badge.kvector')).includes('"kvector"'), JSON.stringify({ saveLabel, toast: await toast() }))

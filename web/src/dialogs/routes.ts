@@ -7,8 +7,8 @@ import { isHiddenCommand } from '../menus/hidden.ts'
  * a panel, a tool's request) asks this first. Pure, so the rules are tested without a browser.
  */
 
-/** The purpose-built dialogs, and `params`, the generic one drawn from a command's parameters. */
-export type DialogKind = 'move' | 'rotate' | 'scale' | 'reflect' | 'shear' | 'transformEach' | 'colorBalance' | 'params'
+/** The purpose-built dialogs, `params` the generic one drawn from a command's parameters, and `frame` the editor frame's own (KitCommon). */
+export type DialogKind = 'move' | 'rotate' | 'scale' | 'reflect' | 'shear' | 'transformEach' | 'colorBalance' | 'params' | 'frame'
 
 /** Commands with a dialog of their own. */
 export const PURPOSE_BUILT: Readonly<Record<string, DialogKind>> = {
@@ -28,6 +28,13 @@ export const PURPOSE_BUILT: Readonly<Record<string, DialogKind>> = {
  */
 export const ASKS_ALWAYS: ReadonlySet<string> = new Set(['file.documentColorMode', 'text.changeCase', 'view.proofSetup'])
 
+/**
+ * Commands the editor frame answers with its own dialog or bar when they run without parameters
+ * (KitCommon 1.0): File › Export…, Print… and Properties…, Edit › Find… and Replace…. They run
+ * without parameters, and the frame opens its dialog or bar; never the generic dialog.
+ */
+export const FRAME_OWNED: ReadonlySet<string> = new Set(['file.export', 'file.print', 'file.properties', 'edit.find', 'edit.replace'])
+
 /** A command as the routing reads it: its id, its title ("Offset Path…"), its menu, and whether it has a parameter a person can set. */
 export type RoutedCommand = { id: string; title: string; menu?: readonly string[] | null; asks: boolean }
 
@@ -38,6 +45,7 @@ export type RoutedCommand = { id: string; title: string; menu?: readonly string[
  */
 export function dialogFor(command: RoutedCommand): DialogKind | null {
   if (isHiddenCommand(command.id, command.menu)) return null
+  if (FRAME_OWNED.has(command.id)) return 'frame'
   const own = PURPOSE_BUILT[command.id]
   if (own) return own
   return (isEllipsis(command.title) || ASKS_ALWAYS.has(command.id)) && command.asks ? 'params' : null
