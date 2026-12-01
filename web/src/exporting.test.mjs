@@ -12,13 +12,13 @@ test('names the file after the drawing, next to it', () => {
   assert.equal(exportStem('.kvector'), 'Drawing')
   assert.equal(exportFolder('brand/Logo.kvector'), 'brand/')
   assert.equal(exportFolder('Logo.kvector'), '')
-  const [svg] = exportFiles({ data: btoa('<svg/>') }, doc, 'svg')
+  const [svg] = exportFiles({ dataBase64: btoa('<svg/>') }, doc, 'svg')
   assert.equal(svg.path, 'brand/Logo.svg')
   assert.equal(new TextDecoder().decode(svg.bytes), '<svg/>')
 })
 
 test('one file per artboard takes the artboard names, else numbers', () => {
-  const answer = { data: PNG, files: [{ name: 'x-1.png', data: PNG }, { name: 'x-2.png', data: PNG }] }
+  const answer = { dataBase64: PNG, files: [{ name: 'x-1.png', dataBase64: PNG }, { name: 'x-2.png', dataBase64: PNG }] }
   assert.deepEqual(exportFiles(answer, doc, 'png', ['Icon', 'Banner/Wide']).map((file) => file.path), ['brand/Logo - Icon.png', 'brand/Logo - Banner_Wide.png'])
   assert.deepEqual(exportFiles(answer, doc, 'png', ['Same', 'Same']).map((file) => file.path), ['brand/Logo - 1.png', 'brand/Logo - 2.png'])
   assert.deepEqual(exportFiles(answer, doc, 'png').map((file) => file.path), ['brand/Logo - 1.png', 'brand/Logo - 2.png'])
@@ -26,7 +26,7 @@ test('one file per artboard takes the artboard names, else numbers', () => {
 })
 
 test('answers the paths the host wrote, and stops at its refusal', async () => {
-  const files = exportFiles({ data: PNG }, doc, 'png')
+  const files = exportFiles({ dataBase64: PNG }, doc, 'png')
   assert.deepEqual(await writeExports(files, async (path) => path.replace('.png', ' 2.png')), ['brand/Logo 2.png'], 'the host may choose an unused name')
   await assert.rejects(
     writeExports(files, async () => {

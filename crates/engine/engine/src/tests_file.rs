@@ -222,14 +222,14 @@ fn raster_export_too_large_is_an_error_not_a_crash() {
     std::fs::create_dir_all(&dir).unwrap();
     for format in ["png", "jpg", "webp"] {
         let path = dir.join(format!("big.{format}"));
-        let e = s.execute("file.export", &json!({"path": path.to_string_lossy(), "scale": 300.0 / 72.0})).unwrap_err().to_string();
+        let e = s.execute("file.export", &json!({"format": format, "path": path.to_string_lossy(), "scale": 300.0 / 72.0})).unwrap_err().to_string();
         assert!(e.contains("pixels"), "{format}: {e}");
         assert!(!path.exists(), "{format}");
         assert!(s.execute("file.serialize", &json!({"format": format, "scale": 300.0 / 72.0})).is_err(), "{format}");
     }
     // A size within the limits still exports.
     let path = dir.join("ok.png");
-    s.execute("file.export", &json!({"path": path.to_string_lossy(), "scale": 0.25})).unwrap();
+    s.execute("file.export", &json!({"format": "png", "path": path.to_string_lossy(), "scale": 0.25})).unwrap();
     assert!(std::fs::read(&path).unwrap().starts_with(b"\x89PNG"));
     let _ = std::fs::remove_dir_all(dir);
 }

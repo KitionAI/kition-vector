@@ -28,9 +28,12 @@ fn pages(bytes: &[u8]) -> usize {
     kition_vector_pdf::import(bytes).unwrap().artboards.len()
 }
 
-/// `p` plus `format: pdf` (the same options through `file.export`).
+/// `p` plus `format: pdf` (the same options through `file.export`, which names `range` `pages`).
 fn as_export(p: &Value) -> Value {
     let mut o = p.as_object().cloned().unwrap_or_default();
+    if let Some(range) = o.remove("range") {
+        o.insert("pages".into(), range);
+    }
     o.insert("format".into(), json!("pdf"));
     Value::Object(o)
 }

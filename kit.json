@@ -50,17 +50,87 @@
     {
       "extension": "svg",
       "mime": "image/svg+xml",
-      "command": "file.exportBytes"
+      "command": "file.export"
+    },
+    {
+      "extension": "svgz",
+      "mime": "image/svg+xml",
+      "command": "file.export"
     },
     {
       "extension": "pdf",
       "mime": "application/pdf",
-      "command": "file.exportBytes"
+      "command": "file.export"
+    },
+    {
+      "extension": "ai",
+      "mime": "application/pdf",
+      "command": "file.export"
     },
     {
       "extension": "png",
       "mime": "image/png",
-      "command": "file.exportBytes"
+      "command": "file.export"
+    },
+    {
+      "extension": "jpg",
+      "mime": "image/jpeg",
+      "command": "file.export"
+    },
+    {
+      "extension": "webp",
+      "mime": "image/webp",
+      "command": "file.export"
+    },
+    {
+      "extension": "gif",
+      "mime": "image/gif",
+      "command": "file.export"
+    },
+    {
+      "extension": "tiff",
+      "mime": "image/tiff",
+      "command": "file.export"
+    },
+    {
+      "extension": "bmp",
+      "mime": "image/bmp",
+      "command": "file.export"
+    },
+    {
+      "extension": "tga",
+      "mime": "image/x-tga",
+      "command": "file.export"
+    },
+    {
+      "extension": "psd",
+      "mime": "image/x-psd",
+      "command": "file.export"
+    },
+    {
+      "extension": "txt",
+      "mime": "text/plain",
+      "command": "file.export"
+    },
+    {
+      "extension": "dxf",
+      "mime": "image/vnd.dxf",
+      "command": "file.export"
+    },
+    {
+      "extension": "eps",
+      "mime": "application/postscript",
+      "command": "file.export"
+    },
+    {
+      "extension": "emf",
+      "mime": "image/emf",
+      "command": "file.export"
+    },
+    {
+      "extension": "wmf",
+      "mime": "image/wmf",
+      "command": "file.export"
     }
   ],
   "capabilities": [
@@ -95,8 +165,8 @@
     "objectModel": true,
     "layout": false,
     "export": {
-      "command": "file.exportBytes",
-      "data": "data"
+      "command": "file.export",
+      "data": "dataBase64"
     },
     "describe": {
       "noun": "vector drawing",

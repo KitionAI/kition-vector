@@ -30,7 +30,7 @@ fn use_artboards_writes_one_file_per_artboard_in_the_range() {
     let mut s = session(60.0, 40.0, 5);
     let dir = tmp_dir("range");
     let path = dir.join("Logo.png").to_string_lossy().to_string();
-    let r = s.execute("file.export", &json!({"path": path, "useArtboards": true, "range": "1-3,5"})).unwrap();
+    let r = s.execute("file.export", &json!({"format": "png", "path": path, "useArtboards": true, "pages": "1-3,5"})).unwrap();
     let files: Vec<&str> = r["files"].as_array().unwrap().iter().map(|f| f.as_str().unwrap()).collect();
     let names: Vec<&str> = files.iter().map(|f| f.rsplit(['/', '\\']).next().unwrap()).collect();
     assert_eq!(names, ["Logo-Artboard-1.png", "Logo-Artboard-2.png", "Logo-Artboard-3.png", "Logo-Artboard-5.png"], "{r}");
@@ -45,12 +45,12 @@ fn use_artboards_writes_one_file_per_artboard_in_the_range() {
     assert_eq!(files[0]["name"], "Untitled-1-Artboard-1.jpg");
     assert_eq!(&b64(&files[4])[..2], [0xFF, 0xD8]);
     // One artboard is one file, written where asked; a PDF holds the range as pages of one file.
-    let r = s.execute("file.export", &json!({"format": "webp", "useArtboards": true, "artboards": [3]})).unwrap();
+    let r = s.execute("file.export", &json!({"format": "webp", "useArtboards": true, "pages": "4"})).unwrap();
     assert!(r.get("files").is_none() && !b64(&r).is_empty(), "{r}");
-    let r = s.execute("file.export", &json!({"format": "pdf", "useArtboards": true, "range": "2-4"})).unwrap();
+    let r = s.execute("file.export", &json!({"format": "pdf", "useArtboards": true, "pages": "2-4"})).unwrap();
     assert_eq!(kition_vector_pdf::import(&b64(&r)).unwrap().artboards.len(), 3);
     // Without Use Artboards a raster export holds one artboard.
-    assert!(s.execute("file.export", &json!({"format": "png", "range": "1-2"})).is_err());
+    assert!(s.execute("file.export", &json!({"format": "png", "pages": "1-2"})).is_err());
     let _ = std::fs::remove_dir_all(dir);
 }
 
@@ -69,10 +69,10 @@ fn per_artboard_names_keep_the_folder_and_extension() {
 fn bad_artboard_choices_error() {
     let mut s = session(20.0, 20.0, 3);
     for p in [
-        json!({"useArtboards": true, "range": ""}),
-        json!({"useArtboards": true, "range": "4"}),
-        json!({"useArtboards": true, "artboards": []}),
-        json!({"useArtboards": "yes"}),
+        json!({"format": "png", "useArtboards": true, "pages": ""}),
+        json!({"format": "png", "useArtboards": true, "pages": "4"}),
+        json!({"format": "png", "useArtboards": true, "artboards": []}),
+        json!({"format": "png", "useArtboards": "yes"}),
         json!({"format": "pdf", "useArtboards": "yes"}),
     ] {
         assert!(s.execute("file.export", &p).is_err(), "{p}");
@@ -93,7 +93,7 @@ fn without_artboards_the_export_covers_the_visible_art() {
     let img = rgba(&png);
     assert_eq!(img.dimensions(), (110, 65));
     assert_eq!(img.get_pixel(0, 0)[3], 255, "the art starts at the corner");
-    assert_eq!(rgba(&b64(&s.execute("file.export", &json!({"format": "png", "useArtboards": false, "ppi": 144})).unwrap())).dimensions(), (220, 130));
+    assert_eq!(rgba(&b64(&s.execute("file.export", &json!({"format": "png", "useArtboards": false, "dpi": 144})).unwrap())).dimensions(), (220, 130));
     // A PDF takes the art's bounds too (SVG has its own `useArtboards` option).
     let pdf = kition_vector_pdf::import(&b64(&s.execute("file.export", &json!({"format": "pdf", "useArtboards": false})).unwrap())).unwrap();
     let page = pdf.artboards[0].rect;
@@ -120,22 +120,21 @@ fn export_bytes_answers_the_file_in_data_and_writes_none() {
     let mut s = session(60.0, 40.0, 2);
     s.execute("shape.rectangle", &json!({"x": 5, "y": 5, "width": 20, "height": 10})).unwrap();
     let before = std::sync::Arc::clone(&s.doc().unwrap().doc);
-    let data = |v: &Value| kition_vector_format::base64_decode(v["data"].as_str().expect("data")).unwrap();
-    let svg = s.execute("file.exportBytes", &json!({"format": "svg", "artboard": 0})).unwrap();
+    let data = |v: &Value| kition_vector_format::base64_decode(v["dataBase64"].as_str().expect("dataBase64")).unwrap();
+    let svg = s.execute("file.export", &json!({"format": "svg", "pages": "1"})).unwrap();
     assert_eq!(svg["format"], "svg");
     assert!(String::from_utf8(data(&svg)).unwrap().contains("<svg"), "{svg}");
-    assert!(svg.get("dataBase64").is_none() && svg.get("path").is_none());
-    let pdf = s.execute("file.exportBytes", &json!({"format": "pdf"})).unwrap();
+    assert!(svg.get("data").is_none() && svg.get("path").is_none());
+    let pdf = s.execute("file.export", &json!({"format": "pdf"})).unwrap();
     assert!(data(&pdf).starts_with(b"%PDF-"));
-    let png =
-        s.execute("file.exportBytes", &json!({"format": "png", "useArtboards": true, "range": "all", "scale": 2, "background": "white"})).unwrap();
+    let png = s.execute("file.export", &json!({"format": "png", "useArtboards": true, "pages": "all", "scale": 2, "background": "white"})).unwrap();
     assert!(data(&png).starts_with(b"\x89PNG"));
     let files = png["files"].as_array().expect("one file per artboard");
     assert_eq!(files.len(), 2);
-    assert!(files.iter().all(|f| f["name"].is_string() && f.get("dataBase64").is_none()));
-    assert_eq!(rgba(&kition_vector_format::base64_decode(files[1]["data"].as_str().unwrap()).unwrap()).dimensions(), (120, 80));
-    let svgs = s.execute("file.exportBytes", &json!({"format": "svg", "useArtboards": true, "range": "all"})).unwrap();
+    assert!(files.iter().all(|f| f["name"].is_string() && f.get("data").is_none()));
+    assert_eq!(rgba(&kition_vector_format::base64_decode(files[1]["dataBase64"].as_str().unwrap()).unwrap()).dimensions(), (120, 80));
+    let svgs = s.execute("file.export", &json!({"format": "svg", "useArtboards": true, "pages": "all"})).unwrap();
     assert_eq!(svgs["files"].as_array().map(Vec::len), Some(2), "one SVG per artboard");
-    assert!(s.execute("file.exportBytes", &json!({"format": "nope"})).is_err());
+    assert!(s.execute("file.export", &json!({"format": "nope"})).is_err());
     assert!(std::sync::Arc::ptr_eq(&before, &s.doc().unwrap().doc), "an export changes nothing");
 }

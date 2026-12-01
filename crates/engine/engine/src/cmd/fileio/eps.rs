@@ -291,7 +291,7 @@ pub(super) fn encode(doc: &Document, p: &Value) -> Result<Encoded> {
 fn export_eps(s: &mut Session, p: &Value) -> Result<Value> {
     let mut q = if p.is_object() { p.clone() } else { json!({}) };
     q["format"] = json!("eps");
-    super::export::export(s, &q)
+    super::export::export_as(s, &q, "file.export")
 }
 
 /// `p` with a saved flattener preset of the session's written out (see [`expanded`]).

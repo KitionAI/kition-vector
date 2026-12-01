@@ -1061,7 +1061,7 @@
   }
  },
  "file.export": {
-  "description": "Writes the document, its selection or chosen artboards to a file in a format (SVG, PDF, PNG, JPEG, TIFF, PSD, DXF, EPS and more) with that format's options, or answers the data when no path is given. Never changes the document's own path.",
+  "description": "Writes the document, chosen artboards (`pages`) or objects (`ids`) in another format (SVG, PDF, PNG, JPEG, WebP, TIFF, PSD, DXF, EPS and more) with that format's options: to `path`, or without one as base64 `dataBase64` (with `files` when the format writes one file per artboard) for the host to write. A parameter that does not apply to the format is refused. Never changes the document.",
   "output": {
    "additionalProperties": true,
    "properties": {
@@ -1098,37 +1098,7 @@
    },
    "matte": {
     "type": "string"
-   },
-   "selectionOnly": {
-    "type": "boolean"
    }
-  }
- },
- "file.exportBytes": {
-  "description": "Answers the document, its selection or chosen artboards as a file in a format (SVG, PDF, PNG, JPEG, TIFF, PSD, DXF, EPS and more) with file.export's options, as base64 `data` (with `files` when the format writes one file per artboard), without writing a file or changing the document: the host writes it.",
-  "output": {
-   "additionalProperties": true,
-   "properties": {
-    "bytes": {
-     "type": "number"
-    },
-    "data": {
-     "type": "string"
-    },
-    "files": {
-     "type": "array"
-    },
-    "format": {
-     "type": "string"
-    },
-    "linked": {
-     "type": "array"
-    },
-    "warnings": {
-     "type": "array"
-    }
-   },
-   "type": "object"
   }
  },
  "file.exportDxf": {

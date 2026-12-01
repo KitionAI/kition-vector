@@ -73,15 +73,15 @@ fn use_artboards_writes_one_drawing_per_artboard() {
     for f in files {
         assert_eq!(entities(&text(f)), ["LWPOLYLINE", "HATCH"], "each holds the art over its artboard");
     }
-    let r = s.execute("file.export", &json!({"format": "dxf", "useArtboards": true, "range": "2"})).unwrap();
+    let r = s.execute("file.export", &json!({"format": "dxf", "useArtboards": true, "pages": "2"})).unwrap();
     assert!(r.get("files").is_none());
     assert_eq!(entities(&text(&r)), ["LWPOLYLINE", "HATCH"]);
     // Without artboards: the origin at the art's bounds.
     let r = s.execute("file.export", &json!({"format": "dxf", "useArtboards": false, "unit": "pt"})).unwrap();
     let dxf = text(&r);
     assert_eq!(header(&dxf, "$LIMMIN").as_deref(), Some("0"));
-    assert!(s.execute("file.export", &json!({"format": "dxf", "artboard": 5})).is_err());
-    let e = s.execute("file.export", &json!({"format": "dxf", "range": "1-2"})).unwrap_err().to_string();
+    assert!(s.execute("file.export", &json!({"format": "dxf", "pages": "6"})).is_err());
+    let e = s.execute("file.export", &json!({"format": "dxf", "pages": "1-2"})).unwrap_err().to_string();
     assert!(e.contains("useArtboards"), "{e}");
 }
 
@@ -92,11 +92,15 @@ fn selected_only_exports_the_selection_in_its_layers() {
     s.execute("paint.setStroke", &json!({"color": "#000000"})).unwrap();
     let line = s.execute("shape.line", &json!({"x1": 0, "y1": 90, "x2": 90, "y2": 90})).unwrap()["id"].as_u64().unwrap();
     s.execute("select.set", &json!({"ids": [line]})).unwrap();
-    let dxf = text(&s.execute("file.export", &json!({"format": "dxf", "selectedOnly": true})).unwrap());
+    let dxf = text(&s.execute("file.exportDxf", &json!({"selectedOnly": true})).unwrap());
     assert_eq!(entities(&dxf), ["LWPOLYLINE"]);
     assert!(dxf.contains("\n  2\nTop\n") && !dxf.contains("\n  2\nLayer 1\n"), "only the selection's layer");
+    // file.export names the objects instead.
+    let dxf = text(&s.execute("file.export", &json!({"format": "dxf", "ids": [line]})).unwrap());
+    assert_eq!(entities(&dxf), ["LWPOLYLINE"]);
+    assert!(dxf.contains("\n  2\nTop\n") && !dxf.contains("\n  2\nLayer 1\n"), "only the objects' layer");
     s.execute("edit.deselectAll", &json!({})).unwrap();
-    let e = s.execute("file.export", &json!({"format": "dxf", "selectedOnly": true})).unwrap_err().to_string();
+    let e = s.execute("file.exportDxf", &json!({"selectedOnly": true})).unwrap_err().to_string();
     assert!(e.contains("select something"), "{e}");
     // Other formats take it too.
     s.execute("select.set", &json!({"ids": [line]})).unwrap();

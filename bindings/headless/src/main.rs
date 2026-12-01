@@ -8,7 +8,10 @@
 
 use kition_headless::{FileIdentity, Headless, KitInfo};
 
-const SANDBOXED: &[&str] = &[];
+/// Commands whose file parameter is safe here: `file.export` answers the file's bytes when it is
+/// given no path (the agent's export, `agent.export`), and the engine refuses every path while the
+/// host owns the files.
+const SANDBOXED: &[&str] = &["file.export"];
 /// `inspect()` keys about the editing session rather than the file.
 const VOLATILE: &[&str] = kition_vector_kit::EDITOR_STATE;
 

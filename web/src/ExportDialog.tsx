@@ -68,7 +68,7 @@ export function ExportDialog({ info, busy, onClose }: { info: VectorInfo; busy: 
     ...info.artboards.map((artboard, index) => [`artboard:${index}` as ExportScope, artboard.name || t('exportArtboard', { number: index + 1 })] as const),
     ...(info.selection.length ? [['selection', t('exportSelection')] as const] : []),
   ]
-  const params = useMemo(() => exportParams(settings), [settings])
+  const params = useMemo(() => exportParams(settings, info.selection), [settings, info.selection])
   const key = JSON.stringify(params)
   const settled = useDebounced(settings, PREVIEW_MS)
 
@@ -80,23 +80,23 @@ export function ExportDialog({ info, busy, onClose }: { info: VectorInfo; busy: 
   useEffect(() => {
     serial.current += 1
     const mine = serial.current
-    const settledParams = exportParams(settled)
+    const settledParams = exportParams(settled, info.selection)
     const settledKey = JSON.stringify(settledParams)
     setUpdating(true)
     void (async () => {
       try {
-        const answer = await query<ExportAnswer>('file.exportBytes', settledParams)
-        if (!answer?.data) throw new Error(t('exportNoFile'))
+        const answer = await query<ExportAnswer>('file.export', settledParams)
+        if (!answer?.dataBase64) throw new Error(t('exportNoFile'))
         let url: string | null = null
         const mime = previewMime(settled.format)
         if (mime) {
-          const first = answer.files && answer.files.length > 1 ? answer.files[0].data : answer.data
+          const first = answer.files && answer.files.length > 1 ? answer.files[0].dataBase64 : answer.dataBase64
           url = URL.createObjectURL(new Blob([Uint8Array.from(atob(first), (char) => char.charCodeAt(0))], { type: mime }))
         } else {
           const board = scopeArtboard(settled.scope) ?? 0
           const width = settled.scope === 'selection' ? (info.selectionBounds?.width ?? 320) : (info.artboards[board]?.width ?? 320)
-          const picture = await query<ExportAnswer>('file.exportBytes', previewParams(settled, width))
-          const data = picture?.files && picture.files.length > 1 ? picture.files[0].data : picture?.data
+          const picture = await query<ExportAnswer>('file.export', previewParams(settled, width, 320, info.selection))
+          const data = picture?.files && picture.files.length > 1 ? picture.files[0].dataBase64 : picture?.dataBase64
           if (data) url = URL.createObjectURL(new Blob([Uint8Array.from(atob(data), (char) => char.charCodeAt(0))], { type: 'image/png' }))
         }
         if (mine !== serial.current) {
@@ -132,8 +132,8 @@ export function ExportDialog({ info, busy, onClose }: { info: VectorInfo; busy: 
     setRunning(true)
     const job = busy.begin(t('busy.export'))
     try {
-      const answer = preview?.key === key ? preview.answer : await query<ExportAnswer>('file.exportBytes', params)
-      if (!answer?.data) throw new Error(t('exportNoFile'))
+      const answer = preview?.key === key ? preview.answer : await query<ExportAnswer>('file.export', params)
+      if (!answer?.dataBase64) throw new Error(t('exportNoFile'))
       if (busy.end(job)) return
       const names = settings.scope === 'all' ? info.artboards.map((artboard) => artboard.name) : []
       const written = await writeExports(exportFiles(answer, host.init.document, format, names), host.exportFile)

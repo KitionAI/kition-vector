@@ -237,15 +237,15 @@ fn pdf_export_honours_artboard_and_range() {
     let mut s = session(100.0, 80.0, 3);
     let pages = |s: &mut Session, p: Value| pdf_pages(&b64(&s.execute("file.export", &p).unwrap()));
     assert_eq!(pages(&mut s, json!({"format": "pdf"})), 3);
-    assert_eq!(pages(&mut s, json!({"format": "pdf", "artboard": 1})), 1);
-    assert_eq!(pages(&mut s, json!({"format": "pdf", "artboards": [0, 2]})), 2);
-    assert_eq!(pages(&mut s, json!({"format": "pdf", "range": "2-3"})), 2);
+    assert_eq!(pages(&mut s, json!({"format": "pdf", "pages": "2"})), 1);
+    assert_eq!(pages(&mut s, json!({"format": "pdf", "pages": "1,3"})), 2);
+    assert_eq!(pages(&mut s, json!({"format": "pdf", "pages": "2-3"})), 2);
     assert_eq!(pdf_pages(&b64(&s.execute("file.serialize", &json!({"format": "pdf", "artboard": 2})).unwrap())), 1);
-    assert!(s.execute("file.export", &json!({"format": "pdf", "artboard": 3})).is_err());
-    assert!(s.execute("file.export", &json!({"format": "pdf", "range": "1-4"})).is_err());
+    assert!(s.execute("file.export", &json!({"format": "pdf", "pages": "4"})).is_err());
+    assert!(s.execute("file.export", &json!({"format": "pdf", "pages": "1-4"})).is_err());
     // Single-image formats take one artboard.
-    assert!(s.execute("file.export", &json!({"format": "png", "range": "1-2"})).is_err());
-    let png = b64(&s.execute("file.export", &json!({"format": "png", "range": "2", "scale": 0.5})).unwrap());
+    assert!(s.execute("file.export", &json!({"format": "png", "pages": "1-2"})).is_err());
+    let png = b64(&s.execute("file.export", &json!({"format": "png", "pages": "2", "scale": 0.5})).unwrap());
     assert_eq!(image::load_from_memory(&png).unwrap().width(), 50);
     assert!(s.execute("file.export", &json!({"format": "png", "scale": "big"})).is_err(), "typed options reject a bad type");
 }
@@ -257,14 +257,14 @@ fn export_without_path_returns_bytes_and_never_retargets() {
     let doc_path = dir.join("doc.kvector").to_string_lossy().to_string();
     s.execute("file.save", &json!({"path": doc_path})).unwrap();
     let copy = dir.join("copy.kvector").to_string_lossy().to_string();
-    let r = s.execute("file.export", &json!({"path": copy})).unwrap();
+    let r = s.execute("file.saveCopy", &json!({"path": copy})).unwrap();
     assert_eq!(r["format"], "kvector");
     assert!(kition_vector_format::sniff(&std::fs::read(&copy).unwrap()));
     assert_eq!(s.doc().unwrap().path.as_deref(), Some(doc_path.as_str()), "exporting the native format keeps the document's path");
     let r = s.execute("file.export", &json!({"format": "jpg"})).unwrap();
     assert_eq!(&b64(&r)[..2], [0xFF, 0xD8]);
     assert!(r.get("path").is_none());
-    assert!(s.execute("file.export", &json!({"path": dir.join("x.dwg").to_string_lossy()})).is_err(), "DWG can't be written");
+    assert!(s.execute("file.export", &json!({"format": "dwg", "path": dir.join("x.dwg").to_string_lossy()})).is_err(), "DWG can't be written");
     // A never-saved document hands its native bytes back.
     let mut s = session(10.0, 10.0, 1);
     let r = s.execute("file.save", &json!({})).unwrap();

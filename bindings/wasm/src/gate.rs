@@ -25,6 +25,11 @@ use serde_json::Value;
 /// a folder; the host keeps the document.
 pub const HOSTED_OFF: &[&str] = &["file.recovery.list", "file.recovery.save"];
 
+/// Commands that name a file only when given one: without their file parameters they answer
+/// bytes for the host to write (`file.export` without `path`), so only a call that passes one
+/// is refused.
+const FILES_WHEN_GIVEN: &[&str] = &["file.export"];
+
 /// What the gate knows of a command: its parameter schema, and whether it names files.
 struct Known {
     schema: Option<Value>,
@@ -67,9 +72,10 @@ pub fn may_run(command: &str, params: &Value) -> Result<(), String> {
         ));
     }
     let Some(known) = KNOWN.get().and_then(|known| known.get(command)) else { return Ok(()) };
-    if !protocol_id(command) || known.names_files {
+    let names_files = known.names_files && (!FILES_WHEN_GIVEN.contains(&command) || gives_a_file(known.schema.as_ref(), params));
+    if !protocol_id(command) || names_files {
         return Err(format!(
-            "`{command}` is not available to the agent: it names files by path, and the host opens, saves, places and exports documents (KHP A28, A29). file.exportBytes answers an export's bytes"
+            "`{command}` is not available to the agent: it names files by path, and the host opens, saves, places and exports documents (KHP A28, A29). file.export without a path answers an export's bytes"
         ));
     }
     if let Some(schema) = &known.schema {
@@ -80,6 +86,15 @@ pub fn may_run(command: &str, params: &Value) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// Whether `params` give one of the file parameters `schema` types (any key, without a schema).
+fn gives_a_file(schema: Option<&Value>, params: &Value) -> bool {
+    let Some(given) = params.as_object() else { return false };
+    match schema {
+        Some(schema) => kition_kit::schema::file_params(schema).iter().any(|file| given.get(file.as_str()).is_some_and(|value| !value.is_null())),
+        None => !given.is_empty(),
+    }
 }
 
 /// [`may_run`] as the engine's step gate.
@@ -98,8 +113,9 @@ mod tests {
     fn steps_that_name_files_are_refused_and_others_run() {
         let doc = crate::VectorDocument::create("Drawing.kvector", 64, 64).unwrap_or_else(|error| panic!("{error}"));
         learn(|| doc.commands());
-        let refused = may_run("file.export", &json!({ "path": "/elsewhere/a.svg" })).err().unwrap_or_default();
-        assert!(refused.contains("not available to the agent") && refused.contains("file.exportBytes"), "{refused}");
+        let refused = may_run("file.export", &json!({ "format": "svg", "path": "/elsewhere/a.svg" })).err().unwrap_or_default();
+        assert!(refused.contains("not available to the agent") && refused.contains("file.export without a path"), "{refused}");
+        assert_eq!(may_run("file.export", &json!({ "format": "svg" })), Ok(()), "an export that names no file answers its bytes");
         assert!(may_run("file.saveAs", &json!({})).is_err(), "a command that names files, whatever its parameters");
         assert_eq!(may_run("shape.rectangle", &json!({ "x": 1, "y": 1, "width": 4, "height": 4 })), Ok(()));
         assert!(may_run("shape.rectangle", &json!({ "widht": 4 })).is_err(), "unknown parameters, as directly");

@@ -592,7 +592,6 @@ impl KitDocument for VectorDocument {
                 params::complete(&command.id, schema);
             }
         }
-        params::export_bytes(&mut commands);
         for command in &mut commands {
             address::apply(command);
         }
@@ -1358,7 +1357,6 @@ mod tests {
             "view.drawMode",
             "edit.copy",
             "file.export",
-            "file.exportBytes",
             "file.exportPdf",
             "file.exportEps",
             "file.exportDxf",
@@ -1388,7 +1386,7 @@ mod tests {
             ("view.drawMode", json!({ "mode": "behind" })),
             ("paint.toggleActive", json!({})),
             ("file.export", json!({ "format": "svg" })),
-            ("file.exportBytes", json!({ "format": "png", "scale": 2, "background": "white", "artboard": 0 })),
+            ("file.export", json!({ "format": "png", "scale": 2, "background": "white", "pages": "1" })),
             ("file.exportPdf", json!({})),
             ("file.exportEps", json!({})),
             ("file.exportDxf", json!({})),
@@ -1427,11 +1425,11 @@ mod tests {
     }
 
     #[test]
-    fn export_bytes_takes_the_export_options_but_a_path() {
+    fn export_answers_the_file_without_a_path() {
         let mut doc = VectorDocument::open("Drawing.kvector", &fixture()).unwrap();
-        let answer = doc.execute("file.exportBytes", json!({ "format": "png", "scale": 2, "background": "white", "artboard": 0 })).unwrap();
-        assert!(answer["data"].as_str().is_some_and(|data| data.starts_with("iVBORw0KGgo")), "{answer}");
-        let refused = doc.execute("file.exportBytes", json!({ "format": "svg", "path": "/tmp/x.svg" })).err().unwrap_or_default();
+        let answer = doc.execute("file.export", json!({ "format": "png", "scale": 2, "background": "white", "pages": "1" })).unwrap();
+        assert!(answer["dataBase64"].as_str().is_some_and(|data| data.starts_with("iVBORw0KGgo")), "{answer}");
+        let refused = doc.execute("file.export", json!({ "format": "svg", "path": "/tmp/x.svg" })).err().unwrap_or_default();
         assert!(refused.contains("path"), "{refused}");
     }
 

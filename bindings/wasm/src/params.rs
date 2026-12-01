@@ -283,15 +283,3 @@ pub fn complete(id: &str, schema: &mut Value) {
         properties.entry(*key).or_insert_with(|| kind.node());
     }
 }
-
-/// `file.exportBytes` takes `file.export`'s options but `path` (it writes no file), so it
-/// gets that command's schema without it.
-pub fn export_bytes(commands: &mut [kition_kit::KitCommand]) {
-    let Some(mut schema) = commands.iter().find(|command| command.id == "file.export").and_then(|command| command.schema.clone()) else { return };
-    if let Some(properties) = schema.as_object_mut() {
-        properties.remove("path");
-    }
-    if let Some(command) = commands.iter_mut().find(|command| command.id == "file.exportBytes") {
-        command.schema = Some(schema);
-    }
-}

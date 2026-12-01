@@ -58,7 +58,7 @@ fn export_writes_an_emf_or_wmf_of_one_artboard() {
     assert_eq!([i32_at(&emf, 24), i32_at(&emf, 28), i32_at(&emf, 32), i32_at(&emf, 36)], [0, 0, side, side]);
     assert_eq!(emf_kinds(&emf).iter().filter(|k| **k == 62).count(), 1, "one rectangle on it");
     // The second artboard alone; serialize gives the same bytes.
-    let second = b64(&s.execute("file.export", &json!({"format": "emf", "artboard": 1})).unwrap());
+    let second = b64(&s.execute("file.export", &json!({"format": "emf", "pages": "2"})).unwrap());
     assert_eq!(emf_kinds(&second).iter().filter(|k| **k == 62).count(), 1);
     assert_eq!(b64(&s.execute("file.serialize", &json!({"format": "emf"})).unwrap()), emf);
     let wmf = b64(&s.execute("file.export", &json!({"format": "wmf"})).unwrap());
@@ -66,7 +66,7 @@ fn export_writes_an_emf_or_wmf_of_one_artboard() {
     assert_eq!(writable_format(None, Some("x/pic.wmf")).unwrap().id, "wmf");
     assert_eq!(writable_format(Some("EMF"), None).unwrap().id, "emf");
     // One file holds one artboard.
-    assert!(s.execute("file.export", &json!({"format": "emf", "artboards": [0, 1]})).is_err());
+    assert!(s.execute("file.export", &json!({"format": "emf", "pages": "1-2"})).is_err());
 }
 
 #[test]

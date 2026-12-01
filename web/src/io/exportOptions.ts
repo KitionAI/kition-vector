@@ -2,10 +2,9 @@
  * File › Export…'s settings: the five formats a person exports a drawing
  * to, each with the options of the engine's `file.formats` that matter by hand (SVG: text as
  * outlines, embedded fonts, precision, minified, responsive; PNG, JPEG and WebP: the size, the
- * background, anti-aliasing, JPEG's quality; PDF as the engine's default preset, as the binding's
- * `file.exportBytes` takes no PDF options),
- * what to export (every artboard, one, the selection), and the `file.exportBytes` parameters they
- * make. Pure, so `node --test` checks it.
+ * background, anti-aliasing, JPEG's quality; PDF as the engine's default preset),
+ * what to export (every artboard, one, the selected objects), and the `file.export` parameters
+ * they make. Pure, so `node --test` checks it.
  */
 
 import type { ExportFormat } from '../exporting.ts'
@@ -71,21 +70,21 @@ export function scopeArtboard(scope: ExportScope): number | null {
   return scope.startsWith('artboard:') ? Number(scope.slice('artboard:'.length)) : null
 }
 
-/** What part of the drawing: `file.exportBytes`'s scope parameters. */
-function scopeParams(format: ExportFormat, scope: ExportScope): Record<string, unknown> {
-  if (scope === 'selection') return { selectedOnly: true, useArtboards: false }
+/** What part of the drawing: `file.export`'s scope parameters (`selection`: the selected objects' ids). */
+function scopeParams(format: ExportFormat, scope: ExportScope, selection: readonly number[]): Record<string, unknown> {
+  if (scope === 'selection') return { ids: [...selection], useArtboards: false }
   const board = scopeArtboard(scope)
-  if (board !== null) return { artboard: board }
+  if (board !== null) return { pages: String(board + 1) }
   // Every artboard: a PDF has a page each; the other formats write a file each.
-  return format === 'pdf' ? {} : { useArtboards: true, range: 'all' }
+  return format === 'pdf' ? {} : { useArtboards: true, pages: 'all' }
 }
 
-/** `file.exportBytes`'s parameters for `settings`. */
-export function exportParams(settings: ExportSettings): Record<string, unknown> {
+/** `file.export`'s parameters for `settings` (`selection`: the selected objects, for that scope). */
+export function exportParams(settings: ExportSettings, selection: readonly number[] = []): Record<string, unknown> {
   const { format } = settings
-  const params: Record<string, unknown> = { format, ...scopeParams(format, settings.scope) }
+  const params: Record<string, unknown> = { format, ...scopeParams(format, settings.scope, selection) }
   if (format === 'svg') {
-    // SVG's own options go in one object (`svg`), as `file.exportBytes` takes them.
+    // SVG's own options go in one object (`svg`), as `file.export` takes them.
     const svg: Record<string, unknown> = { outlineText: settings.outlineText, decimals: Math.min(7, Math.max(1, Math.round(settings.decimals))) }
     if (!settings.outlineText && settings.embedFonts) svg.embedFonts = true
     if (settings.minify) svg.minify = true
@@ -105,9 +104,9 @@ export function exportParams(settings: ExportSettings): Record<string, unknown> 
  * The preview's parameters: the same part of the drawing as a small PNG (a PDF has no picture of
  * its own in a browser page), `width` the part's width in points, fitted into `box` pixels.
  */
-export function previewParams(settings: ExportSettings, width: number, box = 320): Record<string, unknown> {
+export function previewParams(settings: ExportSettings, width: number, box = 320, selection: readonly number[] = []): Record<string, unknown> {
   const scale = Math.min(2, Math.max(0.05, box / Math.max(1, width)))
-  return { format: 'png', ...scopeParams('png', settings.scope), scale: Math.round(scale * 1000) / 1000, background: 'transparent' }
+  return { format: 'png', ...scopeParams('png', settings.scope, selection), scale: Math.round(scale * 1000) / 1000, background: 'transparent' }
 }
 
 /** The MIME type the preview shows a format's own bytes as, or null when it shows a PNG of it instead. */
@@ -122,7 +121,7 @@ export function base64Size(data: string): number {
 }
 
 /** The files an export answer holds and their total size. */
-export function answerSize(answer: { data: string; files?: Array<{ data: string }> }): { files: number; bytes: number } {
-  const files = answer.files && answer.files.length > 1 ? answer.files : [{ data: answer.data }]
-  return { files: files.length, bytes: files.reduce((total, file) => total + base64Size(file.data), 0) }
+export function answerSize(answer: { dataBase64: string; files?: Array<{ dataBase64: string }> }): { files: number; bytes: number } {
+  const files = answer.files && answer.files.length > 1 ? answer.files : [{ dataBase64: answer.dataBase64 }]
+  return { files: files.length, bytes: files.reduce((total, file) => total + base64Size(file.dataBase64), 0) }
 }

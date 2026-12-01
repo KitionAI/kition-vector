@@ -58,7 +58,7 @@ fn image_maps_list_the_objects_with_a_url() {
     s.execute("shape.rectangle", &json!({"x": 0, "y": 30, "width": 5, "height": 5})).unwrap();
     s.execute("attribute.set", &json!({"url": "https://example.com/none"})).unwrap();
 
-    let r = s.execute("file.export", &json!({"format": "jpg", "imageMap": "client", "ppi": 144})).unwrap();
+    let r = s.execute("file.export", &json!({"format": "jpg", "imageMap": "client", "dpi": 144})).unwrap();
     let linked = r["linked"].as_array().unwrap();
     assert_eq!(linked.len(), 1);
     assert_eq!(linked[0]["name"], "Untitled-1.html");
@@ -80,7 +80,7 @@ fn image_maps_list_the_objects_with_a_url() {
     let dir = std::env::temp_dir().join(format!("vc-imagemap-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("pic.jpeg");
-    let r = s.execute("file.export", &json!({"path": path.to_string_lossy(), "imageMap": "client"})).unwrap();
+    let r = s.execute("file.export", &json!({"format": "jpg", "path": path.to_string_lossy(), "imageMap": "client"})).unwrap();
     assert_eq!(r["linked"][0], dir.join("pic.html").to_string_lossy().as_ref());
     assert!(std::fs::read_to_string(dir.join("pic.html")).unwrap().contains("src=\"pic.jpeg\""));
     let _ = std::fs::remove_dir_all(dir);

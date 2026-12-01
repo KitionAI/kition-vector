@@ -39,10 +39,10 @@ fn png_options_resolution_background_interlace_and_anti_aliasing() {
     s.execute("shape.ellipse", &json!({"x": 5.3, "y": 4.7, "width": 25.8, "height": 21.5})).unwrap();
     let png = |s: &mut Session, p: Value| b64(&s.execute("file.export", &p).unwrap());
 
-    let hi = png(&mut s, json!({"format": "png", "ppi": 300}));
+    let hi = png(&mut s, json!({"format": "png", "dpi": 300}));
     let ppm = (300.0f64 / 0.0254).round() as u32;
     assert_eq!(&png_chunk(&hi, b"pHYs").unwrap()[..4], ppm.to_be_bytes(), "pHYs = ppi / 0.0254");
-    assert_eq!(rgba(&png(&mut s, json!({"format": "png", "ppi": 144}))).dimensions(), (80, 60), "144 ppi doubles the size");
+    assert_eq!(rgba(&png(&mut s, json!({"format": "png", "dpi": 144}))).dimensions(), (80, 60), "144 ppi doubles the size");
     // scale alone stores 72 × scale.
     let scaled = png(&mut s, json!({"format": "png", "scale": 2}));
     assert_eq!(&png_chunk(&scaled, b"pHYs").unwrap()[..4], ((144.0f64 / 0.0254).round() as u32).to_be_bytes());
@@ -67,9 +67,9 @@ fn png_options_resolution_background_interlace_and_anti_aliasing() {
         json!({"antiAlias": "smooth"}),
         json!({"background": "plaid"}),
         json!({"interlaced": "yes"}),
-        json!({"ppi": "high"}),
-        json!({"ppi": 0}),
-        json!({"ppi": -72}),
+        json!({"dpi": "high"}),
+        json!({"dpi": 0}),
+        json!({"dpi": -72}),
     ] {
         let mut p = bad.clone();
         p["format"] = json!("png");
@@ -131,7 +131,7 @@ fn screens_rows_with_a_resolution_name_their_scale() {
 #[test]
 fn a_300_ppi_export_places_back_at_its_physical_size() {
     let mut s = session(72.0, 36.0, 1);
-    let png = b64(&s.execute("file.export", &json!({"format": "png", "ppi": 300, "background": "white"})).unwrap());
+    let png = b64(&s.execute("file.export", &json!({"format": "png", "dpi": 300, "background": "white"})).unwrap());
     assert_eq!(rgba(&png).dimensions(), (300, 150));
     assert_eq!(super::ppi::resolution(&png), Some((300.0, 300.0)), "the place reader reads the writer's pHYs");
     let r = s.execute("file.place", &json!({"name": "art.png", "dataBase64": kition_vector_format::base64_encode(&png)})).unwrap();
@@ -151,7 +151,7 @@ fn the_document_background_is_the_default_export_background() {
 #[test]
 fn an_image_opens_at_the_size_its_resolution_declares() {
     let mut s = session(72.0, 36.0, 1);
-    let hi = b64(&s.execute("file.export", &json!({"format": "png", "ppi": 300, "background": "white"})).unwrap());
+    let hi = b64(&s.execute("file.export", &json!({"format": "png", "dpi": 300, "background": "white"})).unwrap());
     let lo = b64(&s.execute("file.export", &json!({"format": "png", "background": "white"})).unwrap());
     let lo = super::ppi::with_png_resolution(&lo, (72.0, 72.0));
     for (png, w, h, what) in [(hi, 72.0, 36.0, "300 ppi: 300 x 150 px is 1 x 0.5 in"), (lo, 72.0, 36.0, "72 ppi: 1 px = 1 pt")] {

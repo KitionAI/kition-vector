@@ -135,7 +135,10 @@ fn the_sample_is_the_seeds() {
     // over the commands in the order they had then; the sample is the same commands.
     let renames: serde_json::Map<String, serde_json::Value> = serde_json::from_str(include_str!("command_renames_2026_11_25.json")).unwrap();
     let then = |id: &str| renames.iter().find(|(_, now)| now.as_str() == Some(id)).map_or(id.to_owned(), |(then, _)| then.clone());
-    let mut ids: Vec<String> = commands().into_iter().map(|command| command.id).collect();
+    // A command removed since keeps its place in the draw: `file.exportBytes` (2026-12-01,
+    // `file.export` without a path answers the bytes now).
+    const REMOVED: &[&str] = &["file.exportBytes"];
+    let mut ids: Vec<String> = commands().into_iter().map(|command| command.id).chain(REMOVED.iter().map(|id| (*id).to_owned())).collect();
     ids.sort_by_key(|id| then(id));
     assert_eq!(ids.len(), 721);
     let mut seed = 0x9e37_79b9_7f4a_7c15_u64;

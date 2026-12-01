@@ -221,5 +221,5 @@ pub(super) fn encode(doc: &Document, p: &Value, use_artboards: Option<bool>) -> 
 fn export_dxf(s: &mut Session, p: &Value) -> Result<Value> {
     let mut q = if p.is_object() { p.clone() } else { json!({}) };
     q["format"] = json!("dxf");
-    super::export::export(s, &q)
+    super::export::export_as(s, &q, "file.export")
 }

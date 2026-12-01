@@ -431,7 +431,7 @@ fn act_reads(root: &Path) {
         agent.problems.push(format!("the check reports no vector.missing-link: {checked}"));
     }
     for format in ["svg", "png", "pdf"] {
-        let _ = agent.run(&svg, "file.exportBytes", json!({ "format": format }));
+        let _ = agent.run(&svg, "file.export", json!({ "format": format }));
     }
     for command in ["linkedFile.list", "linkedFile.check", "linkedFile.update", "linkedFile.updateChanged", "file.package"] {
         let _ = agent.run(&svg, command, json!({}));
@@ -451,7 +451,7 @@ fn act_reads(root: &Path) {
         agent.problems.push(format!("inspect should report the drawing's 2 links outside the workspace as not existing: {links:?}"));
     }
     for format in ["svg", "png", "pdf"] {
-        let _ = agent.run(&native, "file.exportBytes", json!({ "format": format }));
+        let _ = agent.run(&native, "file.export", json!({ "format": format }));
     }
     let _ = agent.run(&native, "file.package", json!({}));
     let _ = agent.batch(&native, "file.package", json!({}));
@@ -478,12 +478,12 @@ fn act_reads(root: &Path) {
         agent.screenshot(&opened);
         let text = agent.kit.text(&opened, 10_000).unwrap_or_default();
         agent.record(&text);
-        let _ = agent.run(&opened, "file.exportBytes", json!({ "format": "svg" }));
+        let _ = agent.run(&opened, "file.export", json!({ "format": "svg" }));
     }
     let text = agent.kit.text(&native, 10_000).unwrap_or_default();
     agent.record(&text);
     for format in ["svg", "png"] {
-        let _ = agent.run(&native, "file.exportBytes", json!({ "format": format }));
+        let _ = agent.run(&native, "file.export", json!({ "format": format }));
     }
     agent.assert_nothing_leaked(&outside);
 }

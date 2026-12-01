@@ -92,7 +92,7 @@ fn fast_web_view_through_every_pdf_path() {
     assert_eq!(s.doc().unwrap().doc.artboards.len(), 3);
     assert!(s.doc().unwrap().doc.layers[0].children().unwrap().iter().any(|n| n.path_data().is_some()), "the ellipse is back");
     // file.export takes the same options; without them the file isn't linearised.
-    let v = s.execute("file.export", &json!({"format": "pdf", "fastWebView": true, "range": "2"})).unwrap();
+    let v = s.execute("file.export", &json!({"format": "pdf", "fastWebView": true, "pages": "2"})).unwrap();
     assert!(linearised(&kition_vector_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap()));
     assert!(!linearised(&export(&mut s, json!({})).0));
 }

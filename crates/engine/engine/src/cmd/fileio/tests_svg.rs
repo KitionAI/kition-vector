@@ -88,8 +88,9 @@ fn junk_options_are_rejected() {
         q["format"] = json!("svg");
         assert!(s.execute("file.export", &q).is_err(), "{p} was accepted");
     }
-    // Other formats ignore the SVG options.
-    assert!(s.execute("file.export", &json!({"format": "png", "styling": "fancy"})).is_ok());
+    // The PNG encoder ignores the SVG options; file.export refuses an option of another format.
+    assert!(s.execute("file.serialize", &json!({"format": "png", "styling": "fancy"})).is_ok());
+    assert!(s.execute("file.export", &json!({"format": "png", "styling": "fancy"})).is_err());
 }
 
 #[test]
@@ -98,7 +99,7 @@ fn several_artboards_write_one_file_each() {
     s.execute("artboard.setProps", &json!({"index": 0, "name": "Cover"})).unwrap();
     let dir = tmp_dir("boards");
     let path = dir.join("art.svg").to_string_lossy().to_string();
-    let r = s.execute("file.export", &json!({"path": path, "range": "all"})).unwrap();
+    let r = s.execute("file.export", &json!({"format": "svg", "path": path, "pages": "all"})).unwrap();
     let files: Vec<&str> = r["files"].as_array().unwrap().iter().map(|f| f.as_str().unwrap()).collect();
     let names: Vec<&str> = files.iter().map(|f| f.rsplit(['/', '\\']).next().unwrap()).collect();
     assert_eq!(names, ["art-Cover.svg", "art-Artboard-2.svg", "art-Artboard-3.svg"]);
@@ -118,7 +119,7 @@ fn linked_images_are_written_next_to_the_svg() {
     let mut s = image_session();
     let dir = tmp_dir("linked");
     let path = dir.join("pic.svg").to_string_lossy().to_string();
-    let r = s.execute("file.export", &json!({"path": path, "images": "link"})).unwrap();
+    let r = s.execute("file.export", &json!({"format": "svg", "path": path, "images": "link"})).unwrap();
     let linked = r["linked"][0].as_str().unwrap();
     assert!(image::load_from_memory(&std::fs::read(linked).unwrap()).is_ok(), "{linked}");
     let text = std::fs::read_to_string(&path).unwrap();
@@ -208,10 +209,10 @@ fn svgz_is_the_svg_export_gzipped() {
     p["format"] = json!("svgz");
     let svgz = kition_vector_format::base64_decode(s.execute("file.serialize", &p).unwrap()["dataBase64"].as_str().unwrap()).unwrap();
     assert_eq!(gunzip(&svgz), svg(&mut s, opts));
-    // The format comes from the extension too, and Save writes it.
+    // file.export writes it too, and Save writes it by the extension.
     let dir = tmp_dir("svgz");
     let path = dir.join("art.svgz").to_string_lossy().to_string();
-    s.execute("file.export", &json!({"path": path, "range": "all"})).unwrap();
+    s.execute("file.export", &json!({"format": "svgz", "path": path, "pages": "all"})).unwrap();
     assert!(gunzip(&std::fs::read(dir.join("art-Artboard-1.svgz")).unwrap()).contains("<svg"));
     let saved = dir.join("saved.svgz").to_string_lossy().to_string();
     s.execute("file.save", &json!({"path": saved, "svg": {}})).unwrap();

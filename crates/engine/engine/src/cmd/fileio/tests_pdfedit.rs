@@ -109,7 +109,7 @@ fn exports_write_ai_as_save_as_does() {
     let mut s = rich();
     let before = comparable(&s.doc().unwrap().doc);
     let path = tmp("exported.ai");
-    let r = s.execute("file.export", &json!({"path": path})).unwrap();
+    let r = s.execute("file.export", &json!({"format": "ai", "path": path})).unwrap();
     assert_eq!(r["format"], "ai", "{r}");
     let bytes = std::fs::read(&path).unwrap();
     assert!(bytes.starts_with(b"%PDF") && kition_vector_pdf::editing(&bytes).is_some_and(|e| e.intact), "PDF-compatible, carrying the document");

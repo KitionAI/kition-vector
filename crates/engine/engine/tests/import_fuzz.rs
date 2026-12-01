@@ -1003,7 +1003,7 @@ fn raster_samples() -> Vec<(&'static str, Vec<u8>)> {
     out[0].1 = kition_vector_engine::cmd::fileio::ppi::with_png_resolution(&out[0].1, (300.0, 150.0));
     // A layered PSD with transparency (as Kition Vector exports it), and a PackBits PSB by hand.
     let mut s = rich_session();
-    let r = s.execute("file.export", &json!({"format": "psd", "ppi": 2})).unwrap();
+    let r = s.execute("file.export", &json!({"format": "psd", "dpi": 2})).unwrap();
     out.push(("a.psd", kition_vector_format::base64_decode(r["dataBase64"].as_str().unwrap()).unwrap()));
     let mut psb = b"8BPS\0\x02\0\0\0\0\0\0\0\x04\0\0\0\x02\0\0\0\x03\0\x08\0\x03".to_vec();
     psb.extend([0; 8]);

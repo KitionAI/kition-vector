@@ -38,18 +38,13 @@ effect.setParams	item	an appearance item (fill, stroke) inside the target; the t
 eyedropper.setOptions	sampleSize	a value, no object: a sample size in pixels
 file.activate	index	an open document tab, not drawing content
 file.close	index	an open document tab, not drawing content
-file.export	artboard	an artboard a command that changes no drawing content reads
 file.export	colors	a value, no object: a colour count
+file.export	decimals	a value, no object: a count of decimal places
 file.export	depth	a value, no object: a bit depth or nesting depth
 file.export	ditherAmount	a value, no object: a dither percentage
+file.export	level	a value, no object: a PostScript or compression level
 file.export	quality	a value, no object: a JPEG or WebP quality
 file.export	scans	a value, no object: a count of scans
-file.exportBytes	artboard	an artboard a command that changes no drawing content reads
-file.exportBytes	colors	a value, no object: a colour count
-file.exportBytes	depth	a value, no object: a bit depth or nesting depth
-file.exportBytes	ditherAmount	a value, no object: a dither percentage
-file.exportBytes	quality	a value, no object: a JPEG or WebP quality
-file.exportBytes	scans	a value, no object: a count of scans
 file.exportDxf	colors	a value, no object: a colour count
 file.exportDxf	scale	a value, no object: a scale factor
 file.exportEps	level	a value, no object: a PostScript or compression level

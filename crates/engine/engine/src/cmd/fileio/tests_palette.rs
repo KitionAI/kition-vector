@@ -30,7 +30,7 @@ fn plte_len(file: &[u8]) -> usize {
 #[test]
 fn png8_and_gif_export_palettes() {
     let mut s = session();
-    let png8 = b64(&s.execute("file.export", &json!({"format": "png8", "colors": 16})).unwrap());
+    let png8 = b64(&s.execute("file.export", &json!({"format": "png", "colors": 16})).unwrap());
     assert_eq!(png8[25], 3, "colour type 3");
     assert!(plte_len(&png8) <= 16);
     let img = image::load_from_memory(&png8).unwrap().to_rgba8();
@@ -45,7 +45,7 @@ fn png8_and_gif_export_palettes() {
     assert_eq!(img.get_pixel(39, 0).0, [255, 255, 255, 255], "the white background");
 
     // Black & White: two entries whatever the art.
-    let bw = b64(&s.execute("file.export", &json!({"format": "png8", "reduction": "blackWhite", "transparency": false})).unwrap());
+    let bw = b64(&s.execute("file.export", &json!({"format": "png", "colors": 256, "reduction": "blackWhite", "transparency": false})).unwrap());
     assert!(plte_len(&bw) <= 2);
     for bad in [json!({"reduction": "octree"}), json!({"dither": "lots"}), json!({"matte": "plaid"})] {
         assert!(s.execute("file.export", &merge(json!({"format": "gif"}), bad.clone())).is_err(), "{bad}");

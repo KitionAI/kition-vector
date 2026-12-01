@@ -122,7 +122,7 @@ fn adjustments_survive_the_native_file() {
     let mut s = session();
     red_rect(&mut s);
     s.execute("effect.apply", &json!({"effect": "adjust.curves", "params": {"points": "0,0 64,32 255,255", "channel": "green"}})).unwrap();
-    let saved = s.execute("file.export", &json!({"format": "kvector"})).unwrap()["dataBase64"].clone();
+    let saved = s.execute("file.serialize", &json!({"format": "kvector"})).unwrap()["dataBase64"].clone();
     let mut o = Session::new();
     o.execute("file.open", &json!({"name": "a.kvector", "dataBase64": saved})).unwrap();
     let mut found = None;

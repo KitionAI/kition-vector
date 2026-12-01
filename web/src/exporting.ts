@@ -1,14 +1,14 @@
 /**
  * Export's file handling, apart from the dialog: the engine answers the file as base64
- * (`file.exportBytes`), and the host writes it as a new file next to the drawing
+ * (`file.export` without a path), and the host writes it as a new file next to the drawing
  * (`host/write`, mode `export`). Nothing here reaches the engine or the host, so it is tested on
  * its own.
  */
 
 export type ExportFormat = 'svg' | 'pdf' | 'png' | 'jpg' | 'webp'
 
-/** What `file.exportBytes` answers: the first file, and every file when the format writes several. */
-export type ExportAnswer = { data: string; format?: string; files?: Array<{ name: string; data: string }> }
+/** What `file.export` answers without a path: the first file, and every file when the format writes several. */
+export type ExportAnswer = { dataBase64: string; format?: string; files?: Array<{ name: string; dataBase64: string }> }
 
 /** One file to write: its workspace path and bytes. */
 export type ExportFile = { path: string; bytes: Uint8Array }
@@ -38,10 +38,10 @@ export function exportFolder(path: string): string {
 export function exportFiles(answer: ExportAnswer, document: { name: string; path: string }, format: ExportFormat, artboards: readonly string[] = []): ExportFile[] {
   const at = `${exportFolder(document.path)}${exportStem(document.name)}`
   const files = answer.files ?? []
-  if (files.length < 2) return [{ path: `${at}.${format}`, bytes: decodeBase64(answer.data) }]
+  if (files.length < 2) return [{ path: `${at}.${format}`, bytes: decodeBase64(answer.dataBase64) }]
   const names = artboards.map(safe)
   const named = names.length === files.length && names.every((name, index) => name && names.indexOf(name) === index)
-  return files.map((file, index) => ({ path: `${at} - ${named ? names[index] : index + 1}.${format}`, bytes: decodeBase64(file.data) }))
+  return files.map((file, index) => ({ path: `${at} - ${named ? names[index] : index + 1}.${format}`, bytes: decodeBase64(file.dataBase64) }))
 }
 
 /**

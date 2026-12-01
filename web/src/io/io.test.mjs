@@ -64,18 +64,18 @@ test("a copy goes onto the system clipboard as SVG, text and PNG, and is known a
 
 test("Export's parameters per format and scope", () => {
   const svg = exportParams({ ...defaultExport(), outlineText: true, embedFonts: true, decimals: 9 })
-  assert.deepEqual(svg, { format: 'svg', useArtboards: true, range: 'all', svg: { outlineText: true, decimals: 7 } }, 'outlined text needs no fonts')
+  assert.deepEqual(svg, { format: 'svg', useArtboards: true, pages: 'all', svg: { outlineText: true, decimals: 7 } }, 'outlined text needs no fonts')
   assert.deepEqual(exportParams({ ...defaultExport(), embedFonts: true, minify: true }).svg, { outlineText: false, decimals: 3, embedFonts: true, minify: true })
   assert.deepEqual(exportParams({ ...defaultExport(), format: 'pdf' }), { format: 'pdf' }, 'a PDF has a page per artboard')
-  assert.deepEqual(exportParams({ ...defaultExport(), format: 'png', scope: 'artboard:1', scale: 2 }), { format: 'png', artboard: 1, scale: 2, antiAlias: 'art', background: 'transparent' })
-  assert.deepEqual(exportParams({ ...defaultExport(), format: 'jpg', scope: 'selection', quality: 101, transparent: true }), { format: 'jpg', selectedOnly: true, useArtboards: false, scale: 1, antiAlias: 'art', background: 'white', quality: 100 }, 'JPEG is always on its background')
+  assert.deepEqual(exportParams({ ...defaultExport(), format: 'png', scope: 'artboard:1', scale: 2 }), { format: 'png', pages: '2', scale: 2, antiAlias: 'art', background: 'transparent' })
+  assert.deepEqual(exportParams({ ...defaultExport(), format: 'jpg', scope: 'selection', quality: 101, transparent: true }, [7]), { format: 'jpg', ids: [7], useArtboards: false, scale: 1, antiAlias: 'art', background: 'white', quality: 100 }, 'JPEG is always on its background')
   assert.equal(exportParams({ ...defaultExport(), format: 'webp', transparent: false, background: 'black' }).background, 'black')
-  assert.deepEqual(previewParams({ ...defaultExport(), format: 'pdf', scope: 'artboard:0' }, 640), { format: 'png', artboard: 0, scale: 0.5, background: 'transparent' })
+  assert.deepEqual(previewParams({ ...defaultExport(), format: 'pdf', scope: 'artboard:0' }, 640), { format: 'png', pages: '1', scale: 0.5, background: 'transparent' })
   assert.equal(previewMime('pdf'), null)
   assert.equal(previewMime('svg'), 'image/svg+xml')
   assert.equal(base64Size('QUJD'), 3)
   assert.equal(base64Size('QUI='), 2)
-  assert.deepEqual(answerSize({ data: 'QUJD', files: [{ data: 'QUJD' }, { data: 'QUI=' }] }), { files: 2, bytes: 5 })
+  assert.deepEqual(answerSize({ dataBase64: 'QUJD', files: [{ dataBase64: 'QUJD' }, { dataBase64: 'QUI=' }] }), { files: 2, bytes: 5 })
 })
 
 test('a slow job shows after half a second, and Cancel drops its result', () => {
@@ -124,15 +124,16 @@ const drawing = () => {
 const pngSize = (bytes) => [((bytes[16] << 24) | (bytes[17] << 16) | (bytes[18] << 8) | bytes[19]) >>> 0, ((bytes[20] << 24) | (bytes[21] << 16) | (bytes[22] << 8) | bytes[23]) >>> 0]
 
 test('every Export setting is one the engine takes', { skip }, () => {
-  const { execute } = drawing()
+  const { doc, execute } = drawing()
   execute('text.add', { x: 40, y: 40, text: 'Kition' })
   execute('edit.selectAll')
+  const selection = JSON.parse(doc.inspect()).selection
   for (const format of EXPORT_FORMATS) {
     for (const scope of ['all', 'artboard:0', 'selection']) {
       const settings = { ...defaultExport(), format, scope, embedFonts: true, minify: true, responsive: true, transparent: false }
-      const answer = execute('file.exportBytes', exportParams(settings))
-      assert.ok(answer.data && base64Size(answer.data) > 0, `${format} ${scope}`)
-      if (format === 'pdf') assert.ok(execute('file.exportBytes', previewParams(settings, 800)).data, `${format} ${scope} preview`)
+      const answer = execute('file.export', exportParams(settings, selection))
+      assert.ok(answer.dataBase64 && base64Size(answer.dataBase64) > 0, `${format} ${scope}`)
+      if (format === 'pdf') assert.ok(execute('file.export', previewParams(settings, 800, 320, selection)).dataBase64, `${format} ${scope} preview`)
     }
   }
 })
@@ -140,10 +141,10 @@ test('every Export setting is one the engine takes', { skip }, () => {
 test('SVG with text as outlines has no <text>; PNG at 2x has twice the pixels', { skip }, () => {
   const { execute } = drawing()
   execute('text.add', { x: 40, y: 40, text: 'Kition' })
-  const svg = (outlineText) => new TextDecoder().decode(fromBase64(execute('file.exportBytes', exportParams({ ...defaultExport(), outlineText })).data))
+  const svg = (outlineText) => new TextDecoder().decode(fromBase64(execute('file.export', exportParams({ ...defaultExport(), outlineText })).dataBase64))
   assert.ok(svg(false).includes('<text'))
   assert.ok(!svg(true).includes('<text') && svg(true).includes('<path'))
-  const size = (scale) => pngSize(fromBase64(execute('file.exportBytes', exportParams({ ...defaultExport(), format: 'png', scope: 'artboard:0', scale })).data))
+  const size = (scale) => pngSize(fromBase64(execute('file.export', exportParams({ ...defaultExport(), format: 'png', scope: 'artboard:0', scale })).dataBase64))
   const [one, two] = [size(1), size(2)]
   assert.deepEqual(two, [one[0] * 2, one[1] * 2])
 })
@@ -168,7 +169,7 @@ test('SVG markup, a picture and text from the clipboard come in as one step each
 
 test('a drawing read from SVG is saved as a .kvector (its own Save refuses to write over the SVG)', { skip }, () => {
   const { execute } = drawing()
-  const svg = execute('file.exportBytes', { format: 'svg' }).data
+  const svg = execute('file.export', { format: 'svg' }).dataBase64
   const read = sdk.VectorDocument.open('Poster.svg', fromBase64(svg))
   assert.throws(() => read.save(), /saving as \.svg is an export/)
   const native = JSON.parse(read.execute('file.serialize', JSON.stringify({ format: 'kvector' })))

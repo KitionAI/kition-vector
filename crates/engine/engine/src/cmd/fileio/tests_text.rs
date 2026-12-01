@@ -37,17 +37,16 @@ fn text_export_writes_the_stories_in_stacking_order() {
     assert_eq!(&utf16[..2], [0xFF, 0xFE], "byte order mark");
     let units: Vec<u16> = utf16[2..].chunks(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
     assert_eq!(String::from_utf16(&units).unwrap(), utf8);
-    // Only the selection.
-    s.execute("select.set", &json!({"ids": [front]})).unwrap();
-    assert_eq!(export(&mut s, json!({"selectionOnly": true})), b"Front\n");
+    // Only the objects named.
+    assert_eq!(export(&mut s, json!({"ids": [front]})), b"Front\n");
     for bad in [json!({"encoding": "latin1"}), json!({"lineEndings": "cr"})] {
         assert!(s.execute("file.export", &merge(json!({"format": "txt"}), bad.clone())).is_err(), "{bad}");
     }
-    // A .txt path picks the format.
+    // Written to a path.
     let dir = std::env::temp_dir().join(format!("vc-text-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("story.txt");
-    assert_eq!(s.execute("file.export", &json!({"path": path.to_string_lossy()})).unwrap()["format"], "txt");
+    assert_eq!(s.execute("file.export", &json!({"format": "txt", "path": path.to_string_lossy()})).unwrap()["format"], "txt");
     assert_eq!(std::fs::read_to_string(&path).unwrap(), utf8);
     let _ = std::fs::remove_dir_all(dir);
 }

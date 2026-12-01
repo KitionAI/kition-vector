@@ -1,4 +1,4 @@
-//! `file.export`, `file.exportBytes`, `file.serialize`, `file.exportSelection`, `file.exportForOffice`.
+//! `file.export`, `file.serialize`, `file.exportSelection`, `file.exportForOffice`.
 
 use std::borrow::Cow;
 use std::collections::HashSet;
@@ -44,16 +44,115 @@ pub(super) fn serialize(s: &mut Session, p: &Value) -> Result<Value> {
     Ok(out)
 }
 
-pub(super) fn export(s: &mut Session, p: &Value) -> Result<Value> {
-    let path = str_param(p, "path");
-    if let Some(path) = path {
-        super::check_not_lossy_overwrite(s.doc()?, path, p, "file.export")?;
+/// The formats `file.export` writes, each named by its extension (the manifest's `exports`, and
+/// the values `format` takes). The kit's own `.kvector` is not an export: `file.saveCopy` writes it.
+pub const EXPORTS: &[&str] =
+    &["svg", "svgz", "pdf", "ai", "png", "jpg", "webp", "gif", "tiff", "bmp", "tga", "psd", "txt", "dxf", "eps", "emf", "wmf"];
+
+/// The encoders' own names for what `file.export` names otherwise (`file.serialize`, Save As and
+/// the other exports keep them): refused here, each with the parameter to use.
+const RENAMED: &[(&str, &str)] =
+    &[("range", "pages"), ("artboard", "pages"), ("artboards", "pages"), ("ppi", "dpi"), ("selectedOnly", "ids"), ("selectionOnly", "ids")];
+
+/// The palette options PNG takes with `colors` (an indexed PNG), as GIF does.
+const PALETTE_KEYS: &[&str] = &["colors", "reduction", "dither", "ditherAmount", "transparency", "matte"];
+
+/// Does `key` apply to an export as `f`? Every parameter that does not is refused (KitCommon CM-F3).
+fn applies(f: &Format, key: &str) -> bool {
+    match key {
+        "format" | "path" | "ids" | "acknowledgeLoss" => true,
+        // The artboards: every format but text (its stories) and .ai (a page per artboard, always).
+        "pages" => !matches!(f.id, "txt" | "ai"),
+        "dpi" => f.raster,
+        "useArtboards" if matches!(f.id, "pdf" | "dxf") => true,
+        _ if RENAMED.iter().any(|(old, _)| *old == key) => false,
+        _ if matches!(f.id, "pdf" | "ai") && super::pdf::is_setting(key) => true,
+        _ => f.options.iter().any(|o| o.name == key),
     }
-    export_to(s, p, path, "file.export")
 }
 
-/// The export `p` asks for, written to `path`, or answered as base64 without one.
-fn export_to(s: &mut Session, p: &Value, path: Option<&str>, cmd: &str) -> Result<Value> {
+/// `file.export`'s parameters as the encoders read them: the format (`png` with `colors` is an
+/// indexed PNG), `pages` as `range`, `dpi` as `ppi`, without `ids` (the caller keeps those objects);
+/// a parameter that does not apply to the format is refused.
+fn export_params(p: &Value) -> Result<(&'static Format, Value)> {
+    const C: &str = "file.export";
+    let Some(given) = str_param(p, "format") else {
+        // A path whose extension names a format nothing writes says what to use instead.
+        if let Some(path) = str_param(p, "path") {
+            writable(C, None, Some(path))?;
+        }
+        return Err(bad(C, format!("format is required: one of {}", EXPORTS.join(", "))));
+    };
+    if !EXPORTS.contains(&given) {
+        // Formats that can't be written, or not at all, say why (and what to use instead).
+        let f = writable(C, Some(given), None)?;
+        let why = if matches!(f.id, "kvector" | "template") {
+            format!("{} is the kit's own format: file.saveCopy writes a copy", f.label)
+        } else {
+            format!("`{given}` is not an export format")
+        };
+        return Err(bad(C, format!("{why}; format is one of {}", EXPORTS.join(", "))));
+    }
+    let o = p.as_object().cloned().unwrap_or_default();
+    let palette = given == "png" && o.get("colors").is_some_and(|v| !v.is_null());
+    let f = writable(C, Some(if palette { "png8" } else { given }), None)?;
+    let mut q = serde_json::Map::new();
+    for (key, value) in o {
+        if let Some((_, now)) = RENAMED.iter().find(|(old, _)| *old == key) {
+            return Err(bad(C, format!("file.export takes `{now}`, not `{key}`")));
+        }
+        if given == "png" && !palette && PALETTE_KEYS.contains(&key.as_str()) {
+            return Err(bad(C, format!("`{key}` applies to png with colors (an indexed PNG) and gif")));
+        }
+        if !applies(f, &key) {
+            return Err(bad(C, format!("`{key}` does not apply to {given}")));
+        }
+        match key.as_str() {
+            "ids" => {}
+            "format" => _ = q.insert(key, json!(f.id)),
+            "pages" => _ = q.insert("range".into(), value),
+            "dpi" => _ = q.insert("ppi".into(), value),
+            _ => _ = q.insert(key, value),
+        }
+    }
+    Ok((f, Value::Object(q)))
+}
+
+/// `file.export`: the document, its artboards (`pages`) or objects (`ids`) in another format,
+/// written to `path`, or answered as base64 (`dataBase64`, with `files` and `linked` when the
+/// format writes several) for the caller to write. Never changes the document.
+pub(super) fn export(s: &mut Session, p: &Value) -> Result<Value> {
+    const C: &str = "file.export";
+    let (f, q) = export_params(p)?;
+    let path = str_param(p, "path");
+    if let Some(path) = path {
+        super::check_not_lossy_overwrite(s.doc()?, path, &q, C)?;
+    }
+    let ids = ids_param(p, "ids")?;
+    let expanded = expand_presets(s, C, &q)?;
+    let q = &*expanded;
+    let st = s.doc()?;
+    let doc = match &ids {
+        Some(ids) => {
+            if let Some(id) = ids.iter().find(|id| st.doc.node(**id).is_none()) {
+                return Err(bad(C, format!("ids: no object {}", id.0)));
+            }
+            Cow::Owned(only(&st.doc, ids).ok_or_else(|| bad(C, "ids names no object"))?)
+        }
+        None => Cow::Borrowed(&*st.doc),
+    };
+    let enc = encode_all(&doc, f.id, q)?;
+    write_encoded(path, &default_name(&doc, f.extensions[0]), &doc, &enc, json!({ "format": f.id, "warnings": enc.warnings }))
+}
+
+/// An export in the encoders' own terms (`range`, `ppi`, `selectedOnly`, the format from the
+/// path), for the commands of one format that still take them (`file.exportDxf`,
+/// `file.exportEps`): written to `path`, or answered as base64 without one.
+pub(super) fn export_as(s: &mut Session, p: &Value, cmd: &str) -> Result<Value> {
+    let path = str_param(p, "path");
+    if let Some(path) = path {
+        super::check_not_lossy_overwrite(s.doc()?, path, p, cmd)?;
+    }
     let f = writable(cmd, str_param(p, "format"), path)?;
     let expanded = expand_presets(s, cmd, p)?;
     let p = &*expanded;
@@ -62,25 +161,16 @@ fn export_to(s: &mut Session, p: &Value, path: Option<&str>, cmd: &str) -> Resul
     write_encoded(path, &default_name(doc, f.extensions[0]), doc, &enc, json!({ "format": f.id, "warnings": enc.warnings }))
 }
 
-/// `file.exportBytes`: `file.export` without a file, for a host to write (an editor in a
-/// browser, an agent's export). The file is base64 in `data` (the first one when the format writes
-/// several, which `files` then lists, each `{name, data}`; linked images are `linked`, alike).
-pub(super) fn export_bytes(s: &mut Session, p: &Value) -> Result<Value> {
-    let mut out = export_to(s, p, None, "file.exportBytes")?;
-    let rename = |v: &mut Value| {
-        if let Some(o) = v.as_object_mut()
-            && let Some(data) = o.remove("dataBase64")
-        {
-            o.insert("data".into(), data);
-        }
-    };
-    rename(&mut out);
-    for key in ["files", "linked"] {
-        if let Some(rows) = out.get_mut(key).and_then(Value::as_array_mut) {
-            rows.iter_mut().for_each(rename);
-        }
+/// `doc` with only the objects `ids` (each in its layers and groups, a clipping group with its
+/// clipping path), `None` when none of them is in it.
+fn only(doc: &Document, ids: &[NodeId]) -> Option<Document> {
+    let keep: HashSet<NodeId> = edit::roots_of(doc, ids.to_vec()).into_iter().collect();
+    if keep.is_empty() {
+        return None;
     }
-    Ok(out)
+    let mut d = doc.clone();
+    d.layers = doc.layers.iter().filter_map(|l| selected_part(l, &keep)).map(Arc::new).collect();
+    Some(d)
 }
 
 /// The document an export of `st` writes: the whole document, or with `selectedOnly` just the
