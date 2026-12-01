@@ -52,8 +52,10 @@ fn close(a: f64, b: f64) -> bool {
     (a - b).abs() < 1e-6
 }
 
+/// The document as `format`: the kit's own (`file.serialize`) or an export (`file.export`).
 fn serialize(s: &mut Session, format: &str) -> Vec<u8> {
-    let v = s.execute("file.serialize", &json!({"format": format})).unwrap();
+    let command = if format == "kvector" { "file.serialize" } else { "file.export" };
+    let v = s.execute(command, &json!({"format": format})).unwrap();
     kition_vector_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap()
 }
 

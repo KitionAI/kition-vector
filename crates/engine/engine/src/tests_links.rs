@@ -305,8 +305,9 @@ fn without_a_file_system_the_saved_preview_shows() {
     assert_eq!(r["missingLinks"][0]["ids"], json!([id.0]));
     assert!(near(centre_colour(&s.doc().unwrap().doc), RED));
     // Exports carry the preview.
-    let svg = s.execute("file.serialize", &json!({"format": "svg"})).unwrap();
-    assert!(svg["text"].as_str().unwrap().contains("data:image/png;base64,"));
+    let svg = s.execute("file.export", &json!({"format": "svg"})).unwrap();
+    let svg = kition_vector_format::base64_decode(svg["dataBase64"].as_str().unwrap()).unwrap();
+    assert!(String::from_utf8(svg).unwrap().contains("data:image/png;base64,"));
 }
 
 #[test]

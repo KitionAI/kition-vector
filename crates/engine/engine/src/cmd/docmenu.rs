@@ -220,13 +220,13 @@ pub fn specs() -> Vec<CommandSpec> {
             super::colormgmt::convert_mode
         ),
         cmd!(
-            "file.setInfo",
-            "File Info…",
+            "file.properties",
+            "Properties…",
             ["File"],
             Some("Cmd+Alt+Shift+I"),
-            "{title?, author?, authorTitle?, description?, keywords?: [string…]|\"a, b\" (each once), rating?: 0–5, copyrightStatus?: \"unknown\"|\"copyrighted\"|\"publicDomain\", copyrightNotice?, copyrightUrl?} set the File Info in one undo step (SVG with metadata, PDF and PNG exports carry it); no params → {title, author, authorTitle, description, keywords, rating, copyrightStatus, copyrightNotice, copyrightUrl, created, modified (ISO 8601 UTC or null; read-only), colorMode, units, artboards, objects}",
+            "{set?: {title?, author?, authorTitle?, description?, keywords?: \"a, b\"|[string…] (each once), rating?: \"0\"–\"5\", copyrightStatus?: \"unknown\"|\"copyrighted\"|\"publicDomain\", copyrightNotice?, copyrightUrl?} (the metadata to change, in one undo step; SVG with metadata, PDF and PNG exports carry it)} → {facts: [{label, value}] (artboards, the first artboard's size, objects, colour mode, units, created and modified dates), metadata: {title, author, authorTitle, description, keywords, rating, copyrightStatus, copyrightNotice, copyrightUrl} (every value as text)}. Without set it reads",
             has_doc,
-            super::fileinfo::file_info
+            super::fileinfo::properties
         ),
     ]
 }

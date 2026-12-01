@@ -931,6 +931,9 @@ pub struct Session {
     /// gate for whom the outer call runs (an agent may not run from inside a batch what it may not
     /// run directly). `None`: everything may run.
     pub step_gate: Option<CommandGate>,
+    /// The effect `effect.apply` applied last, `{effect, params}`, which Effect › Apply Last
+    /// Effect (`effect.applyLast`) applies again.
+    pub last_effect: Option<serde_json::Value>,
 }
 
 /// The check [`Session::step_gate`] holds: `Err` says why `command` may not run with `params`.
@@ -995,6 +998,7 @@ impl Session {
             host_files_only: false,
             read_only: false,
             step_gate: None,
+            last_effect: None,
         }
     }
 

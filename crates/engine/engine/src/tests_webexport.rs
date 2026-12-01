@@ -310,7 +310,7 @@ fn image_size_region_and_metadata() {
     assert_eq!(size(&mut t, json!({"clipToArtboard": false})), (30, 15));
     assert_eq!(size(&mut t, json!({})), (100, 100));
     // File Info: the copyright by default, everything with all, nothing with none.
-    run(&mut s, "file.setInfo", json!({"copyrightNotice": "(c) Someone", "author": "Ann", "description": "Flags"}));
+    run(&mut s, "file.properties", json!({"set": {"copyrightNotice": "(c) Someone", "author": "Ann", "description": "Flags"}}));
     let png = one(&mut s, json!({"format": "png24"}));
     let has = |f: &[u8], t: &str| f.windows(t.len()).any(|w| w == t.as_bytes());
     assert!(has(&png, "(c) Someone") && !has(&png, "Ann"));

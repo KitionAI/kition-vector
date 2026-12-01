@@ -68,18 +68,22 @@ fn webp_is_lossless_and_says_so_when_lossy_is_asked_for() {
 
 #[test]
 fn save_for_office_writes_a_png_at_the_resolution() {
+    // An artboard as a PNG for office documents: file.export {format: png, dpi, background, pages}.
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 612, "height": 792, "artboards": 2})).unwrap();
-    let r = s.execute("file.exportForOffice", &json!({"ppi": 150})).unwrap();
-    assert_eq!((r["width"].as_u64(), r["height"].as_u64()), (Some(1275), Some(1650)), "Letter at 150 ppi");
+    // The pixel size, from the PNG header.
+    let size = |png: &[u8]| {
+        let side = |at: usize| u32::from_be_bytes(png[at..at + 4].try_into().unwrap());
+        (side(16), side(20))
+    };
+    let r = s.execute("file.export", &json!({"format": "png", "dpi": 150, "background": "white", "pages": "1"})).unwrap();
+    assert_eq!(size(&b64(&r)), (1275, 1650), "Letter at 150 ppi");
     let img = image::load_from_memory(&b64(&r)).unwrap().to_rgba8();
     assert_eq!(img.dimensions(), (1275, 1650));
     assert_eq!(img.get_pixel(0, 0).0, [255, 255, 255, 255], "on white");
-    let r = s.execute("file.exportForOffice", &json!({"ppi": 72, "transparent": true, "artboard": 1})).unwrap();
-    assert_eq!((r["width"].as_u64(), r["height"].as_u64()), (Some(612), Some(792)));
+    let r = s.execute("file.export", &json!({"format": "png", "dpi": 72, "background": "transparent", "pages": "2"})).unwrap();
+    assert_eq!(size(&b64(&r)), (612, 792));
     assert_eq!(image::load_from_memory(&b64(&r)).unwrap().to_rgba8().get_pixel(0, 0)[3], 0, "transparent");
-    assert!(s.execute("file.exportForOffice", &json!({"artboard": 2})).is_err());
-    assert!(s.execute("file.exportForOffice", &json!({"ppi": -3})).is_err());
-    let spec = crate::cmd::find_command("file.exportForOffice").unwrap();
-    assert_eq!((spec.label, spec.menu), ("Save for Office Documents…", &["File"][..]));
+    assert!(s.execute("file.export", &json!({"format": "png", "pages": "3"})).is_err());
+    assert!(s.execute("file.export", &json!({"format": "png", "dpi": -3})).is_err());
 }

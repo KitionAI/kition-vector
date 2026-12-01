@@ -82,11 +82,11 @@ fn psd_is_listed_with_its_options_and_writes_one_file_per_artboard() {
     for k in ["colorModel", "layers", "maxEditability", "hiddenLayers", "embedIcc", "ppi", "antiAlias", "background"] {
         assert!(psd["options"].get(k).is_some(), "psd takes {k}");
     }
-    let r = s.execute("file.export", &json!({"format": "psd", "useArtboards": true})).unwrap();
+    let r = s.execute("file.export", &json!({"format": "psd", "useArtboards": true, "pages": "all"})).unwrap();
     let files: Vec<&str> = r["files"].as_array().unwrap().iter().map(|f| f["name"].as_str().unwrap()).collect();
     assert_eq!(files, ["Untitled-1-Artboard-1.psd", "Untitled-1-Artboard-2.psd"]);
     // One artboard, as bytes.
-    let r = s.execute("file.serialize", &json!({"format": "psd", "artboard": 1})).unwrap();
+    let r = s.execute("file.export", &json!({"format": "psd", "pages": "2"})).unwrap();
     assert_eq!(&kition_vector_format::base64_decode(r["dataBase64"].as_str().unwrap()).unwrap()[..4], b"8BPS");
     // 32000 pixels a side: within raster exports' limits, beyond the format's.
     s.execute("file.new", &json!({"width": 500, "height": 10})).unwrap();

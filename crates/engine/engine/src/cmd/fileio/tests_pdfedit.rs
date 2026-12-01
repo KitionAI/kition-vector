@@ -35,7 +35,7 @@ fn a_pdf_saved_with_preserve_editing_reopens_as_the_same_document() {
     let mut s = rich();
     let before = comparable(&s.doc().unwrap().doc);
     // On in the default preset.
-    let v = s.execute("file.exportPdf", &json!({})).unwrap();
+    let v = s.execute("file.export", &json!({"format": "pdf"})).unwrap();
     assert_eq!(v["warnings"].as_array().map(|w| w.iter().any(|w| w.as_str().unwrap().contains("Preserve"))), Some(false), "{v}");
     let pdf = b64(&v);
     let r = open(&mut s, "rich.pdf", &pdf);
@@ -46,18 +46,18 @@ fn a_pdf_saved_with_preserve_editing_reopens_as_the_same_document() {
     let r = s.execute("file.open", &json!({"name": "rich.pdf", "dataBase64": kition_vector_format::base64_encode(&pdf), "pages": "1"})).unwrap();
     assert_eq!(r["restored"], false, "{r}");
     // Off: the pages import as artwork.
-    let plain = b64(&s.execute("file.exportPdf", &json!({"preserveEditing": false})).unwrap());
+    let plain = b64(&s.execute("file.export", &json!({"format": "pdf", "preserveEditing": false})).unwrap());
     assert!(kition_vector_pdf::editing(&plain).is_none());
     assert_eq!(open(&mut s, "plain.pdf", &plain)["restored"], false);
-    // file.export and serialize take the same option.
-    let v = s.execute("file.serialize", &json!({"format": "pdf"})).unwrap();
+    // file.export with the option given takes it the same way.
+    let v = s.execute("file.export", &json!({"format": "pdf", "preserveEditing": true})).unwrap();
     assert!(kition_vector_pdf::editing(&b64(&v)).is_some_and(|e| e.intact));
 }
 
 #[test]
 fn pages_changed_elsewhere_open_as_artwork_with_a_warning() {
     let mut s = rich();
-    let pdf = b64(&s.execute("file.exportPdf", &json!({"compression": {"compressText": false}})).unwrap());
+    let pdf = b64(&s.execute("file.export", &json!({"format": "pdf", "compression": {"compressText": false}})).unwrap());
     // Another app changes the artboard's height (300 × 200 pt).
     let edited = patched(&pdf, b"/MediaBox[0 0 300 200]", b"/MediaBox[0 0 300 201]");
     let r = open(&mut s, "edited.pdf", &edited);
@@ -94,7 +94,7 @@ fn ai_files_are_pdfs_that_save_and_reopen_editable() {
     assert_eq!(s.execute("file.save", &json!({"path": tmp("x.pdf")})).unwrap()["format"], "pdf");
     assert!(s.execute("file.save", &json!({"path": tmp("x.png")})).is_err(), "PNG is written with file.export");
     // A plain PDF named .ai opens as artwork, without a path to save over.
-    let plain = b64(&s.execute("file.exportPdf", &json!({"preserveEditing": false})).unwrap());
+    let plain = b64(&s.execute("file.export", &json!({"format": "pdf", "preserveEditing": false})).unwrap());
     let plain_path = tmp("plain.ai");
     std::fs::write(&plain_path, plain).unwrap();
     let r = s.execute("file.open", &json!({"path": plain_path})).unwrap();
@@ -141,9 +141,9 @@ fn ait_templates_open_their_document_untitled() {
 fn standards_and_screens_leave_the_editing_data_out() {
     let mut s = rich();
     // Choosing PDF/A turns Preserve Editing off unless it is asked for, which PDF/A refuses.
-    let pdf_a = b64(&s.execute("file.exportPdf", &json!({"standard": "pdfA2b"})).unwrap());
+    let pdf_a = b64(&s.execute("file.export", &json!({"format": "pdf", "standard": "pdfA2b"})).unwrap());
     assert!(kition_vector_pdf::editing(&pdf_a).is_none());
-    let e = s.execute("file.exportPdf", &json!({"standard": "pdfA2b", "preserveEditing": true})).unwrap_err();
+    let e = s.execute("file.export", &json!({"format": "pdf", "standard": "pdfA2b", "preserveEditing": true})).unwrap_err();
     assert!(matches!(e, crate::EngineError::BadParams { .. }), "{e}");
     // Export for Screens writes a PDF per artboard for viewing.
     let r = s.execute("file.exportForScreens", &json!({"formats": [{"format": "pdf"}]})).unwrap();
@@ -168,7 +168,7 @@ fn a_pdf_of_some_artboards_carries_no_editing_data() {
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 100, "height": 80, "artboards": 3})).unwrap();
     for (range, kept) in [("2", false), ("1,3", false), ("3,2,1", false), ("1-3", true), ("all", true)] {
-        let v = s.execute("file.exportPdf", &json!({ "range": range })).unwrap();
+        let v = s.execute("file.export", &json!({"format": "pdf", "pages": range})).unwrap();
         assert_eq!(kition_vector_pdf::editing(&b64(&v)).is_some(), kept, "{range}");
         let warned = v["warnings"].as_array().unwrap().iter().any(|w| w == super::pdf::EDITING_NEEDS_EVERY_ARTBOARD);
         assert_eq!(warned, !kept, "{range}: {v}");

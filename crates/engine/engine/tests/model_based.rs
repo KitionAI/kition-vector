@@ -150,15 +150,14 @@ fn save_open_via_commands_roundtrips() {
 fn serialize_all_formats_on_rich_doc() {
     let mut s = fixtures::rich_session();
     for f in ["kvector", "svg", "pdf", "png"] {
-        let v = exec(&mut s, "file.serialize", json!({"format": f}));
-        assert!(v.get("dataBase64").or(v.get("text")).is_some(), "{f}: {v}");
+        // The kit's own format is serialized; every other is an export.
+        let command = if f == "kvector" { "file.serialize" } else { "file.export" };
+        let v = exec(&mut s, command, json!({"format": f}));
+        assert!(v.get("dataBase64").is_some(), "{f}: {v}");
     }
     // The SVG re-imports with the same number of visible art objects or more (groups may nest).
-    let svg = exec(&mut s, "file.serialize", json!({"format": "svg"}));
-    let text = svg["text"]
-        .as_str()
-        .map(str::to_string)
-        .unwrap_or_else(|| String::from_utf8(kition_vector_format::base64_decode(svg["dataBase64"].as_str().unwrap()).unwrap()).unwrap());
+    let svg = exec(&mut s, "file.export", json!({"format": "svg"}));
+    let text = String::from_utf8(kition_vector_format::base64_decode(svg["dataBase64"].as_str().unwrap()).unwrap()).unwrap();
     let back = kition_vector_svg::import(&text).unwrap();
     invariants::check_document(&back).unwrap();
     assert!(back.node_count() >= 5);

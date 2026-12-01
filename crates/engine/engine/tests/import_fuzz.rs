@@ -1105,7 +1105,7 @@ proptest! {
 fn pdf_presets(what: &str, data: &str) -> Result<(), TestCaseError> {
     survive_library(what, "pdf.preset.import", data, |s, r| {
         for name in r["imported"].as_array().into_iter().flatten() {
-            let _ = no_panic(s.execute("file.exportPdf", &json!({"preset": name})));
+            let _ = no_panic(s.execute("file.export", &json!({"format": "pdf", "preset": name})));
             let _ = no_panic(s.execute("file.save", &json!({"format": "ai", "preset": name})));
         }
     })

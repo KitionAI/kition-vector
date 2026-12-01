@@ -553,7 +553,7 @@ fn every_write_rests_on_what_its_handler_reads() {
     if let Ok(path) = std::env::var("DECLARATIONS_REPORT") {
         std::fs::write(path, report.join("\n")).unwrap();
     }
-    assert_eq!(writes.len(), 504, "the write commands read");
+    assert_eq!(writes.len(), 505, "the write commands read");
     assert!(wrong.is_empty(), "{} rows differ from their readings:\n{}", wrong.len(), wrong.join("\n"));
 }
 
@@ -2432,10 +2432,11 @@ const ROWS: &[Row] = &[
     // edit.colors.overprintBlack: ids else selection roots, whole subtrees; black fills/strokes (colour and spot-swatch link) get the overprint flag.
     r("edit.colors.overprintBlack", r#"{}"#, &["$R"], "selection", &[("$R", "appearance", false), ("swatch:Brand", "*", false)]),
     r("edit.colors.overprintBlack", r#"{"ids":["$T"]}"#, &[], "", &[("$T", "appearance,data", false), ("swatch:Brand", "*", false)]),
-    // edit.findReplace: ids → text objects among them and their descendants; else every visible unlocked text in the visible unlocked top-level layers; run texts rewritten.
+    // edit.replace: with all, ids → text objects among them and their descendants; else every visible unlocked text in the visible unlocked top-level layers; run texts rewritten.
+    // Without all: the selected text object when it holds the text, else the next one holding it after the selection (every visible unlocked text in the visible unlocked top-level layers read to find it); that one's run texts rewritten, then the next match selected.
     r(
-        "edit.findReplace",
-        r#"{"find":"Hello","replace":"Bye"}"#,
+        "edit.replace",
+        r#"{"text":"Hello","replacement":"Bye","all":true}"#,
         &[],
         "",
         &[
@@ -2452,7 +2453,26 @@ const ROWS: &[Row] = &[
             ("$TA", "data,visible,locked", false),
         ],
     ),
-    r("edit.findReplace", r#"{"find":"Hello","ids":["$T"]}"#, &[], "", &[("$T", "data", false)]),
+    r("edit.replace", r#"{"text":"Hello","all":true,"ids":["$T"]}"#, &[], "", &[("$T", "data", false)]),
+    r(
+        "edit.replace",
+        r#"{"text":"Hello","replacement":"Bye"}"#,
+        &[],
+        "selection",
+        &[
+            ("$L1", "visible,locked", false),
+            ("$L2", "visible,locked", false),
+            ("children:$L1", "-", false),
+            ("children:$L2", "-", false),
+            ("children:$B", "-", false),
+            ("children:$CP", "-", false),
+            ("children:$CG", "-", false),
+            ("children:$G", "-", false),
+            ("$ALL", "data.type", false),
+            ("$T", "data,visible,locked", false),
+            ("$TA", "data,visible,locked", false),
+        ],
+    ),
     // edit.pasteWithoutFormatting: edit.paste of the clipboard with its type reduced to one default run.
     r(
         "edit.pasteWithoutFormatting",
@@ -3339,9 +3359,9 @@ const ROWS: &[Row] = &[
         ],
     ),
     r("file.documentColorMode", r#"{"mode":"cmyk","convert":false}"#, &[], "", &[("drawing", "settings.color_mode", false)]),
-    // file.setInfo: copies title and metadata, applies the given fields, writes both back whole when they differ. No params: query.
-    // Pinned after review: fileinfo.rs:58 now writes only the keys given (author: settings.metadata.author).
-    p("file.setInfo", r#"{"author":"Ann"}"#, &[], "", &[("drawing", "settings.metadata.author", false)]),
+    // file.properties: copies title and metadata, applies the fields of `set`, writes both back whole when they differ. No set: query.
+    // Pinned after review: fileinfo.rs now writes only the keys given (author: settings.metadata.author).
+    p("file.properties", r#"{"set":{"author":"Ann"}}"#, &[], "", &[("drawing", "settings.metadata.author", false)]),
     // artboard.reorder: removes artboard index (positional) and inserts it at `to` (clamped) in the artboards' list.
     r("artboard.reorder", r#"{"index":1,"to":0}"#, &[], "", &[("artboard:1", "*", true), ("~artboards", "*", false)]),
     // artboard.duplicate: index, else the Artboard tool's active artboard (else 0); art, else the tool's moveArt option (default true); a copy right of the rightmost artboard, named '<name>' or '<name> copy…' by the names taken, with copies of its guides and of the art fully inside it (each just above its original).
@@ -4431,6 +4451,8 @@ const ROWS: &[Row] = &[
         &[("children:$G", "-", false), ("$C1", "appearance", false), ("$C2", "appearance", false)],
     ),
     r("effect.apply", r#"{"effect":"pathfinder.add"}"#, &["$R", "$E"], "selection", &[("$R", "-", true), ("$E", "-", true)]),
+    // effect.applyLast: effect.apply of the effect the session applied last, with its values, on the appearance targets (the selected roots): each one's effect list, or, a Pathfinder effect on ≥2 loose selected roots, grouping them first where the topmost was (where each is).
+    r("effect.applyLast", r#"{}"#, &["$R", "$E"], "selection", &[("$R", "appearance", true), ("$E", "appearance", true)]),
     // effect.remove: the effect at `index` of each target's effect list (object level or an item's).
     r("effect.remove", r#"{"index":0,"ids":["$R"]}"#, &[], "", &[("$R", "appearance", false)]),
     r("effect.remove", r#"{"index":0}"#, &["$R"], "selection", &[("$R", "appearance", false)]),

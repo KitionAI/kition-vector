@@ -119,9 +119,14 @@ fn save_a_copy_keeps_the_path_title_and_modified_state() {
     rect(&mut s);
     let r = s.execute("file.saveCopy", &json!({})).unwrap();
     assert_eq!((r["name"].as_str(), r["folder"].as_str()), (Some("poster copy.kvector"), Some(d.to_string_lossy().as_ref())));
-    let copy = path(&d, "poster copy.svg");
+    let copy = path(&d, "poster copy 2.kvector");
     s.execute("file.saveCopy", &json!({"path": copy})).unwrap();
-    assert!(std::fs::read_to_string(&copy).unwrap().starts_with("<?xml"));
+    assert!(kition_vector_format::sniff(&std::fs::read(&copy).unwrap()), "a copy is the kit's own format");
+    // Another format is an export, which leaves the document as it is too.
+    let svg = path(&d, "poster copy.svg");
+    assert!(s.execute("file.saveCopy", &json!({"path": svg})).unwrap_err().to_string().contains("file.export"));
+    s.execute("file.export", &json!({"format": "svg", "path": svg})).unwrap();
+    assert!(std::fs::read_to_string(&svg).unwrap().starts_with("<?xml"));
     let st = s.doc().unwrap();
     assert_eq!((st.path.as_deref(), st.format, st.title()), (Some(native.as_str()), "kvector", "poster.kvector".to_string()));
     assert!(st.is_dirty(), "a copy leaves the document modified");
@@ -290,7 +295,7 @@ fn two_sessions_that_open_the_same_file_and_save_without_editing_write_identical
 #[test]
 fn save_plans_suggest_names_and_folders() {
     let mut s = session();
-    s.execute("file.setInfo", &json!({"title": "Map"})).unwrap();
+    s.execute("file.properties", &json!({"set": {"title": "Map"}})).unwrap();
     let plan = |s: &Session, mode, p: Value| save_plan(s, mode, &p).unwrap();
     let p = plan(&s, SaveMode::Save, json!({}));
     assert_eq!((p.path, p.name.as_str(), p.format.id, p.folder), (None, "Map.kvector", "kvector", None));

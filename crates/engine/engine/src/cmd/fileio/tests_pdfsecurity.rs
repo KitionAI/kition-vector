@@ -27,7 +27,7 @@ fn export_with_passwords_writes_a_pdf_that_only_its_passwords_open() {
     s.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 40, "height": 30})).unwrap();
     for compatibility in ["1.4", "1.5", "1.6", "1.7", "2.0"] {
         let p = json!({"compatibility": compatibility, "security": {"openPassword": "open", "permissionsPassword": "owner", "printing": "none"}});
-        let out = s.execute("file.exportPdf", &p).unwrap_or_else(|e| panic!("{p}: {e}"));
+        let out = s.execute("file.export", &merge(json!({"format": "pdf"}), p.clone())).unwrap_or_else(|e| panic!("{p}: {e}"));
         let data = out["dataBase64"].as_str().unwrap().to_string();
         let bytes = kition_vector_format::base64_decode(&data).unwrap();
         assert!(String::from_utf8_lossy(&bytes).contains("/Encrypt"), "{compatibility}: not encrypted");
@@ -49,9 +49,9 @@ fn permissions_without_a_password_warn_and_a_password_applies_them() {
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 100, "height": 80})).unwrap();
     let warns = |v: &Value| v["warnings"].as_array().unwrap().iter().any(|w| w.as_str().unwrap().contains("permissions need a password"));
-    let open = s.execute("file.exportPdf", &json!({"security": {"printing": "none"}})).unwrap();
+    let open = s.execute("file.export", &json!({"format": "pdf", "security": {"printing": "none"}})).unwrap();
     assert!(warns(&open), "{open}");
-    let locked = s.execute("file.exportPdf", &json!({"security": {"permissionsPassword": "owner", "printing": "none"}})).unwrap();
+    let locked = s.execute("file.export", &json!({"format": "pdf", "security": {"permissionsPassword": "owner", "printing": "none"}})).unwrap();
     assert!(!warns(&locked), "{locked}");
     let bytes = kition_vector_format::base64_decode(locked["dataBase64"].as_str().unwrap()).unwrap();
     assert!(String::from_utf8_lossy(&bytes).contains("/Encrypt"));

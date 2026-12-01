@@ -1,4 +1,4 @@
-//! `file.exportPdf` Marks and Bleeds: the document's bleed or custom values set the page
+//! `file.export {format: pdf}` Marks and Bleeds: the document's bleed or custom values set the page
 //! boxes, printer's marks print in Registration, non-printing layers are left out unless asked.
 
 use kition_vector_pdf::CropTo;
@@ -13,9 +13,10 @@ fn session() -> Session {
     s
 }
 
-/// The PDF `file.exportPdf {p}` writes, and its warnings.
-fn export(s: &mut Session, p: Value) -> (Vec<u8>, Vec<String>) {
-    let v = s.execute("file.exportPdf", &p).unwrap_or_else(|e| panic!("{p}: {e}"));
+/// The PDF `file.export {format: pdf, …p}` writes, and its warnings.
+fn export(s: &mut Session, mut p: Value) -> (Vec<u8>, Vec<String>) {
+    p["format"] = json!("pdf");
+    let v = s.execute("file.export", &p).unwrap_or_else(|e| panic!("{p}: {e}"));
     let bytes = kition_vector_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap();
     (bytes, serde_json::from_value(v["warnings"].clone()).unwrap())
 }

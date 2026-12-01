@@ -38,8 +38,8 @@ fn use_artboards_writes_one_file_per_artboard_in_the_range() {
     for f in files {
         assert_eq!(rgba(&std::fs::read(f).unwrap()).dimensions(), (60, 40));
     }
-    // Without a range: every artboard; without a path the files come back named after the document.
-    let r = s.execute("file.export", &json!({"format": "jpg", "useArtboards": true})).unwrap();
+    // Every artboard; without a path the files come back named after the document.
+    let r = s.execute("file.export", &json!({"format": "jpg", "useArtboards": true, "pages": "all"})).unwrap();
     let files = r["files"].as_array().unwrap();
     assert_eq!(files.len(), 5);
     assert_eq!(files[0]["name"], "Untitled-1-Artboard-1.jpg");
@@ -49,8 +49,9 @@ fn use_artboards_writes_one_file_per_artboard_in_the_range() {
     assert!(r.get("files").is_none() && !b64(&r).is_empty(), "{r}");
     let r = s.execute("file.export", &json!({"format": "pdf", "useArtboards": true, "pages": "2-4"})).unwrap();
     assert_eq!(kition_vector_pdf::import(&b64(&r)).unwrap().artboards.len(), 3);
-    // Without Use Artboards a raster export holds one artboard.
-    assert!(s.execute("file.export", &json!({"format": "png", "pages": "1-2"})).is_err());
+    // Several artboards without Use Artboards: a raster file each too.
+    let r = s.execute("file.export", &json!({"format": "png", "pages": "1-2"})).unwrap();
+    assert_eq!(r["files"].as_array().map(Vec::len), Some(2), "{r}");
     let _ = std::fs::remove_dir_all(dir);
 }
 
@@ -137,4 +138,118 @@ fn export_bytes_answers_the_file_in_data_and_writes_none() {
     assert_eq!(svgs["files"].as_array().map(Vec::len), Some(2), "one SVG per artboard");
     assert!(s.execute("file.export", &json!({"format": "nope"})).is_err());
     assert!(std::sync::Arc::ptr_eq(&before, &s.doc().unwrap().doc), "an export changes nothing");
+}
+
+#[test]
+fn export_takes_the_svg_options_flat_only() {
+    let mut s = session(40.0, 30.0, 1);
+    s.execute("shape.rectangle", &json!({"x": 5, "y": 5, "width": 10, "height": 10})).unwrap();
+    let e = s.execute("file.export", &json!({"format": "svg", "svg": {"decimals": 2}})).unwrap_err().to_string();
+    assert!(e.contains("`svg`"), "{e}");
+    let flat = s.execute("file.export", &json!({"format": "svg", "decimals": 2})).unwrap();
+    assert!(String::from_utf8(b64(&flat)).unwrap().contains("<svg"));
+}
+
+#[test]
+fn per_object_writes_a_file_per_object_cropped_to_it() {
+    let mut s = session(100.0, 100.0, 1);
+    s.execute("paint.setStroke", &json!({"none": true})).unwrap();
+    let a = s.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 20, "height": 10})).unwrap()["id"].as_u64().unwrap();
+    let b = s.execute("shape.rectangle", &json!({"x": 50, "y": 50, "width": 30, "height": 40})).unwrap()["id"].as_u64().unwrap();
+    s.edit("Name", |d, _| {
+        if let Some(n) = d.node_mut(kition_vector_doc::NodeId(a)) {
+            n.name = Some("Star".into());
+        }
+        Ok(())
+    })
+    .unwrap();
+    let r = s.execute("file.export", &json!({"format": "png", "ids": [a, b], "perObject": true})).unwrap();
+    let files = r["files"].as_array().unwrap();
+    let names: Vec<&str> = files.iter().map(|f| f["name"].as_str().unwrap()).collect();
+    assert_eq!(names, ["Untitled-1-Star.png".to_string(), format!("Untitled-1-Object-{b}.png")], "{r}");
+    assert_eq!(rgba(&b64(&files[0])).dimensions(), (20, 10));
+    assert_eq!(rgba(&b64(&files[1])).dimensions(), (30, 40));
+    assert_eq!(b64(&r), b64(&files[0]), "the first file is the answer's own");
+    // Written to a path: a file each beside it.
+    let dir = tmp_dir("perobject");
+    let path = dir.join("icon.svg").to_string_lossy().to_string();
+    let r = s.execute("file.export", &json!({"format": "svg", "path": path, "ids": [a, b], "perObject": true})).unwrap();
+    let written: Vec<&str> = r["files"].as_array().unwrap().iter().map(|f| f.as_str().unwrap()).collect();
+    assert_eq!(written.len(), 2);
+    assert!(written[0].ends_with("icon-Star.svg") && std::fs::read_to_string(written[0]).unwrap().contains("<svg"), "{r}");
+    let _ = std::fs::remove_dir_all(dir);
+    // perObject names its objects in ids.
+    assert!(s.execute("file.export", &json!({"format": "png", "perObject": true})).is_err());
+    assert!(s.execute("file.export", &json!({"format": "png", "ids": [], "perObject": true})).is_err());
+    assert!(s.execute("file.export", &json!({"format": "png", "ids": [a], "perObject": "yes"})).is_err());
+}
+
+#[test]
+fn without_pages_a_picture_is_of_the_current_artboard() {
+    let mut s = session(60.0, 40.0, 2);
+    let second = s.doc().unwrap().doc.artboards[1].rect.x0;
+    s.execute("paint.setStroke", &json!({"none": true})).unwrap();
+    s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
+    // Selected: the rectangle on the second artboard.
+    s.execute("shape.rectangle", &json!({"x": second + 10.0, "y": 10, "width": 20, "height": 20})).unwrap();
+    let red = |png: &[u8]| rgba(png).get_pixel(15, 15).0 == [255, 0, 0, 255];
+    let rects =
+        |s: &mut Session| String::from_utf8(b64(&s.execute("file.export", &json!({"format": "svg"})).unwrap())).unwrap().matches("<rect").count();
+    let png = b64(&s.execute("file.export", &json!({"format": "png"})).unwrap());
+    assert_eq!(rgba(&png).dimensions(), (60, 40));
+    assert!(red(&png), "the second artboard, which the selection is on");
+    assert_eq!(rects(&mut s), 1, "the art over the second artboard");
+    assert_eq!(s.execute("file.render", &json!({})).unwrap()["artboard"], 2);
+    // Nothing selected: the first artboard.
+    s.execute("edit.deselectAll", &json!({})).unwrap();
+    assert!(!red(&b64(&s.execute("file.export", &json!({"format": "png"})).unwrap())));
+    assert_eq!(rects(&mut s), 0, "no art over the first artboard");
+    assert_eq!(s.execute("file.render", &json!({})).unwrap()["artboard"], 1);
+    // A PDF holds every artboard.
+    let pdf = b64(&s.execute("file.export", &json!({"format": "pdf"})).unwrap());
+    assert_eq!(kition_vector_pdf::import(&pdf).unwrap().artboards.len(), 2);
+}
+
+#[test]
+fn render_draws_one_artboard_within_max_size() {
+    let mut s = session(200.0, 100.0, 2);
+    s.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 50, "height": 40})).unwrap();
+    let before = std::sync::Arc::clone(&s.doc().unwrap().doc);
+    let png = |v: &Value| rgba(&kition_vector_format::base64_decode(v["png"].as_str().expect("png")).unwrap());
+    let r = s.execute("file.render", &json!({})).unwrap();
+    assert_eq!((&r["width"], &r["height"], &r["artboard"], &r["scale"]), (&json!(200), &json!(100), &json!(1), &json!(1.0)), "{r}");
+    assert_eq!(png(&r).dimensions(), (200, 100));
+    let r = s.execute("file.render", &json!({"maxSize": 50})).unwrap();
+    let (w, h) = (r["width"].as_u64().unwrap(), r["height"].as_u64().unwrap());
+    assert!(w <= 50 && h <= 50 && w == 50, "{r}");
+    assert!(r["scale"].as_f64().unwrap() < 1.0, "the scale is lowered: {r}");
+    assert_eq!(png(&r).dimensions(), (w as u32, h as u32));
+    let r = s.execute("file.render", &json!({"target": {"artboard": 2}, "scale": 0.5})).unwrap();
+    assert_eq!((&r["artboard"], &r["width"], &r["height"]), (&json!(2), &json!(100), &json!(50)), "{r}");
+    for bad in [
+        json!({"target": {"artboard": 3}}),
+        json!({"target": {"artboard": 0}}),
+        json!({"target": {"page": 1}}),
+        json!({"target": 1}),
+        json!({"scale": 0}),
+        json!({"scale": 17}),
+        json!({"maxSize": 8}),
+    ] {
+        assert!(s.execute("file.render", &bad).is_err(), "{bad}");
+    }
+    assert!(std::sync::Arc::ptr_eq(&before, &s.doc().unwrap().doc), "rendering changes nothing");
+}
+
+#[test]
+fn save_copy_writes_the_kit_s_own_format_only() {
+    let mut s = session(40.0, 30.0, 1);
+    let dir = tmp_dir("savecopy");
+    let svg = dir.join("copy.svg").to_string_lossy().to_string();
+    let e = s.execute("file.saveCopy", &json!({"path": svg})).unwrap_err().to_string();
+    assert!(e.contains("file.export"), "{e}");
+    assert!(!std::path::Path::new(&svg).exists());
+    let r = s.execute("file.saveCopy", &json!({})).unwrap();
+    assert_eq!(r["format"], "kvector");
+    assert!(kition_vector_format::sniff(&b64(&r)));
+    let _ = std::fs::remove_dir_all(dir);
 }

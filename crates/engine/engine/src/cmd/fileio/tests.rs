@@ -52,8 +52,8 @@ fn opens_every_readable_format() {
     let mut s = session(200.0, 100.0, 1);
     s.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 50, "height": 40})).unwrap();
     let native = b64(&s.execute("file.serialize", &json!({})).unwrap());
-    let svg = s.execute("file.serialize", &json!({"format": "svg"})).unwrap()["text"].as_str().unwrap().to_string();
-    let pdf = b64(&s.execute("file.serialize", &json!({"format": "pdf"})).unwrap());
+    let svg = super::tests_svg::svg(&mut s, json!({}));
+    let pdf = b64(&s.execute("file.export", &json!({"format": "pdf"})).unwrap());
     let svgz = kition_vector_svg::compress(&svg);
 
     for (name, bytes, format) in [
@@ -134,7 +134,7 @@ fn templates_open_untitled() {
     assert_eq!(s.doc().unwrap().path, None);
     assert!(!s.doc().unwrap().doc.template);
 
-    let pdf = b64(&s.execute("file.serialize", &json!({"format": "pdf"})).unwrap());
+    let pdf = b64(&s.execute("file.export", &json!({"format": "pdf"})).unwrap());
     let ait = dir.join("t.ait").to_string_lossy().to_string();
     std::fs::write(&ait, pdf).unwrap();
     let r = s.execute("file.open", &json!({"path": ait})).unwrap();
@@ -240,11 +240,12 @@ fn pdf_export_honours_artboard_and_range() {
     assert_eq!(pages(&mut s, json!({"format": "pdf", "pages": "2"})), 1);
     assert_eq!(pages(&mut s, json!({"format": "pdf", "pages": "1,3"})), 2);
     assert_eq!(pages(&mut s, json!({"format": "pdf", "pages": "2-3"})), 2);
-    assert_eq!(pdf_pages(&b64(&s.execute("file.serialize", &json!({"format": "pdf", "artboard": 2})).unwrap())), 1);
+    assert_eq!(pdf_pages(&b64(&s.execute("file.export", &json!({"format": "pdf", "pages": "3"})).unwrap())), 1);
     assert!(s.execute("file.export", &json!({"format": "pdf", "pages": "4"})).is_err());
     assert!(s.execute("file.export", &json!({"format": "pdf", "pages": "1-4"})).is_err());
-    // Single-image formats take one artboard.
-    assert!(s.execute("file.export", &json!({"format": "png", "pages": "1-2"})).is_err());
+    // Single-image formats write a file per artboard.
+    let r = s.execute("file.export", &json!({"format": "png", "pages": "1-2"})).unwrap();
+    assert_eq!(r["files"].as_array().map(Vec::len), Some(2), "{r}");
     let png = b64(&s.execute("file.export", &json!({"format": "png", "pages": "2", "scale": 0.5})).unwrap());
     assert_eq!(image::load_from_memory(&png).unwrap().width(), 50);
     assert!(s.execute("file.export", &json!({"format": "png", "scale": "big"})).is_err(), "typed options reject a bad type");
@@ -297,9 +298,11 @@ fn raster_exports_leave_template_layers_out() {
     assert!(!has_red(&png), "no red pixels from the template layer");
     assert!(image::load_from_memory(&png).unwrap().to_rgba8().get_pixel(75, 50)[2] > 200, "the normal layer is exported");
     s.execute("select.set", &json!({"ids": [red, blue]})).unwrap();
-    let r = s.execute("file.exportSelection", &json!({"format": "png"})).unwrap();
+    // The selected objects, cropped to their bounds.
+    let r = s.execute("file.export", &json!({"format": "png", "ids": [red, blue], "useArtboards": false})).unwrap();
     assert!(!has_red(&b64(&r)));
-    assert!(r["bounds"][0].as_f64().unwrap() > 40.0, "only the blue square (and its stroke) is exported: {}", r["bounds"]);
+    let width = image::load_from_memory(&b64(&r)).unwrap().width();
+    assert!(width < 60, "only the blue square (and its stroke) is exported: {width} px wide");
 }
 
 #[test]
@@ -344,7 +347,10 @@ fn template_sublayers_are_left_out_too() {
     s.execute("layer.setProps", &json!({"id": sub, "template": true})).unwrap();
     assert!(!has_red(&b64(&s.execute("file.export", &json!({"format": "png"})).unwrap())), "a template sublayer is left out");
     s.execute("select.set", &json!({"ids": [red]})).unwrap();
-    assert!(s.execute("file.exportSelection", &json!({"format": "png"})).is_err(), "nothing but template art is selected");
+    assert!(
+        s.execute("file.export", &json!({"format": "png", "ids": [red], "useArtboards": false})).is_err(),
+        "nothing but template art is selected"
+    );
 }
 
 #[test]

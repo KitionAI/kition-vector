@@ -148,6 +148,12 @@ fn spin_blur_reaches_past_the_corners() {
     assert!(img.pixel(100, 20)[1] > 250, "but not beyond the corners' circle");
 }
 
+/// The document as SVG text (`file.export`).
+fn svg_text(s: &mut Session) -> String {
+    let v = s.execute("file.export", &json!({"format": "svg"})).unwrap();
+    String::from_utf8(kition_vector_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap()).unwrap()
+}
+
 #[test]
 fn pdf_and_svg_write_the_effected_object_as_an_image() {
     for (id, params) in EFFECTS.into_iter().chain(BRUSH_STROKES).chain(DISTORT).chain(PIXELATE).chain(TEXTURE).chain(VIDEO) {
@@ -162,7 +168,7 @@ fn pdf_and_svg_write_the_effected_object_as_an_image() {
         let diff = mean_diff(&render(&s), &Renderer::new().render_region(&back, Rect::new(0.0, 0.0, 200.0, 200.0), 1.0, true));
         assert!(diff < 0.03, "{id}: PDF reads back {:.2}% off", diff * 100.0);
         // SVG: the object becomes an image; a Gaussian Blur alone stays a live filter.
-        let svg = s.execute("file.serialize", &json!({"format": "svg"})).unwrap()["text"].as_str().unwrap().to_string();
+        let svg = svg_text(&mut s);
         assert!(svg.contains("<image") && !svg.contains("<filter"), "{id}: {svg}");
         let flat = crate::cmd::rasterfx::flatten_pixel_effects(&doc).unwrap();
         assert!(matches!(flat.layers[0].children().unwrap()[0].kind, NodeKind::Image(_)), "{id}");
@@ -170,7 +176,7 @@ fn pdf_and_svg_write_the_effected_object_as_an_image() {
     let (mut s, g) = striped();
     s.execute("effect.apply", &json!({"effect": "blur.gaussian", "ids": [g]})).unwrap();
     assert!(crate::cmd::rasterfx::flatten_pixel_effects(&s.doc().unwrap().doc).is_none());
-    let svg = s.execute("file.serialize", &json!({"format": "svg"})).unwrap()["text"].as_str().unwrap().to_string();
+    let svg = svg_text(&mut s);
     assert!(svg.contains("feGaussianBlur") && !svg.contains("<image"));
 }
 

@@ -1,5 +1,5 @@
 //! SVG encodings, profiles and embedded fonts through the engine: the options reach the file,
-//! files in each encoding open again, and `file.serialize` reads them as text.
+//! files in each encoding open again and read as text.
 
 use serde_json::json;
 
@@ -12,23 +12,21 @@ fn session() -> Session {
     s
 }
 
-fn serialize(s: &mut Session, svg: serde_json::Value) -> serde_json::Value {
-    s.execute("file.serialize", &json!({"format": "svg", "svg": svg})).unwrap()
+/// `file.export {format: svg}` of the first artboard with the SVG options `svg`.
+fn export_svg(s: &mut Session, svg: serde_json::Value) -> serde_json::Value {
+    s.execute("file.export", &super::tests_svg::svg_params(svg, "svg")).unwrap()
 }
 
 #[test]
 fn each_encoding_reopens_and_serializes_as_text() {
     let mut s = session();
     for (encoding, name, bom) in [("utf8", "UTF-8", false), ("utf16", "UTF-16", true), ("latin1", "ISO-8859-1", false)] {
-        let r = serialize(&mut s, json!({"encoding": encoding}));
-        let text = r["text"].as_str().unwrap();
+        let r = export_svg(&mut s, json!({"encoding": encoding}));
+        let text = super::tests_svg::svg_text(&r);
         assert!(text.contains("Grüße") && text.contains(&format!("encoding=\"{name}\"")), "{text}");
-        let bytes = match r.get("dataBase64") {
-            Some(b) => kition_vector_format::base64_decode(b.as_str().unwrap()).unwrap(),
-            None => text.as_bytes().to_vec(),
-        };
+        let bytes = kition_vector_format::base64_decode(r["dataBase64"].as_str().unwrap()).unwrap();
         assert_eq!(bom, bytes.starts_with(&[0xfe, 0xff]), "{encoding}");
-        assert_eq!(r.get("dataBase64").is_some(), encoding != "utf8", "{encoding}");
+        assert_eq!(text.as_bytes() != bytes.as_slice(), encoding != "utf8", "{encoding}: the file's bytes are its text in UTF-8 only");
         for (file, data) in [("t.svg", bytes.clone()), ("t.svgz", kition_vector_svg::compress_bytes(&bytes))] {
             let mut o = Session::new();
             o.execute("file.open", &json!({"name": file, "dataBase64": kition_vector_format::base64_encode(&data)})).unwrap();
@@ -41,13 +39,13 @@ fn each_encoding_reopens_and_serializes_as_text() {
 #[test]
 fn profile_and_embedded_fonts_reach_the_writer() {
     let mut s = session();
-    let tiny = serialize(&mut s, json!({"profile": "tiny12", "styling": "css"}));
-    let tiny = tiny["text"].as_str().unwrap();
+    let tiny = export_svg(&mut s, json!({"profile": "tiny12", "styling": "css"}));
+    let tiny = super::tests_svg::svg_text(&tiny);
     assert!(tiny.contains("baseProfile=\"tiny\"") && !tiny.contains("<style>"), "{tiny}");
-    let fonts = serialize(&mut s, json!({"embedFonts": true}));
-    assert!(fonts["text"].as_str().unwrap().contains("@font-face{"));
-    assert!(s.execute("file.serialize", &json!({"format": "svg", "svg": {"profile": "svg2"}})).is_err(), "unknown profiles are refused");
-    assert!(s.execute("file.serialize", &json!({"format": "svg", "encoding": "ebcdic"})).is_err(), "unknown encodings are refused");
+    let fonts = export_svg(&mut s, json!({"embedFonts": true}));
+    assert!(super::tests_svg::svg_text(&fonts).contains("@font-face{"));
+    assert!(s.execute("file.export", &json!({"format": "svg", "profile": "svg2"})).is_err(), "unknown profiles are refused");
+    assert!(s.execute("file.export", &json!({"format": "svg", "encoding": "ebcdic"})).is_err(), "unknown encodings are refused");
 }
 
 /// An SVG of chosen artboards holds the art over each, not every artboard's art; with no
@@ -65,15 +63,17 @@ fn a_chosen_artboard_s_svg_holds_only_its_own_art() {
         let elements = ["<path", "<rect", "<circle", "<ellipse"].iter().map(|e| svg.matches(e).count()).sum::<usize>();
         (elements, svg.contains(" C") || svg.contains("<ellipse") || svg.contains("<circle"))
     };
-    let text = |v: &serde_json::Value| v["text"].as_str().unwrap().to_string();
-    let third_only = text(&s.execute("file.serialize", &json!({"format": "svg", "useArtboards": true, "range": "3"})).unwrap());
+    let text = super::tests_svg::svg_text;
+    let third_only = text(&s.execute("file.export", &json!({"format": "svg", "useArtboards": true, "pages": "3"})).unwrap());
     assert_eq!(shapes(&third_only), (1, true), "{third_only}");
-    let all = s.execute("file.serialize", &json!({"format": "svg", "useArtboards": true, "range": "all"})).unwrap();
+    let all = s.execute("file.export", &json!({"format": "svg", "useArtboards": true, "pages": "all"})).unwrap();
     let files: Vec<String> = all["files"].as_array().unwrap().iter().map(text).collect();
     assert_eq!(files.iter().map(|f| shapes(f)).collect::<Vec<_>>(), [(1, false), (0, false), (1, true)]);
     // Export for Screens names one artboard at a time the same way.
-    let screen = text(&s.execute("file.serialize", &json!({"format": "svg", "artboard": 0})).unwrap());
+    let screen = text(&s.execute("file.export", &json!({"format": "svg", "pages": "1"})).unwrap());
     assert_eq!(shapes(&screen), (1, false));
-    let whole = text(&s.execute("file.serialize", &json!({"format": "svg"})).unwrap());
+    // The SVG encoder with no artboard named (as Save writes it).
+    let whole = super::encode(&s.doc().unwrap().doc, "svg", &json!({})).unwrap();
+    let whole = kition_vector_svg::text_of(&whole).unwrap().into_owned();
     assert_eq!(shapes(&whole).0, 2, "nothing named: the whole document's art");
 }

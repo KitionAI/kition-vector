@@ -162,9 +162,9 @@ fn inline_graphics_follow_their_symbol() {
     s.execute("symbol.delete", &json!({"name": "Dot"})).unwrap();
     let t = obj(&s, id);
     assert!(t.runs[1].inline.as_ref().unwrap().bounds.is_none());
-    let _ = s.execute("file.serialize", &json!({"format": "png"})).unwrap();
-    let _ = s.execute("file.serialize", &json!({"format": "svg"})).unwrap();
-    let _ = s.execute("file.serialize", &json!({"format": "pdf"})).unwrap();
+    let _ = s.execute("file.export", &json!({"format": "png"})).unwrap();
+    let _ = s.execute("file.export", &json!({"format": "svg"})).unwrap();
+    let _ = s.execute("file.export", &json!({"format": "pdf"})).unwrap();
 }
 
 #[test]

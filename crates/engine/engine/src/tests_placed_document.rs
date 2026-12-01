@@ -73,6 +73,11 @@ fn decode(v: &Value) -> Vec<u8> {
     kition_vector_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap()
 }
 
+/// The SVG text of a `file.export {format: svg}` answer.
+fn svg_text(v: &Value) -> String {
+    String::from_utf8(decode(v)).unwrap()
+}
+
 /// Images and paths in `bytes`, a PDF, read back.
 fn pdf_contents(bytes: &[u8]) -> (usize, usize) {
     // The page as drawn (not the Kition Vector document the PDF carries).
@@ -144,17 +149,17 @@ fn a_placed_document_is_vectors_in_every_output() {
     source(&src, 100.0, 50.0, RED, 0);
     let mut s = session();
     place(&mut s, &src);
-    let svg = s.execute("file.serialize", &json!({"format": "svg"})).unwrap();
-    let text = svg["text"].as_str().unwrap();
+    let svg = s.execute("file.export", &json!({"format": "svg"})).unwrap();
+    let text = svg_text(&svg);
     assert!(!text.contains("<image") && (text.contains("<path") || text.contains("<rect")), "drawn as paths: {text}");
-    let (images, paths) = pdf_contents(&decode(&s.execute("file.serialize", &json!({"format": "pdf"})).unwrap()));
+    let (images, paths) = pdf_contents(&decode(&s.execute("file.export", &json!({"format": "pdf"})).unwrap()));
     assert_eq!(images, 0, "no image in the PDF");
     assert!(paths > 0);
-    let png = decode(&s.execute("file.serialize", &json!({"format": "png"})).unwrap());
+    let png = decode(&s.execute("file.export", &json!({"format": "png"})).unwrap());
     let [r, g, b, _] = image::load_from_memory(&png).unwrap().to_rgba8().get_pixel(200, 150).0;
     assert!(near([r, g, b], RED), "{:?}", [r, g, b]);
     for format in ["eps", "emf", "dxf"] {
-        let out = s.execute("file.serialize", &json!({"format": format})).unwrap();
+        let out = s.execute("file.export", &json!({"format": format})).unwrap();
         assert!(out.to_string().len() > 200, "{format}: {out}");
     }
     let info = s.execute("file.getInfo", &json!({})).unwrap();
@@ -189,7 +194,7 @@ fn the_preview_is_saved_so_the_document_shows_it_without_its_file() {
     assert!(near(centre_colour(&s.doc().unwrap().doc), RED), "shown from the saved preview");
     assert_eq!(s.execute("linkedFile.check", &json!({})).unwrap()["missing"], 1);
     // Output with the file gone: the preview, with a warning.
-    let png = s.execute("file.serialize", &json!({"format": "png"})).unwrap();
+    let png = s.execute("file.export", &json!({"format": "png"})).unwrap();
     assert!(png["warnings"].to_string().contains("output as their previews"), "{png}");
     let [r, g, b, _] = image::load_from_memory(&decode(&png)).unwrap().to_rgba8().get_pixel(200, 150).0;
     assert!(near([r, g, b], RED), "{:?}", [r, g, b]);
@@ -209,9 +214,9 @@ fn a_document_saved_with_previews_outputs_its_files_art() {
     assert!(s.doc().unwrap().doc.images[&key].is_proxy(), "opened with the preview only");
     assert!(near(centre_colour(&s.doc().unwrap().doc), RED));
     // Output reads the file again: vectors, no warning.
-    let svg = s.execute("file.serialize", &json!({"format": "svg"})).unwrap();
+    let svg = s.execute("file.export", &json!({"format": "svg"})).unwrap();
     assert_eq!(svg["warnings"], json!([]), "{}", svg["warnings"]);
-    let text = svg["text"].as_str().unwrap();
+    let text = svg_text(&svg);
     assert!(!text.contains("<image") && (text.contains("<path") || text.contains("<rect")), "vectors");
     // So does saving with Include Linked Files, and the document stays as it was.
     let full = file_json(&decode(&s.execute("file.serialize", &json!({"format": "kvector", "includeLinked": true})).unwrap()));
@@ -237,7 +242,7 @@ fn a_changed_file_is_modified_and_update_links_reads_it_again() {
     source(&src, 200.0, 50.0, BLUE, 1);
     assert_eq!(s.execute("linkedFile.check", &json!({})).unwrap()["links"][0]["status"], "modified");
     // Until updated, it shows (and outputs) the file as it read it.
-    let svg = s.execute("file.serialize", &json!({"format": "svg"})).unwrap();
+    let svg = s.execute("file.export", &json!({"format": "svg"})).unwrap();
     assert_eq!(svg["warnings"], json!([]));
     assert!(near(centre_colour(&s.doc().unwrap().doc), RED));
     let u = s.execute("linkedFile.update", &json!({})).unwrap();
@@ -299,10 +304,10 @@ fn a_placed_document_inside_a_placed_document_outputs_from_its_own_file() {
     place(&mut s, &card);
     assert!(near(centre_colour(&s.doc().unwrap().doc), RED));
     // The logo inside is read from its file: vectors, not its preview.
-    let svg = s.execute("file.serialize", &json!({"format": "svg"})).unwrap();
-    let text = svg["text"].as_str().unwrap();
+    let svg = s.execute("file.export", &json!({"format": "svg"})).unwrap();
+    let text = svg_text(&svg);
     assert!(!text.contains("<image"), "the logo's file, not its preview: {text}");
-    assert_eq!(pdf_contents(&decode(&s.execute("file.serialize", &json!({"format": "pdf"})).unwrap())).0, 0);
+    assert_eq!(pdf_contents(&decode(&s.execute("file.export", &json!({"format": "pdf"})).unwrap())).0, 0);
 }
 
 #[test]
@@ -323,7 +328,7 @@ fn documents_that_place_each_other_dont_loop() {
     // Drawn and output a few levels deep, then their previews.
     assert!(near(centre_colour(&s.doc().unwrap().doc), RED));
     for format in ["svg", "pdf", "png"] {
-        s.execute("file.serialize", &json!({"format": format})).unwrap();
+        s.execute("file.export", &json!({"format": format})).unwrap();
     }
 }
 
@@ -363,8 +368,8 @@ fn a_placed_documents_resources_stay_its_own() {
     assert_eq!(doc.symbols.len(), 1, "nothing joins the document");
     let prefix = kition_vector_doc::placed_document::RESOURCE_PREFIX;
     assert!(doc.images.keys().all(|k| !k.starts_with(prefix)));
-    let svg = s.execute("file.serialize", &json!({"format": "svg"})).unwrap();
-    assert!(!svg["text"].as_str().unwrap().contains("<image"));
+    let svg = s.execute("file.export", &json!({"format": "svg"})).unwrap();
+    assert!(!svg_text(&svg).contains("<image"));
     // Nor its saves.
     let saved = String::from_utf8(decode(&s.execute("file.serialize", &json!({"format": "kvector"})).unwrap())).unwrap();
     assert!(!saved.contains(prefix), "{saved}");

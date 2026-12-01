@@ -1451,8 +1451,8 @@ mod tests {
         assert_eq!(swatch.appearance.fill_paint().color().unwrap().to_hex(), "#008080");
         let third = group(n, "Series 3").children().unwrap().first().unwrap();
         assert_eq!(third.appearance.fill_paint().color().unwrap().to_hex(), "#cccccc");
-        let svg = s.execute("file.serialize", &json!({"format": "svg"})).unwrap();
-        let svg = svg["text"].as_str().unwrap();
+        let svg = s.execute("file.export", &json!({"format": "svg", "pages": "1"})).unwrap();
+        let svg = String::from_utf8(kition_vector_format::base64_decode(svg["dataBase64"].as_str().unwrap()).unwrap()).unwrap();
         assert!(svg.contains("#ff0000") && svg.contains("#008080"));
         let png = dir.join("palette.png");
         s.execute("file.export", &json!({"format": "png", "path": png})).unwrap();

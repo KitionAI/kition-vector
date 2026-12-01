@@ -467,13 +467,13 @@ fn find_and_replace_options() {
     let mut s = session();
     let a = text(&mut s, "Cat cat catalog");
     let b = text(&mut s, "the CAT");
-    let r = s.execute("edit.findReplace", &json!({"find": "cat", "replace": "dog", "wholeWord": true})).unwrap();
-    assert_eq!(r["count"], 3);
+    let r = s.execute("edit.replace", &json!({"text": "cat", "replacement": "dog", "wholeWord": true, "all": true})).unwrap();
+    assert_eq!(r["replaced"], 3);
     assert_eq!(plain(&s, a), "dog dog catalog");
     assert_eq!(plain(&s, b), "the dog");
-    let r = s.execute("edit.findReplace", &json!({"find": "Dog", "replace": "x", "matchCase": true})).unwrap();
-    assert_eq!(r["count"], 0);
-    assert!(s.execute("edit.findReplace", &json!({"find": ""})).is_err());
+    let r = s.execute("edit.replace", &json!({"text": "Dog", "replacement": "x", "matchCase": true, "all": true})).unwrap();
+    assert_eq!(r["replaced"], 0);
+    assert!(s.execute("edit.replace", &json!({"text": "", "all": true})).is_err());
 }
 
 #[test]
@@ -483,10 +483,47 @@ fn find_next_cycles_through_text_objects() {
     let _ = text(&mut s, "banana");
     let c = text(&mut s, "pineapple");
     s.execute("edit.deselectAll", &json!({})).unwrap();
-    assert_eq!(id_of(&s.execute("edit.findNext", &json!({"find": "APPLE"})).unwrap()), a);
-    assert_eq!(id_of(&s.execute("edit.findNext", &json!({"find": "apple"})).unwrap()), c);
-    assert_eq!(id_of(&s.execute("edit.findNext", &json!({"find": "apple"})).unwrap()), a);
-    assert!(s.execute("edit.findNext", &json!({"find": "zzz"})).unwrap()["id"].is_null());
+    assert_eq!(id_of(&s.execute("edit.find", &json!({"text": "APPLE"})).unwrap()), a);
+    assert_eq!(id_of(&s.execute("edit.find", &json!({"text": "apple"})).unwrap()), c);
+    assert_eq!(id_of(&s.execute("edit.find", &json!({"text": "apple"})).unwrap()), a);
+    assert!(s.execute("edit.find", &json!({"text": "zzz"})).unwrap()["id"].is_null());
+}
+
+/// `edit.find` with `backward`: the text object before the selected one, wrapping, with how many
+/// contain the text and which of them is selected.
+#[test]
+fn find_backward_wraps_and_counts() {
+    let mut s = session();
+    let a = text(&mut s, "apple");
+    let _ = text(&mut s, "banana");
+    let c = text(&mut s, "pineapple");
+    s.execute("edit.deselectAll", &json!({})).unwrap();
+    let r = s.execute("edit.find", &json!({"text": "apple", "backward": true})).unwrap();
+    assert_eq!((id_of(&r), r["count"].as_u64(), r["current"].as_u64()), (c, Some(2), Some(2)));
+    let r = s.execute("edit.find", &json!({"text": "apple", "backward": true})).unwrap();
+    assert_eq!((id_of(&r), r["current"].as_u64()), (a, Some(1)));
+    let r = s.execute("edit.find", &json!({"text": "apple", "backward": true})).unwrap();
+    assert_eq!((id_of(&r), r["current"].as_u64()), (c, Some(2)), "wraps to the last");
+    let r = s.execute("edit.find", &json!({"text": "zzz", "backward": true})).unwrap();
+    assert_eq!((r["count"].as_u64(), r["current"].as_u64()), (Some(0), Some(0)));
+    assert!(s.execute("edit.find", &json!({"text": ""})).is_err());
+}
+
+/// `edit.replace` without `all`: only the current match is replaced, and the next one is selected.
+#[test]
+fn replace_one_replaces_the_current_match_and_selects_the_next() {
+    let mut s = session();
+    let a = text(&mut s, "cat and cat");
+    let b = text(&mut s, "a cat");
+    sel(&mut s, &[a]);
+    let r = s.execute("edit.replace", &json!({"text": "cat", "replacement": "dog"})).unwrap();
+    assert_eq!(r["replaced"], 2, "every occurrence in the current text object");
+    assert_eq!(plain(&s, a), "dog and dog");
+    assert_eq!(plain(&s, b), "a cat", "the next match is untouched");
+    assert_eq!((id_of(&r), r["count"].as_u64(), r["current"].as_u64()), (b, Some(1), Some(1)), "the next match is selected");
+    let r = s.execute("edit.replace", &json!({"text": "cat", "replacement": "dog"})).unwrap();
+    assert_eq!((r["replaced"].as_u64(), r["count"].as_u64()), (Some(1), Some(0)));
+    assert_eq!(plain(&s, b), "a dog");
 }
 
 // ---------- Select ----------
@@ -1245,8 +1282,7 @@ fn opening_in_cmyk_can_put_rgb_greys_on_the_black_plate() {
         let id = rect(&mut s, 0.0, 0.0, 10.0, 10.0);
         fill(&mut s, id, hex);
     }
-    let svg = s.execute("file.serialize", &json!({"format": "svg"})).unwrap()["text"].as_str().unwrap().to_string();
-    let data = kition_vector_format::base64_encode(svg.as_bytes());
+    let data = s.execute("file.export", &json!({"format": "svg"})).unwrap()["dataBase64"].as_str().unwrap().to_string();
     let mut o = Session::new();
     o.execute("file.open", &json!({"name": "greys.svg", "dataBase64": data, "colorMode": "cmyk", "grays": "black"})).unwrap();
     let d = &o.doc().unwrap().doc;
@@ -1268,10 +1304,12 @@ fn opening_in_cmyk_can_put_rgb_greys_on_the_black_plate() {
 #[test]
 fn file_info_sets_title() {
     let mut s = session();
-    let r = s.execute("file.setInfo", &json!({"title": "Poster"})).unwrap();
-    assert_eq!(r["title"], "Poster");
+    let r = s.execute("file.properties", &json!({"set": {"title": "Poster"}})).unwrap();
+    assert_eq!(r["metadata"]["title"], "Poster");
     assert_eq!(s.doc().unwrap().doc.title, "Poster");
-    assert_eq!(s.execute("file.setInfo", &json!({})).unwrap()["colorMode"], "rgb");
+    let r = s.execute("file.properties", &json!({})).unwrap();
+    let mode = r["facts"].as_array().unwrap().iter().find(|f| f["label"] == "Color mode").map(|f| f["value"].clone());
+    assert_eq!(mode, Some(json!("RGB")));
 }
 
 #[test]
@@ -1282,7 +1320,7 @@ fn every_new_command_has_params_doc_and_menu() {
         "object.rasterize",
         "object.blend.make",
         "edit.colors.invert",
-        "edit.findReplace",
+        "edit.replace",
         "select.same.fontSize",
         "text.changeCase",
         "view.guides.make",

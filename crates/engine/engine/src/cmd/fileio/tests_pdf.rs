@@ -1,4 +1,4 @@
-//! `file.exportPdf`, `file.pdfSettings` and the PDF options of every PDF export.
+//! `file.export {format: pdf}`, `file.pdfSettings` and the PDF options of every PDF export.
 
 use serde_json::{Value, json};
 
@@ -17,7 +17,7 @@ fn b64(v: &Value) -> Vec<u8> {
 }
 
 fn export(s: &mut Session, p: Value) -> Value {
-    s.execute("file.exportPdf", &p).unwrap_or_else(|e| panic!("{p}: {e}"))
+    s.execute("file.export", &as_export(&p)).unwrap_or_else(|e| panic!("{p}: {e}"))
 }
 
 fn warnings(v: &Value) -> Vec<String> {
@@ -28,11 +28,19 @@ fn pages(bytes: &[u8]) -> usize {
     kition_vector_pdf::import(bytes).unwrap().artboards.len()
 }
 
-/// `p` plus `format: pdf` (the same options through `file.export`, which names `range` `pages`).
+/// `p` plus `format: pdf`, as `file.export` names the artboards: `range` as `pages`, the 0-based
+/// `artboards` and `artboard` as a 1-based `pages`.
 fn as_export(p: &Value) -> Value {
     let mut o = p.as_object().cloned().unwrap_or_default();
     if let Some(range) = o.remove("range") {
         o.insert("pages".into(), range);
+    }
+    if let Some(Value::Array(boards)) = o.remove("artboards") {
+        let pages: Vec<String> = boards.iter().map(|b| b.as_u64().map_or_else(|| b.to_string(), |b| (b + 1).to_string())).collect();
+        o.insert("pages".into(), json!(pages.join(", ")));
+    }
+    if let Some(board) = o.remove("artboard") {
+        o.insert("pages".into(), json!(board.as_u64().map_or_else(|| board.to_string(), |b| (b + 1).to_string())));
     }
     o.insert("format".into(), json!("pdf"));
     Value::Object(o)
@@ -51,12 +59,14 @@ fn export_pdf_writes_the_compatibility_header_and_the_range() {
     assert!(b64(&export(&mut s, json!({"compatibility": "2.0"}))).starts_with(b"%PDF-2.0"));
     assert_eq!(pages(&b64(&export(&mut s, json!({"range": "1,3"})))), 2);
     assert_eq!(pages(&b64(&export(&mut s, json!({"artboards": [1]})))), 1);
-    // The same options through file.export and file.serialize.
+    // The same options through file.export directly.
     let v = s.execute("file.export", &as_export(&json!({"compatibility": "1.4", "range": "2"}))).unwrap();
     assert!(b64(&v).starts_with(b"%PDF-1.4") && pages(&b64(&v)) == 1);
     assert!(v["warnings"].is_array());
-    let v = s.execute("file.serialize", &as_export(&json!({"compatibility": "1.6"}))).unwrap();
+    let v = s.execute("file.export", &as_export(&json!({"compatibility": "1.6"}))).unwrap();
     assert!(b64(&v).starts_with(b"%PDF-1.6"));
+    // file.serialize writes the kit's own format only: a PDF is an export.
+    assert!(s.execute("file.serialize", &json!({"format": "pdf"})).is_err());
 }
 
 #[test]
@@ -78,7 +88,7 @@ fn bad_options_are_refused() {
         json!({"standard": "pdfA2b", "security": {"openPassword": "x"}}),
         json!({"security": {"openPassword": "x", "permissionsPassword": "x"}}),
     ] {
-        let e = s.execute("file.exportPdf", &p).unwrap_err();
+        let e = s.execute("file.export", &as_export(&p)).unwrap_err();
         assert!(matches!(e, crate::EngineError::BadParams { .. }), "{p}: {e}");
         assert!(s.execute("file.export", &as_export(&p)).is_err(), "file.export {p}");
     }

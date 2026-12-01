@@ -1,5 +1,5 @@
 //! PDF export settings for every PDF path (`file.export {format: pdf}`, Export for Screens,
-//! `file.exportPdf` and the Save PDF dialog): presets (built-in and saved), the options parsed
+//! `file.export` of pdf and ai): presets (built-in and saved), the options parsed
 //! over them, the warnings that come back, and `file.pdfSettings` (the dialog's Summary).
 
 use std::borrow::Cow;
@@ -12,15 +12,13 @@ use serde_json::{Value, json};
 
 use super::super::flatten::{FlattenOptions, flatten_document, see_through_images};
 use super::super::*;
-use super::{ArtboardPick, FormatOption, write_or_return};
+use super::{ArtboardPick, FormatOption};
 use crate::EngineError;
-
-const C: &str = "file.exportPdf";
 
 /// The built-in preset every PDF export starts from.
 pub use kition_vector_pdf::DEFAULT_PRESET;
 
-/// The PDF options `file.formats` lists; `file.exportPdf` documents every field.
+/// The PDF options `file.formats` lists; `file.pdfSettings` documents every field.
 pub(super) const OPTIONS: &[FormatOption] = &[
     super::ARTBOARD,
     super::ARTBOARDS,
@@ -36,7 +34,7 @@ pub(super) const OPTIONS: &[FormatOption] = &[
         name: "standard",
         ty: "string",
         default: "\"none\"",
-        description: "none | pdfA2b | pdfX1a | pdfX3 | pdfX4 (choosing one sets the compatibility it allows; see file.exportPdf)",
+        description: "none | pdfA2b | pdfX1a | pdfX3 | pdfX4 (choosing one sets the compatibility it allows; see file.pdfSettings)",
     },
     FormatOption {
         name: "compatibility",
@@ -50,8 +48,8 @@ pub(super) const OPTIONS: &[FormatOption] = &[
         default: "true",
         description: "embed the native document so Kition Vector reopens the PDF editable (the default preset's choice)",
     },
-    FormatOption { name: "compression", ty: "object", default: "null", description: "{color, gray, mono, compressText} (see file.exportPdf)" },
-    FormatOption { name: "marks", ty: "object", default: "null", description: "printer's marks (see file.exportPdf)" },
+    FormatOption { name: "compression", ty: "object", default: "null", description: "{color, gray, mono, compressText} (see file.pdfSettings)" },
+    FormatOption { name: "marks", ty: "object", default: "null", description: "printer's marks (see file.pdfSettings)" },
     FormatOption {
         name: "bleed",
         ty: "object",
@@ -62,7 +60,7 @@ pub(super) const OPTIONS: &[FormatOption] = &[
         name: "output",
         ty: "object",
         default: "null",
-        description: "colour conversion to a destination profile, ICC profiles, output intent and Trapped (see file.exportPdf)",
+        description: "colour conversion to a destination profile, ICC profiles, output intent and Trapped (see file.pdfSettings)",
     },
     FormatOption {
         name: "advanced",
@@ -103,26 +101,15 @@ pub(super) const OPTIONS: &[FormatOption] = &[
 ];
 
 pub fn specs() -> Vec<CommandSpec> {
-    vec![
-        cmd!(
-            "file.exportPdf",
-            "Export PDF",
-            [],
-            None,
-            "{path?, preset?: \"Kition Vector Default\" (built-in or saved: pdf.preset.list), artboard? | artboards?: [i…] | range?: \"1-3, 5\" (1-based; default all, one page each), standard?: none|pdfA2b|pdfX1a (CMYK, grey and spot colours only: colours and images converted to output.destination or the CMYK output intent, untagged; transparency flattened with flattenerPreset; PDF 1.3)|pdfX3 (colours ICC-tagged; transparency flattened; PDF 1.3)|pdfX4 (transparency and layers kept; colours ICC-tagged; PDF 1.6 at most) (PDF/X: a /GTS_PDFX output intent, by default the CMYK profile in effect, embedded; TrimBox, Trapped, GTS_PDFXVersion, title and dates; fonts embedded or outlined), compatibility?: 1.3 (no transparency: it is flattened with flattenerPreset; images keep no see-through pixels)|1.4|1.5|1.6|1.7 (default)|2.0 (choosing a standard sets its version: 1.7 for pdfA2b, 1.6 for pdfX4, 1.3 for pdfX1a and pdfX3, which write 1.4 as 1.3 too; pdfA2b refuses 1.3), preserveEditing? (on in Kition Vector Default: the native document as an embedded file, which file.open restores; choosing a standard turns it off, a standard refuses it), thumbnails? (each page drawn as a /Thumb image, 106 px on its long side), fastWebView? (a linearised file: the first page shows while the rest downloads; it stays linearised when encrypted), viewAfterSaving? (the app opens the written file), createLayers? (each layer and sublayer but template layers as a PDF layer, an optional content group listed under its layer's: hidden layers off, non-printing ones /PrintState /OFF, locked ones locked; needs 1.5 or later; they reopen as layers; choosing pdfX1a or pdfX3 turns it off; they refuse it), includeNonPrinting? (keep layers whose Print option is off; left out by default unless createLayers), flattenerPreset?: \"\" (High Resolution) | high | medium | low | a saved preset (flattener.presets.list): what PDF 1.3 files flatten transparency with, flattener?: {object.flattenTransparency options over it}, compression?: {color?, gray?: {downsample: none|average|subsample|bicubic, ppi: 300, abovePpi: 450, compression: none|zip|jpeg|jpeg2000|auto, quality: minimum|low|medium|high|maximum}, mono?: {downsample, ppi: 1200, abovePpi: 1800, compression: none|ccittG3|ccittG4|zip|runLength} (black-and-white images), compressText?: true} (images above abovePpi are resampled to ppi; auto keeps JPEGs JPEG, the others lossless; JPEG needs opaque images; none, jpeg2000, CCITT and runLength are written as ZIP with a warning), marks?: {trim, registration, colorBars, pageInfo, kind: roman|japanese, weight: 0.25 (trim marks and targets), offset: 6 (pt from the artboard, at least the bleed)} (printer's marks in [Registration], every plate: trim marks, registration targets mid-side, CMYK/spot/black-tint colour bars on top, page information (title, artboard, date UTC) below), bleed?: {useDocument (the document's bleed, file.setup), top, bottom, left, right} (pt; art in the bleed is kept; each page: TrimBox = artboard, BleedBox = artboard + bleed, MediaBox = that + the marks' room, art clipped to the BleedBox), output?: {conversion: none (default)|destination (every colour into the destination profile's model, CMYK or RGB, also colours of that model in another profile)|preserveNumbers (only colours of the other model and Lab; those in the destination's model keep their numbers) (grey stays grey; images are converted too, printer's marks are not), destination: profile name (edit.colorSettings lists them; default: the document's profile for its colour mode), profiles: none (device colours)|all|destination|taggedSource (documents assigned a profile: edit.assignProfile) (ICC-based colours: CMYK with the destination or document CMYK profile, RGB as sRGB, grey with the sRGB tone curve; PDF/A always), outputIntent: profile name (embedded as the catalog's /GTS_PDFX output intent; a name that isn't a profile is only named, which pdfX1a and pdfX3 allow only with a registry and pdfX4 refuses; pdfX1a needs a CMYK one), outputCondition, outputConditionId (default: outputIntent), registry, trapped (/Trapped /True; /False when an output intent is written)} (PDF/A files keep their own output intent), advanced?: {fontSubsetPercent: 100 (below 100 is accepted with a warning: fonts are always embedded as subsets), outlineText: false (type as real, selectable and searchable text in embedded subset fonts with a ToUnicode map; fonts whose licence forbids embedding, or allows only whole fonts, stay outlines with a warning; true: every glyph as an outline), overprint: preserve (overprinting fills and strokes set /OP /op true, /OPM 1; white ones knock out with file.setup discardWhiteOverprint)|discard (they knock out)}, security?: {openPassword, permissionsPassword, printing: none|low|high, changes: none|pages|forms|comments|any, copy, screenReader, plaintextMetadata}} → {path, bytes, warnings}; no path → {dataBase64, bytes, warnings}. The options apply over the preset (null keeps its value); options accepted but not applied yet come back as warnings; a standard with a PDF version it doesn't allow and a password with a standard are refused, and so is a PDF/X file that would still break its standard (transparency the flattener left, RGB in pdfX1a, a font not embedded) or a PDF 1.3 file with transparency left. file.export {format: pdf} takes the same options",
-            has_doc,
-            export_pdf
-        ),
-        cmd!(
-            query "file.pdfSettings",
-            "PDF Settings",
-            [],
-            None,
-            "{preset?, includeDocument?: false, …file.exportPdf options} → {settings (the preset with the options applied), presets: [name…], changed: [{option: \"compression.compressText\", value}] (what differs from the preset), warnings}; includeDocument also exports the active document in memory and adds its warnings (knockout groups approximated, effects left out…)",
-            always,
-            pdf_settings
-        ),
-    ]
+    vec![cmd!(
+        query "file.pdfSettings",
+        "PDF Settings",
+        [],
+        None,
+        "{preset?: \"Kition Vector Default\" (built-in or saved: pdf.preset.list), includeDocument?: false, standard?: none|pdfA2b|pdfX1a (CMYK, grey and spot colours only: colours and images converted to output.destination or the CMYK output intent, untagged; transparency flattened with flattenerPreset; PDF 1.3)|pdfX3 (colours ICC-tagged; transparency flattened; PDF 1.3)|pdfX4 (transparency and layers kept; colours ICC-tagged; PDF 1.6 at most) (PDF/X: a /GTS_PDFX output intent, by default the CMYK profile in effect, embedded; TrimBox, Trapped, GTS_PDFXVersion, title and dates; fonts embedded or outlined), compatibility?: 1.3 (no transparency: it is flattened with flattenerPreset; images keep no see-through pixels)|1.4|1.5|1.6|1.7 (default)|2.0 (choosing a standard sets its version: 1.7 for pdfA2b, 1.6 for pdfX4, 1.3 for pdfX1a and pdfX3, which write 1.4 as 1.3 too; pdfA2b refuses 1.3), preserveEditing? (on in Kition Vector Default: the native document as an embedded file, which file.open restores; choosing a standard turns it off, a standard refuses it), thumbnails? (each page drawn as a /Thumb image, 106 px on its long side), fastWebView? (a linearised file: the first page shows while the rest downloads; it stays linearised when encrypted), viewAfterSaving? (the app opens the written file), createLayers? (each layer and sublayer but template layers as a PDF layer, an optional content group listed under its layer's: hidden layers off, non-printing ones /PrintState /OFF, locked ones locked; needs 1.5 or later; they reopen as layers; choosing pdfX1a or pdfX3 turns it off; they refuse it), includeNonPrinting? (keep layers whose Print option is off; left out by default unless createLayers), flattenerPreset?: \"\" (High Resolution) | high | medium | low | a saved preset (flattener.presets.list): what PDF 1.3 files flatten transparency with, flattener?: {object.flattenTransparency options over it}, compression?: {color?, gray?: {downsample: none|average|subsample|bicubic, ppi: 300, abovePpi: 450, compression: none|zip|jpeg|jpeg2000|auto, quality: minimum|low|medium|high|maximum}, mono?: {downsample, ppi: 1200, abovePpi: 1800, compression: none|ccittG3|ccittG4|zip|runLength} (black-and-white images), compressText?: true} (images above abovePpi are resampled to ppi; auto keeps JPEGs JPEG, the others lossless; JPEG needs opaque images; none, jpeg2000, CCITT and runLength are written as ZIP with a warning), marks?: {trim, registration, colorBars, pageInfo, kind: roman|japanese, weight: 0.25 (trim marks and targets), offset: 6 (pt from the artboard, at least the bleed)} (printer's marks in [Registration], every plate: trim marks, registration targets mid-side, CMYK/spot/black-tint colour bars on top, page information (title, artboard, date UTC) below), bleed?: {useDocument (the document's bleed, file.setup), top, bottom, left, right} (pt; art in the bleed is kept; each page: TrimBox = artboard, BleedBox = artboard + bleed, MediaBox = that + the marks' room, art clipped to the BleedBox), output?: {conversion: none (default)|destination (every colour into the destination profile's model, CMYK or RGB, also colours of that model in another profile)|preserveNumbers (only colours of the other model and Lab; those in the destination's model keep their numbers) (grey stays grey; images are converted too, printer's marks are not), destination: profile name (edit.colorSettings lists them; default: the document's profile for its colour mode), profiles: none (device colours)|all|destination|taggedSource (documents assigned a profile: edit.assignProfile) (ICC-based colours: CMYK with the destination or document CMYK profile, RGB as sRGB, grey with the sRGB tone curve; PDF/A always), outputIntent: profile name (embedded as the catalog's /GTS_PDFX output intent; a name that isn't a profile is only named, which pdfX1a and pdfX3 allow only with a registry and pdfX4 refuses; pdfX1a needs a CMYK one), outputCondition, outputConditionId (default: outputIntent), registry, trapped (/Trapped /True; /False when an output intent is written)} (PDF/A files keep their own output intent), advanced?: {fontSubsetPercent: 100 (below 100 is accepted with a warning: fonts are always embedded as subsets), outlineText: false (type as real, selectable and searchable text in embedded subset fonts with a ToUnicode map; fonts whose licence forbids embedding, or allows only whole fonts, stay outlines with a warning; true: every glyph as an outline), overprint: preserve (overprinting fills and strokes set /OP /op true, /OPM 1; white ones knock out with file.setup discardWhiteOverprint)|discard (they knock out)}, security?: {openPassword, permissionsPassword, printing: none|low|high, changes: none|pages|forms|comments|any, copy, screenReader, plaintextMetadata}}} (the PDF options of file.export, which takes them for pdf and ai) → {settings (the preset with the options applied), presets: [name…], changed: [{option: \"compression.compressText\", value}] (what differs from the preset), warnings}; includeDocument also exports the active document in memory and adds its warnings (knockout groups approximated, effects left out…)",
+        always,
+        pdf_settings
+    )]
 }
 
 /// Every preset name: the built-in ones, then the saved ones ([`crate::Prefs::pdf_presets`]).
@@ -355,16 +342,6 @@ fn without_non_printing(layers: &[Arc<Node>]) -> Option<Vec<Arc<Node>>> {
     out
 }
 
-fn export_pdf(s: &mut Session, p: &Value) -> Result<Value> {
-    if let Some(path) = str_param(p, "path") {
-        super::check_not_lossy_overwrite(s.doc()?, path, p, C)?;
-    }
-    let expanded = expand_preset(s, C, p)?;
-    let p = &*expanded;
-    let (bytes, warnings) = encode(C, &s.doc()?.doc, p)?;
-    write_or_return(str_param(p, "path"), &bytes, json!({ "warnings": warnings }))
-}
-
 /// `(path, value)` for every leaf of `v` that differs from `default` (`compression.color.ppi`).
 pub fn changed(prefix: &str, v: &Value, default: &Value, out: &mut Vec<Value>) {
     match (v, default) {
@@ -401,7 +378,7 @@ fn pdf_settings(s: &mut Session, p: &Value) -> Result<Value> {
     Ok(json!({ "settings": v, "presets": presets(s), "changed": diff, "warnings": warnings }))
 }
 
-/// Is `key` a top-level PDF setting (a [`PdfSettings`] field as `file.exportPdf` names it)?
+/// Is `key` a top-level PDF setting (a [`PdfSettings`] field as `file.export` names it)?
 pub fn is_setting(key: &str) -> bool {
     static DEFAULTS: std::sync::LazyLock<Value> = std::sync::LazyLock::new(|| serde_json::to_value(PdfSettings::default()).unwrap_or_default());
     DEFAULTS.get(key).is_some()

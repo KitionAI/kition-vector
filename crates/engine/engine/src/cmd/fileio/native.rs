@@ -59,7 +59,7 @@ const EMBED_PROFILES: FormatOption = FormatOption {
 };
 
 /// The save options of a `.ai` file (a PDF carrying the native document; its PDF options come on
-/// top, see file.exportPdf).
+/// top, see file.pdfSettings).
 pub const AI_OPTIONS: &[FormatOption] = &[
     SEPARATE_ARTBOARDS,
     SEPARATE_RANGE,

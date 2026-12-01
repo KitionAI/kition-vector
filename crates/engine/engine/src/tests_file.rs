@@ -52,12 +52,13 @@ fn serialize_and_reopen() {
     let mut s = session();
     s.execute("shape.ellipse", &json!({"x": 10, "y": 10, "width": 80, "height": 40})).unwrap();
     let b64 = s.execute("file.serialize", &json!({"format": "kvector"})).unwrap()["dataBase64"].as_str().unwrap().to_string();
-    let svg = s.execute("file.serialize", &json!({"format": "svg"})).unwrap()["text"].as_str().unwrap().to_string();
+    let svg = s.execute("file.export", &json!({"format": "svg"})).unwrap()["dataBase64"].as_str().unwrap().to_string();
+    let svg = String::from_utf8(kition_vector_format::base64_decode(&svg).unwrap()).unwrap();
     assert!(svg.contains("<svg"));
     s.execute("file.open", &json!({"name": "copy.kvector", "dataBase64": b64})).unwrap();
     assert_eq!(s.documents().len(), 2);
     assert_eq!(s.doc().unwrap().doc.node_count(), 2);
-    let png = s.execute("file.serialize", &json!({"format": "png", "scale": 0.5})).unwrap()["dataBase64"].as_str().unwrap().to_string();
+    let png = s.execute("file.export", &json!({"format": "png", "scale": 0.5})).unwrap()["dataBase64"].as_str().unwrap().to_string();
     assert!(png.len() > 100);
 }
 
@@ -83,7 +84,7 @@ fn save_and_open_path() {
 fn pdf_roundtrip_through_engine() {
     let mut s = session();
     s.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 80, "height": 40})).unwrap();
-    let b64 = s.execute("file.serialize", &json!({"format": "pdf"})).unwrap()["dataBase64"].as_str().unwrap().to_string();
+    let b64 = s.execute("file.export", &json!({"format": "pdf"})).unwrap()["dataBase64"].as_str().unwrap().to_string();
     s.execute("file.open", &json!({"name": "x.pdf", "dataBase64": b64})).unwrap();
     assert!(s.doc().unwrap().doc.node_count() >= 2);
 }
@@ -150,20 +151,30 @@ fn recolor_maps_fills_strokes_gradients() {
     }
 }
 
+/// The selected objects' ids and their visual bounds `[x, y, width, height]` (what Export
+/// Selection crops to).
+fn selection_bounds(s: &mut Session) -> (Vec<u64>, Vec<f64>) {
+    let st = s.doc().unwrap();
+    let ids: Vec<u64> = st.selection.objects.iter().map(|id| id.0).collect();
+    let b = st.selection.objects.iter().filter_map(|id| st.doc.node(*id)?.visual_bounds()).reduce(|a, b| a.union(b)).unwrap();
+    (ids, vec![b.x0, b.y0, b.width(), b.height()])
+}
+
 #[test]
 fn export_selection_crops_to_the_selection() {
     let mut s = session();
     s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 50, "height": 50})).unwrap();
     s.execute("shape.rectangle", &json!({"x": 200, "y": 100, "width": 80, "height": 40})).unwrap();
-    let v = s.execute("file.exportSelection", &json!({"format": "png", "scale": 2})).unwrap();
-    let b = v["bounds"].as_array().unwrap();
+    // Export Selection: the selected objects, cropped to their visual bounds.
+    let (ids, b) = selection_bounds(&mut s);
+    let v = s.execute("file.export", &json!({"format": "png", "scale": 2, "ids": ids, "useArtboards": false})).unwrap();
     // Only the selected (last) rectangle, with its stroke.
-    let w = b[2].as_f64().unwrap();
-    assert!((81.0..90.0).contains(&w) && b[0].as_f64().unwrap() > 190.0, "{v}");
+    let w = b[2];
+    assert!((81.0..90.0).contains(&w) && b[0] > 190.0, "{v}");
     let png = kition_vector_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap();
     assert_eq!(&png[..4], b"\x89PNG");
     assert_eq!(u32::from_be_bytes([png[16], png[17], png[18], png[19]]), (w * 2.0).round() as u32);
-    let svg = s.execute("file.exportSelection", &json!({"format": "svg"})).unwrap();
+    let svg = s.execute("file.export", &json!({"format": "svg", "ids": ids, "useArtboards": false})).unwrap();
     let text = String::from_utf8(kition_vector_format::base64_decode(svg["dataBase64"].as_str().unwrap()).unwrap()).unwrap();
     assert_eq!(text.matches("<path").count() + text.matches("<rect").count(), 1, "{text}");
 }
@@ -177,7 +188,8 @@ fn export_selection_reports_the_encoders_warnings() {
     s.execute("transparency.set", &json!({"blend": "Multiply"})).unwrap();
     let warnings = |v: &serde_json::Value| v["warnings"].as_array().cloned().unwrap_or_else(|| panic!("no warnings key: {v}"));
     // Control: nothing approximated.
-    let plain = s.execute("file.exportSelection", &json!({"format": "svg"})).unwrap();
+    let (ids, _) = selection_bounds(&mut s);
+    let plain = s.execute("file.export", &json!({"format": "svg", "ids": ids, "useArtboards": false})).unwrap();
     assert_eq!(plain["format"], "svg");
     assert!(warnings(&plain).is_empty(), "{plain}");
     for (format, options, says) in [
@@ -187,8 +199,10 @@ fn export_selection_reports_the_encoders_warnings() {
     ] {
         let mut p = options.clone();
         p["format"] = json!(format);
-        let sel = s.execute("file.exportSelection", &p).unwrap();
         let doc = s.execute("file.export", &p).unwrap();
+        p["ids"] = json!(ids);
+        p["useArtboards"] = json!(false);
+        let sel = s.execute("file.export", &p).unwrap();
         let w = warnings(&sel);
         assert!(w.iter().any(|w| w.as_str().unwrap_or("").to_lowercase().contains(says)), "{format}: {sel}");
         assert_eq!(w, warnings(&doc), "{format}: the same warnings as a whole-document export");
@@ -225,7 +239,7 @@ fn raster_export_too_large_is_an_error_not_a_crash() {
         let e = s.execute("file.export", &json!({"format": format, "path": path.to_string_lossy(), "scale": 300.0 / 72.0})).unwrap_err().to_string();
         assert!(e.contains("pixels"), "{format}: {e}");
         assert!(!path.exists(), "{format}");
-        assert!(s.execute("file.serialize", &json!({"format": format, "scale": 300.0 / 72.0})).is_err(), "{format}");
+        assert!(s.execute("file.export", &json!({"format": format, "scale": 300.0 / 72.0})).is_err(), "{format}");
     }
     // A size within the limits still exports.
     let path = dir.join("ok.png");

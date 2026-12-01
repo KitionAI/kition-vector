@@ -135,3 +135,22 @@ fn adjustments_survive_the_native_file() {
     assert_eq!(e.id, "adjust.curves");
     assert_eq!(e.params["points"], "0,0 64,32 255,255");
 }
+
+/// Effect › Apply Last Effect: refused until an effect was applied; then the same effect, with the
+/// values it was applied with, on the selected objects.
+#[test]
+fn apply_last_effect_applies_the_same_effect_again() {
+    let mut s = session();
+    let a = red_rect(&mut s);
+    assert!(s.execute("effect.applyLast", &json!({})).is_err(), "no effect applied yet");
+    s.execute("effect.apply", &json!({"effect": "adjust.levels", "params": {"outputWhite": 128, "channel": "red"}})).unwrap();
+    let b = red_rect(&mut s);
+    assert!(node(&s, b).appearance.effects.is_empty());
+    s.execute("select.set", &json!({"ids": [b.0]})).unwrap();
+    let steps = s.doc().unwrap().history.undo.len();
+    s.execute("effect.applyLast", &json!({})).unwrap();
+    assert_eq!(s.doc().unwrap().history.undo.len(), steps + 1, "one undo step");
+    let (ea, eb) = (node(&s, a).appearance.effects.clone(), node(&s, b).appearance.effects.clone());
+    assert_eq!(eb.len(), 1);
+    assert_eq!((eb[0].id.as_str(), &eb[0].params), (ea[0].id.as_str(), &ea[0].params), "the same effect, the same values");
+}

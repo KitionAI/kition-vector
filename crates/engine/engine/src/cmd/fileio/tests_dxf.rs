@@ -52,21 +52,29 @@ fn export_writes_dxf_of_the_chosen_version() {
     let dxf = text(&r);
     assert_eq!(header(&dxf, "$ACADVER").as_deref(), Some("AC1032"));
     assert_eq!(header(&dxf, "$INSUNITS").as_deref(), Some("4"), "millimetres by default");
-    assert_eq!(entities(&dxf), ["LWPOLYLINE", "HATCH", "LWPOLYLINE", "HATCH"], "the whole document, origin at the first artboard");
+    // file.export writes the current artboard (here the first): the art over it.
+    assert_eq!(entities(&dxf), ["LWPOLYLINE", "HATCH"], "the art over the first artboard");
+    // The DXF encoder without an artboard choice: the whole document, origin at the first artboard.
+    let whole = super::encode(&s.doc().unwrap().doc, "dxf", &json!({})).unwrap();
+    assert_eq!(
+        entities(&String::from_utf8(whole).unwrap()),
+        ["LWPOLYLINE", "HATCH", "LWPOLYLINE", "HATCH"],
+        "the whole document, origin at the first artboard"
+    );
     for (v, acadver) in [("R12", "AC1009"), ("R14", "AC1014"), ("2000", "AC1015"), ("2004", "AC1018"), ("2013", "AC1027")] {
-        let r = s.execute("file.exportDxf", &json!({"version": v})).unwrap();
+        let r = s.execute("file.export", &json!({"format": "dxf", "version": v})).unwrap();
         assert_eq!(header(&text(&r), "$ACADVER").as_deref(), Some(acadver), "{v}");
     }
-    // A number reads as a version too; serialize gives the same bytes.
-    assert_eq!(header(&text(&s.execute("file.exportDxf", &json!({"version": 2007})).unwrap()), "$ACADVER").as_deref(), Some("AC1021"));
-    let ser = s.execute("file.serialize", &json!({"format": "dxf", "unit": "in"})).unwrap();
+    // A number reads as a version too.
+    assert_eq!(header(&text(&s.execute("file.export", &json!({"format": "dxf", "version": 2007})).unwrap()), "$ACADVER").as_deref(), Some("AC1021"));
+    let ser = s.execute("file.export", &json!({"format": "dxf", "unit": "in"})).unwrap();
     assert_eq!(header(&text(&ser), "$INSUNITS").as_deref(), Some("1"));
 }
 
 #[test]
 fn use_artboards_writes_one_drawing_per_artboard() {
     let mut s = two_boards();
-    let r = s.execute("file.export", &json!({"format": "dxf", "useArtboards": true})).unwrap();
+    let r = s.execute("file.export", &json!({"format": "dxf", "useArtboards": true, "pages": "all"})).unwrap();
     let files = r["files"].as_array().unwrap();
     let names: Vec<&str> = files.iter().map(|f| f["name"].as_str().unwrap()).collect();
     assert_eq!(names, ["Untitled-1-Artboard-1.dxf", "Untitled-1-Artboard-2.dxf"]);
@@ -81,8 +89,9 @@ fn use_artboards_writes_one_drawing_per_artboard() {
     let dxf = text(&r);
     assert_eq!(header(&dxf, "$LIMMIN").as_deref(), Some("0"));
     assert!(s.execute("file.export", &json!({"format": "dxf", "pages": "6"})).is_err());
-    let e = s.execute("file.export", &json!({"format": "dxf", "pages": "1-2"})).unwrap_err().to_string();
-    assert!(e.contains("useArtboards"), "{e}");
+    // Several artboards: a drawing each (useArtboards implied).
+    let r = s.execute("file.export", &json!({"format": "dxf", "pages": "1-2"})).unwrap();
+    assert_eq!(r["files"].as_array().map(Vec::len), Some(2), "{r}");
 }
 
 #[test]
@@ -92,7 +101,8 @@ fn selected_only_exports_the_selection_in_its_layers() {
     s.execute("paint.setStroke", &json!({"color": "#000000"})).unwrap();
     let line = s.execute("shape.line", &json!({"x1": 0, "y1": 90, "x2": 90, "y2": 90})).unwrap()["id"].as_u64().unwrap();
     s.execute("select.set", &json!({"ids": [line]})).unwrap();
-    let dxf = text(&s.execute("file.exportDxf", &json!({"selectedOnly": true})).unwrap());
+    let selected = s.doc().unwrap().selection.objects.iter().map(|id| id.0).collect::<Vec<_>>();
+    let dxf = text(&s.execute("file.export", &json!({"format": "dxf", "ids": selected})).unwrap());
     assert_eq!(entities(&dxf), ["LWPOLYLINE"]);
     assert!(dxf.contains("\n  2\nTop\n") && !dxf.contains("\n  2\nLayer 1\n"), "only the selection's layer");
     // file.export names the objects instead.
@@ -100,11 +110,16 @@ fn selected_only_exports_the_selection_in_its_layers() {
     assert_eq!(entities(&dxf), ["LWPOLYLINE"]);
     assert!(dxf.contains("\n  2\nTop\n") && !dxf.contains("\n  2\nLayer 1\n"), "only the objects' layer");
     s.execute("edit.deselectAll", &json!({})).unwrap();
-    let e = s.execute("file.exportDxf", &json!({"selectedOnly": true})).unwrap_err().to_string();
-    assert!(e.contains("select something"), "{e}");
+    // Nothing named: nothing to export.
+    let e = s.execute("file.export", &json!({"format": "dxf", "ids": []})).unwrap_err().to_string();
+    assert!(e.contains("names no object"), "{e}");
     // Other formats take it too.
     s.execute("select.set", &json!({"ids": [line]})).unwrap();
-    let svg = s.execute("file.serialize", &json!({"format": "svg", "selectedOnly": true})).unwrap()["text"].as_str().unwrap().to_string();
+    let svg = s.execute("file.export", &json!({"format": "svg", "ids": [line]})).unwrap()["dataBase64"]
+        .as_str()
+        .map(|d| kition_vector_format::base64_decode(d).unwrap())
+        .unwrap();
+    let svg = String::from_utf8(svg).unwrap();
     // The line (a live line: `<line>`), not the rectangle.
     assert_eq!((svg.matches("<path").count() + svg.matches("<line").count(), svg.matches("<rect").count()), (1, 0), "{svg}");
     assert!(svg.contains("id=\"Top\"") && !svg.contains("Layer"), "{svg}");
@@ -122,7 +137,7 @@ fn placed_images_come_back_as_linked_files() {
     let dir = std::env::temp_dir().join(format!("vc-dxf-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("plan.dxf").to_string_lossy().to_string();
-    let r = s.execute("file.exportDxf", &json!({"path": path})).unwrap();
+    let r = s.execute("file.export", &json!({"format": "dxf", "path": path})).unwrap();
     assert_eq!(r["path"], path.as_str());
     let png = r["linked"][0].as_str().unwrap();
     assert!(png.ends_with(".png") && std::fs::read(png).unwrap().starts_with(b"\x89PNG"));
@@ -143,7 +158,7 @@ fn bad_dxf_options_are_refused() {
         json!({"preserve": "both"}),
         json!({"alterPaths": "yes"}),
     ] {
-        let e = s.execute("file.exportDxf", &p).unwrap_err().to_string();
+        let e = s.execute("file.export", &merge(json!({"format": "dxf"}), p.clone())).unwrap_err().to_string();
         assert!(e.contains("DXF"), "{p}: {e}");
     }
     // Export for Screens writes images, SVG and PDF only.

@@ -218,7 +218,7 @@ pub fn save_plan(s: &Session, mode: SaveMode, p: &Value) -> Result<SavePlan> {
         svg.extend(super::svg_options(p).map_err(|e| bad(cmd, e))?);
         given = svg;
     } else {
-        // So do PDF options (as the Save PDF dialog and file.exportPdf name them) and the
+        // So do PDF options (as file.export and file.pdfSettings name them) and the
         // native ones (compress).
         if let Some(o) = p.as_object() {
             given.extend(
@@ -581,6 +581,20 @@ fn format_options(s: &mut Session, p: &Value) -> Result<Value> {
     Ok(v)
 }
 
+/// File → Save a Copy: the document in the kit's own format (.kvector), wherever `path` says; the
+/// document keeps its path, title and modified state. Another format is an export (`file.export`).
+fn save_copy(s: &mut Session, p: &Value) -> Result<Value> {
+    const C: &str = "file.saveCopy";
+    if let Some(path) = str_param(p, "path")
+        && !kition_vector_format::is_native_ext(&super::extension(path))
+    {
+        return Err(bad(C, format!("file.saveCopy writes the kit's own format (.kvector), not `{path}`: file.export writes other formats")));
+    }
+    let mut q = if p.is_object() { p.clone() } else { json!({}) };
+    q["format"] = json!("kvector");
+    save(s, SaveMode::Copy, &q)
+}
+
 pub(super) fn specs() -> Vec<CommandSpec> {
     vec![
         cmd!(
@@ -606,9 +620,9 @@ pub(super) fn specs() -> Vec<CommandSpec> {
             "Save a Copy…",
             ["File"],
             Some("Cmd+Alt+S"),
-            "{path?, format?, options?} (as file.saveAs) write a copy; the document keeps its path, title and modified state → {path, format, bytes, warnings}; no path → {dataBase64, format, name: \"<name> copy.<ext>\", folder?, warnings}",
+            "{path?, compress?: bool (gzip, default: the useCompression preference), separateArtboards?: false, range?: string (the artboards separateArtboards saves), includeLinked?: false, embedProfiles?: true, pdfCompatible?: false (the native save options, as file.save)} write a copy in the kit's own format (.kvector); the document keeps its path, title and modified state → {path, format, bytes, warnings, files?}; no path → {dataBase64, format, name: \"<name> copy.kvector\", folder?, warnings}. Every other format is file.export",
             has_doc,
-            |s, p| save(s, SaveMode::Copy, p)
+            save_copy
         ),
         cmd!(
             "file.saveAsTemplate",

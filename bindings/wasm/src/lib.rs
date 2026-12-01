@@ -305,21 +305,48 @@ impl VectorDocument {
     }
 }
 
+/// `file.export`'s schema as KitCommon 1.0 reads it (CM-F2, CM-F3): `format` required, and each
+/// parameter that does not apply to every format of `exports` names those it applies to in a
+/// sentence `Formats: png, jpg.` (from the engine's own check, which refuses it for the others).
+/// `colors` has no default: given, it makes a PNG indexed.
+fn export_schema(commands: &mut [KitCommand]) {
+    use kition_vector_engine::cmd::fileio::{EXPORTS, export_parameter_formats};
+    let Some(Some(Value::Object(schema))) = commands.iter_mut().find(|command| command.id == "file.export").map(|command| command.schema.as_mut())
+    else {
+        return;
+    };
+    for (name, node) in schema.iter_mut() {
+        let Some(node) = node.as_object_mut() else { continue };
+        if name == "format" {
+            node.insert("required".into(), Value::Bool(true));
+            continue;
+        }
+        if name == "colors" {
+            node.remove("default");
+        }
+        let formats = export_parameter_formats(name);
+        if formats.is_empty() || formats.len() == EXPORTS.len() {
+            continue;
+        }
+        let said = node.get("description").and_then(Value::as_str).unwrap_or("").trim().to_owned();
+        let mut chars = said.chars();
+        let rest = chars
+            .next()
+            .map_or_else(String::new, |first| format!(" {}{}{}", first.to_uppercase(), chars.as_str(), if said.ends_with('.') { "" } else { "." }));
+        node.insert("description".into(), Value::String(format!("Formats: {}.{rest}", formats.join(", "))));
+    }
+}
+
 /// Journaled commands that change only what the person sees or the session's own state
 /// (selection, isolation, the current layer, tool and panel options, the clipboard) or produce
 /// bytes: they never commit to the drawing or its replica.
 const VIEWING: &[&str] = &[
     "file.activate",
     "file.export",
-    "file.exportSelection",
-    "file.exportForOffice",
-    "file.exportPdf",
-    "file.exportEps",
-    "file.exportDxf",
     "file.exportForWeb",
     "file.saveCopy",
     "edit.copy",
-    "edit.findNext",
+    "edit.find",
     "edit.colorSettings",
     "view.drawMode",
     "object.isolate",
@@ -587,6 +614,7 @@ impl KitDocument for VectorDocument {
                 .collect()
         };
         agent_text::apply(&mut commands);
+        export_schema(&mut commands);
         for command in &mut commands {
             if let Some(schema) = command.schema.as_mut() {
                 params::complete(&command.id, schema);
@@ -1357,9 +1385,8 @@ mod tests {
             "view.drawMode",
             "edit.copy",
             "file.export",
-            "file.exportPdf",
-            "file.exportEps",
-            "file.exportDxf",
+            "file.render",
+            "edit.find",
             "file.exportForWeb",
             "file.saveCopy",
             "layer.setCurrent",
@@ -1387,9 +1414,9 @@ mod tests {
             ("paint.toggleActive", json!({})),
             ("file.export", json!({ "format": "svg" })),
             ("file.export", json!({ "format": "png", "scale": 2, "background": "white", "pages": "1" })),
-            ("file.exportPdf", json!({})),
-            ("file.exportEps", json!({})),
-            ("file.exportDxf", json!({})),
+            ("file.export", json!({ "format": "pdf" })),
+            ("file.export", json!({ "format": "eps" })),
+            ("file.export", json!({ "format": "dxf" })),
             ("file.exportForWeb", json!({ "format": "png24" })),
         ] {
             assert!(!doc.commands().iter().any(|command| command.id == id && command.mutates), "{id}");

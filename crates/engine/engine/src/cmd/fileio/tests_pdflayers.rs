@@ -1,4 +1,4 @@
-//! `file.exportPdf {createLayers}` writes PDF layers that reopen as layers, and
+//! `file.export {format: pdf, createLayers}` writes PDF layers that reopen as layers, and
 //! `advanced.overprint` keeps overprinting in the file or drops it.
 
 use serde_json::{Value, json};
@@ -27,7 +27,7 @@ fn session() -> Session {
 #[test]
 fn export_pdf_create_layers_writes_layers_that_reopen_as_layers() {
     let mut s = session();
-    let v = s.execute("file.exportPdf", &json!({"createLayers": true, "preserveEditing": false})).unwrap();
+    let v = s.execute("file.export", &json!({"format": "pdf", "createLayers": true, "preserveEditing": false})).unwrap();
     assert!(warnings(&v).is_empty(), "{:?}", warnings(&v));
     let back = kition_vector_pdf::import(&b64(&v)).unwrap();
     let layers: Vec<(String, bool, bool)> = back
@@ -37,11 +37,11 @@ fn export_pdf_create_layers_writes_layers_that_reopen_as_layers() {
         .collect();
     assert_eq!(layers, [("Layer 1".to_string(), true, true), ("Notes".to_string(), false, false)]);
     // The default preset carries the editing data too.
-    let v = s.execute("file.exportPdf", &json!({"createLayers": true})).unwrap();
+    let v = s.execute("file.export", &json!({"format": "pdf", "createLayers": true})).unwrap();
     assert!(warnings(&v).is_empty(), "{:?}", warnings(&v));
     assert!(kition_vector_pdf::editing(&b64(&v)).is_some_and(|e| e.intact));
     // At PDF 1.4 there are no PDF layers.
-    let v = s.execute("file.exportPdf", &json!({"createLayers": true, "compatibility": "1.4"})).unwrap();
+    let v = s.execute("file.export", &json!({"format": "pdf", "createLayers": true, "compatibility": "1.4"})).unwrap();
     assert!(warnings(&v).iter().any(|w| w.contains("PDF 1.5")), "{:?}", warnings(&v));
 }
 
@@ -52,7 +52,7 @@ fn export_pdf_overprint_is_preserved_or_discarded() {
     // The rectangles' strokes are black (their white fills would knock out: discardWhiteOverprint).
     s.execute("object.setOverprint", &json!({"stroke": true})).unwrap();
     let overprints = |s: &mut Session, p: Value| {
-        let v = s.execute("file.exportPdf", &p).unwrap();
+        let v = s.execute("file.export", &merge(json!({"format": "pdf"}), p.clone())).unwrap();
         assert!(warnings(&v).iter().all(|w| !w.contains("overprint")), "{:?}", warnings(&v));
         String::from_utf8_lossy(&b64(&v)).matches("/OP true/op true/OPM 1").count()
     };

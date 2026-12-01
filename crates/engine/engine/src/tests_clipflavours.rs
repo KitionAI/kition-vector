@@ -78,7 +78,7 @@ fn exported_pdf_pastes_back_as_vectors() {
     // Plain PDF: no native document inside (the default PDF preset embeds one).
     let has_native = |b: &[u8]| b.windows(13).any(|w| w == b"/EmbeddedFile");
     assert!(!has_native(&decode(&pdf)));
-    let saved = run(&mut s, "file.exportPdf", json!({}));
+    let saved = run(&mut s, "file.export", json!({"format": "pdf"}));
     assert!(has_native(&decode(&saved)), "the check finds the native document");
     let mut t = session();
     let r = run(&mut t, "clipboard.importPdf", json!({"dataBase64": pdf["dataBase64"], "center": [200, 150]}));

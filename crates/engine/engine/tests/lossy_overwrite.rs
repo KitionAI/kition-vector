@@ -94,10 +94,12 @@ fn the_other_ways_of_writing_a_file_ask_too() {
     let mut s = Session::new();
     s.execute("file.open", &json!({ "path": src.to_string_lossy() })).unwrap();
     s.execute("edit.selectAll", &json!({})).unwrap();
+    let selected: Vec<u64> = s.active().unwrap().selection.objects.iter().map(|id| id.0).collect();
     for (cmd, params) in [
-        ("file.exportPdf", json!({})),
-        ("file.exportSelection", json!({ "format": "eps" })),
-        ("file.exportForOffice", json!({})),
+        // A PDF; the selection cropped to its bounds; one artboard as a PNG for office documents.
+        ("file.export", json!({ "format": "pdf" })),
+        ("file.export", json!({ "format": "eps", "ids": selected, "useArtboards": false })),
+        ("file.export", json!({ "format": "png", "dpi": 150, "background": "white", "pages": "1" })),
         ("file.print", json!({ "format": "pdf" })),
     ] {
         let mut p = params;

@@ -88,11 +88,8 @@ fn canvas_applies_the_text_objects_opacity_to_its_inline_art() {
 }
 
 fn svg_of(s: &mut kition_vector_engine::Session, params: Value) -> String {
-    let v = exec(s, "file.serialize", params);
-    v["text"]
-        .as_str()
-        .map(str::to_string)
-        .unwrap_or_else(|| String::from_utf8(kition_vector_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap()).unwrap())
+    let v = exec(s, "file.export", params);
+    String::from_utf8(kition_vector_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap()).unwrap()
 }
 
 #[test]
@@ -123,7 +120,7 @@ fn svg_keeps_live_text_and_draws_the_symbol() {
 #[test]
 fn pdf_draws_the_symbol_art() {
     let (mut s, id) = setup(true);
-    let v = exec(&mut s, "file.serialize", json!({"format": "pdf"}));
+    let v = exec(&mut s, "file.export", json!({"format": "pdf"}));
     let bytes = kition_vector_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap();
     let back = kition_vector_pdf::import(&bytes).unwrap();
     let r = art_rect(&doc(&s), id);
@@ -132,7 +129,7 @@ fn pdf_draws_the_symbol_art() {
     assert!(red(p), "{p:?} at {:?}", r.center());
     // Without it, nothing red.
     let (mut plain, _) = setup(false);
-    let v = exec(&mut plain, "file.serialize", json!({"format": "pdf"}));
+    let v = exec(&mut plain, "file.export", json!({"format": "pdf"}));
     let back = kition_vector_pdf::import(&kition_vector_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap()).unwrap();
     let img = raster::render_region(&back, Rect::new(0.0, 0.0, 200.0, 150.0), 2.0);
     assert_eq!(img.count(|p| p[0] > 200 && p[1] < 80 && p[2] < 80 && p[3] > 200), 0);

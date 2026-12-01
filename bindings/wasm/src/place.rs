@@ -679,8 +679,8 @@ fn setting_fields(command: &str, params: &Value) -> Option<Vec<String>> {
                 }
             }
         }
-        "file.setInfo" => {
-            for key in keys(params) {
+        "file.properties" => {
+            for key in keys(params.get("set").unwrap_or(&Value::Null)) {
                 fields.push(if key == "title" { "settings.title".to_owned() } else { format!("settings.metadata.{key}") });
             }
         }

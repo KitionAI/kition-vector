@@ -224,7 +224,7 @@ fn saving_while_editing_writes_no_editing_layer() {
 fn exports_while_editing_leave_the_editing_layer_out() {
     let mut s = session();
     editing_mask(&mut s);
-    let svg = |s: &mut Session| s.execute("file.serialize", &json!({"format": "svg"})).unwrap()["text"].as_str().unwrap().to_string();
+    let svg = |s: &mut Session| String::from_utf8(data(&s.execute("file.export", &json!({"format": "svg"})).unwrap())).unwrap();
     let pdf = |s: &mut Session| data(&s.execute("file.export", &json!({"format": "pdf"})).unwrap());
     let png = |s: &mut Session| data(&s.execute("file.export", &json!({"format": "png"})).unwrap());
     let (svg_editing, pdf_editing, png_editing) = (svg(&mut s), pdf(&mut s), png(&mut s));

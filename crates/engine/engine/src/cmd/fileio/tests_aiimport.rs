@@ -61,7 +61,7 @@ fn an_ai_eps_opens_with_its_layers() {
     assert_eq!((&r["format"], &r["warnings"]), (&json!("eps"), &json!([])), "{r}");
     check_sample(&s);
     // Saved as EPS and opened again, it comes back the same.
-    let eps = s.execute("file.exportEps", &json!({})).unwrap();
+    let eps = s.execute("file.export", &json!({"format": "eps", "useArtboards": false})).unwrap();
     let bytes = kition_vector_format::base64_decode(eps["dataBase64"].as_str().unwrap()).unwrap();
     let r = open(&mut s, "again.eps", &bytes, json!({})).unwrap();
     assert_eq!(r["restored"], json!(true), "{r}");

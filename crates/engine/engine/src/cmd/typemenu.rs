@@ -75,22 +75,22 @@ pub fn specs() -> Vec<CommandSpec> {
             insert_char
         ),
         cmd!(
-            "edit.findReplace",
-            "Find and Replace…",
+            "edit.find",
+            "Find…",
             ["Edit"],
             None,
-            "{find, replace?: \"\", matchCase?: false, wholeWord?: false, ids?} replace in every text object (or ids) → {count}. Matches never span style runs.",
+            "{text, matchCase?: false, wholeWord?: false, backward?: false (the previous match)} select the next text object (after the selected one, wrapping; with backward the one before it) containing `text` → {count (the text objects containing it), current (the selected one among them, from 1; 0 when none), id|null}",
             has_doc,
-            find_replace
+            find
         ),
         cmd!(
-            "edit.findNext",
-            "Find Next",
+            "edit.replace",
+            "Replace…",
             ["Edit"],
             None,
-            "{find, matchCase?, wholeWord?} select the next text object (after the selected one, wrapping) containing `find` → {id|null}",
+            "{text, replacement?: \"\", matchCase?: false, wholeWord?: false, all?: false, ids?} replace `text` in the current match (the selected text object when it contains it, else the next one) and select the next match; with all in every text object (or ids) → {count (the text objects still containing it), current, replaced (how many were replaced)}. Matches never span style runs",
             has_doc,
-            find_next
+            replace
         ),
         cmd!(
             "edit.pasteWithoutFormatting",
@@ -615,60 +615,111 @@ fn all_texts(d: &Document) -> Vec<NodeId> {
     v
 }
 
-fn find_replace(s: &mut Session, p: &Value) -> Result<Value> {
-    const C: &str = "edit.findReplace";
-    let find = str_param(p, "find").filter(|f| !f.is_empty()).ok_or_else(|| bad(C, "missing `find`"))?.to_string();
-    let rep = str_param(p, "replace").unwrap_or("").to_string();
-    let (mc, ww) = (bool_or(p, "matchCase", false), bool_or(p, "wholeWord", false));
-    let ids = match ids_param(p, "ids")? {
-        Some(v) => text_ids(&s.doc()?.doc, &v),
-        None => all_texts(&s.doc()?.doc),
-    };
-    let st = s.doc()?;
-    let total: usize = ids
-        .iter()
-        .filter_map(|id| match &st.doc.node(*id)?.kind {
-            NodeKind::Text(t) => Some(t.runs.iter().map(|r| find_all(&r.text, &find, mc, ww).len()).sum::<usize>()),
-            _ => None,
-        })
-        .sum();
-    if total == 0 {
-        return Ok(json!({ "count": 0 }));
-    }
-    edit_runs::<()>(s, "Replace", &ids, |text, _| {
-        let mut out = String::with_capacity(text.len());
-        let mut last = 0;
-        for (a, b) in find_all(text, &find, mc, ww) {
-            out.push_str(&text[last..a]);
-            out.push_str(&rep);
-            last = b;
-        }
-        out.push_str(&text[last..]);
-        out
-    })?;
-    Ok(json!({ "count": total }))
+/// The search `edit.find` and `edit.replace` share: the text, and how it matches.
+struct Query {
+    text: String,
+    match_case: bool,
+    whole_word: bool,
 }
 
-fn find_next(s: &mut Session, p: &Value) -> Result<Value> {
-    const C: &str = "edit.findNext";
-    let find = str_param(p, "find").filter(|f| !f.is_empty()).ok_or_else(|| bad(C, "missing `find`"))?.to_string();
-    let (mc, ww) = (bool_or(p, "matchCase", false), bool_or(p, "wholeWord", false));
+impl Query {
+    fn of(cmd: &str, p: &Value) -> Result<Self> {
+        let text = str_param(p, "text").filter(|f| !f.is_empty()).ok_or_else(|| bad(cmd, "missing `text`"))?.to_string();
+        Ok(Self { text, match_case: bool_or(p, "matchCase", false), whole_word: bool_or(p, "wholeWord", false) })
+    }
+
+    /// How often it occurs in text object `id` of `d` (0 for another object).
+    fn hits(&self, d: &Document, id: NodeId) -> usize {
+        match d.node(id).map(|n| &n.kind) {
+            Some(NodeKind::Text(t)) => t.runs.iter().map(|r| find_all(&r.text, &self.text, self.match_case, self.whole_word).len()).sum(),
+            _ => 0,
+        }
+    }
+
+    /// The text objects that contain it, in stacking order.
+    fn matches(&self, d: &Document) -> Vec<NodeId> {
+        all_texts(d).into_iter().filter(|id| self.hits(d, *id) > 0).collect()
+    }
+}
+
+/// `{count, current}`: how many text objects contain the query, and which of them is selected (from 1; 0: none).
+fn find_answer(s: &Session, q: &Query) -> Result<Value> {
+    let st = s.doc()?;
+    let found = q.matches(&st.doc);
+    let current = st.selection.objects.first().and_then(|id| found.iter().position(|x| x == id)).map_or(0, |i| i + 1);
+    let id = (current > 0).then(|| found[current - 1].0);
+    Ok(json!({ "count": found.len(), "current": current, "id": id }))
+}
+
+/// Selects the text object containing the query after the selected one (before it with
+/// `backward`), wrapping; nothing changes when none does.
+fn select_next(s: &mut Session, q: &Query, backward: bool) -> Result<()> {
     let st = s.doc()?;
     let all = all_texts(&st.doc);
-    let cur = st.selection.objects.first().and_then(|id| all.iter().position(|x| x == id));
     let n = all.len();
-    let start = cur.map(|c| c + 1).unwrap_or(0);
-    let hit = (0..n).map(|k| all[(start + k) % n.max(1)]).find(|id| match st.doc.node(*id).map(|n| &n.kind) {
-        Some(NodeKind::Text(t)) => !find_all(&t.plain_text(), &find, mc, ww).is_empty(),
-        _ => false,
-    });
-    match hit {
-        Some(id) => {
-            s.select(|_, sel| sel.set([id]))?;
-            Ok(json!({ "id": id.0 }))
-        }
-        None => Ok(json!({ "id": null })),
+    if n == 0 {
+        return Ok(());
     }
+    let cur = st.selection.objects.first().and_then(|id| all.iter().position(|x| x == id));
+    let step = |k: usize| match (cur, backward) {
+        (Some(c), false) => (c + 1 + k) % n,
+        (Some(c), true) => (c + n - 1 - k % n) % n,
+        (None, false) => k % n,
+        (None, true) => (n - 1 - k % n) % n,
+    };
+    let hit = (0..n).map(|k| all[step(k)]).find(|id| q.hits(&st.doc, *id) > 0);
+    if let Some(id) = hit {
+        s.select(|_, sel| sel.set([id]))?;
+    }
+    Ok(())
+}
+
+fn find(s: &mut Session, p: &Value) -> Result<Value> {
+    let q = Query::of("edit.find", p)?;
+    select_next(s, &q, bool_or(p, "backward", false))?;
+    find_answer(s, &q)
+}
+
+fn replace(s: &mut Session, p: &Value) -> Result<Value> {
+    const C: &str = "edit.replace";
+    let q = Query::of(C, p)?;
+    let rep = str_param(p, "replacement").unwrap_or("").to_string();
+    let st = s.doc()?;
+    let ids = if bool_or(p, "all", false) {
+        match ids_param(p, "ids")? {
+            Some(v) => text_ids(&st.doc, &v),
+            None => all_texts(&st.doc),
+        }
+    } else {
+        // The current match: the selected text object when it holds one, else the next that does.
+        let selected = st.selection.objects.first().copied().filter(|id| q.hits(&st.doc, *id) > 0);
+        if selected.is_none() {
+            select_next(s, &q, false)?;
+        }
+        let st = s.doc()?;
+        st.selection.objects.first().copied().filter(|id| q.hits(&st.doc, *id) > 0).into_iter().collect()
+    };
+    let st = s.doc()?;
+    let replaced: usize = ids.iter().map(|id| q.hits(&st.doc, *id)).sum();
+    if replaced > 0 {
+        edit_runs::<()>(s, "Replace", &ids, |text, _| {
+            let mut out = String::with_capacity(text.len());
+            let mut last = 0;
+            for (a, b) in find_all(text, &q.text, q.match_case, q.whole_word) {
+                out.push_str(&text[last..a]);
+                out.push_str(&rep);
+                last = b;
+            }
+            out.push_str(&text[last..]);
+            out
+        })?;
+        if !bool_or(p, "all", false) {
+            select_next(s, &q, false)?;
+        }
+    }
+    let mut out = find_answer(s, &q)?;
+    out["replaced"] = json!(replaced);
+    Ok(out)
 }
 
 // ---------- Paste without Formatting ----------

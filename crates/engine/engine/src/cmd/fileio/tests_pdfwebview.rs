@@ -1,4 +1,4 @@
-//! `file.exportPdf {thumbnails, fastWebView}`: each page's thumbnail is the page drawn small
+//! `file.export {format: pdf, thumbnails, fastWebView}`: each page's thumbnail is the page drawn small
 //! (its bleed and marks too, without the layers the page leaves out), and the file is linearised.
 
 use std::io::Read;
@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use super::*;
 
 fn export(s: &mut Session, p: Value) -> (Vec<u8>, Vec<Value>) {
-    let v = s.execute("file.exportPdf", &p).unwrap_or_else(|e| panic!("{p}: {e}"));
+    let v = s.execute("file.export", &merge(json!({"format": "pdf"}), p.clone())).unwrap_or_else(|e| panic!("{p}: {e}"));
     let bytes = kition_vector_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap();
     (bytes, v["warnings"].as_array().unwrap().clone())
 }

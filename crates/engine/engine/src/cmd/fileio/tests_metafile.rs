@@ -49,7 +49,7 @@ fn two_boards() -> Session {
 #[test]
 fn export_writes_an_emf_or_wmf_of_one_artboard() {
     let mut s = two_boards();
-    let r = s.execute("file.export", &json!({"format": "emf"})).unwrap();
+    let r = s.execute("file.export", &json!({"format": "emf", "pages": "1"})).unwrap();
     assert_eq!(r["format"], "emf");
     let emf = b64(&r);
     assert_eq!(kition_vector_metafile::sniff(&emf), Some(kition_vector_metafile::Kind::Emf));
@@ -57,22 +57,24 @@ fn export_writes_an_emf_or_wmf_of_one_artboard() {
     let side = (100.0 * 2540.0 / 72.0f64).round() as i32;
     assert_eq!([i32_at(&emf, 24), i32_at(&emf, 28), i32_at(&emf, 32), i32_at(&emf, 36)], [0, 0, side, side]);
     assert_eq!(emf_kinds(&emf).iter().filter(|k| **k == 62).count(), 1, "one rectangle on it");
-    // The second artboard alone; serialize gives the same bytes.
+    // The second artboard alone; with nothing selected the current artboard is the first: the same bytes.
     let second = b64(&s.execute("file.export", &json!({"format": "emf", "pages": "2"})).unwrap());
     assert_eq!(emf_kinds(&second).iter().filter(|k| **k == 62).count(), 1);
-    assert_eq!(b64(&s.execute("file.serialize", &json!({"format": "emf"})).unwrap()), emf);
+    s.execute("edit.deselectAll", &json!({})).unwrap();
+    assert_eq!(b64(&s.execute("file.export", &json!({"format": "emf"})).unwrap()), emf);
     let wmf = b64(&s.execute("file.export", &json!({"format": "wmf"})).unwrap());
     assert_eq!(kition_vector_metafile::sniff(&wmf), Some(kition_vector_metafile::Kind::Wmf));
     assert_eq!(writable_format(None, Some("x/pic.wmf")).unwrap().id, "wmf");
     assert_eq!(writable_format(Some("EMF"), None).unwrap().id, "emf");
-    // One file holds one artboard.
-    assert!(s.execute("file.export", &json!({"format": "emf", "pages": "1-2"})).is_err());
+    // One file holds one artboard: several are a file each.
+    let r = s.execute("file.export", &json!({"format": "emf", "pages": "1-2"})).unwrap();
+    assert_eq!(r["files"].as_array().map(Vec::len), Some(2), "{r}");
 }
 
 #[test]
 fn use_artboards_writes_one_picture_each_or_the_art() {
     let mut s = two_boards();
-    let r = s.execute("file.export", &json!({"format": "wmf", "useArtboards": true})).unwrap();
+    let r = s.execute("file.export", &json!({"format": "wmf", "useArtboards": true, "pages": "all"})).unwrap();
     let files = r["files"].as_array().unwrap();
     assert_eq!(files.len(), 2);
     assert!(files[0]["name"].as_str().unwrap().ends_with("-Artboard-1.wmf"), "{files:?}");

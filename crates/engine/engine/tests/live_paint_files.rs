@@ -46,7 +46,8 @@ fn open(s: &mut Session, name: &str, bytes: &[u8]) -> Value {
 fn svg(s: &mut Session, p: Value) -> String {
     let mut p = p;
     p["format"] = json!("svg");
-    s.execute("file.serialize", &p).unwrap()["text"].as_str().unwrap().to_string()
+    let v = s.execute("file.export", &p).unwrap();
+    String::from_utf8(kition_vector_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap()).unwrap()
 }
 
 /// An SVG with its hidden objects (as Save writes it) brings the Region Paint group back as one:

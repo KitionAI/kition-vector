@@ -68,7 +68,7 @@ library.moveItem | - | - | - | - | - | Mode
 file.place.queue | - | - | - | - | - | Mode
 select.same.textStrokeColor | - | - | - | - | - | Selection
 symbol.list | - | - | - | - | - | -
-file.setInfo | - | - | - | - | - | -
+file.properties | - | - | - | - | - | -
 clipboard.conflicts | - | - | - | - | - | Mode
 livePaint.make | ids | id | ids:Node id:Node | - | - | Selection
 transparency.enableOpacityMask | ids | id | ids:Node id:Node | - | - | Mode Selection

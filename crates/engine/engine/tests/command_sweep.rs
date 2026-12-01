@@ -162,7 +162,7 @@ const IN_MEMORY: &[&str] = &[
 
 /// Commands too slow to fuzz exhaustively get a reduced junk set (they still run).
 fn heavy(id: &str) -> bool {
-    id.starts_with("file.serialize") || id.starts_with("file.export") || id == "file.open"
+    id.starts_with("file.serialize") || id.starts_with("file.export") || id == "file.render" || id == "file.open"
 }
 
 #[test]

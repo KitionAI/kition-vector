@@ -1061,7 +1061,7 @@
   }
  },
  "file.export": {
-  "description": "Writes the document, chosen artboards (`pages`) or objects (`ids`) in another format (SVG, PDF, PNG, JPEG, WebP, TIFF, PSD, DXF, EPS and more) with that format's options: to `path`, or without one as base64 `dataBase64` (with `files` when the format writes one file per artboard) for the host to write. A parameter that does not apply to the format is refused. Never changes the document.",
+  "description": "Writes the document, chosen artboards (`pages`) or objects (`ids`, with `perObject` a file each) in another format (SVG, PDF, PNG, JPEG, WebP, TIFF, PSD, DXF, EPS and more) with that format's options: to `path`, or without one as base64 `dataBase64` (with `files` when the export writes several) for the host to write. Without `pages` a PDF holds every artboard and the other formats the current one (the artboard the selection is on, else the first). A parameter that does not apply to the format is refused. Never changes the document.",
   "output": {
    "additionalProperties": true,
    "properties": {
@@ -1101,117 +1101,48 @@
    }
   }
  },
- "file.exportDxf": {
-  "description": "Writes the document as a DXF drawing with a version, unit, scale and colour depth, or answers the data.",
-  "params": {
-   "colors": {
-    "oneOf": [
-     {
-      "type": "integer"
-     },
-     {
-      "type": "boolean"
-     }
-    ]
-   },
-   "unit": {
-    "type": "string"
-   },
-   "version": {
-    "enum": [
-     "R12",
-     "R13",
-     "R14",
-     "2000",
-     "2004",
-     "2007",
-     "2010",
-     "2013",
-     "2018"
-    ],
-    "type": "string"
-   }
-  },
+ "file.render": {
+  "description": "Draws one artboard as a PNG picture for an agent to look at (the artboard the selection is on unless target names one), at a scale or fitted to a largest size; answers the picture as base64 with its pixel size. Changes nothing.",
   "output": {
    "additionalProperties": true,
    "properties": {
-    "bytes": {
-     "type": "number"
-    },
-    "dataBase64": {
-     "type": "string"
-    },
-    "files": {
-     "type": "array"
-    },
-    "format": {
-     "type": "string"
-    },
-    "linked": {
-     "type": "array"
-    },
-    "path": {
-     "type": "json"
-    },
-    "warnings": {
-     "type": "array"
-    }
-   },
-   "type": "object"
-  }
- },
- "file.exportEps": {
-  "description": "Writes the document as EPS with a PostScript level, preview and transparency options, or answers the data.",
-  "output": {
-   "additionalProperties": true,
-   "properties": {
-    "bytes": {
-     "type": "number"
-    },
-    "dataBase64": {
-     "type": "string"
-    },
-    "files": {
-     "type": "array"
-    },
-    "format": {
-     "type": "string"
-    },
-    "linked": {
-     "type": "array"
-    },
-    "path": {
-     "type": "json"
-    },
-    "warnings": {
-     "type": "array"
-    }
-   },
-   "type": "object"
-  }
- },
- "file.exportForOffice": {
-  "description": "Writes one artboard as a PNG at a chosen resolution for office documents and slides, or answers its data when no path is given.",
-  "output": {
-   "additionalProperties": true,
-   "properties": {
-    "bytes": {
-     "type": "number"
-    },
-    "dataBase64": {
-     "type": "string"
+    "artboard": {
+     "type": "integer"
     },
     "height": {
-     "type": "number"
+     "type": "integer"
     },
-    "path": {
-     "type": "json"
+    "png": {
+     "type": "string"
+    },
+    "scale": {
+     "type": "number"
     },
     "width": {
-     "type": "number"
+     "type": "integer"
     }
    },
    "type": "object"
+  },
+  "params": {
+   "maxSize": {
+    "description": "the most pixels of the picture's longer side, at least 16; the scale is lowered to fit",
+    "type": "number"
+   },
+   "scale": {
+    "description": "pixels per point, at most 16 (default 1)",
+    "type": "number"
+   },
+   "target": {
+    "description": "what to draw: {artboard} (from 1)",
+    "properties": {
+     "artboard": {
+      "description": "the artboard's number, from 1",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
   }
  },
  "file.exportForScreens": {
@@ -1328,100 +1259,6 @@
     },
     "width": {
      "type": "number"
-    }
-   },
-   "type": "object"
-  }
- },
- "file.exportPdf": {
-  "description": "Writes the document's artboards as a PDF with a preset or options (standard, compression, marks, bleed, layers, security), or answers the data.",
-  "params": {
-   "bleed": {
-    "oneOf": [
-     {
-      "type": "number"
-     },
-     {
-      "items": {
-       "type": "number"
-      },
-      "type": "array"
-     },
-     {
-      "additionalProperties": true,
-      "type": "object"
-     }
-    ]
-   },
-   "createLayers": {
-    "type": "boolean"
-   },
-   "fastWebView": {
-    "type": "boolean"
-   },
-   "flattenerPreset": {
-    "type": "string"
-   },
-   "thumbnails": {
-    "type": "boolean"
-   },
-   "viewAfterSaving": {
-    "type": "boolean"
-   }
-  },
-  "output": {
-   "additionalProperties": true,
-   "properties": {
-    "bytes": {
-     "type": "number"
-    },
-    "dataBase64": {
-     "type": "string"
-    },
-    "files": {
-     "type": "array"
-    },
-    "format": {
-     "type": "string"
-    },
-    "linked": {
-     "type": "array"
-    },
-    "path": {
-     "type": "json"
-    },
-    "warnings": {
-     "type": "array"
-    }
-   },
-   "type": "object"
-  }
- },
- "file.exportSelection": {
-  "description": "Exports only the selected objects, cropped to their bounds, as PNG, JPEG, WebP, SVG or PDF; answers the file or its data with the bounds.",
-  "output": {
-   "additionalProperties": true,
-   "properties": {
-    "bounds": {
-     "items": {
-      "type": "number"
-     },
-     "type": "array"
-    },
-    "bytes": {
-     "type": "number"
-    },
-    "dataBase64": {
-     "type": "string"
-    },
-    "format": {
-     "type": "string"
-    },
-    "path": {
-     "type": "json"
-    },
-    "warnings": {
-     "type": "array"
     }
    },
    "type": "object"
@@ -2321,17 +2158,17 @@
   }
  },
  "file.serialize": {
-  "description": "Answers the active document as file data in a format (native by default, SVG, PDF, raster and more) without writing a file or changing the document.",
+  "description": "Answers the active document as file data in the kit's own format (kvector, or template) without writing a file or changing the document; other formats are file.export.",
   "output": {
    "additionalProperties": true,
    "properties": {
     "dataBase64": {
      "type": "string"
     },
-    "text": {
-     "type": "json"
-    },
     "warnings": {
+     "type": "array"
+    },
+    "files": {
      "type": "array"
     }
    },
@@ -2550,34 +2387,92 @@
  "edit.duplicate": {
   "description": "Duplicates the selection in place, optionally offset by dx/dy, and selects the copies."
  },
- "edit.findNext": {
-  "description": "Selects the next type object containing find, after the selected one; answers its id or null.",
+ "edit.find": {
+  "description": "Selects the next type object containing the text (after the selected one, wrapping; with backward the one before it), optionally matching case and whole words; answers how many type objects contain it, which of them is selected now (from 1) and its id.",
   "output": {
    "additionalProperties": true,
    "properties": {
+    "count": {
+     "type": "integer"
+    },
+    "current": {
+     "type": "integer"
+    },
     "id": {
-     "type": "json"
+     "oneOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ]
     }
    },
    "type": "object"
   },
   "params": {
-   "find": {
-    "type": "string"
+   "backward": {
+    "description": "find the previous match instead of the next",
+    "type": "boolean"
    },
    "matchCase": {
     "type": "boolean"
+   },
+   "text": {
+    "description": "the text to find",
+    "type": "string"
    },
    "wholeWord": {
     "type": "boolean"
    }
   }
  },
- "edit.findReplace": {
-  "description": "Finds and replaces text in every type object (or ids), optionally matching case and whole words; answers the count replaced.",
+ "edit.replace": {
+  "description": "Replaces the text with the replacement in the current match (the selected type object when it contains the text, else the next one) and selects the next match; with all, in every type object (or ids). Answers how many were replaced and how many type objects still contain the text.",
+  "output": {
+   "additionalProperties": true,
+   "properties": {
+    "count": {
+     "type": "integer"
+    },
+    "current": {
+     "type": "integer"
+    },
+    "id": {
+     "oneOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "replaced": {
+     "type": "integer"
+    }
+   },
+   "type": "object"
+  },
   "params": {
-   "find": {
+   "all": {
+    "description": "replace in every type object (or ids) at once",
+    "type": "boolean"
+   },
+   "matchCase": {
+    "type": "boolean"
+   },
+   "replacement": {
+    "description": "what each match becomes (empty: the match is deleted)",
     "type": "string"
+   },
+   "text": {
+    "description": "the text to find",
+    "type": "string"
+   },
+   "wholeWord": {
+    "type": "boolean"
    }
   }
  },
@@ -2727,6 +2622,9 @@
     ]
    }
   }
+ },
+ "effect.applyLast": {
+  "description": "Applies the live effect applied last in this session again, with the values it was applied with, to the selected objects (Effect, Apply Last Effect)."
  },
  "effect.duplicate": {
   "description": "Inserts a copy of the effect at index right after it.",
@@ -3174,39 +3072,112 @@
    }
   }
  },
- "file.setInfo": {
-  "description": "Sets the document's File Info metadata (title, author, description, keywords, rating, copyright) in one undo step.",
-  "params": {
-   "author": {
-    "type": "string"
-   },
-   "authorTitle": {
-    "type": "string"
-   },
-   "copyrightNotice": {
-    "type": "string"
-   },
-   "copyrightUrl": {
-    "type": "string"
-   },
-   "description": {
-    "type": "string"
-   },
-   "keywords": {
-    "oneOf": [
-     {
-      "items": {
+ "file.properties": {
+  "description": "Reads the document's properties (artboards, artboard size, objects, colour mode, units, created and modified dates) and its descriptive metadata; with set, changes the metadata given (title, author, description, keywords, rating, copyright) in one undo step.",
+  "output": {
+   "additionalProperties": true,
+   "properties": {
+    "facts": {
+     "items": {
+      "additionalProperties": true,
+      "properties": {
+       "label": {
+        "type": "string"
+       },
+       "value": {
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "type": "array"
+    },
+    "metadata": {
+     "additionalProperties": true,
+     "properties": {
+      "author": {
        "type": "string"
       },
-      "type": "array"
+      "authorTitle": {
+       "type": "string"
+      },
+      "copyrightNotice": {
+       "type": "string"
+      },
+      "copyrightStatus": {
+       "type": "string"
+      },
+      "copyrightUrl": {
+       "type": "string"
+      },
+      "description": {
+       "type": "string"
+      },
+      "keywords": {
+       "type": "string"
+      },
+      "rating": {
+       "type": "string"
+      },
+      "title": {
+       "type": "string"
+      }
      },
-     {
+     "type": "object"
+    }
+   },
+   "type": "object"
+  },
+  "params": {
+   "set": {
+    "description": "the metadata to change; the fields left out stay as they are",
+    "properties": {
+     "author": {
+      "type": "string"
+     },
+     "authorTitle": {
+      "type": "string"
+     },
+     "copyrightNotice": {
+      "type": "string"
+     },
+     "copyrightStatus": {
+      "enum": [
+       "unknown",
+       "copyrighted",
+       "publicDomain"
+      ],
+      "type": "string"
+     },
+     "copyrightUrl": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "keywords": {
+      "description": "comma-separated, or a list; each kept once",
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       }
+      ]
+     },
+     "rating": {
+      "description": "0 to 5",
+      "type": "string"
+     },
+     "title": {
       "type": "string"
      }
-    ]
-   },
-   "rating": {
-    "type": "integer"
+    },
+    "type": "object"
    }
   }
  },
@@ -3451,7 +3422,7 @@
   }
  },
  "file.saveCopy": {
-  "description": "Writes a copy of the document to path in a format while the document keeps its own path, title and modified state.",
+  "description": "Writes a copy of the document in the kit's own format (.kvector) to path while the document keeps its own path, title and modified state; other formats are file.export.",
   "output": {
    "additionalProperties": true,
    "properties": {
@@ -3475,23 +3446,6 @@
     }
    },
    "type": "object"
-  },
-  "params": {
-   "format": {
-    "enum": [
-     "kvector",
-     "template",
-     "pdf",
-     "svg",
-     "svgz",
-     "ai"
-    ],
-    "type": "string"
-   },
-   "options": {
-    "additionalProperties": true,
-    "type": "object"
-   }
   }
  },
  "flattener.presets.delete": {

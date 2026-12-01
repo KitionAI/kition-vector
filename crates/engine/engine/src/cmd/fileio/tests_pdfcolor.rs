@@ -19,7 +19,7 @@ fn cmyk_pdf() -> String {
         s.execute("shape.rectangle", &json!({"x": x, "y": 0, "width": 10, "height": 10})).unwrap();
         s.execute("paint.setFill", &fill).unwrap();
     }
-    let v = s.execute("file.serialize", &json!({"format": "pdf"})).unwrap();
+    let v = s.execute("file.export", &json!({"format": "pdf"})).unwrap();
     v["dataBase64"].as_str().unwrap().to_string()
 }
 
@@ -32,7 +32,9 @@ fn fills(s: &Session) -> Vec<Paint> {
 fn a_cmyk_pdf_opens_as_a_cmyk_document_with_its_spot_swatch() {
     let mut s = Session::new();
     s.execute("file.open", &json!({"name": "press.pdf", "dataBase64": cmyk_pdf()})).unwrap();
-    assert_eq!(s.execute("file.setInfo", &json!({})).unwrap()["colorMode"], "cmyk");
+    let facts = s.execute("file.properties", &json!({})).unwrap()["facts"].clone();
+    let mode = facts.as_array().unwrap().iter().find(|f| f["label"] == "Color mode").map(|f| f["value"].clone());
+    assert_eq!(mode, Some(json!("CMYK")), "{facts}");
     let f = fills(&s);
     assert!(matches!(f[0].color(), Some(Color::Cmyk { c, .. }) if (c - 0.6).abs() < 0.004), "{:?}", f[0]);
     assert!(matches!(f[1].color(), Some(Color::Gray { k }) if (k - 0.3).abs() < 0.004), "{:?}", f[1]);
@@ -56,9 +58,8 @@ fn color_mode_opens_the_file_in_the_mode_asked_for() {
     let mut svg = Session::new();
     svg.execute("file.new", &json!({"width": 20, "height": 20})).unwrap();
     svg.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 10, "height": 10})).unwrap();
-    let text = svg.execute("file.serialize", &json!({"format": "svg"})).unwrap()["text"].as_str().unwrap().to_string();
-    s.execute("file.open", &json!({"name": "a.svg", "dataBase64": kition_vector_format::base64_encode(text.as_bytes()), "colorMode": "cmyk"}))
-        .unwrap();
+    let data = svg.execute("file.export", &json!({"format": "svg"})).unwrap()["dataBase64"].as_str().unwrap().to_string();
+    s.execute("file.open", &json!({"name": "a.svg", "dataBase64": data, "colorMode": "cmyk"})).unwrap();
     assert_eq!(s.active().unwrap().doc.color_mode, ColorMode::Cmyk);
     assert!(fills(&s).iter().all(|p| !matches!(p.color(), Some(Color::Rgb { .. }))));
     let e = s.execute("file.open", &json!({"name": "press.pdf", "dataBase64": cmyk_pdf(), "colorMode": "lab"})).unwrap_err().to_string();

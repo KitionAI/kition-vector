@@ -273,8 +273,6 @@ pub fn command_specs() -> &'static [CommandSpec] {
         v.extend(place::specs());
         v.extend(links::specs());
         v.extend(pdfcmds::specs());
-        v.extend(fileio::dxf::specs());
-        v.extend(fileio::eps::specs());
         v.extend(package::specs());
         v.extend(slices::specs());
         v.extend(print::specs());

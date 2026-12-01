@@ -1,4 +1,4 @@
-//! `file.export`, `file.serialize`, `file.exportSelection`, `file.exportForOffice`.
+//! `file.export` (every format the kit exports) and `file.serialize` (the kit's own format).
 
 use std::borrow::Cow;
 use std::collections::HashSet;
@@ -11,35 +11,22 @@ use crate::DocState;
 
 use super::super::*;
 use super::encode::single_artboard;
-use super::{ARTBOARD_PARAMS, Format, default_name, encode, encode_all, encode_with_warnings, merge, writable, write_encoded, write_or_return};
+use super::{ARTBOARD_PARAMS, Format, default_name, encode_all, writable, write_encoded};
 
 pub(super) fn serialize(s: &mut Session, p: &Value) -> Result<Value> {
-    let f = writable("file.serialize", Some(str_param(p, "format").unwrap_or("kvector")), None)?;
-    let expanded = expand_presets(s, "file.serialize", p)?;
-    let p = &*expanded;
-    let doc = &*source(s, f, p, "file.serialize")?;
+    const C: &str = "file.serialize";
+    let given = str_param(p, "format").unwrap_or("kvector");
+    if !matches!(given, "kvector" | "template") {
+        return Err(bad(C, format!("file.serialize writes the kit's own format (kvector or template); `{given}` is an export: use file.export")));
+    }
+    let f = writable(C, Some(given), None)?;
+    let doc = &*export_source(s.doc()?, p)?;
     let enc = encode_all(doc, f.id, p)?;
     let files = enc.named(doc, &default_name(doc, f.extensions[0]));
-    let (main, linked) = files.split_at(enc.files.len());
-    // Text formats come back as text; an SVG in UTF-16 or ISO 8859-1 also as its bytes.
-    let data = |bytes: &[u8]| match f.id {
-        "svg" => {
-            let text = kition_vector_svg::text_of(bytes).unwrap_or_else(|_| String::from_utf8_lossy(bytes));
-            let mut v = json!({ "text": text });
-            if text.as_bytes() != bytes {
-                v["dataBase64"] = json!(kition_vector_format::base64_encode(bytes));
-            }
-            v
-        }
-        _ => json!({ "dataBase64": kition_vector_format::base64_encode(bytes) }),
-    };
-    let mut out = merge(data(main.first().map_or(&[][..], |m| &m.1)), json!({ "warnings": enc.warnings }));
-    if main.len() > 1 {
-        out["files"] = main.iter().map(|(name, bytes)| merge(json!({ "name": name }), data(bytes))).collect();
-    }
-    if !linked.is_empty() {
-        out["linked"] =
-            linked.iter().map(|(name, bytes)| json!({ "name": name, "dataBase64": kition_vector_format::base64_encode(bytes) })).collect();
+    let bytes = files.first().map_or(&[][..], |(_, bytes)| &bytes[..]);
+    let mut out = json!({ "dataBase64": kition_vector_format::base64_encode(bytes), "warnings": enc.warnings });
+    if files.len() > 1 {
+        out["files"] = files.iter().map(|(name, bytes)| json!({ "name": name, "dataBase64": kition_vector_format::base64_encode(bytes) })).collect();
     }
     Ok(out)
 }
@@ -57,23 +44,43 @@ const RENAMED: &[(&str, &str)] =
 /// The palette options PNG takes with `colors` (an indexed PNG), as GIF does.
 const PALETTE_KEYS: &[&str] = &["colors", "reduction", "dither", "ditherAmount", "transparency", "matte"];
 
+/// The formats that hold several pages: without `pages` they write every artboard. Every other
+/// format writes one picture: without `pages`, the current artboard ([`current_artboard`]); `txt`
+/// and `ai` take no `pages` (the stories of the whole document; a page per artboard, always).
+const SEVERAL_PAGES: &[&str] = &["pdf"];
+
 /// Does `key` apply to an export as `f`? Every parameter that does not is refused (KitCommon CM-F3).
 fn applies(f: &Format, key: &str) -> bool {
     match key {
-        "format" | "path" | "ids" | "acknowledgeLoss" => true,
+        "format" | "path" | "ids" | "perObject" | "acknowledgeLoss" => true,
         // The artboards: every format but text (its stories) and .ai (a page per artboard, always).
         "pages" => !matches!(f.id, "txt" | "ai"),
         "dpi" => f.raster,
         "useArtboards" if matches!(f.id, "pdf" | "dxf") => true,
+        // The SVG options are flat parameters, each checked as the others are.
+        "svg" => false,
         _ if RENAMED.iter().any(|(old, _)| *old == key) => false,
         _ if matches!(f.id, "pdf" | "ai") && super::pdf::is_setting(key) => true,
         _ => f.options.iter().any(|o| o.name == key),
     }
 }
 
+/// The formats of [`EXPORTS`] a `file.export` parameter applies to (PNG's palette options with
+/// `colors` count for png), for the schema's `Formats:` sentences (KitCommon CM-F3).
+pub fn parameter_formats(key: &str) -> Vec<&'static str> {
+    EXPORTS
+        .iter()
+        .copied()
+        .filter(|id| {
+            let own = writable("file.export", Some(id), None).is_ok_and(|f| applies(f, key));
+            own || (*id == "png" && key == "colors")
+        })
+        .collect()
+}
+
 /// `file.export`'s parameters as the encoders read them: the format (`png` with `colors` is an
-/// indexed PNG), `pages` as `range`, `dpi` as `ppi`, without `ids` (the caller keeps those objects);
-/// a parameter that does not apply to the format is refused.
+/// indexed PNG), `pages` as `range`, `dpi` as `ppi`, without `ids` and `perObject` (the caller
+/// keeps those objects); a parameter that does not apply to the format is refused.
 fn export_params(p: &Value) -> Result<(&'static Format, Value)> {
     const C: &str = "file.export";
     let Some(given) = str_param(p, "format") else {
@@ -101,6 +108,9 @@ fn export_params(p: &Value) -> Result<(&'static Format, Value)> {
         if let Some((_, now)) = RENAMED.iter().find(|(old, _)| *old == key) {
             return Err(bad(C, format!("file.export takes `{now}`, not `{key}`")));
         }
+        if key == "svg" {
+            return Err(bad(C, "file.export takes the SVG options as parameters of their own (outlineText, decimals…), not in `svg`"));
+        }
         if given == "png" && !palette && PALETTE_KEYS.contains(&key.as_str()) {
             return Err(bad(C, format!("`{key}` applies to png with colors (an indexed PNG) and gif")));
         }
@@ -108,7 +118,7 @@ fn export_params(p: &Value) -> Result<(&'static Format, Value)> {
             return Err(bad(C, format!("`{key}` does not apply to {given}")));
         }
         match key.as_str() {
-            "ids" => {}
+            "ids" | "perObject" => {}
             "format" => _ = q.insert(key, json!(f.id)),
             "pages" => _ = q.insert("range".into(), value),
             "dpi" => _ = q.insert("ppi".into(), value),
@@ -118,9 +128,39 @@ fn export_params(p: &Value) -> Result<(&'static Format, Value)> {
     Ok((f, Value::Object(q)))
 }
 
-/// `file.export`: the document, its artboards (`pages`) or objects (`ids`) in another format,
-/// written to `path`, or answered as base64 (`dataBase64`, with `files` and `linked` when the
-/// format writes several) for the caller to write. Never changes the document.
+/// The artboard an export of one picture writes when `pages` names none: the one the selection's
+/// centre is on, else the first.
+fn current_artboard(st: &DocState) -> usize {
+    let doc = &st.doc;
+    let bounds = st.selection.objects.iter().filter_map(|id| doc.node(*id)?.visual_bounds()).reduce(|a, b| a.union(b));
+    bounds
+        .and_then(|b| {
+            let (cx, cy) = ((b.x0 + b.x1) / 2.0, (b.y0 + b.y1) / 2.0);
+            doc.artboards.iter().position(|a| cx >= a.rect.x0 && cx <= a.rect.x1 && cy >= a.rect.y0 && cy <= a.rect.y1)
+        })
+        .unwrap_or(0)
+}
+
+/// The encoders' parameters for the pages of `f`: a format of one picture writes the chosen
+/// artboards (default the current one, `current`), a file each; `useArtboards: false` writes the
+/// bounds of the visible art instead.
+fn with_pages(f: &Format, mut q: Value, current: usize) -> Value {
+    if SEVERAL_PAGES.contains(&f.id) || matches!(f.id, "ai" | "txt") {
+        return q;
+    }
+    if let Some(o) = q.as_object_mut()
+        && o.get("useArtboards").and_then(Value::as_bool) != Some(false)
+    {
+        o.entry("range").or_insert_with(|| json!((current + 1).to_string()));
+        o.insert("useArtboards".into(), json!(true));
+    }
+    q
+}
+
+/// `file.export`: the document, its artboards (`pages`) or objects (`ids`, with `perObject` a
+/// file each) in another format, written to `path`, or answered as base64 (`dataBase64`, with
+/// `files` and `linked` when the export writes several) for the caller to write. Never changes
+/// the document.
 pub(super) fn export(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "file.export";
     let (f, q) = export_params(p)?;
@@ -129,36 +169,133 @@ pub(super) fn export(s: &mut Session, p: &Value) -> Result<Value> {
         super::check_not_lossy_overwrite(s.doc()?, path, &q, C)?;
     }
     let ids = ids_param(p, "ids")?;
+    let per_object = match p.get("perObject") {
+        None | Some(Value::Null) => false,
+        Some(Value::Bool(b)) => *b,
+        Some(v) => return Err(bad(C, format!("perObject must be true or false, not {v}"))),
+    };
     let expanded = expand_presets(s, C, &q)?;
     let q = &*expanded;
     let st = s.doc()?;
+    if let Some(id) = ids.iter().flatten().find(|id| st.doc.node(**id).is_none()) {
+        return Err(bad(C, format!("ids: no object {}", id.0)));
+    }
+    if per_object {
+        let Some(ids) = ids.filter(|ids| !ids.is_empty()) else { return Err(bad(C, "perObject writes a file per object of ids: name them in ids")) };
+        return export_per_object(&st.doc, f, q, &ids, path);
+    }
+    let q = with_pages(f, q.clone(), current_artboard(st));
     let doc = match &ids {
-        Some(ids) => {
-            if let Some(id) = ids.iter().find(|id| st.doc.node(**id).is_none()) {
-                return Err(bad(C, format!("ids: no object {}", id.0)));
-            }
-            Cow::Owned(only(&st.doc, ids).ok_or_else(|| bad(C, "ids names no object"))?)
-        }
+        Some(ids) => Cow::Owned(only(&st.doc, ids).ok_or_else(|| bad(C, "ids names no object"))?),
         None => Cow::Borrowed(&*st.doc),
     };
-    let enc = encode_all(&doc, f.id, q)?;
+    let enc = encode_all(&doc, f.id, &q)?;
     write_encoded(path, &default_name(&doc, f.extensions[0]), &doc, &enc, json!({ "format": f.id, "warnings": enc.warnings }))
 }
 
-/// An export in the encoders' own terms (`range`, `ppi`, `selectedOnly`, the format from the
-/// path), for the commands of one format that still take them (`file.exportDxf`,
-/// `file.exportEps`): written to `path`, or answered as base64 without one.
-pub(super) fn export_as(s: &mut Session, p: &Value, cmd: &str) -> Result<Value> {
-    let path = str_param(p, "path");
-    if let Some(path) = path {
-        super::check_not_lossy_overwrite(s.doc()?, path, p, cmd)?;
+/// `file.export` with `perObject`: each object of `ids` alone, cropped to its visual bounds (as a
+/// picture of one artboard), a file each named `{stem}-{object}.{ext}` after the object's name
+/// (`Object-<id>` when it has none).
+fn export_per_object(doc: &Document, f: &Format, q: &Value, ids: &[NodeId], path: Option<&str>) -> Result<Value> {
+    const C: &str = "file.export";
+    let base = path.map_or_else(|| default_name(doc, f.extensions[0]), str::to_owned);
+    let dir = &base[..base.rfind(['/', '\\']).map_or(0, |i| i + 1)];
+    let file = std::path::Path::new(&base[dir.len()..]);
+    let stem = file.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    let ext = file.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default();
+    let names =
+        super::unique_file_names(ids.iter().map(|id| (doc.node(*id).and_then(|n| n.name.as_deref()).unwrap_or(""), format!("Object-{}", id.0))));
+    let q = with_pages(f, without_artboards(q), 0);
+    let mut files: Vec<(String, Vec<u8>)> = vec![];
+    let mut linked: Vec<(String, Vec<u8>)> = vec![];
+    let mut warnings: Vec<String> = vec![];
+    for (id, name) in ids.iter().zip(names) {
+        let (alone, _) = isolated(doc, &[*id], &name).ok_or_else(|| bad(C, format!("object {} has no visible art to export", id.0)))?;
+        let enc = encode_all(&alone, f.id, &q)?;
+        warnings.extend(enc.warnings.iter().filter(|w| !warnings.contains(w)).cloned().collect::<Vec<_>>());
+        // The object's file, then the images and image maps it links to, beside it.
+        for (index, (path, bytes)) in enc.named(&alone, &format!("{dir}{stem}-{name}{ext}")).into_iter().enumerate() {
+            let row = (path, bytes.into_owned());
+            if index < enc.files.len() {
+                files.push(row)
+            } else if !linked.iter().any(|(kept, _): &(String, Vec<u8>)| *kept == row.0) {
+                linked.push(row)
+            }
+        }
     }
-    let f = writable(cmd, str_param(p, "format"), path)?;
-    let expanded = expand_presets(s, cmd, p)?;
-    let p = &*expanded;
-    let doc = &*source(s, f, p, cmd)?;
-    let enc = encode_all(doc, f.id, p)?;
-    write_encoded(path, &default_name(doc, f.extensions[0]), doc, &enc, json!({ "format": f.id, "warnings": enc.warnings }))
+    let Some((first, bytes)) = files.first() else { return Err(EngineError::Other("the export wrote no file".into())) };
+    let row = |(name, bytes): &(String, Vec<u8>)| match path {
+        Some(_) => json!(name),
+        None => json!({ "name": name, "dataBase64": kition_vector_format::base64_encode(bytes) }),
+    };
+    if path.is_some() {
+        for (p, bytes) in files.iter().chain(&linked) {
+            super::write_file(p, bytes)?;
+        }
+    }
+    let mut out = match path {
+        Some(_) => json!({ "path": first, "bytes": bytes.len() }),
+        None => json!({ "dataBase64": kition_vector_format::base64_encode(bytes), "bytes": bytes.len() }),
+    };
+    out["files"] = files.iter().map(row).collect();
+    if !linked.is_empty() {
+        out["linked"] = linked.iter().map(row).collect();
+    }
+    out["format"] = json!(f.id);
+    out["warnings"] = json!(warnings);
+    Ok(out)
+}
+
+/// Most pixels per point `file.render` draws at.
+const RENDER_MAX_SCALE: f64 = 16.0;
+
+/// `file.render`: a picture of one artboard for an agent, as PNG → `{png, width, height,
+/// artboard, scale}`. `target: {artboard}` (from 1; default the current one) picks it, `scale` its
+/// pixels per point (default 1), `maxSize` the most pixels of its longer side. Changes nothing.
+pub(super) fn render(s: &mut Session, p: &Value) -> Result<Value> {
+    const C: &str = "file.render";
+    let st = s.doc()?;
+    let doc = &st.doc;
+    if doc.artboards.is_empty() {
+        return Err(bad(C, "the document has no artboard to draw"));
+    }
+    let named = match p.get("target").filter(|t| !t.is_null()) {
+        None => None,
+        Some(Value::Object(target)) => {
+            if let Some(other) = target.keys().find(|key| key.as_str() != "artboard") {
+                return Err(bad(C, format!("`target.{other}` is not a view it draws: `target` takes `artboard` (from 1)")));
+            }
+            match target.get("artboard") {
+                None | Some(Value::Null) => None,
+                Some(v) => Some(
+                    v.as_u64()
+                        .and_then(|n| usize::try_from(n).ok())
+                        .filter(|n| (1..=doc.artboards.len()).contains(n))
+                        .ok_or_else(|| bad(C, format!("`target.artboard` is {v}: an artboard from 1 to {}", doc.artboards.len())))?,
+                ),
+            }
+        }
+        Some(v) => return Err(bad(C, format!("`target` is {v}: an object such as {{\"artboard\": 1}}"))),
+    };
+    let index = named.map_or_else(|| current_artboard(st), |n| n - 1);
+    let rect = doc.artboards[index].rect;
+    let mut scale = match p.get("scale").filter(|v| !v.is_null()) {
+        None => 1.0,
+        Some(v) => v
+            .as_f64()
+            .filter(|x| x.is_finite() && *x > 0.0 && *x <= RENDER_MAX_SCALE)
+            .ok_or_else(|| bad(C, format!("`scale` is {v}: pixels per point, more than 0 and at most {RENDER_MAX_SCALE}")))?,
+    };
+    if let Some(v) = p.get("maxSize").filter(|v| !v.is_null()) {
+        let max = v.as_f64().filter(|m| m.is_finite() && *m >= 16.0).ok_or_else(|| bad(C, format!("`maxSize` is {v}: at least 16 pixels")))?;
+        let longer = rect.width().max(rect.height()) * scale;
+        if longer > max {
+            scale *= max / longer;
+        }
+    }
+    let bytes = super::encode(doc, "png", &json!({ "range": (index + 1).to_string(), "useArtboards": true, "scale": scale }))?;
+    let side = |at: usize| bytes.get(at..at + 4).and_then(|b| b.try_into().ok()).map_or(0, u32::from_be_bytes);
+    Ok(json!({ "png": kition_vector_format::base64_encode(&bytes), "width": side(16), "height": side(20), "artboard": index + 1, "scale": scale }))
 }
 
 /// `doc` with only the objects `ids` (each in its layers and groups, a clipping group with its
@@ -247,27 +384,6 @@ fn expand_presets<'a>(s: &Session, cmd: &str, p: &'a Value) -> Result<Cow<'a, Va
     super::pdf::expand_preset(s, cmd, p)
 }
 
-/// The document an export of `f` writes: the active one (see [`export_source`]), or for text
-/// with `selectionOnly` the selected objects alone.
-fn source<'a>(s: &'a mut Session, f: &Format, p: &Value, cmd: &str) -> Result<Cow<'a, Document>> {
-    if f.id == "txt" && bool_or(p, "selectionOnly", false) {
-        return Ok(Cow::Owned(selection(s, cmd)?.0));
-    }
-    export_source(s.doc()?, p)
-}
-
-/// The selected objects (not on template layers) alone on one layer, with one artboard: their
-/// visual bounds.
-fn selection(s: &mut Session, cmd: &str) -> Result<(Document, kition_vector_geom::Rect)> {
-    let ids = edit::selected_roots(s)?;
-    let st = s.doc()?;
-    let is_template = |id| st.doc.node(id).is_some_and(|l| matches!(l.kind, NodeKind::Layer { template: true, .. }));
-    // On a template layer or sublayer, at any depth.
-    let on_template = |id| st.doc.ancestry(id).is_some_and(|a| a.into_iter().any(is_template));
-    let ids: Vec<NodeId> = ids.into_iter().filter(|id| !on_template(*id)).collect();
-    isolated(&st.doc, &ids, "Selection").ok_or_else(|| bad(cmd, "select something to export"))
-}
-
 /// Objects `ids` of `doc` alone on one layer (in that order, back to front), with one artboard
 /// named `name`: their visual bounds (`None` when they have none).
 pub(crate) fn isolated(doc: &Document, ids: &[NodeId], name: &str) -> Option<(Document, kition_vector_geom::Rect)> {
@@ -280,46 +396,4 @@ pub(crate) fn isolated(doc: &Document, ids: &[NodeId], name: &str) -> Option<(Do
     }
     d.layers = vec![Arc::new(layer)];
     Some((d, bounds))
-}
-
-/// File → Export Selection: the selected objects alone, cropped to their visual bounds. Objects on
-/// template layers are guides, not artwork, and are left out.
-pub(super) fn export_selection(s: &mut Session, p: &Value) -> Result<Value> {
-    const C: &str = "file.exportSelection";
-    if let Some(path) = str_param(p, "path") {
-        super::check_not_lossy_overwrite(s.doc()?, path, p, C)?;
-    }
-    let path = str_param(p, "path");
-    let f = writable(C, str_param(p, "format"), path)?;
-    let expanded = expand_presets(s, C, p)?;
-    let p = &*expanded;
-    let (d, bounds) = selection(s, C)?;
-    // The encoder's warnings (options accepted but not applied, features approximated or left
-    // out), as file.export reports them.
-    let (bytes, warnings) = encode_with_warnings(&d, f.id, &without_artboards(p))?;
-    write_or_return(path, &bytes, json!({ "format": f.id, "warnings": warnings, "bounds": [bounds.x0, bounds.y0, bounds.width(), bounds.height()] }))
-}
-
-/// File → Save for Office Documents: one artboard as a PNG at `ppi`, on white unless
-/// `transparent`.
-pub(super) fn export_for_office(s: &mut Session, p: &Value) -> Result<Value> {
-    const C: &str = "file.exportForOffice";
-    if let Some(path) = str_param(p, "path") {
-        super::check_not_lossy_overwrite(s.doc()?, path, p, C)?;
-    }
-    let path = str_param(p, "path");
-    let ppi = f64_or(p, "ppi", 150.0);
-    let doc = &s.doc()?.doc;
-    let artboard = match p.get("artboard") {
-        None | Some(Value::Null) => 0,
-        Some(v) => v.as_u64().and_then(|i| usize::try_from(i).ok()).ok_or_else(|| bad(C, "artboard is a 0-based index"))?,
-    };
-    if artboard >= doc.artboards.len() {
-        return Err(bad(C, format!("no artboard {artboard} (0-based; the document has {})", doc.artboards.len())));
-    }
-    let background = if bool_or(p, "transparent", false) { "transparent" } else { "white" };
-    let bytes = encode(doc, "png", &json!({ "ppi": ppi, "background": background, "artboard": artboard }))?;
-    // The pixel size, from the PNG header.
-    let side = |at: usize| bytes.get(at..at + 4).and_then(|b| b.try_into().ok()).map_or(0, u32::from_be_bytes);
-    write_or_return(path, &bytes, json!({ "width": side(16), "height": side(20) }))
 }

@@ -19,6 +19,15 @@ use super::*;
 pub fn specs() -> Vec<CommandSpec> {
     vec![
         cmd!(
+            "effect.applyLast",
+            "Apply Last Effect",
+            [],
+            Some("Cmd+Shift+E"),
+            "{} apply the effect last applied in this session again (effect.apply), with the values it was applied with, to the selected objects → {ids, index, item, grouped?}",
+            has_selection,
+            apply_last
+        ),
+        cmd!(
             "effect.apply",
             "Apply Effect",
             [],
@@ -126,7 +135,25 @@ fn check_revolve_count(n: &Node, cmd: &str) -> Result<()> {
     Ok(())
 }
 
+/// `effect.apply`, remembering the effect and its values for Apply Last Effect
+/// ([`Session::last_effect`]) once it applied.
 pub(crate) fn apply(s: &mut Session, p: &Value) -> Result<Value> {
+    let answer = apply_once(s, p)?;
+    let effect = str_param(p, "effect").or_else(|| str_param(p, "id")).map(str::to_owned);
+    if let Some(effect) = effect {
+        s.last_effect = Some(json!({ "effect": effect, "params": p.get("params").cloned().unwrap_or_else(|| json!({})) }));
+    }
+    Ok(answer)
+}
+
+/// Effect › Apply Last Effect: the effect last applied in this session again, with the values it
+/// was applied with, on the selected objects.
+fn apply_last(s: &mut Session, _: &Value) -> Result<Value> {
+    let last = s.last_effect.clone().ok_or_else(|| bad("effect.applyLast", "no effect has been applied yet"))?;
+    apply_once(s, &last)
+}
+
+fn apply_once(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "effect.apply";
     let id = str_param(p, "effect").or_else(|| str_param(p, "id")).ok_or_else(|| bad(C, "missing `effect` id"))?.to_string();
     let id = id.as_str();
@@ -527,7 +554,7 @@ mod tests {
         let restored = kition_vector_format::load(&kition_vector_format::save(doc, false)).unwrap();
         assert_eq!(restored.node(id).unwrap().path_data(), Some(&source));
         assert_eq!(effects::revolve_art(restored.node(id).unwrap()).unwrap(), before);
-        let pdf = s.execute("file.serialize", &json!({"format":"pdf"})).unwrap();
+        let pdf = s.execute("file.export", &json!({"format":"pdf"})).unwrap();
         let bytes = kition_vector_format::base64_decode(pdf["dataBase64"].as_str().unwrap()).unwrap();
         assert!(bytes.starts_with(b"%PDF"));
         assert!(s.execute("effect.apply", &json!({"effect":"threeD.revolve","ids":[id.0],"item":null})).is_err());

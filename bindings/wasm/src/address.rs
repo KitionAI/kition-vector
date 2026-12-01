@@ -18,7 +18,6 @@ const ID_OR_NAME: &[&str] = &["appearance.addEffect", "effect.apply"];
 /// key a scan found in the handler's answer): a number there names nothing, and
 /// the command refuses it as it refuses any key it does not take (engine rule E7a).
 const UNREAD: &[(&str, &str)] = &[
-    ("file.exportPdf", "id"),
     ("eyedropper.setOptions", "id"),
     ("graphicStyle.library", "id"),
     ("graphicStyle.list", "id"),

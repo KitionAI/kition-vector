@@ -84,7 +84,7 @@ const SAMPLE: [&str; 80] = [
     "file.place.queue",
     "select.same.textStrokeColor",
     "symbol.list",
-    "file.setInfo",
+    "file.properties",
     "clipboard.conflicts",
     "livePaint.make",
     "transparency.enableOpacityMask",
@@ -95,6 +95,14 @@ const SAMPLE: [&str; 80] = [
     "file.node",
     "command.batch",
 ];
+
+/// Commands renamed after the sample was drawn (2026-12-01, KitCommon 1.0): `(the id then, the id
+/// now)`. The draw sorts each under its id then, so it draws the same commands.
+const RENAMED_SINCE: &[(&str, &str)] = &[("file.setInfo", "file.properties"), ("edit.findNext", "edit.find"), ("edit.findReplace", "edit.replace")];
+
+/// Commands added after the sample was drawn (2026-12-01, KitCommon 1.0): left out of the draw,
+/// which ran over the commands there were then.
+const ADDED_SINCE: &[&str] = &["file.render", "effect.applyLast"];
 
 /// The families most likely to be wrong, read whole: Pathfinder and Shape Builder, clipping and
 /// compound paths, type on a path and threads, symbols, blends, envelopes, meshes, Region Paint, the
@@ -134,11 +142,23 @@ fn the_sample_is_the_seeds() {
     // 2026-11-25 (`command_renames_2026_11_25.json`: the id then, the id now), so the draw runs
     // over the commands in the order they had then; the sample is the same commands.
     let renames: serde_json::Map<String, serde_json::Value> = serde_json::from_str(include_str!("command_renames_2026_11_25.json")).unwrap();
-    let then = |id: &str| renames.iter().find(|(_, now)| now.as_str() == Some(id)).map_or(id.to_owned(), |(then, _)| then.clone());
+    // A command renamed since sorts where it sorted under its id before the rename.
+    let then = |id: &str| {
+        let id = RENAMED_SINCE.iter().find(|(_, now)| *now == id).map_or(id, |(before, _)| *before);
+        renames.iter().find(|(_, now)| now.as_str() == Some(id)).map_or(id.to_owned(), |(then, _)| then.clone())
+    };
     // A command removed since keeps its place in the draw: `file.exportBytes` (2026-12-01,
-    // `file.export` without a path answers the bytes now).
-    const REMOVED: &[&str] = &["file.exportBytes"];
-    let mut ids: Vec<String> = commands().into_iter().map(|command| command.id).chain(REMOVED.iter().map(|id| (*id).to_owned())).collect();
+    // `file.export` without a path answers the bytes now); `file.exportSelection`,
+    // `file.exportForOffice`, `file.exportPdf`, `file.exportDxf` and `file.exportEps` (2026-12-01,
+    // KitCommon 1.0: `file.export` takes `ids`, `pages`, `dpi` and every format's options).
+    const REMOVED: &[&str] =
+        &["file.exportBytes", "file.exportSelection", "file.exportForOffice", "file.exportPdf", "file.exportDxf", "file.exportEps"];
+    let mut ids: Vec<String> = commands()
+        .into_iter()
+        .map(|command| command.id)
+        .filter(|id| !ADDED_SINCE.contains(&id.as_str()))
+        .chain(REMOVED.iter().map(|id| (*id).to_owned()))
+        .collect();
     ids.sort_by_key(|id| then(id));
     assert_eq!(ids.len(), 721);
     let mut seed = 0x9e37_79b9_7f4a_7c15_u64;

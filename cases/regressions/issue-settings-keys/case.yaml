@@ -1,7 +1,7 @@
 format: 1
 id: regressions/issue-settings-keys
 feature: vector.agent.premises
-intent: A command that changes one setting of a settings group (file.setup bleed, file.setInfo author, one raster effects option, one print option, the tiling origin) writes only that setting, so another program's change of another setting of the group, made between the agent's observe and its write, is not refused and survives in the saved file.
+intent: A command that changes one setting of a settings group (file.setup bleed, file.properties author, one raster effects option, one print option, the tiling origin) writes only that setting, so another program's change of another setting of the group, made between the agent's observe and its write, is not refused and survives in the saved file.
 layer: gate
 dimension: data-safety
 source: {kind: synthetic, from: a review of what the agent tools' writes rest on, license: Apache-2.0}

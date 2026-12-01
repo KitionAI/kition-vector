@@ -208,7 +208,8 @@ fn object_data_is_set_saved_and_written_to_svg() {
     for bad in [json!({"data": {"vc-x": "1"}}), json!({"data": {"name": "x"}}), json!({"data": {"a b": "1"}}), json!({"data": "pivot"})] {
         assert!(s.execute("object.setProps", &bad).is_err(), "{bad}");
     }
-    let svg = run(&mut s, "file.serialize", json!({"format": "svg"}))["text"].as_str().unwrap().to_string();
+    let svg = run(&mut s, "file.export", json!({"format": "svg"}))["dataBase64"].as_str().unwrap().to_string();
+    let svg = String::from_utf8(kition_vector_format::base64_decode(&svg).unwrap()).unwrap();
     assert!(svg.contains("data-pivot=\"60,100\" data-z=\"3\""), "{svg}");
     let native = kition_vector_format::save(&s.doc().unwrap().doc, false);
     let back = kition_vector_format::load(&native).unwrap();

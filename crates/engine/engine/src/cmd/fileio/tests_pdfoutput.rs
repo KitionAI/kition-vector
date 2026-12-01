@@ -1,4 +1,4 @@
-//! `file.exportPdf` output and advanced options reach the writer: colours converted and tagged
+//! `file.export {format: pdf}` output and advanced options reach the writer: colours converted and tagged
 //! with profiles, the output intent written, and type as real text.
 
 use serde_json::{Value, json};
@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use super::*;
 
 fn pdf(s: &mut Session, p: Value) -> (String, Value) {
-    let v = s.execute("file.exportPdf", &p).unwrap();
+    let v = s.execute("file.export", &merge(json!({"format": "pdf"}), p.clone())).unwrap();
     let bytes = kition_vector_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap();
     (String::from_utf8_lossy(&bytes).into_owned(), v["warnings"].clone())
 }
@@ -35,6 +35,6 @@ fn export_pdf_converts_colours_writes_the_output_intent_and_real_text() {
     q["includeDocument"] = json!(true);
     assert_eq!(s.execute("file.pdfSettings", &q).unwrap()["warnings"], json!([]));
     // Converting to a profile that isn't there is a bad parameter.
-    let bad = s.execute("file.exportPdf", &json!({"output": {"conversion": "destination", "destination": "Missing"}}));
+    let bad = s.execute("file.export", &json!({"format": "pdf", "output": {"conversion": "destination", "destination": "Missing"}}));
     assert!(matches!(bad, Err(crate::EngineError::BadParams { .. })), "{bad:?}");
 }

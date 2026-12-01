@@ -154,7 +154,7 @@ fn the_formats_are_listed_and_write_one_file_per_artboard() {
         }
     }
     assert_eq!(format_for_name("a.tga").map(|f| f.id), Some("tga"));
-    let r = s.execute("file.export", &json!({"format": "tiff", "useArtboards": true})).unwrap();
+    let r = s.execute("file.export", &json!({"format": "tiff", "useArtboards": true, "pages": "all"})).unwrap();
     let files: Vec<&str> = r["files"].as_array().unwrap().iter().map(|f| f["name"].as_str().unwrap()).collect();
     assert_eq!(files, ["Untitled-1-Artboard-1.tif", "Untitled-1-Artboard-2.tif"]);
 }

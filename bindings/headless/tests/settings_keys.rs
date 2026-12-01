@@ -1,5 +1,5 @@
 //! issue-settings-keys: a command that changes one setting of a
-//! settings group (Document Setup's bleed, File Info's author, one raster effects option, one
+//! settings group (Document Setup's bleed, the Properties' author, one raster effects option, one
 //! print option, the tiling origin) rests on that setting only. Another program rewrites the
 //! `.kvector` file, changing another setting of the same group, between the agent's observe and its
 //! write: the agent's write applies and the saved file keeps both changes.
@@ -127,11 +127,11 @@ async fn document_setup_bleed_beside_their_units() {
 #[tokio::test(flavor = "multi_thread")]
 async fn file_info_author_beside_their_title() {
     both_kept(
-        "file.setInfo author after their title",
-        ("file.setInfo", json!({"title": "Theirs"})),
-        ("file.setInfo", json!({"author": "Me"})),
-        "file.setInfo",
-        |v| v["title"] == "Theirs" && v["author"] == "Me",
+        "file.properties author after their title",
+        ("file.properties", json!({"set": {"title": "Theirs"}})),
+        ("file.properties", json!({"set": {"author": "Me"}})),
+        "file.properties",
+        |v| v["metadata"]["title"] == "Theirs" && v["metadata"]["author"] == "Me",
     )
     .await;
 }
