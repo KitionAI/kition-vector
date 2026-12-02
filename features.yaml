@@ -92,6 +92,14 @@ features:
     paths: [crates/kdm/kdm-model/src, crates/kdm/kdm-model/model/schema.json, crates/kdm/kdm-model/tests/containers.rs]
     cases: [vector.collab.containers/concurrent-edits]
     since: "2026-11-22"
+  - id: vector.collab.live
+    title: "Ordered edits, personal undo, checkpoint identity and collaborator colours"
+    dimension: [collab, data-safety]
+    priority: P0
+    status: has
+    paths: [bindings/wasm/src/collab.rs, crates/engine/engine/src/kdm_bridge.rs, web/src/App.tsx]
+    cases: [vector.collab.live/ordered-engines, vector.collab.live/peer-colours]
+    since: "2026-12-01"
   - id: vector.collab.drafts
     title: "Drafts merge in and earlier versions restore as one undo step; the engine answers the object model, receipts and reply ids itself (engine members mergeChanges, compareChanges, restoreState, changesSince, modelReply, modelDescribe, modelBatch)"
     dimension: [collab, data-safety]

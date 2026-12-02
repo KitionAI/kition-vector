@@ -1,0 +1,164 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { chromium, webkit } from 'playwright'
+import { createServer } from 'vite'
+
+const manifest = JSON.parse(await readFile(new URL('../../kit.json', import.meta.url)))
+assert(manifest.capabilities.includes('live-editing'), 'Vector declares ordered live editing')
+const which = process.argv[2] ?? 'chromium'
+const server = await createServer({ configFile: new URL('../vite.config.ts', import.meta.url).pathname, server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' })
+await server.listen()
+const browser = await ({ chromium, webkit }[which]).launch()
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+  await page.goto('http://127.0.0.1:' + server.httpServer.address().port + '/dev.html?live=1&presence=1&checkpoints=1')
+  await page.waitForFunction(() => document.querySelector('#status').textContent.includes(' open in '), null, { timeout: 60000 })
+  const kit = page.frameLocator('#kit')
+  const inspect = () => page.evaluate(async () => (await window.devHost.connection().ai.inspect()).details)
+  const initial = await inspect()
+  const layer = initial.layers[0]
+  const target = layer.children[0]
+  const neighbour = layer.children[1]
+
+  // A real second engine shares the agreed checkpoint. It also supplies the durable IDs.
+  const ids = await page.evaluate(async ({ layer, target, neighbour }) => {
+    const connection = window.devHost.connection()
+    const { changes, blobs } = await connection.replica.exportChanges(new ArrayBuffer(0))
+    const mod = await import('/engine/kition_vector_kit.js')
+    await mod.default()
+    const peer = mod.VectorDocument.openWithReplica('Sample.kvector', new Uint8Array(), new Uint8Array(changes), new Uint8Array(blobs))
+    peer.startLive(0n)
+    let seq = 0
+    window.remote = async (command, params) => {
+      const result = JSON.parse(peer.execute(command, JSON.stringify(params)))
+      const bytes = peer.exportLive()
+      seq++
+      await connection.live.receive(seq, bytes.slice().buffer, peer.blobs().slice().buffer)
+      peer.acceptLive(BigInt(seq), bytes)
+      return result
+    }
+    window.ackLocal = async () => {
+      const batch = await connection.live.export()
+      if (!batch.changes.byteLength) return
+      seq++
+      peer.addBlobs(new Uint8Array(batch.blobs))
+      peer.receiveLive(BigInt(seq), new Uint8Array(batch.changes))
+      await connection.live.accept(seq, batch.changes)
+    }
+    const { id: label } = await window.remote('text.add', { x: 360, y: 300, text: 'Vector', size: 30 })
+    const { objects } = JSON.parse(new TextDecoder().decode(peer.snapshot()))
+    const key = local => Object.keys(objects).find(id => objects[id].$type === 'Node' && objects[id].id === local)
+    return { layer: key(layer), target: key(target), neighbour: key(neighbour), label: key(label), localLabel: label }
+  }, { layer: layer.id, target: target.id, neighbour: neighbour.id })
+  assert(Object.values(ids).every(Boolean), 'every displayed node has a durable ID')
+  const peer = { principal: 'peer-mira', name: 'Mira', color: '#bd4776' }
+  const scope = JSON.stringify({ type: 'object', page: ids.layer, id: ids.target })
+  const output = () => page.evaluate(async () => {
+    const ai = window.devHost.connection().ai
+    const encode = async format => (await ai.run([{ command: 'file.export', params: { format } }], false)).completed[0].result.dataBase64
+    return [await encode('svg'), await encode('pdf'), (await ai.preview(128)).png]
+  })
+  const before = await output()
+  assert(before.every(Boolean), 'SVG, print PDF and thumbnail all have bytes')
+  async function paint(kind, scheme) {
+    await page.evaluate(({ kind, ids, scope, peer, scheme }) => {
+      window.devHost.setScheme(scheme)
+      const caret = { object: ids.label, field: 'text', offset: 2 }
+      const person = { ...peer, selection: kind === 'selection' ? [ids.target] : [], ...(kind === 'caret' && { caret }) }
+      window.devHost.setPeers([person], kind === 'lease' ? [{ scope, holder: { principalId: peer.principal, name: peer.name, color: peer.color, self: false } }] : [])
+    }, { kind, ids, scope, peer, scheme })
+    const mark = kit.locator('[data-mark="' + kind + '"]').first()
+    await mark.waitFor({ state: 'visible' })
+    if (kind === 'caret') assert.equal(await mark.locator('.kui-collaborator-flag').textContent(), peer.name)
+    const screenshot = await mark.screenshot({ path: 'test-results/live/' + which + '-' + scheme + '-' + kind + '.png' })
+    const count = await page.evaluate(async encoded => {
+      const img = new Image()
+      img.src = 'data:image/png;base64,' + encoded
+      await img.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = img.width
+      canvas.height = img.height
+      const ctx = canvas.getContext('2d')
+      ctx.drawImage(img, 0, 0)
+      const p = ctx.getImageData(0, 0, img.width, img.height).data
+      let count = 0
+      for (let i = 0; i < p.length; i += 4) if (p[i] === 189 && p[i + 1] === 71 && p[i + 2] === 118) count++
+      return count
+    }, screenshot.toString('base64'))
+    assert(count >= 4, scheme + ' ' + kind + ' screenshot contains the peer colour')
+    return mark.boundingBox()
+  }
+  let box
+  for (const scheme of ['light', 'dark']) {
+    for (const kind of ['selection', 'caret', 'lease']) box = await paint(kind, scheme)
+    assert.deepEqual(await output(), before, 'peer marks are excluded from every output')
+    await page.emulateMedia({ media: 'print' })
+    assert(await kit.locator('[data-mark="lease"]').isHidden())
+    await page.emulateMedia({ media: 'screen' })
+  }
+  const x = box.x + box.width / 2, y = box.y + box.height / 2
+  async function drag() {
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x + 20, y + 15, { steps: 4 })
+    await page.mouse.up()
+  }
+  const history = (await inspect()).history
+  await drag()
+  await page.waitForFunction(() => document.querySelector('#status').textContent.includes('Mira'))
+  assert.equal(await page.locator('#status span').evaluate(el => el.style.color), 'rgb(189, 71, 118)')
+  const node = async id => (await inspect()).layers.flatMap(layer => layer.children).find(n => n.id === id)
+  assert.deepEqual((await node(target.id)).bounds, target.bounds)
+  assert.deepEqual((await inspect()).history, history)
+
+  for (const [command, params] of [
+    ['paint.setFill', { ids: [target.id, neighbour.id], color: '#ff0000' }],
+    ['edit.delete', { ids: [target.id] }],
+    ['arrange.bringToFront', { ids: [target.id] }],
+    ['layer.delete', { id: layer.id }],
+  ]) {
+    const refusal = await page.evaluate(async step => {
+      try { await window.devHost.connection().ai.run([step], false) }
+      catch (error) { return error.data }
+    }, { command, params })
+    assert.equal(refusal?.reason, 'held', command)
+    assert.equal(refusal.holder.name, peer.name)
+    assert.equal(refusal.holder.color, peer.color)
+    assert.deepEqual((await inspect()).history, history)
+    assert.deepEqual((await node(neighbour.id)).fill, neighbour.fill)
+  }
+  await page.evaluate(() => window.devHost.setPeers([], []))
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 8, y + 9, { steps: 3 })
+  await page.evaluate(id => window.remote('paint.setFill', { ids: [id], color: '#19a3eb' }), neighbour.id)
+  await page.mouse.move(x + 45, y + 20, { steps: 5 })
+  await page.mouse.up()
+  await page.waitForFunction(async id => (await window.devHost.connection().ai.inspect()).details.selection.includes(id), target.id)
+  assert((await node(target.id)).bounds.x > target.bounds.x + 10, 'the interrupted drag commits its final displacement')
+  assert.equal((await node(neighbour.id)).fill, '#19a3eb')
+  await page.waitForFunction(id => window.devHost.presences.at(-1)?.selection.includes(id), ids.target)
+  await page.evaluate(() => window.ackLocal())
+  await page.evaluate(id => window.remote('edit.delete', { ids: [id] }), target.id)
+  assert(!(await inspect()).selection.includes(target.id))
+
+  await page.evaluate(({ peer, id }) => window.devHost.setPeers([{ ...peer, selection: [id] }], []), { peer, id: ids.label })
+  const textBox = await kit.locator('[data-mark="selection"]').boundingBox()
+  await page.mouse.dblclick(textBox.x + textBox.width / 2, textBox.y + textBox.height / 2)
+  const sink = kit.locator('textarea.kui-text-sink')
+  await sink.dispatchEvent('compositionstart', { data: '' })
+  await sink.dispatchEvent('compositionupdate', { data: 'zhong' })
+  await page.waitForFunction(async () => (await window.devHost.connection().ai.inspect()).details.typing.composing)
+  const composing = (await inspect()).typing
+  await page.evaluate(id => window.remote('object.move', { ids: [id], dx: 7, dy: 0 }), neighbour.id)
+  const after = (await inspect()).typing
+  assert.deepEqual([after.editing, after.start, after.end, after.composing], [composing.editing, composing.start, composing.end, true])
+  assert(await sink.evaluate(el => el === document.activeElement))
+  await page.evaluate(id => window.remote('edit.delete', { ids: [id] }), ids.localLabel)
+  assert.equal((await inspect()).typing.editing, null)
+  assert(!(await inspect()).selection.includes(ids.localLabel))
+  await page.waitForFunction(() => /delet|remov/i.test(document.querySelector('#status').textContent))
+} finally {
+  await browser.close()
+  await server.close()
+}
