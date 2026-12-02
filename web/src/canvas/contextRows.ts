@@ -24,9 +24,17 @@ const isGroup = (kind: string) => kind === 'Group' || kind === 'Clip Group' || k
 const isText = (kind: string) => /type|text/i.test(kind)
 
 /** The rows of the menu for `selection`, separators only between groups of rows. */
-export function contextRows(selection: ContextSelection): ContextRow[] {
+export function contextRows(selection: ContextSelection, readOnly = false): ContextRow[] {
   const groups: ContextRow[][] = []
   const { kinds } = selection
+  if (readOnly) {
+    if (kinds.length) groups.push([item('Copy', 'edit.copy')])
+    const selectionRows = [item('Select All', 'edit.selectAll')]
+    if (kinds.length) selectionRows.push(item('Deselect', 'edit.deselectAll'))
+    if (kinds.length === 1 && isGroup(kinds[0]) && selection.only !== null) selectionRows.push(item('Isolate Selected Group', 'object.isolate', { id: selection.only }))
+    if (selection.isolated) selectionRows.push(item('Exit Isolation Mode', 'object.exitIsolation'))
+    return join([...groups, selectionRows])
+  }
   // Something selected: Cut, Copy and Paste come first (KitCommon CM-S4; `CanvasMenu` draws them
   // as the shared clipboard rows, with Delete).
   if (kinds.length) groups.push([item('Cut', 'edit.cut'), item('Copy', 'edit.copy'), item('Paste', 'edit.paste')])

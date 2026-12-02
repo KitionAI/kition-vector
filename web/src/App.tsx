@@ -84,6 +84,13 @@ const round = (value: number) => Math.round(value * 100) / 100
 const DRAW_OVERLAY = blinkingCaret(drawReadout)
 /** Menus kept in a read-only document. */
 const VIEW_MENUS = ['View', 'Window', 'Help']
+// These commands have a place in the viewer's menus, palette or shortcuts.
+const VIEWER_COMMANDS = new Set([
+  'edit.copy', 'edit.selectAll', 'edit.deselectAll', 'edit.find', 'file.properties', 'file.print', 'file.export',
+  'object.isolate', 'object.exitIsolation', 'view.proofSetup', 'view.proofColors',
+  'view.overprintPreview', 'view.slices.hide', 'view.transparencyGrid',
+])
+const VIEWER_TOGGLES = new Set(['outline', 'pixelPreview', 'rulers', 'guides', 'grid'])
 /** File › Document Setup…'s shortcut. */
 const DOCUMENT_SETUP_KEY = 'Cmd+Alt+P'
 /** File › Place…, Save a Copy… and New from Template…'s shortcuts. */
@@ -147,6 +154,7 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
   // The engine's errors in the editor's words (`io/errors.ts`).
   const editorOptions = useMemo(() => ({ report: (title: string, error: unknown) => void toast('error', title || t('error.title'), errorMessage(t, error)) }), [t])
   const editor = useKitEditorState(session, host, t, 'vector', phrase, undefined, editorOptions)
+  const readOnly = host.readOnly === true
   const { doc, change, state } = session
   useDrawingLeases(host, doc)
   // A tool's dialog request (a shape tool's click, an Alt-click with Rotate, a gradient stop's
@@ -154,7 +162,7 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
   const onToolDialog = useRef<(name: string, params: unknown) => void>(() => undefined)
   const stopPicker = useRef<PickStop | null>(null)
   const toolOptions = useMemo(() => ({ initial: 'selection', hostTools: HOST_TOOLS, hidden: HIDDEN, onDialog: (name: string, params: unknown) => onToolDialog.current(name, params), drawOverlay: DRAW_OVERLAY }), [])
-  const tools = useEngineTools(session.tool, doc != null, change, toolOptions)
+  const tools = useEngineTools(session.tool, doc != null && !readOnly, change, toolOptions)
   const canvas = useRef<KitCanvasHandle>(null)
   const viewMemory = useRef<RasterView | null>(null)
   const [zoom, setZoom] = useState(1)
@@ -174,7 +182,8 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
   const viewNow = useRef(view)
   viewNow.current = view
   const bounds = state?.selectionBounds
-  const { commands } = editor
+  const commands = useMemo(() => readOnly ? editor.commands.filter(({ id }) => VIEWER_COMMANDS.has(id)) : editor.commands, [editor.commands, readOnly])
+  const frameEditor = readOnly ? { ...editor, commands, byId: new Map(commands.map((command) => [command.id, command])) } : editor
   // Files in and out: open, save, place, the system clipboard, drops; slow jobs' progress.
   const fileIo = useRef<FileIo | null>(null)
   const busy = useMemo(() => new Busy(), [])
@@ -420,8 +429,8 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
   const menuRows = useMemo<ContextRow[]>(() => {
     if (!menuAt || !state) return []
     const kinds = state.selection.map((id) => nodePath(state.layers, id)?.node.kind ?? 'Path')
-    return contextRows({ kinds, only: state.selection.length === 1 ? state.selection[0] : null, isolated: state.isolation !== null })
-  }, [menuAt, state])
+    return contextRows({ kinds, only: state.selection.length === 1 ? state.selection[0] : null, isolated: state.isolation !== null }, readOnly)
+  }, [menuAt, state, readOnly])
 
   /** Gives `key` to the active tool, which takes it now (`toolKeys`), and shows its answer. */
   const toTool = (key: string, mods: { shift: boolean; alt: boolean; command?: boolean }) => {
@@ -506,7 +515,10 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
       if (tab.id === 'Effect' && tab.menu) return { ...tab, menu: { ...tab.menu, rows: [...effectMenu.slice(0, 2), ...tab.menu.rows, ...effectMenu.slice(2)] as MenuRow[] } }
       // View lists its own toggles and zooms among the engine's view commands, with check marks.
       if (tab.id === 'View' && tab.menu)
-        return { ...tab, menu: { ...tab.menu, rows: viewRows(tab.menu.rows), checked: (command: string) => viewChecked(command, viewNow.current.toggles, viewNow.current.engine) } }
+        return { ...tab, menu: { ...tab.menu, rows: viewRows(tab.menu.rows).filter(({ command }) => {
+          const own = viewRowOf(command)
+          return !readOnly || (own ? !isToggle(own) || VIEWER_TOGGLES.has(own) : VIEWER_COMMANDS.has(command))
+        }), checked: (command: string) => viewChecked(command, viewNow.current.toggles, viewNow.current.engine) } }
       if (tab.id === 'Window' && tab.menu) return { ...tab, menu: { ...tab.menu, rows: [...panelRows, ...tab.menu.rows] as MenuRow[], checked: (command: string) => windowShown(shownNow.current, command, (group) => dock.current?.activeTab(group) ?? null) } }
       return tab
     })
@@ -520,14 +532,14 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
       ...withEffects,
       { id: 'Help', label: phrase('Help'), view: true, menu: { rows: helpRows, onKitCommand: kitCommand } },
     ]
-  }, [commands, phrase, t, dialogs, kitCommand, effects, lastName, shown, view.toggles, view.engine, editor, fileRows, fileCommand])
+  }, [commands, phrase, t, dialogs, kitCommand, effects, lastName, shown, view.toggles, view.engine, editor, fileRows, fileCommand, readOnly])
   const exportOptions = useVectorExport(editor, state, active)
   const [findId, setFindId] = useState<number | null>(null)
   const matchBounds = findId !== null && state ? nodePath(state.layers, findId)?.node.bounds : null
   const canvasView = canvas.current?.view()
 
   return (
-    <KitEditorProvider editor={editor} tools={tools}>
+    <KitEditorProvider editor={frameEditor} tools={readOnly ? null : tools}>
       <ArtboardNavProvider value={nav}>
       <DialogsProvider value={dialogs}>
         <ColorPickerProvider>
@@ -540,10 +552,10 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
           onFit={() => zoomNow.current('fitArtboard')}
           zoomControl={{ min: ZOOM_MIN, sliderMin: 0.05, max: ZOOM_MAX, onActualSize: () => zoomNow.current('actualSize'), testIds: { value: 'vector-zoom-value' } }}
           exportOptions={exportOptions}
-          saveCopy={{ extension: 'kvector' }}
+          saveCopy={readOnly ? false : { extension: 'kvector' }}
           findOptions={{ onMatch: (match) => setFindId(typeof match?.id === 'number' ? match.id : null) }}
           ownKeys={manifest.ui.keys}
-          shortcuts={shortcutRows}
+          shortcuts={readOnly ? [] : shortcutRows}
           hiddenCommands={isHiddenEverywhere}
           onKeyDown={(event) => {
             // An input method's keys are its own while it composes.
@@ -562,7 +574,7 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
             // The View menu's own keys (Cmd+Y Outline, Cmd+U Smart Guides, Cmd+R rulers…).
             const viewToggle = viewKey(event)
             if (viewToggle) {
-              view.toggle(viewToggle)
+              if (!readOnly || VIEWER_TOGGLES.has(viewToggle)) view.toggle(viewToggle)
               return true
             }
             // The canvas's own keys (`canvas/keys.ts`): what the tool takes now, the arrows, the
@@ -576,6 +588,7 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
                   toolLetter: (key, shift) => tools.toolForKey(key, shift) !== null,
                 })
               : null
+            if (readOnly && own?.kind !== 'zoom') return false
             if (own) {
               switch (own.kind) {
                 case 'tool':
@@ -666,15 +679,15 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
               {state ? <ArtboardNavigator info={state} /> : null}
             </span>
           }
-          rail={
+          rail={readOnly ? null :
             <div className="vector-rail">
               <VectorToolRail hidden={HIDDEN_TOOLS} onView={(to) => zoomNow.current(to)} />
               {state ? <Proxies info={state} readOnly={host.readOnly === true} /> : null}
             </div>
           }
-          options={state ? <ControlBar info={state} /> : null}
+          options={state && !readOnly ? <ControlBar info={state} /> : null}
           panels={
-            state ? (
+            state && !readOnly ? (
               <RevealPanel.Provider value={revealPanel}>
                 <VectorDock info={state} shown={shown} dock={dock} />
               </RevealPanel.Provider>

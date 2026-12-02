@@ -297,9 +297,9 @@ export function VectorFileIo({
       if (!command || event.altKey || event.defaultPrevented || isEditable(event.target) || !idle()) return
       if ((event.code === 'KeyC' || event.code === 'KeyX') && !event.shiftKey) {
         const id = event.code === 'KeyC' ? 'edit.copy' : 'edit.cut'
-        if (id === 'edit.cut' && host.readOnly) return
         event.preventDefault()
         event.stopPropagation()
+        if (id === 'edit.cut' && host.readOnly) return
         copy(id)
         return
       }
@@ -386,7 +386,7 @@ export function VectorFileIo({
     }
     const newFromTemplate = async () => {
       const { hostPick: picker } = now.current
-      if (!picker.can) return
+      if (!picker.can || host.readOnly) return
       try {
         const file = await picker.pick('template', [...TEMPLATE_ACCEPT])
         if (!file) return
@@ -456,5 +456,5 @@ export function VectorFileIo({
     }
   }, [dropping, t, area])
 
-  return <textarea ref={catcher} className="vector-paste-catcher" aria-hidden="true" tabIndex={-1} data-testid="vector-paste-catcher" />
+  return host.readOnly ? null : <textarea ref={catcher} className="vector-paste-catcher" aria-hidden="true" tabIndex={-1} data-testid="vector-paste-catcher" />
 }

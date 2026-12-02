@@ -25,6 +25,7 @@
     "test:layers": "node tests/layers.mjs chromium && node tests/layers.mjs webkit",
     "test:type": "node tests/type.mjs chromium && node tests/type.mjs webkit",
     "test:type-drag-repeat": "node tests/type-drag-repeat.mjs webkit,chromium 20",
+    "test:viewer": "node tests/hand/viewer.mjs chromium && node tests/hand/viewer.mjs webkit",
     "test:view": "node tests/view.mjs chromium && node tests/view.mjs webkit",
     "test:files": "node tests/files.mjs chromium && node tests/files.mjs webkit",
     "test:rail-and-fields": "node tests/rail-and-fields.mjs chromium && node tests/rail-and-fields.mjs webkit",

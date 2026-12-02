@@ -1,0 +1,16 @@
+format: 1
+id: regressions/issue-viewer-controls
+feature: vector.editor.viewer
+intent: A drawing opens quietly with viewing menus and navigation. Editing panels, palette entries and tool options are absent. Copy works from the menu and keyboard. Cut, paste, drop, delete and editing shortcuts leave the drawing and host files alone.
+layer: gate
+source: { kind: probe, from: web/tests/hand/viewer.mjs, license: owned }
+input: []
+steps:
+  - exec:
+      cmd: [pnpm, --dir, web, exec, node, tests/hand/viewer.mjs, chromium]
+expected:
+  - actual: out:exec
+    compare: exit
+    value: 0
+requires: [chromium]
+since: "2026-12-02"
