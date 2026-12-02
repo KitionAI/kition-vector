@@ -672,6 +672,19 @@ impl Tool for TypeTool {
     fn deactivate(&mut self, cx: &ToolContext) -> Vec<Action> {
         self.finish(cx)
     }
+    fn follow_text(&mut self, base: &TextObject, shown: &TextObject, offset: &dyn Fn(usize) -> usize) {
+        self.anchor = offset(self.anchor);
+        self.caret = offset(self.caret);
+        if let Some(mark) = &mut self.preedit {
+            mark.range = offset(mark.range.start)..offset(mark.range.end);
+        }
+        if let Some(typing) = &mut self.typing {
+            typing.base = base.runs.clone();
+            typing.cur = shown.runs.clone();
+            typing.lo = self.preedit.as_ref().map_or(self.caret.min(self.anchor), |mark| mark.range.start);
+        }
+    }
+
     /// Editing ends when a command takes the text out of the selection (Deselect, another object
     /// picked in the Layers panel) or removes it.
     fn after_command(&mut self, cx: &ToolContext) -> Vec<Action> {

@@ -321,14 +321,26 @@ impl Session {
         }
         let acts = self.with_tool_cx(view, |t, cx| t.key(cx, key, mods));
         self.take_tool_panic()?;
-        self.apply_actions(acts)
+        let requests = self.apply_actions(acts)?;
+        self.commit_live_typing()?;
+        Ok(requests)
+    }
+
+    fn commit_live_typing(&mut self) -> Result<()> {
+        if self.kdm().is_some_and(|kdm| kdm.live()) && self.tool_wants_text() && self.in_interaction() && !self.tool_composing() {
+            self.set_tool_option("commitTyping", &Value::Bool(true));
+            self.commit_interaction()?;
+        }
+        Ok(())
     }
 
     /// Typed text for the active tool (Type tool).
     pub fn tool_text(&mut self, text: &str, view: ViewInfo) -> Result<Vec<UiRequest>> {
         let acts = self.with_tool_cx(view, |t, cx| t.text_input(cx, text));
         self.take_tool_panic()?;
-        self.apply_actions(acts)
+        let requests = self.apply_actions(acts)?;
+        self.commit_live_typing()?;
+        Ok(requests)
     }
 
     pub fn tool_wants_text(&self) -> bool {

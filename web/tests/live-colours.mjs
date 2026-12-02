@@ -23,6 +23,16 @@ try {
   await page.waitForFunction(() => document.querySelector('#status').textContent.includes(' open in '), null, { timeout: 60000 })
   const kit = page.frameLocator('#kit')
   const inspect = () => page.evaluate(async () => (await window.devHost.connection().ai.inspect()).details)
+  await page.evaluate(async () => {
+    const mod = await import('/engine/kition_vector_kit.js')
+    await mod.default()
+    const drawing = mod.VectorDocument.create('Sample.kvector', 720, 540)
+    for (const x of [140, 260]) drawing.execute('shape.rectangle', JSON.stringify({ x, y: 150, width: 64, height: 40 }))
+    const bytes = drawing.save('Sample.kvector').slice().buffer
+    drawing.free()
+    await window.devHost.open('Sample.kvector', bytes)
+    await window.devHost.connection().save()
+  })
   const initial = await inspect()
   const layer = initial.layers[0]
   const target = layer.children[0]
@@ -31,10 +41,10 @@ try {
   // A real second engine shares the agreed checkpoint. It also supplies the durable IDs.
   const ids = await page.evaluate(async ({ layer, target, neighbour }) => {
     const connection = window.devHost.connection()
-    const { changes, blobs } = await connection.replica.exportChanges(new ArrayBuffer(0))
+    const { snapshot, blobs } = window.devHost.history.replica('Sample.kvector')
     const mod = await import('/engine/kition_vector_kit.js')
     await mod.default()
-    const peer = mod.VectorDocument.openWithReplica('Sample.kvector', new Uint8Array(), new Uint8Array(changes), new Uint8Array(blobs))
+    const peer = mod.VectorDocument.openWithReplica('Sample.kvector', new Uint8Array(), new Uint8Array(snapshot), new Uint8Array(blobs))
     peer.startLive(0n)
     let seq = 0
     window.remote = async (command, params) => {
@@ -54,8 +64,8 @@ try {
       await connection.live.accept(seq, batch.changes)
     }
     const { id: label } = await window.remote('text.add', { x: 360, y: 300, text: 'Vector', size: 30 })
-    const { objects } = JSON.parse(new TextDecoder().decode(peer.snapshot()))
-    const key = local => Object.keys(objects).find(id => objects[id].$type === 'Node' && objects[id].id === local)
+    const { nodes } = JSON.parse(peer.collaborationScene())
+    const key = local => nodes.find(n => n.local === local)?.id
     return { layer: key(layer), target: key(target), neighbour: key(neighbour), label: key(label), localLabel: label }
   }, { layer: layer.id, target: target.id, neighbour: neighbour.id })
   assert(Object.values(ids).every(Boolean), 'every displayed node has a durable ID')

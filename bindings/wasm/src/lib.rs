@@ -920,10 +920,6 @@ impl KitTools for VectorDocument {
     fn text(&mut self, text: &str, zoom: f64) -> Result<ToolResponse, String> {
         let view = self.view(zoom);
         let requests = self.session.tool_text(text, view).map_err(engine_error)?;
-        if self.session.kdm().is_some_and(|kdm| kdm.live()) && self.session.in_interaction() && !self.session.tool_composing() {
-            self.session.set_tool_option("commitTyping", &Value::Bool(true));
-            self.session.commit_interaction().map_err(engine_error)?;
-        }
         Ok(self.respond(requests, None, zoom))
     }
 

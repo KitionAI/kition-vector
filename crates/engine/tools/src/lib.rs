@@ -580,6 +580,9 @@ pub trait Tool: Send {
     fn after_command(&mut self, _cx: &ToolContext) -> Vec<Action> {
         vec![]
     }
+    /// Carry transient text editing positions and marked text over a remote edit of this frame.
+    fn follow_text(&mut self, _base: &kition_vector_doc::TextObject, _shown: &kition_vector_doc::TextObject, _offset: &dyn Fn(usize) -> usize) {}
+
     /// Time passes while the pointer button is held (`dt` seconds since the last tick, whether or
     /// not the pointer moved): tools that keep working while the brush holds still (Twirl, Pucker,
     /// Bloat) act on it. The host supplies the time, so tests and agents drive it exactly.

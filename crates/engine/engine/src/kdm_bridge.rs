@@ -32,9 +32,33 @@ use std::sync::Arc;
 use kdm_model::VectorSession;
 use kdm_model::kition_kit::kdm::{Origin, OriginKind, UndoScope, Version};
 use kdm_model::kition_kit::session::{Damage, MemoryBlobs};
-use kition_vector_doc::Document;
+use kition_vector_doc::{Document, NodeId, NodeKind, TextObject};
 
 use crate::{DocState, EngineError, Result, Selection, Session};
+
+fn frame_text(doc: &Document, id: NodeId) -> Option<&TextObject> {
+    match &doc.node(id)?.kind {
+        NodeKind::Text(text) => Some(text),
+        _ => None,
+    }
+}
+
+/// Tools use UTF-8 byte boundaries. The shared text diff gives replacements in
+/// Unicode character offsets, relative to the old string.
+fn follow_offset(before: &str, after: &str) -> impl Fn(usize) -> usize {
+    let edits = kdm_model::kition_kit::session::diff_text(before, after);
+    move |byte| {
+        let old = before.char_indices().take_while(|(at, _)| *at < byte).count();
+        let mut next = old;
+        for edit in &edits {
+            if old < edit.index {
+                break;
+            }
+            next = next - edit.delete.min(old - edit.index) + edit.insert.chars().count();
+        }
+        after.char_indices().nth(next).map_or(after.len(), |(at, _)| at)
+    }
+}
 
 /// The origin of the local person's commands (used when nothing else was set with
 /// [`Session::execute_as`]/[`Session::set_origin`]).
@@ -505,28 +529,61 @@ impl Session {
     /// the replica; one whose view could not be loaded from it leaves it (a reset) rather than
     /// diff against it later.
     pub fn import_changes(&mut self, bytes: &[u8]) -> Result<Damage> {
+        let editing = self.tool_wants_text().then(|| self.tool_options()["editing"].as_u64()).flatten().map(NodeId);
+        let old = editing.and_then(|id| {
+            let st = self.active()?;
+            Some((id, st.committed(), st.doc.clone()))
+        });
         let kdm = self.active_kdm()?;
         let before = kdm.version();
         let result = kdm.import_changes(bytes);
         let changed = kdm.version() != before;
         // A live start or acknowledgement can have zero damage. Replacing the view
         // here would discard the displayed preview and emit a spurious revision.
-        let follow = result.as_ref().is_ok_and(|damage| *damage != Damage::None) || (changed && kdm.view_loaded() && result.is_err());
+        let follow = match &result {
+            Ok(damage) => *damage != Damage::None,
+            Err(_) => changed && kdm.view_loaded(),
+        };
         let st = self.doc_mut()?;
         if follow {
             st.follow_kdm();
-        } else if changed {
+        } else if changed && result.is_err() {
             st.detach_kdm();
         }
         st.trim_kdm();
+        let base = st.committed();
         let preview = st.interaction.as_ref().and_then(|it| it.preview.clone());
-        if follow && let Some((cmd, params)) = preview {
+        if follow && let Some((cmd, mut params)) = preview {
+            if cmd == "text.editRange"
+                && let Some((id, old_base, _)) = &old
+                && let (Some(previous), Some(current)) = (frame_text(old_base, *id), frame_text(&base, *id))
+                && previous.runs != current.runs
+            {
+                let previous = previous.plain_text();
+                let current = current.plain_text();
+                let offset = follow_offset(&previous, &current);
+                for key in ["start", "end"] {
+                    if let Some(byte) = params[key].as_u64() {
+                        params[key] = serde_json::json!(offset(byte as usize));
+                    }
+                }
+            }
             // The drag's own change, on top of the merged drawing.
             if self.preview(&cmd, &params).is_err() {
                 self.cancel_interaction()?;
             }
         }
         if follow {
+            if let Some((id, _, old_shown)) = old {
+                let now = self.doc()?.doc.clone();
+                if let (Some(previous), Some(current), Some(base)) = (frame_text(&old_shown, id), frame_text(&now, id), frame_text(&base, id))
+                    && previous.runs != current.runs
+                {
+                    let previous = previous.plain_text();
+                    let text = current.plain_text();
+                    self.tool.follow_text(base, current, &follow_offset(&previous, &text));
+                }
+            }
             self.after_command();
         }
         result.map_err(kdm_error)
