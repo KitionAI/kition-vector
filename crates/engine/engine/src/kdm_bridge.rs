@@ -509,7 +509,9 @@ impl Session {
         let before = kdm.version();
         let result = kdm.import_changes(bytes);
         let changed = kdm.version() != before;
-        let follow = result.is_ok() || (changed && kdm.view_loaded());
+        // A live start or acknowledgement can have zero damage. Replacing the view
+        // here would discard the displayed preview and emit a spurious revision.
+        let follow = result.as_ref().is_ok_and(|damage| *damage != Damage::None) || (changed && kdm.view_loaded() && result.is_err());
         let st = self.doc_mut()?;
         if follow {
             st.follow_kdm();
@@ -523,6 +525,9 @@ impl Session {
             if self.preview(&cmd, &params).is_err() {
                 self.cancel_interaction()?;
             }
+        }
+        if follow {
+            self.after_command();
         }
         result.map_err(kdm_error)
     }

@@ -30,6 +30,8 @@ import {
 } from '@kition/sdk/editor'
 import { PaintPair } from '@kition/tessera/ui'
 import manifest from '../../kit.json'
+import { DrawingCollaboration } from './Collaboration'
+import { useDrawingLeases } from './leases'
 import { engineManifest } from './engine'
 import { CATALOGS } from './strings'
 import { MENU_ORDER, HIDDEN_TOOLS, describe, nodePath, type VectorInfo } from './vector'
@@ -145,6 +147,7 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
   const editorOptions = useMemo(() => ({ report: (title: string, error: unknown) => void toast('error', title || t('error.title'), errorMessage(t, error)) }), [t])
   const editor = useKitEditorState(session, host, t, 'vector', phrase, undefined, editorOptions)
   const { doc, change, state } = session
+  useDrawingLeases(host, doc)
   // A tool's dialog request (a shape tool's click, an Alt-click with Rotate, a gradient stop's
   // double-click) opens its dialog (`canvas/toolDialogs.ts`).
   const onToolDialog = useRef<(name: string, params: unknown) => void>(() => undefined)
@@ -693,6 +696,9 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
                 view.onView(canvasView)
               }}
             >
+              {doc && state && (host.init.capabilities.includes('presence') || host.init.capabilities.includes('lease') || host.historyAuthors) ? (
+                <DrawingCollaboration doc={doc} tick={state} view={canvas.current?.view() ?? null} origin={state.origin} />
+              ) : null}
               {isolationPath ? <IsolationBar path={isolationPath} onExit={exitIsolation} /> : null}
               <BusyIndicator busy={busy} t={t} />
               {session.info ? (

@@ -23,6 +23,7 @@ pub mod document_text;
 mod files;
 pub mod gate;
 pub mod hosting;
+mod live;
 mod params;
 mod pass;
 mod place;
@@ -919,6 +920,10 @@ impl KitTools for VectorDocument {
     fn text(&mut self, text: &str, zoom: f64) -> Result<ToolResponse, String> {
         let view = self.view(zoom);
         let requests = self.session.tool_text(text, view).map_err(engine_error)?;
+        if self.session.kdm().is_some_and(|kdm| kdm.live()) && self.session.in_interaction() && !self.session.tool_composing() {
+            self.session.set_tool_option("commitTyping", &Value::Bool(true));
+            self.session.commit_interaction().map_err(engine_error)?;
+        }
         Ok(self.respond(requests, None, zoom))
     }
 
@@ -1068,7 +1073,7 @@ kition_kit::export_kit_tools!(VectorDocument as "VectorDocument");
 #[cfg(target_arch = "wasm32")]
 pub mod web {
     use kition_kit::wasm_bindgen::prelude::*;
-    use serde_json::json;
+    use serde_json::{Value, json};
 
     use crate::__kition_kit_export::WebDocument;
 
@@ -1111,6 +1116,23 @@ pub mod web {
         #[wasm_bindgen(js_name = setReadOnly)]
         pub fn set_read_only(&mut self, read_only: bool) {
             self.0.set_read_only(read_only);
+        }
+
+        #[wasm_bindgen(js_name = collaborationScene)]
+        pub fn collaboration_scene(&mut self) -> Result<String, JsError> {
+            self.0.collaboration_scene().map(|v| v.to_string()).map_err(error)
+        }
+
+        #[wasm_bindgen(js_name = collaborationTextPlaces)]
+        pub fn collaboration_text_places(&self, targets: &str) -> Result<String, JsError> {
+            let targets: Vec<Value> = serde_json::from_str(targets).map_err(|e| JsError::new(&e.to_string()))?;
+            let places: Vec<_> = targets.iter().map(|t| self.0.collaboration_text_places(t)).collect();
+            Ok(json!(places).to_string())
+        }
+
+        #[wasm_bindgen(js_name = collaborationHit)]
+        pub fn collaboration_hit(&self, x: f64, y: f64, zoom: f64) -> Result<String, JsError> {
+            self.0.collaboration_hit(x, y, zoom).map(|v| v.to_string()).map_err(error)
         }
 
         pub fn version(&mut self) -> Result<Vec<u8>, JsError> {

@@ -62,6 +62,11 @@ impl Ids {
         self.nodes.object(id)
     }
 
+    /// The durable story shared by the frames at this index of the drawing's text threads.
+    pub fn thread(&self, index: usize) -> Option<&ObjectId> {
+        self.threads.get(index)
+    }
+
     /// The object of the swatch at `index` of the document's swatch list.
     pub fn swatch(&self, index: usize) -> Option<&ObjectId> {
         self.swatches.get(index)

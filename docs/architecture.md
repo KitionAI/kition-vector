@@ -84,3 +84,30 @@ over Kition's Kit Protocol (see kition-sdk's `docs/platform/`).
 No panics in shipped code (workspace clippy lints ban `unwrap`, `expect`, `panic!` and friends outside tests);
 `kition_vector_engine::guard` catches a panic at every entry point and rolls the document back. See
 [development.md](development.md#never-crash-no-panics-in-shipped-code).
+
+## Live co-editing
+
+Vector opens the file and its stored KDM snapshot together. With ordered editing enabled, the
+host starts the engine at its checkpoint sequence, submits the pending bytes, delivers remote
+batches in server order and acknowledges the exact bytes accepted. Personal Undo produces
+another batch. The engine uses the SDK document macro for these operations and for the
+per-batch object identities used by history. A drawing has no grid axes.
+
+The drawing owns a tree of nodes and a separate ordered artboard list. Layers and groups own
+nodes. An artboard is a rectangle and art can cross its edge. The host uses page-class leases
+with the following JSON scope strings.
+
+| Operation | Scope | Held during |
+|---|---|---|
+| Move, resize, restyle or delete existing artwork | `{"type":"object","page":"<parent>","id":"<node>"}` for each target | Command or pointer gesture |
+| Edit or remove a layer or group | Its object scope and `{"type":"page","page":"<container>"}` for its subtree's containers | Command or gesture |
+| Reorder artwork, create or delete a layer | Its parent's page scope. The root layer order is `drawing`. Existing targets also take their object scopes. | Structural edit |
+| Change artboard order or membership | Page `drawing.artboards`. An affected existing artboard takes its own object scope on that page. | Structural edit |
+| Move or change an artboard | Its object scope on `drawing.artboards` | Command or gesture |
+| Add fresh artwork or type into a text story | No lease | Text merges in the node's or thread's marked text field |
+
+Presence uses durable KDM IDs. For text it includes Unicode character offsets and both ends of
+the selection. The SDK collaboration overlay locates object bounds, text carets and selected
+text through the drawing layout and the current canvas transform. Export, print and thumbnail
+rendering read the engine drawing. Remote deletion prunes the selection and closes an active
+text edit on the removed object.

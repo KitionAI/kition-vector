@@ -23,6 +23,7 @@ use crate::{Ids, Result, VectorModel, kit_err, normalize, read_document, write_c
 /// One open drawing as a KDM replica and the engine's view of it. See the module docs.
 pub struct VectorSession {
     replica: Replica,
+    live: bool,
     model: VectorModel,
     blobs: MemoryBlobs,
     /// Which blobs are still needed ([`crate::blob_gc`]); the rest are dropped after each change.
@@ -52,7 +53,7 @@ impl VectorSession {
         replica.take_changed();
         let index = BlobIndex::build(&replica);
         let model = VectorModel::from_parts(document.clone(), ids);
-        Ok(Self { replica, model, blobs, index, blob_log: Vec::new() })
+        Ok(Self { replica, live: false, model, blobs, index, blob_log: Vec::new() })
     }
 
     /// Opens a snapshot (or a full change export) of another replica as a new replica of a fresh
@@ -65,7 +66,7 @@ impl VectorSession {
         // Blobs handed over beside the snapshot may be for changes replayed next (a host's
         // stored commits): they wait like blobs a peer adds.
         index.protect(blobs.0.keys().cloned());
-        let mut session = Self { replica, model, blobs, index, blob_log: Vec::new() };
+        let mut session = Self { replica, live: false, model, blobs, index, blob_log: Vec::new() };
         session.index.collect_garbage(&mut session.blobs);
         Ok(session)
     }
@@ -194,6 +195,15 @@ impl VectorSession {
     /// has still imported its changes: [`VectorSession::view_loaded`] tells whether the view
     /// followed.
     pub fn import_changes(&mut self, bytes: &[u8]) -> Result<Damage> {
+        use kition_kit::kdm::live_port::LiveRequest;
+        if let Some(request) = LiveRequest::from_import(bytes) {
+            request.apply(&mut self.replica, |tx, changed| crate::validate::validate(tx, changed).map(drop)).map_err(kit_err)?;
+            self.live = true;
+            let changed = self.replica.take_changed();
+            let moved = self.index.update(&self.replica, &changed);
+            self.log_added(moved.added);
+            return self.refresh(&changed);
+        }
         self.replica.import_changes(bytes).map_err(kit_err)?;
         let (damage, moved) = self.settle();
         self.log_added(moved.added.iter().cloned());
@@ -324,6 +334,10 @@ impl VectorSession {
 
     pub fn doc_id(&self) -> DocId {
         self.replica.doc_id()
+    }
+
+    pub fn live(&self) -> bool {
+        self.live
     }
 
     pub fn replica(&self) -> &Replica {

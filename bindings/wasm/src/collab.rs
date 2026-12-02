@@ -75,7 +75,9 @@ impl VectorDocument {
     /// Imports a peer's (or stored) changes; add their blobs first with
     /// [`VectorDocument::add_blobs`]. Answers what went stale on screen.
     pub fn import_changes(&mut self, bytes: &[u8]) -> Result<Damage, String> {
-        self.session.import_changes(bytes).map_err(engine_error)
+        let damage = self.session.import_changes(bytes).map_err(engine_error)?;
+        self.after_command();
+        Ok(damage)
     }
 
     /// The drawing's replica as a snapshot, for a peer to open as a new replica of the same
@@ -280,7 +282,9 @@ fn objects_named(
 /// field needs no length prefix of its own.
 fn encode_blobs(blobs: &MemoryBlobs) -> Vec<u8> {
     let mut out = Vec::new();
-    for (hash, data) in &blobs.0 {
+    let mut entries: Vec<_> = blobs.0.iter().collect();
+    entries.sort_unstable_by_key(|(hash, _)| *hash);
+    for (hash, data) in entries {
         out.extend_from_slice(hash.as_bytes());
         out.extend_from_slice(&(data.len() as u64).to_le_bytes());
         out.extend_from_slice(data);
