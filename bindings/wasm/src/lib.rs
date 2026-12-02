@@ -581,6 +581,7 @@ impl KitDocument for VectorDocument {
             object.insert("toolKeys".into(), json!(self.claims));
             let state = self.active()?;
             object.insert("exportText".into(), json!(state.doc.setup.export_text.id()));
+            object.insert("backgroundContents".into(), json!(state.doc.setup.background.id()));
             // What the Type tool edits, and the attributes the Character and Paragraph panels show.
             object.insert("typing".into(), typing::report(&state.doc, &state.selection, &self.editing, origin));
             // The View menu's toggles and how the page draws the grid and the guides.

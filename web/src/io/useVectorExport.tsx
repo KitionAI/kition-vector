@@ -122,7 +122,7 @@ export function useVectorExport(editor: KitEditor, info: VectorInfo | null, curr
       decimals: { label: t('exportDecimals'), min: 1, max: 7 },
       minify: { label: t('exportMinify') },
       responsive: { label: t('exportResponsive') },
-      background: { label: t('exportBackground') },
+      background: { label: t('exportBackground'), default: info?.rasterBackground ?? 'transparent' },
       quality: { label: t('exportQuality') },
       antiAlias: { label: t('exportAntiAlias'), default: 'art' },
       // The 1×, 2×, 3× row is a picture's size: DXF's drawing units per unit stay an agent's parameter.
@@ -148,7 +148,7 @@ export function useVectorExport(editor: KitEditor, info: VectorInfo | null, curr
         .filter((field) => shown[field.name] !== null)
         .map((field) => (shown[field.name] ? ({ ...field, ...shown[field.name] } as ExportField) : field))
     }
-  }, [t, exports])
+  }, [t, exports, info?.rasterBackground])
 
   return useMemo<ExportOptions>(
     () => ({

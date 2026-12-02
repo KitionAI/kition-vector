@@ -56,6 +56,7 @@ export type VectorInfo = {
   paint: { fill: string | null; stroke: string | null; strokeWidth: number; fillActive: boolean }
   units: string
   outlineSvgText: boolean
+  rasterBackground: 'transparent' | '#ffffff'
   /** The drawing's point at document pixel (0, 0): the extent's top-left (the pasteboard grows it). */
   origin: readonly [number, number]
   /** The isolated group or layer, or null. */
@@ -131,6 +132,7 @@ export function describe(info: KitEngineInfo): VectorInfo {
     paint?: Partial<VectorInfo['paint']>
     units?: string
     exportText?: string
+    backgroundContents?: string
     origin?: [number, number]
     isolation?: number | null
     toolKeys?: string[]
@@ -164,6 +166,7 @@ export function describe(info: KitEngineInfo): VectorInfo {
     paint: selected ? { ...paint, fill: selected.fill, stroke: selected.stroke, strokeWidth: selected.strokeWidth ?? paint.strokeWidth } : paint,
     units: inspected.units ?? 'Points',
     outlineSvgText: inspected.exportText === 'appearance',
+    rasterBackground: inspected.backgroundContents === 'white' ? '#ffffff' : 'transparent',
     origin: Array.isArray(inspected.origin) && inspected.origin.length === 2 ? [Number(inspected.origin[0]) || 0, Number(inspected.origin[1]) || 0] : [0, 0],
     isolation: typeof inspected.isolation === 'number' ? inspected.isolation : null,
     toolKeys: Array.isArray(inspected.toolKeys) ? inspected.toolKeys.filter((key): key is string => typeof key === 'string') : [],
