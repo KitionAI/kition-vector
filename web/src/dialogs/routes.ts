@@ -44,8 +44,8 @@ export type RoutedCommand = { id: string; title: string; menu?: readonly string[
  * A "…" command with nothing to ask runs, as it has no values to choose.
  */
 export function dialogFor(command: RoutedCommand): DialogKind | null {
-  if (isHiddenCommand(command.id, command.menu)) return null
   if (FRAME_OWNED.has(command.id)) return 'frame'
+  if (isHiddenCommand(command.id, command.menu)) return null
   const own = PURPOSE_BUILT[command.id]
   if (own) return own
   return (isEllipsis(command.title) || ASKS_ALWAYS.has(command.id)) && command.asks ? 'params' : null
