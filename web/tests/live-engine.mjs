@@ -20,6 +20,9 @@ function room(t) {
   const label = run(seed, 'text.add', { x: 40, y: 140, text: 'AB' }).id
   const pair = checkpoint(seed)
   const docs = []
+  const history = VectorDocument.openWithReplica(name, ...pair)
+  t.after(() => history.free())
+  history.startLive(0n)
   let seq = 0n
   function join(pair) {
     const doc = VectorDocument.openWithReplica(name, ...pair)
@@ -31,10 +34,10 @@ function room(t) {
   function submit(writer) {
     const bytes = writer.exportLive()
     assert(bytes.length, 'a local edit produced an ordered batch')
-    const touched = JSON.parse(writer.touchedObjects([bytes]))
+    const touched = JSON.parse(history.touchedObjects([bytes]))
     assert(touched[0].length, 'the batch names its durable objects')
     seq++
-    for (const peer of docs) {
+    for (const peer of [...docs, history]) {
       if (peer !== writer) {
         peer.addBlobs(writer.blobs())
         peer.receiveLive(seq, bytes)

@@ -11,6 +11,14 @@ await server.listen()
 const browser = await ({ chromium, webkit }[which]).launch()
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+  await page.addInitScript(() => {
+    window.openChanges = 0
+    const post = MessagePort.prototype.postMessage
+    MessagePort.prototype.postMessage = function (message, ...rest) {
+      if (message?.method === 'replica/changed') window.openChanges++
+      return post.call(this, message, ...rest)
+    }
+  })
   await page.goto('http://127.0.0.1:' + server.httpServer.address().port + '/dev.html?live=1&presence=1&checkpoints=1')
   await page.waitForFunction(() => document.querySelector('#status').textContent.includes(' open in '), null, { timeout: 60000 })
   const kit = page.frameLocator('#kit')
@@ -114,13 +122,14 @@ try {
   for (const [command, params] of [
     ['paint.setFill', { ids: [target.id, neighbour.id], color: '#ff0000' }],
     ['edit.delete', { ids: [target.id] }],
-    ['arrange.bringToFront', { ids: [target.id] }],
+    ['arrange.bringToFront', {}],
     ['layer.delete', { id: layer.id }],
   ]) {
-    const refusal = await page.evaluate(async step => {
-      try { await window.devHost.connection().ai.run([step], false) }
+    const refusal = await page.evaluate(async ({ step, id }) => {
+      const steps = step.command === 'arrange.bringToFront' ? [{ command: 'select.set', params: { ids: [id] } }, step] : [step]
+      try { await window.devHost.connection().ai.run(steps, false) }
       catch (error) { return error.data }
-    }, { command, params })
+    }, { step: { command, params }, id: target.id })
     assert.equal(refusal?.reason, 'held', command)
     assert.equal(refusal.holder.name, peer.name)
     assert.equal(refusal.holder.color, peer.color)
@@ -158,6 +167,14 @@ try {
   assert.equal((await inspect()).typing.editing, null)
   assert(!(await inspect()).selection.includes(ids.localLabel))
   await page.waitForFunction(() => /delet|remov/i.test(document.querySelector('#status').textContent))
+  await kit.getByTestId('vector-save').click()
+  await page.waitForFunction(() => window.devHost.history.replica('Sample.kvector') != null)
+  const version = () => page.evaluate(async () => Array.from(new Uint8Array(await window.devHost.connection().replica.version())))
+  const saved = await version()
+  await page.evaluate(() => window.devHost.reload())
+  assert.deepEqual(await version(), saved)
+  assert.equal(await page.evaluate(async () => (await window.devHost.connection().live.export()).changes.byteLength), 0)
+  assert.equal(await kit.locator('body').evaluate(() => window.openChanges), 0, 'reopening the checkpoint sends no replica/changed')
 } finally {
   await browser.close()
   await server.close()
