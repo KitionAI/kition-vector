@@ -128,12 +128,15 @@ try {
   })
   await openExport()
   await kit.getByTestId('vector-export-dialog-format').selectOption('svg')
+  const success = kit.locator('.kui-toast[data-level="success"]')
+  await success.first().waitFor({ state: 'hidden' })
   await kit.getByTestId('vector-export-dialog-export').click()
   // The failure stays in the dialog with its values (KitCommon CM-F12); no notice says it exported.
   const refusal = async () => (await kit.getByTestId('vector-export-dialog-error').textContent().catch(() => '')) ?? ''
   await until(async () => (await refusal()).includes('read-only'), 100)
   const notices = (await kit.locator('.kui-toast').allTextContents()).join(' | ')
   step("shows the host's error when it does not write the file", (await refusal()).includes('read-only') && !notices.includes('Sample 2.'), `${await refusal()} / ${notices}`)
+  step('a refused export shows no success notice', (await success.count()) === 0, notices)
   step('the dialog stays open after a refusal', await kit.getByTestId('vector-export-dialog').isVisible())
   await kit.getByTestId('vector-export-dialog-cancel').click()
 } catch (error) {

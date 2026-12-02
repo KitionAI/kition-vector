@@ -219,6 +219,12 @@ try {
   await page.keyboard.press('Escape')
   await until(async () => (await count('vector-shortcuts')) === 0, 40)
 
+  await openRow('Help', null, 'vector-control-help.shortcuts')
+  const helpList = kit.getByTestId('vector-shortcuts')
+  await helpList.waitFor({ state: 'visible' })
+  step('Help opens the same tool and menu shortcuts as More', (await helpList.textContent()) === text)
+  await page.keyboard.press('Escape')
+
   // File › New…: a preset, three artboards, written beside the drawing through the host.
   await openRow('File', null, 'vector-control-file.new')
   const newOpen = await until(async () => (await dialog.count()) === 1, 40)

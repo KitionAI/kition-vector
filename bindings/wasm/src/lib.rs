@@ -579,8 +579,9 @@ impl KitDocument for VectorDocument {
             object.insert("origin".into(), json!([origin.x, origin.y]));
             // The keys the active tool takes now ahead of their shortcuts (the editor gives them to it).
             object.insert("toolKeys".into(), json!(self.claims));
-            // What the Type tool edits, and the attributes the Character and Paragraph panels show.
             let state = self.active()?;
+            object.insert("exportText".into(), json!(state.doc.setup.export_text.id()));
+            // What the Type tool edits, and the attributes the Character and Paragraph panels show.
             object.insert("typing".into(), typing::report(&state.doc, &state.selection, &self.editing, origin));
             // The View menu's toggles and how the page draws the grid and the guides.
             object.insert("view".into(), viewing::report(&self.toggles, &self.session, state));

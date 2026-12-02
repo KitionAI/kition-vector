@@ -67,7 +67,7 @@ import { useView } from './view/useView'
 import { both, viewMarks } from './view/decorations'
 import { Ruler, type RulerDrag } from './view/Rulers'
 import { CanvasScrollbars } from './view/Scrollbars'
-import { ZOOM_MAX, isToggle, viewChecked, viewKey, viewRowOf, viewRows, type ViewZoom } from './view/model'
+import { ZOOM_MAX, ZOOM_MIN, isToggle, viewChecked, viewKey, viewRowOf, viewRows, type ViewZoom } from './view/model'
 import { VectorFileIo, fileAbilities, type FileIo } from './io/VectorFileIo'
 import { Busy } from './io/busy'
 import { BusyIndicator } from './io/BusyIndicator'
@@ -88,6 +88,7 @@ const DOCUMENT_SETUP_KEY = 'Cmd+Alt+P'
 const PLACE_KEY = 'Cmd+Shift+P'
 const SAVE_COPY_KEY = 'Cmd+Alt+S'
 const TEMPLATE_KEY = 'Cmd+Shift+N'
+const HELP_SHORTCUTS = 'kit:help.shortcuts'
 const HELP_ABOUT = 'kit:help.about'
 /** File's own rows (its fourth group, KitCommon CM-S1): the drawing's files through the host, and its setup. */
 const FILE_NEW = 'kit:file.new'
@@ -431,6 +432,7 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
     (command: string) => {
       if (command.startsWith(EFFECT_ROW)) return dialogs.effectRow(command)
       if (windowTab(command)) return windowNow.current(command)
+      if (command === HELP_SHORTCUTS) return dialogs.invoke(command)
       if (command === HELP_ABOUT) return setHelp('about')
       if (command === FILE_NEW) return dialogs.newDocument()
       if (command === FILE_OPEN) return fileIo.current?.open()
@@ -448,7 +450,7 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
   const toolList = tools.tools
   const shortcutRows = useMemo<KitShortcutRow[]>(() => {
     const byKey = new Map<string, string[]>()
-    for (const tool of toolList ?? []) if (tool.shortcut) byKey.set(tool.shortcut, [...(byKey.get(tool.shortcut) ?? []), phrase(tool.label)])
+    for (const tool of toolList ?? []) if (tool.shortcut && !HIDDEN.has(tool.id)) byKey.set(tool.shortcut, [...(byKey.get(tool.shortcut) ?? []), phrase(tool.label)])
     return [
       ...[...byKey].map(([key, labels]) => ({ group: t('help.tools'), label: labels.join(', '), keys: [key] })),
       { group: phrase('File'), label: withoutEllipsis(t('dialog.documentSetupMenu')), keys: [DOCUMENT_SETUP_KEY] },
@@ -505,7 +507,10 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
       if (tab.id === 'Window' && tab.menu) return { ...tab, menu: { ...tab.menu, rows: [...panelRows, ...tab.menu.rows] as MenuRow[], checked: (command: string) => windowShown(shownNow.current, command, (group) => dock.current?.activeTab(group) ?? null) } }
       return tab
     })
-    const helpRows: MenuRow[] = [{ path: ['Help'], label: t('help.aboutMenu'), command: HELP_ABOUT }]
+    const helpRows: MenuRow[] = [
+      { path: ['Help'], label: t('keyboardShortcuts'), command: HELP_SHORTCUTS },
+      { path: ['Help'], label: t('help.aboutMenu'), command: HELP_ABOUT },
+    ]
     return [
       { id: 'home', label: t('homeTab'), ribbon: <HomeTab /> },
       ...withEffects,
@@ -526,8 +531,9 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
           zoom={state ? zoom : null}
           // Fit (the status bar's menu, Cmd+0) fits the active artboard; Fit All is View's and Cmd+Alt+0.
           onFit={() => zoomNow.current('fitArtboard')}
-          zoomControl={{ min: 0.05, max: ZOOM_MAX, onActualSize: () => zoomNow.current('actualSize'), testIds: { value: 'vector-zoom-value' } }}
+          zoomControl={{ min: ZOOM_MIN, sliderMin: 0.05, max: ZOOM_MAX, onActualSize: () => zoomNow.current('actualSize'), testIds: { value: 'vector-zoom-value' } }}
           exportOptions={exportOptions}
+          ownKeys={manifest.ui.keys}
           shortcuts={shortcutRows}
           hiddenCommands={isHiddenEverywhere}
           onKeyDown={(event) => {

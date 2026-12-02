@@ -7,11 +7,11 @@
  * size, and the run that names the files when an export writes one per artboard or object.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { ExportField, ExportOptions, ExportScopeOption, KitEditor } from '@kition/sdk/editor'
+import { exportFields, exportParams, type ExportField, type ExportOptions, type ExportScopeOption, type KitEditor } from '@kition/sdk/editor'
 import type { ExportValue } from '@kition/tessera/ui'
 import type { VectorInfo } from '../vector'
 import type { ExportAnswer } from '../exporting'
-import { FORMAT_LABELS, PICTURE_TYPES, RASTER_FORMATS, answerSize, exportScopes, exportedFilesOf, previewParams, scopeParams, type ScopeId } from './exportOptions'
+import { FORMAT_LABELS, PICTURE_TYPES, RASTER_FORMATS, answerSize, exportScopes, exportedFilesOf, previewParams, scopeParams } from './exportOptions'
 import { formatBytes } from './files'
 import { errorMessage } from './errors'
 
@@ -34,21 +34,6 @@ function pictureSize(url: string): Promise<{ width: number; height: number } | n
 
 const bytesOf = (base64: string) => Uint8Array.from(atob(base64), (char) => char.charCodeAt(0))
 
-/** The parameters of `file.export` the values give, as the dialog sends them (without the defaults it fills itself). */
-function paramsOf(value: ExportValue, scope: string | undefined, o: { current: number; selection: readonly number[]; formatsOf: (name: string) => readonly string[] | null }) {
-  const params: Record<string, unknown> = { format: value.format, ...scopeParams((scope ?? 'all') as ScopeId, value.format, o) }
-  if (scope === 'range' && typeof value.pages === 'string' && value.pages.trim()) params.pages = value.pages.trim()
-  for (const [name, given] of Object.entries(value)) {
-    if (name === 'format' || name === 'pages' || given === undefined || given === null || given === '') continue
-    // A file per object is offered with the selection only (the dialog leaves it out elsewhere).
-    if (name === 'perObject' && scope !== 'selection') continue
-    const formats = o.formatsOf(name)
-    if (formats && !formats.includes(value.format)) continue
-    params[name] = given
-  }
-  return params
-}
-
 /**
  * The export dialog's options for the drawing `info`, whose current artboard is `current`
  * (`editor`: the editor's state, `labels`: the kit's words).
@@ -57,16 +42,10 @@ export function useVectorExport(editor: KitEditor, info: VectorInfo | null, curr
   const { t, host } = editor
   const exports = useMemo(() => (host.exports ?? []).map((entry) => entry.extension.toLowerCase()), [host])
   const command = editor.byId.get('file.export')
-  const formatsOf = useMemo(() => {
-    const schema = (command?.schema ?? {}) as Record<string, { description?: string }>
-    return (name: string): readonly string[] | null => {
-      const match = schema[name]?.description?.match(/(?:^|[.;]\s+)Formats:\s*([A-Za-z0-9]+(?:\s*,\s*[A-Za-z0-9]+)*)/)
-      return match ? match[1].split(',').map((item) => item.trim().toLowerCase()) : null
-    }
-  }, [command])
+  const schemaFields = useMemo(() => exportFields(command, { formats: exports, ppi: 72 }), [command, exports])
   const selection = info?.selection ?? []
-  const now = useRef({ info, current, selection, formatsOf })
-  now.current = { info, current, selection, formatsOf }
+  const now = useRef({ info, current, selection })
+  now.current = { info, current, selection }
 
   const board = info?.artboards[current]
   const scopes = useMemo<ExportScopeOption[]>(() => {
@@ -140,21 +119,35 @@ export function useVectorExport(editor: KitEditor, info: VectorInfo | null, curr
       acknowledgeLoss: null,
       outlineText: { label: t('exportOutlineText') },
       embedFonts: { label: t('exportEmbedFonts') },
-      decimals: { label: t('exportDecimals') },
+      decimals: { label: t('exportDecimals'), min: 1, max: 7 },
       minify: { label: t('exportMinify') },
       responsive: { label: t('exportResponsive') },
       background: { label: t('exportBackground') },
       quality: { label: t('exportQuality') },
-      antiAlias: { label: t('exportAntiAlias') },
+      antiAlias: { label: t('exportAntiAlias'), default: 'art' },
       // The 1×, 2×, 3× row is a picture's size: DXF's drawing units per unit stay an agent's parameter.
-      scale: { label: t('exportScale'), formats: RASTER_FORMATS.filter((format) => exports.includes(format)) },
+      scale: { label: t('exportScale'), presets: [0.5, 1, 2, 3, 4], formats: RASTER_FORMATS.filter((format) => exports.includes(format)) },
     }
-    return (value: ExportValue, scope: string | undefined, made: readonly ExportField[]) =>
-      made
-        .filter((field) => overrides[field.name] !== null)
-        // A file per object needs the objects: the selection.
-        .filter((field) => field.name !== 'perObject' || scope === 'selection')
-        .map((field) => (overrides[field.name] ? ({ ...field, ...overrides[field.name] } as ExportField) : field))
+    return (value: ExportValue, scope: string | undefined, made: readonly ExportField[]) => {
+      const svg = value.format === 'svg' || value.format === 'svgz'
+      const outlineText = value.outlineText ?? now.current.info?.outlineSvgText ?? false
+      const shown = { ...overrides }
+      if (svg) {
+        shown.outlineText = { ...shown.outlineText, default: now.current.info?.outlineSvgText ?? false }
+        if (outlineText) shown.embedFonts = null
+      }
+      if (scope !== 'selection') shown.perObject = null
+      if (value.format === 'jpg') {
+        // On a format change the frame resets an unavailable choice. Once opaque, the regular
+        // colour field can pick any RGB background.
+        shown.background = value.background === 'transparent'
+          ? { label: t('exportBackground'), kind: 'choice', options: [{ value: '#ffffff', label: t('dialog.background.white') }], default: '#ffffff' }
+          : { label: t('exportBackground'), kind: 'color', transparent: false, default: '#ffffff' }
+      }
+      return made
+        .filter((field) => shown[field.name] !== null)
+        .map((field) => (shown[field.name] ? ({ ...field, ...shown[field.name] } as ExportField) : field))
+    }
   }, [t, exports])
 
   return useMemo<ExportOptions>(
@@ -166,8 +159,9 @@ export function useVectorExport(editor: KitEditor, info: VectorInfo | null, curr
       fields,
       preview: (value, scope) => {
         if (!value.format) return undefined
-        const params = paramsOf(value, scope, now.current)
-        const key = JSON.stringify(params)
+        const chosen = scopes.find((row) => row.id === scope && row.formats?.includes(value.format))
+        const params = exportParams(value, { fields: fields(value, scope, schemaFields), command, scope: chosen, ppi: 72 })
+        const key = JSON.stringify([editor.session.path, editor.session.change.revision, params])
         if (wanted.current !== key) {
           wanted.current = key
           window.clearTimeout(timer.current)
@@ -206,6 +200,6 @@ export function useVectorExport(editor: KitEditor, info: VectorInfo | null, curr
     }),
     // `made` redraws the preview once it is ready.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [scopes, fields, made, t, host],
+    [scopes, fields, schemaFields, command, editor.session.change.revision, editor.session.path, made, t, host],
   )
 }

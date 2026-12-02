@@ -3,6 +3,16 @@
   "khp": "1.0",
   "level": "basic",
   "common": "1.0",
+  "commonOwn": [
+    {
+      "command": "file.exportForScreens",
+      "reason": "Builds a set of assets or artboards in several formats and densities, with per-size names, subfolders and optional ZIP packaging."
+    },
+    {
+      "command": "file.exportForWeb",
+      "reason": "Optimizes individual slices with web presets and palette edits, and can write an HTML page that places the resulting images."
+    }
+  ],
   "id": "kit.vector",
   "name": "Vector",
   "version": "0.1.0",
@@ -125,6 +135,20 @@
     "mode": "embedded",
     "display": "menus",
     "entry": "ui/index.html",
+    "keys": [
+      "Cmd+Y", "Cmd+Alt+Y", "Cmd+U", { "key": "Cmd+H", "label": "Show Edges" }, "Cmd+Shift+B", "Cmd+R",
+      "Cmd+;", "Cmd+'", "Cmd+Shift+'", "Cmd+Alt+'",
+      { "key": "Cmd+0", "label": "Fit Artboard in Window" }, "Cmd+Alt+0", "Cmd+1",
+      "Cmd+S", "Cmd+Alt+S", "Cmd+Shift+N", "Cmd+Shift+P", "Cmd+Alt+P",
+      "Cmd+Shift+E", "Cmd+Alt+Shift+E", "Cmd+C", "Cmd+X", "Cmd+V",
+      "Escape", "Enter", "+", "Cmd+Enter",
+      "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown",
+      "Shift+ArrowLeft", "Shift+ArrowRight", "Shift+ArrowUp", "Shift+ArrowDown",
+      "Alt+ArrowLeft", "Alt+ArrowRight", "Alt+ArrowUp", "Alt+ArrowDown",
+      "Alt+Shift+ArrowLeft", "Alt+Shift+ArrowRight", "Alt+Shift+ArrowUp", "Alt+Shift+ArrowDown",
+      "Cmd+ArrowLeft", "Cmd+ArrowRight", "Cmd+ArrowUp", "Cmd+ArrowDown",
+      "Cmd+Home", "Cmd+End", "Cmd+Backspace", "Cmd+Delete"
+    ],
     "menus": [
       "File",
       "Edit",
