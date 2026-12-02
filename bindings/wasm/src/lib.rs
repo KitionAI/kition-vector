@@ -210,6 +210,17 @@ impl VectorDocument {
 
     /// Both command entry points return a working copy under the open file's name.
     fn run_command(&mut self, command: &str, params: Value, origin: Option<&kition_vector_engine::Origin>) -> Result<Value, String> {
+        if self.session.read_only {
+            let writes = match command {
+                "file.properties" => params.get("set").is_some(),
+                // A viewer's screen export skips the saved export settings.
+                "file.exportForScreens" => false,
+                _ => kition_vector_engine::find_command(command).is_some_and(mutates),
+            };
+            if writes {
+                return Err(format!("read-only: the drawing cannot run {command}"));
+            }
+        }
         self.pass.reset();
         self.refuse_unknown(command, &params)?;
         let answer = match origin {
@@ -377,7 +388,6 @@ const VIEWING: &[&str] = &[
     "object.exitIsolation",
     "object.clippingMask.editContents",
     "object.clippingMask.editMask",
-    "object.blend.options",
     "gradient.selectStop",
     "appearance.setActiveItem",
     "appearance.targetContents",
@@ -395,7 +405,8 @@ const VIEWING: &[&str] = &[
 /// Whether running `spec` changes the drawing (the catalog's `mutates`, which read-only documents
 /// refuse): the engine journals selection and session commands too.
 fn mutates(spec: &kition_vector_engine::CommandSpec) -> bool {
-    let selects = spec.id.starts_with("select.") && spec.id != "select.save" || matches!(spec.id, "edit.selectAll" | "edit.deselectAll");
+    let selects = spec.id.starts_with("select.") && !matches!(spec.id, "select.save" | "select.editSaved")
+        || matches!(spec.id, "edit.selectAll" | "edit.deselectAll");
     spec.journal && !selects && !VIEWING.contains(&spec.id)
 }
 
@@ -1516,6 +1527,30 @@ mod tests {
         }
         doc.execute("arrange.group", json!({})).unwrap();
         assert_ne!(doc.version().unwrap(), before, "an edit commits");
+    }
+
+    #[test]
+    fn viewer_refuses_drawing_commands() {
+        let mut viewer = VectorDocument::open("Drawing.kvector", &fixture()).unwrap();
+        viewer.set_read_only(true);
+        let (version, bytes) = (viewer.version().unwrap(), viewer.save(None).unwrap());
+        let commands = viewer.commands();
+        for (id, params) in [
+            ("object.blend.options", json!({"steps": 4})),
+            ("select.editSaved", json!({"name": "detail", "delete": true})),
+            ("shape.rectangle", json!({"x": 10, "y": 10, "width": 20, "height": 20})),
+            ("command.batch", json!({"commands": [{"command": "edit.delete"}]})),
+            ("file.properties", json!({"set": {"title": "changed"}})),
+        ] {
+            assert!(commands.iter().any(|c| c.id == id && c.mutates), "{id}");
+            assert!(viewer.execute(id, params).unwrap_err().contains("read-only"), "{id}");
+        }
+        for id in ["file.properties", "file.inspect", "edit.selectAll", "edit.copy"] {
+            viewer.execute(id, json!({})).unwrap();
+        }
+        assert_eq!(viewer.save(None).unwrap(), bytes);
+        assert_eq!(viewer.version().unwrap(), version);
+        assert!(!viewer.dirty());
     }
 
     #[test]

@@ -1,0 +1,14 @@
+format: 1
+id: regressions/issue-viewer-commands
+feature: vector.editor.viewer
+intent: A viewer can inspect and copy art. A command that changes a drawing, including editing a saved selection or blend options, is refused before it can change the document, its history or replica.
+layer: gate
+source: { kind: probe, from: "Vector viewer command audit", license: owned }
+input: []
+steps:
+  - cargo-test: { package: kition-vector-kit, filter: viewer_refuses_drawing_commands }
+expected:
+  - actual: out:cargo-test
+    compare: exit
+    value: 0
+since: "2026-12-02"
