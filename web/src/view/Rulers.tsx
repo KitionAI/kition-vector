@@ -24,7 +24,7 @@ type Props = {
   unit: string
   label: string
   /** A guide dragged out of the ruler: each move and the release, in document pixels. */
-  onGuide: (drag: RulerDrag) => void
+  onGuide?: (drag: RulerDrag) => void
 }
 
 /**
@@ -158,17 +158,18 @@ export function Ruler({ axis, canvas, area, tick, origin, unit, label, onGuide }
     const box = surface.getBoundingClientRect()
     const [sx, sy] = [event.clientX - box.left, event.clientY - box.top]
     const onCanvas = sx >= 0 && sy >= 0 && sx <= box.width && sy <= box.height
-    onGuide({ vertical: !horizontal, kind, x: view.x + sx / view.zoom, y: view.y + sy / view.zoom, onCanvas, shift: event.shiftKey })
+    onGuide?.({ vertical: !horizontal, kind, x: view.x + sx / view.zoom, y: view.y + sy / view.zoom, onCanvas, shift: event.shiftKey })
   }
   return (
     <canvas
       ref={element}
       className={`vector-ruler vector-ruler-${axis}`}
+      style={onGuide ? undefined : { cursor: 'default' }}
       role="presentation"
       aria-label={label}
       data-testid={`vector-ruler-${axis}`}
       onPointerDown={(event) => {
-        if (event.button !== 0) return
+        if (!onGuide || event.button !== 0) return
         event.preventDefault()
         event.currentTarget.setPointerCapture(event.pointerId)
         dragging.current = true

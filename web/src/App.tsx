@@ -50,6 +50,7 @@ import { contextRows, type ContextRow } from './canvas/contextRows'
 import { CanvasMenu, IsolationBar } from './canvas/CanvasMenu'
 import { VECTOR_ZOOM_TOOL, wheelFactor } from './canvas/zoomTool'
 import { artboardMarks, drawReadout } from './canvas/decorations'
+import { useViewerTools, ViewerToolPicker } from './canvas/viewerTools'
 import { VectorToolRail } from './canvas/VectorToolRail'
 import { TOOL_DIALOGS } from './canvas/railActions'
 import { ColorPickerOutlet, ColorPickerProvider } from './color/ColorPickerHost'
@@ -86,7 +87,7 @@ const DRAW_OVERLAY = blinkingCaret(drawReadout)
 const VIEW_MENUS = ['View', 'Window', 'Help']
 // These commands have a place in the viewer's menus, palette or shortcuts.
 const VIEWER_COMMANDS = new Set([
-  'edit.copy', 'edit.selectAll', 'edit.deselectAll', 'edit.find', 'file.properties', 'file.print', 'file.export',
+  'edit.copy', 'edit.selectAll', 'edit.deselectAll', 'edit.find', 'file.print', 'file.export',
   'object.isolate', 'object.exitIsolation', 'view.proofSetup', 'view.proofColors',
   'view.overprintPreview', 'view.slices.hide', 'view.transparencyGrid',
 ])
@@ -171,6 +172,7 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
   // The View menu's toggles, the canvas window, the ruler guides.
   const view = useView({
     doc,
+    readOnly,
     info: state,
     inspectedView: session.info?.inspected?.view,
     tool: session.tool as (name: 'toolKey', args: unknown[], settled?: boolean) => Promise<unknown>,
@@ -181,9 +183,11 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
   })
   const viewNow = useRef(view)
   viewNow.current = view
+  const viewer = useViewerTools(editor, state?.units ?? 'Points')
   const bounds = state?.selectionBounds
   const commands = useMemo(() => readOnly ? editor.commands.filter(({ id }) => VIEWER_COMMANDS.has(id)) : editor.commands, [editor.commands, readOnly])
-  const frameEditor = readOnly ? { ...editor, commands, byId: new Map(commands.map((command) => [command.id, command])) } : editor
+  const viewerById = useMemo(() => readOnly ? new Map(commands.map(command => [command.id, command])) : editor.byId, [commands, editor.byId, readOnly])
+  const frameEditor = readOnly ? { ...editor, commands, byId: viewerById } : editor
   // Files in and out: open, save, place, the system clipboard, drops; slow jobs' progress.
   const fileIo = useRef<FileIo | null>(null)
   const busy = useMemo(() => new Busy(), [])
@@ -535,7 +539,8 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
   }, [commands, phrase, t, dialogs, kitCommand, effects, lastName, shown, view.toggles, view.engine, editor, fileRows, fileCommand, readOnly])
   const exportOptions = useVectorExport(editor, state, active)
   const [findId, setFindId] = useState<number | null>(null)
-  const matchBounds = findId !== null && state ? nodePath(state.layers, findId)?.node.bounds : null
+  const inspectedNode = readOnly && state?.selection.length === 1 ? nodePath(state.layers, state.selection[0])?.node : null
+  const matchBounds = (findId !== null && state ? nodePath(state.layers, findId)?.node.bounds : null) ?? (readOnly ? bounds : null)
   const canvasView = canvas.current?.view()
 
   return (
@@ -666,11 +671,12 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
           }}
           status={
             <span data-testid="vector-status">
-              {tools.status ? phrase(tools.status) : state ? t(state.artboards.length === 1 ? 'summaryOne' : 'summary', { objects: state.objects, artboards: state.artboards.length }) : ''}
+              {viewer.reading ?? inspectedNode?.name ?? (tools.status ? phrase(tools.status) : state ? t(state.artboards.length === 1 ? 'summaryOne' : 'summary', { objects: state.objects, artboards: state.artboards.length }) : '')}
             </span>
           }
           statusEnd={
             <span className="vector-status-end">
+              {readOnly && state ? <ViewerToolPicker choice={viewer.choice} choose={viewer.choose} /> : null}
               {bounds ? (
                 <span className="tabular-nums" data-testid="vector-selection-size">
                   {t('size', { width: round(bounds.width), height: round(bounds.height) })}
@@ -698,8 +704,8 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
             {view.toggles.rulers && state ? (
               <>
                 <div className="vector-ruler-corner" />
-                <Ruler axis="x" canvas={canvas} area={region} tick={viewTick} origin={state.origin} unit={state.units} label={t('view.rulerTop')} onGuide={onRulerGuide} />
-                <Ruler axis="y" canvas={canvas} area={region} tick={viewTick} origin={state.origin} unit={state.units} label={t('view.rulerLeft')} onGuide={onRulerGuide} />
+                <Ruler axis="x" canvas={canvas} area={region} tick={viewTick} origin={state.origin} unit={state.units} label={t('view.rulerTop')} onGuide={readOnly ? undefined : onRulerGuide} />
+                <Ruler axis="y" canvas={canvas} area={region} tick={viewTick} origin={state.origin} unit={state.units} label={t('view.rulerLeft')} onGuide={readOnly ? undefined : onRulerGuide} />
               </>
             ) : null}
             <KitDocumentCanvas
@@ -707,6 +713,8 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
               viewMemory={viewMemory}
               framed={false}
               initialArea={initialArea}
+              tool={readOnly ? viewer.tool : undefined}
+              decorate={readOnly ? viewer.decorate : undefined}
               decorateUnder={underArt}
               animated={typeEditing.collapsed}
               onView={(canvasView) => {

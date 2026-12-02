@@ -1,0 +1,16 @@
+format: 1
+id: regressions/issue-viewer-canvas
+feature: vector.editor.viewer
+intent: A viewer can pick art, pan, zoom, measure, use outline preview and navigate artboards. Dragging art or a ruler and double-clicking type leave the document intact. Agent reads describe the same drawing after those gestures.
+layer: gate
+source: { kind: probe, from: web/tests/hand/viewer.mjs, license: owned }
+input: []
+steps:
+  - exec:
+      cmd: [pnpm, --dir, web, exec, node, tests/hand/viewer.mjs, webkit]
+expected:
+  - actual: out:exec
+    compare: exit
+    value: 0
+requires: [webkit]
+since: "2026-12-02"

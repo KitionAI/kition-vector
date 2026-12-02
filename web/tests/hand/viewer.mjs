@@ -38,17 +38,23 @@ try {
   const surface = byId('kit-canvas-surface')
   await app.waitFor()
   await surface.waitFor()
+  const absent = async selector => assert.equal(await kit.locator(selector).count(), 0, selector)
+  const dialogs = '[role="dialog"], .kui-dialog, .kui-dialog-backdrop'
+  await absent(dialogs + ', .kui-toast')
   const primary = await page.evaluate(() => /Mac|iPhone|iPad/i.test(navigator.platform) ? 'Meta' : 'Control')
   const inspect = () => page.evaluate(() => window.devHost.connection().ai.inspect())
+  const query = (command, params = {}) => page.evaluate(async ([command, params]) => {
+    const answer = await window.devHost.connection().ai.run([{ command, params }], false)
+    return answer.completed[0].result
+  }, [command, params])
+  const originalDocument = await query('file.json')
+  assert.ok(originalDocument && originalDocument.layers)
   const before = await inspect()
   const nodes = before.details.layers.flatMap(layer => layer.children)
   assert.equal(nodes.find(node => node.id === title).text, 'Visitor map')
   assert.equal(nodes.find(node => node.id === rect).bounds.width, 60)
   const files = () => page.evaluate(() => Array.from(window.devHost.files, ([name, f]) => [name, f.version]))
   const original = await files()
-  const absent = async selector => assert.equal(await kit.locator(selector).count(), 0, selector)
-  const dialogs = '[role="dialog"], .kui-dialog, .kui-dialog-backdrop'
-  await absent(dialogs + ', .kui-toast')
   await absent('.vector-rail, .vector-proxies, [data-testid^="vector-control-"], [data-testid^="vector-dock-"], [data-testid="vector-menu-Window"], .vector-paste-catcher')
   assert.equal(await byId('vector-artboard-pick').locator('option').count(), 2)
   await byId('vector-menu-View').click()
@@ -95,6 +101,114 @@ try {
     for (const type of ['dragover', 'drop']) canvas.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: data }))
   })
   await absent('[data-drop="true"]')
+  // The host advertises AI in the viewer. Reads return the artwork and writes are refused.
+  const found = await query('file.find', { text: 'Visitor map' })
+  assert.equal(found.total, 1)
+  assert.equal(found.matches[0].id, title)
+  const refused = await page.evaluate(async () => {
+    const connection = window.devHost.connection()
+    const edit = [{ command: 'edit.delete', params: {} }]
+    const reasons = []
+    for (const call of [
+      () => connection.ai.run(edit, false),
+      () => connection.ai.run(edit, false, { draft: true }),
+      () => connection.model.batch({ ops: [{ op: 'command', id: 'edit.delete', params: {} }] }),
+    ]) {
+      try { await call(); reasons.push(null) }
+      catch (error) { reasons.push(error.data?.reason ?? error.data?.code ?? error.message) }
+    }
+    return reasons
+  })
+  for (const reason of refused) assert.match(reason, /read.only/i)
+
+  await app.focus()
+  await page.keyboard.press(primary + '+a')
+  assert.equal((await inspect()).details.selection.length, 2)
+  await page.keyboard.press('Escape')
+  await page.waitForFunction(async () => !(await window.devHost.connection().ai.inspect()).details.selection.length)
+  const picker = byId('vector-artboard-pick')
+  await byId('vector-artboard-next').click()
+  assert.equal(await picker.inputValue(), '1')
+  await byId('vector-artboard-previous').click()
+  assert.equal(await picker.inputValue(), '0')
+  await page.waitForFunction(() => window.devHost.presences.at(-1)?.viewport?.zoom > 0)
+  const viewport = () => page.evaluate(() => window.devHost.presences.at(-1).viewport)
+  await app.focus()
+  await page.keyboard.press(primary + '+1')
+  await page.waitForFunction(() => window.devHost.presences.at(-1).viewport.zoom === 1)
+  const zoom = (await viewport()).zoom
+  await byId('vector-zoom-in').click()
+  await page.waitForFunction(z => window.devHost.presences.at(-1)?.viewport?.zoom > z, zoom)
+
+  const point = async (x, y) => {
+    const v = await viewport(), box = await surface.boundingBox()
+    const [ox, oy] = before.details.origin
+    return { x: box.x + (x - ox - v.x) * v.zoom, y: box.y + (y - oy - v.y) * v.zoom }
+  }
+  const drag = async (p, dx, dy) => {
+    await page.mouse.move(p.x, p.y)
+    await page.mouse.down()
+    await page.mouse.move(p.x + dx, p.y + dy, { steps: 8 })
+    await page.mouse.up()
+  }
+  // The selected rectangle gets a plain DOM outline. Engine anchor and resize handles
+  // would change the raster canvas around the rectangle.
+  const selectionPixels = async p => {
+    const box = await surface.boundingBox()
+    return surface.evaluate((canvas, { x, y }) => {
+      const dpr = canvas.width / canvas.clientWidth
+      const ctx = canvas.getContext('2d')
+      return Array.from(ctx.getImageData(Math.round(x * dpr) - 6, Math.round(y * dpr) - 6, 12, 12).data)
+    }, { x: p.x - box.x, y: p.y - box.y })
+  }
+  const corner = await point(130, 90)
+  const pixels = await selectionPixels(corner)
+  let at = await point(160, 120)
+  await page.mouse.click(at.x, at.y)
+  await page.waitForFunction(async id => (await window.devHost.connection().ai.inspect()).details.selection[0] === id, rect)
+  assert.equal(await byId('vector-selection-size').isVisible(), true)
+  assert.deepEqual(await selectionPixels(corner), pixels)
+  const oldX = (await viewport()).x
+  await drag(at, 45, 10)
+  await page.waitForFunction(x => window.devHost.presences.at(-1).viewport.x !== x, oldX)
+  assert.deepEqual((await inspect()).details.layers, before.details.layers)
+  const textBox = nodes.find(n => n.id === title).bounds
+  at = await point(textBox.x + textBox.width / 2, textBox.y + textBox.height / 2)
+  await page.mouse.dblclick(at.x, at.y)
+  await page.waitForFunction(async id => (await window.devHost.connection().ai.inspect()).details.selection[0] === id, title)
+  await page.keyboard.type('private edit')
+  assert.equal((await inspect()).details.typing.editing, null)
+  assert.equal(await byId('vector-status').textContent(), 'Visitor map')
+  await absent('textarea.kui-text-sink, [contenteditable="true"]')
+
+  const tool = byId('vector-viewer-tool')
+  assert.deepEqual(await tool.locator('option').evaluateAll(rows => rows.map(o => o.value)), ['selection', 'hand', 'zoom', 'measure'])
+  await tool.selectOption('measure')
+  at = await point(160, 120)
+  const scale = (await viewport()).zoom
+  await drag(at, 24 * scale, 0)
+  const reading = await byId('vector-status').textContent()
+  const distance = /^D: ([\d.]+) pt/.exec(reading)
+  assert.ok(distance && Math.abs(Number(distance[1]) - 24) < 1, reading)
+  await tool.selectOption('hand')
+  const handX = (await viewport()).x
+  await drag(at, -25, -10)
+  await page.waitForFunction(x => window.devHost.presences.at(-1).viewport.x !== x, handX)
+  await tool.selectOption('zoom')
+  await page.mouse.click(at.x, at.y)
+  await page.waitForFunction(z => window.devHost.presences.at(-1).viewport.zoom > z, scale)
+  await tool.selectOption('selection')
+  await app.focus()
+  await page.keyboard.press(primary + '+y')
+  await page.waitForFunction(async () => (await window.devHost.connection().ai.inspect()).details.view.outline)
+  await page.keyboard.press(primary + '+r')
+  const ruler = byId('vector-ruler-x')
+  await ruler.waitFor()
+  const top = await ruler.boundingBox()
+  await drag({ x: top.x + top.width / 2, y: top.y + top.height / 2 }, 0, 80)
+  assert.deepEqual(await query('guide.list'), [])
+  assert.deepEqual(await query('file.json'), originalDocument)
+
 
   const after = await inspect()
   assert.deepEqual(after.details.layers, before.details.layers)

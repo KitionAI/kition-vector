@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import { useKitStore, type KitCanvasHandle, type KitCanvasView } from '@kition/sdk/editor'
+import { useKitStore, type KitEngine, type KitCanvasHandle, type KitCanvasView } from '@kition/sdk/editor'
 import type { VectorInfo } from '../vector'
 import type { GuideLine } from './decorations'
 import { DEFAULT_TOGGLES, RENDERED, engineViewOf, keptOf, keptPart, looksOf, type Toggles, type ViewToggle } from './model'
@@ -13,7 +13,8 @@ const NO_MODS = JSON.stringify({ shift: false, alt: false, command: false, contr
 
 type Options = {
   /** The open document (null before it opened). */
-  doc: unknown
+  doc: KitEngine | null
+  readOnly: boolean
   info: VectorInfo | null
   /** The engine's `inspect().view`. */
   inspectedView: unknown
@@ -35,7 +36,7 @@ type GuideRow = { index?: number; vertical?: boolean; pos?: number; selected?: b
  * deleted); the drawing's ruler guides, read with `guide.list` after every change; a guide dragged
  * out of a ruler.
  */
-export function useView({ doc, info, inspectedView, tool, refreshTools, canvas, query, revision }: Options) {
+export function useView({ doc, readOnly, info, inspectedView, tool, refreshTools, canvas, query, revision }: Options) {
   const [kept, setKept] = useKitStore('kit.vector', 'viewToggles', { initial: keptPart(DEFAULT_TOGGLES), validate: keptOf })
   const [rendered, setRendered] = useState({ outline: DEFAULT_TOGGLES.outline, pixelPreview: DEFAULT_TOGGLES.pixelPreview })
   const toggles: Toggles = useMemo(() => ({ ...DEFAULT_TOGGLES, ...kept, ...rendered }), [kept, rendered])
@@ -44,10 +45,17 @@ export function useView({ doc, info, inspectedView, tool, refreshTools, canvas, 
 
   const toolNow = useRef(tool)
   toolNow.current = tool
-  const send = useCallback((body: unknown, zoom?: number) => {
+  const send = useCallback(async (body: { set?: Partial<Toggles>; screen?: object; ruler?: object }, zoom?: number) => {
+    if (readOnly) {
+      if (body.set && doc) {
+        await doc.invoke('setViewToggles', JSON.stringify(body.set))
+        await doc.refreshInfo()
+      }
+      return
+    }
     const at = zoom ?? canvas.current?.view()?.zoom ?? 1
     return toolNow.current('toolKey', [`${REQUEST}${JSON.stringify(body)}`, NO_MODS, at], true).catch(() => null)
-  }, [canvas])
+  }, [canvas, readOnly, doc])
 
   // A drawing opened: the engine takes the toggles as they are.
   useEffect(() => {
@@ -76,6 +84,7 @@ export function useView({ doc, info, inspectedView, tool, refreshTools, canvas, 
   const screen = useRef<{ pending: KitCanvasView | null; busy: boolean; sent: string }>({ pending: null, busy: false, sent: '' })
   const onView = useCallback(
     (view: KitCanvasView) => {
+      if (readOnly) return
       const state = screen.current
       const key = `${view.x},${view.y},${view.width},${view.height},${view.zoom}`
       if (key === state.sent) return
@@ -93,7 +102,7 @@ export function useView({ doc, info, inspectedView, tool, refreshTools, canvas, 
       }
       void next()
     },
-    [doc, send],
+    [doc, readOnly, send],
   )
 
   // The ruler guides, read after every change of the drawing.

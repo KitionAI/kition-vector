@@ -1148,6 +1148,13 @@ pub mod web {
             self.0.set_read_only(read_only);
         }
 
+        /// Changes the renderer's session-local view settings without sending an editing tool a key.
+        #[wasm_bindgen(js_name = setViewToggles)]
+        pub fn set_view_toggles(&mut self, toggles: &str) -> Result<(), JsError> {
+            let set = serde_json::from_str(toggles).map_err(|e| JsError::new(&e.to_string()))?;
+            self.0.toggles.set(&set).map_err(error)
+        }
+
         /// A property inspector uses the same rebasable interaction as a canvas drag.
         #[wasm_bindgen(js_name = propertyPreview)]
         pub fn property_preview(&mut self, token: u32, command: &str, params: &str) -> Result<String, JsError> {
