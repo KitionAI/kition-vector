@@ -99,9 +99,9 @@ with the following JSON scope strings.
 
 | Operation | Scope | Held during |
 |---|---|---|
-| Move, resize, restyle or delete existing artwork | `{"type":"object","page":"<parent>","id":"<node>"}` for each target | Command or pointer gesture |
+| Move, resize, restyle or delete existing artwork | `{"type":"object","page":"<parent>","id":"<node>"}` for each target | Command, pointer gesture, panel scrub or dialog preview |
 | Edit or remove a layer or group | Its object scope and `{"type":"page","page":"<container>"}` for its subtree's containers | Command or gesture |
-| Reorder artwork, create or delete a layer | Its parent's page scope. The root layer order is `drawing`. Existing targets also take their object scopes. | Structural edit |
+| Reorder artwork, create or delete a layer | Its parent's page scope. The root layer order is `drawing`. Existing targets also take their object scopes. | Structural edit, including the source and destination when reparenting |
 | Change artboard order or membership | Page `drawing.artboards`. An affected existing artboard takes its own object scope on that page. | Structural edit |
 | Move or change an artboard | Its object scope on `drawing.artboards` | Command or gesture |
 | Add fresh artwork or type into a text story | No lease | Text merges in the node's or thread's marked text field |
@@ -110,4 +110,8 @@ Presence uses durable KDM IDs. For text it includes Unicode character offsets an
 the selection. The SDK collaboration overlay locates object bounds, text carets and selected
 text through the drawing layout and the current canvas transform. Export, print and thumbnail
 rendering read the engine drawing. Remote deletion prunes the selection and closes an active
-text edit on the removed object.
+text edit on the removed object and tells the editor. A property preview follows the merged
+drawing and commits as one step on release or confirmation. Freehand extensions use the
+existing path, and strokes that cut or erase reserve the artwork they reach. A shared native
+checkpoint is serialized with the IDs a fresh reader assigns to the replica. Existing
+sessions retain their own numeric tool handles during concurrent object creation.

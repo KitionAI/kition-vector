@@ -23,10 +23,9 @@ export function useDebounced<T>(value: T, ms: number): T {
  * the last change), `ok` that leaves one history step with `params` (or with `extra` over them:
  * the transform dialogs' Copy), and `cancel` that takes the preview's step away.
  *
- * The preview's step is taken away with `edit.undo`: the engine's own interaction preview is not exposed by the binding, and the
- * session's change tracking (revisions, the agent's view, the host's replica) follows only
- * commands. So after Cancel, Edit › Redo could bring the cancelled preview back. A refused or
- * failed run throws, so the dialog shows why and stays open.
+ * A shared drawing holds its leased property preview in an engine interaction until OK or
+ * Cancel. A standalone preview uses the existing local undo step. A refused run leaves the
+ * dialog open with the reason.
  */
 export function useCommandPreview(command: string, params: Record<string, unknown>, previewing: boolean) {
   const { session, host, t } = useKitEditor()

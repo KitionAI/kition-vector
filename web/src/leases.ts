@@ -4,7 +4,19 @@ import { kitLeases, withObjectLease, type HostConnection, type KitEngine, type K
 
 export type Box = [number, number, number, number]
 type Row = { local: number; id: string; parent: string; container: boolean; layer: boolean; text: boolean; bounds: Box | null }
-export type Scene = { nodes: Row[]; boards: { id: string; bounds: Box; art: number[] }[]; threads: {id: string; frames: number[]}[]; artboard: {active: number; moveArt: boolean; scaleArt: boolean}; subjects: number[]; presence: KitPresence; activeLayer: number | null; layerRows: number[]; tool: string }
+export type Scene = {
+  nodes: Row[]
+  boards: { id: string; bounds: Box; art: number[] }[]
+  threads: { id: string; frames: number[] }[]
+  artboard: { active: number; moveArt: boolean; scaleArt: boolean }
+  subjects: number[]
+  clipboardBoard: boolean
+  toolOptions: { size?: number; diameter?: number }
+  presence: KitPresence
+  activeLayer: number | null
+  layerRows: number[]
+  tool: string
+}
 type Scope = { type: 'object'; page: string; id: string } | { type: 'page'; page: string }
 
 export async function sceneOf(doc: KitEngine): Promise<Scene> {
@@ -49,14 +61,21 @@ function nodeScopes(scene: Scene, rows: Row[], order: boolean) {
 type Params = Record<string, unknown>
 type Agent = Parameters<KitEngine['execute']>[3]
 function commandScopes(scene: Scene, command: string, params: Params, agent?: Agent): Scope[] {
+  if (scene.clipboardBoard && command.startsWith('edit.paste')) return [page(boardList)]
+  if (command === 'path.add') return []
+  if (command === 'path.freehand' || command === 'brush.freehand') {
+    const id = (params.extend as {id?: number} | undefined)?.id
+    return nodeScopes(scene, scene.nodes.filter(n => n.local === id), false)
+  }
   if (/^shape\.|^(text\.(add|editRange)|symbol\.place|file\.place|edit\.(duplicate|paste|pasteInFront|pasteInBack|undo|redo))$/.test(command)) return []
   const saved = agent?.state.state ? JSON.parse(agent.state.state) : null
   const selection: unknown[] = agent?.set?.on ?? saved?.selection?.objects ?? scene.presence.selection
-  const named = [params.ids, params.id, params.source, params.parent].flat().filter(id => id != null)
+  const named = [params.ids, params.id, params.source, params.parent, ...(command === 'layer.move' ? [] : [params.target])].flat().filter(id => id != null)
   const active = saved?.currentLayer ?? scene.activeLayer
   const highlighted: unknown[] = saved?.layerRows ?? scene.layerRows
   const base = named.length ? named : command.startsWith('layer.') ? highlighted.length ? highlighted : [active] : selection
-  const targets = !named.length && !agent && /^(appearance|transparency|effect)\./.test(command) ? scene.subjects : base
+  const subjects = agent?.set?.on?.length ? agent.set.on : saved?.selection?.target ? [saved.selection.target] : saved?.selection?.objects ?? scene.subjects
+  const targets = !named.length && /^(appearance|transparency|effect)\./.test(command) ? subjects : base
   const rows = scene.nodes.filter(n => targets.includes(n.id) || targets.includes(n.local) || targets.includes(String(n.local)))
   if (command === 'command.batch' && Array.isArray(params.commands)) {
     return params.commands.flatMap((s: { command: string; params?: Params }) => commandScopes(scene, s.command, s.params ?? {}, agent))
@@ -86,7 +105,12 @@ function commandScopes(scene: Scene, command: string, params: Params, agent?: Ag
     return [page(parent?.id ?? 'drawing')]
   }
   const order = /^(arrange\.|layer\.(move|delete|merge|flatten|reverse|duplicate|collectInNew|releaseToLayers)|object\.reorder|text\.thread\.)/.test(command)
+  if (command === 'layer.flatten') return nodeScopes(scene, scene.nodes.filter(n => n.parent === 'drawing'), true)
+  if (['layer.hideOthers', 'layer.lockOthers', 'layer.outlineOthers', 'layer.showAll', 'layer.previewAll', 'layer.unlockAll'].includes(command)) {
+    return nodeScopes(scene, scene.nodes.filter(n => n.layer), false)
+  }
   const scopes = nodeScopes(scene, rows, order)
+  if (command === 'arrange.sendToCurrentLayer' && currentLayer) scopes.push(page(currentLayer.id))
   if (command === 'layer.move') {
     const dest = scene.nodes.find(n => n.local === params.target)
     if (dest) {
@@ -221,7 +245,15 @@ export function propertyEdit(editor: Pick<ReturnType<typeof useKitEditor>, 'sess
   }
 }
 
-const newArt = /^(rectangle|roundedRectangle|ellipse|polygon|star|flare|line|arc|spiral|rectangularGrid|polarGrid|pencil|paintbrush|blobBrush|symbolSprayer)$/
+const strokeCommands: Record<string, string> = { blobBrush: 'path.blob', eraser: 'path.eraseRegion', knife: 'path.knife', join: 'path.joinScrub' }
+const byGeometry = new Set([...Object.values(strokeCommands), 'symbol.adjust', 'shaper.select', 'shaper.scribble', 'object.liquify'])
+async function pickedRows(doc: KitEngine, scene: Scene, command: string, params: Params, targets: unknown[]) {
+  const selection = scene.nodes.filter(n => targets.includes(n.id) || targets.includes(n.local) || targets.includes(String(n.local))).map(n => n.local)
+  const ids: number[] = JSON.parse(await doc.invoke<string>('collaborationPicked', command, JSON.stringify(params), JSON.stringify(selection)))
+  return scene.nodes.filter(n => ids.includes(n.local))
+}
+
+const newArt = /^(rectangle|roundedRectangle|ellipse|polygon|star|flare|line|arc|spiral|rectangularGrid|polarGrid|symbolSprayer)$/
 const typeTool = /^(type|areaType|typeOnPath|verticalType|verticalAreaType|verticalTypeOnPath)$/
 
 /** Install at the engine call boundary. Agent context and the ordered input queue are both
@@ -251,13 +283,23 @@ export function useDrawingLeases(host: HostConnection, doc: KitEngine | null) {
       }
       const edit = () => execute(command, params, origin, agent)
       if (!(await catalog).has(command) || params.peek === true) return edit()
-      const scopes = commandScopes(await sceneOf(doc), command, params, agent)
+      const scene = await sceneOf(doc)
+      const scopes = commandScopes(scene, command, params, agent)
+      if (byGeometry.has(command)) {
+        const saved = agent?.state.state ? JSON.parse(agent.state.state) : null
+        const selection = agent?.set?.on ?? saved?.selection?.objects ?? scene.presence.selection
+        scopes.push(...nodeScopes(scene, await pickedRows(doc, scene, command, params, selection), false))
+      }
       return guarded(host, scopes, edit, command)
     }
     let drop: Release | null = null
+    let stroke: { scene: Scene; command: string; points: number[][]; held: Set<string>; releases: Release[] } | null = null
     let refused = false
     let closed = false
     async function release() {
+      const path = stroke
+      stroke = null
+      if (path) for (const release of path.releases.reverse()) await release()
       const held = drop
       drop = null
       await held?.()
@@ -288,15 +330,20 @@ export function useDrawingLeases(host: HostConnection, doc: KitEngine | null) {
         if (newArt.test(scene.tool) && !p.mods?.command && !p.mods?.control) return call()
         const hit = JSON.parse(await doc.invoke<string>('collaborationHit', p.x, p.y, p.zoom))
         const target = scene.nodes.find(n => n.local === hit.node)
-        if (typeTool.test(scene.tool) && (!target || target.text || scene.tool === 'type' || scene.tool === 'verticalType')) return call()
+        if (typeTool.test(scene.tool) && !p.mods?.command && !p.mods?.control && (!target || target.text || scene.tool === 'type' || scene.tool === 'verticalType')) return call()
+        if (strokeCommands[scene.tool]) {
+          stroke = { scene, command: strokeCommands[scene.tool]!, points: [], held: new Set(), releases: [] }
+        }
         const selected = scene.nodes.filter(n => scene.presence.selection.includes(n.id))
-        const rows = target && !selected.some(n => n.id === target.id) ? [target] : selected
+        const rows = ['pencil', 'paintbrush'].includes(scene.tool) ? scene.nodes.filter(n => n.local === hit.extend)
+          : scene.tool === 'pen' && target ? [...selected, target]
+          : target && !selected.some(n => n.id === target.id) ? [target] : selected
         const board = scene.boards[hit.artboard]
         const scopes = scene.tool === 'artboard'
           ? commandScopes(scene, board ? 'artboard.move' : 'artboard.new', { index: hit.artboard, copy: p.mods?.alt, moveArt: scene.artboard.moveArt || scene.artboard.scaleArt })
-          : nodeScopes(scene, scene.tool === 'pen' && !target && !selected.length ? [] : rows, false)
-        if (!scopes.length) return call()
-        try { drop = await reserveAll(host, scopes, scene.tool) }
+          : nodeScopes(scene, rows, false)
+        if (!scopes.length && !stroke) return call()
+        try { if (!stroke) drop = await reserveAll(host, scopes, scene.tool) }
         catch (error) {
           if (!(error instanceof KitRpcError)) throw error
           refused = true
@@ -305,6 +352,24 @@ export function useDrawingLeases(host: HostConnection, doc: KitEngine | null) {
         if (closed) { await release(); return noChange() }
       }
       if (refused && ['drag', 'up', 'doubleClick'].includes(p.action)) return noChange()
+      if (stroke && ['down', 'drag', 'up'].includes(p.action)) {
+        const hit = JSON.parse(await doc.invoke<string>('collaborationHit', p.x, p.y, p.zoom))
+        stroke.points.push(hit.point)
+        const scene = await sceneOf(doc)
+        const rows = await pickedRows(doc, scene, stroke.command,
+          { points: stroke.points, size: stroke.scene.toolOptions.size }, scene.presence.selection)
+        const scopes = nodeScopes(scene, rows, false).filter(s => !stroke!.held.has(JSON.stringify(s)))
+        try {
+          if (scopes.length) stroke.releases.push(await reserveAll(host, scopes, stroke.command))
+          for (const s of scopes) stroke.held.add(JSON.stringify(s))
+        } catch (error) {
+          if (!(error instanceof KitRpcError)) throw error
+          refused = true
+          try { if (p.action !== 'down') await tool('toolKey', ['Escape', '{}', p.zoom], true) }
+          finally { await release() }
+          return noChange()
+        }
+      }
       if (p.action === 'up') {
         try { return await call() } finally { await release() }
       }

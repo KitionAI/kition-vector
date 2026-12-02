@@ -59,7 +59,7 @@ impl VectorDocument {
             }
         }
         Ok(
-            json!({"nodes":nodes, "boards":boards, "threads":threads, "artboard":self.session.tool_options_of("artboard"), "subjects":state.selection.subjects(), "presence":presence, "tool":self.session.tool_id(),
+            json!({"nodes":nodes, "boards":boards, "threads":threads, "artboard":self.session.tool_options_of("artboard"), "clipboardBoard":self.session.clipboard.artboard.is_some(), "toolOptions":options, "subjects":state.selection.subjects(), "presence":presence, "tool":self.session.tool_id(),
             "activeLayer":state.active_layer.map(|id| id.0), "layerRows":state.layer_rows.iter().map(|id| id.0).collect::<Vec<_>>() }),
         )
     }
@@ -135,7 +135,13 @@ impl VectorDocument {
             kition_vector_doc::hit::HitOptions { tol: 5.0 / zoom.max(0.01), scope: st.isolation, ..Default::default() },
         );
         let id = hit.map(|h| if self.session.tool_id() == "directSelection" { h.leaf } else { h.top_object(st.isolation) });
-        Ok(json!({"node":id.map(|n| n.0), "artboard":st.doc.artboard_at(point)}))
+        let extend = matches!(self.session.tool_id(), "pencil" | "paintbrush")
+            .then(|| {
+                let radius = self.session.tool_options()["editWithin"].as_f64().unwrap_or(12.0) / zoom.max(1e-9);
+                kition_vector_tools::draw2::GestureTool::extend_at(&st.doc, &st.selection.objects, point, radius).map(|(id, _)| id.0)
+            })
+            .flatten();
+        Ok(json!({"node":id.map(|n| n.0), "extend":extend, "point":[point.x, point.y], "artboard":st.doc.artboard_at(point)}))
     }
 }
 

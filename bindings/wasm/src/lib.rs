@@ -1171,6 +1171,17 @@ pub mod web {
             Ok(json!(places).to_string())
         }
 
+        /// The same geometry-based targets the engine's destructive stroke commands use.
+        #[wasm_bindgen(js_name = collaborationPicked)]
+        pub fn collaboration_picked(&self, command: &str, params: &str, selected: &str) -> Result<String, JsError> {
+            let st = self.0.active().map_err(error)?;
+            let mut selection = st.selection.clone();
+            selection.objects = serde_json::from_str(selected).map_err(|e| JsError::new(&e.to_string()))?;
+            let params = serde_json::from_str(params).map_err(|e| JsError::new(&e.to_string()))?;
+            let ids = kition_vector_engine::cmd::picks::picked(&st.doc, &selection, command, &params).unwrap_or_default();
+            Ok(json!(ids).to_string())
+        }
+
         #[wasm_bindgen(js_name = collaborationHit)]
         pub fn collaboration_hit(&self, x: f64, y: f64, zoom: f64) -> Result<String, JsError> {
             self.0.collaboration_hit(x, y, zoom).map(|v| v.to_string()).map_err(error)

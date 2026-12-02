@@ -136,3 +136,27 @@ test('simultaneous additions keep both selections and reopen to one native drawi
   assert.deepEqual(checkpoint(b), saved)
   assert.deepEqual(checkpoint(join(saved)), saved)
 })
+
+test('a property preview survives delivery, exports only on commit, and cancels without an undo step', t => {
+  const { a, b, ids, submit } = room(t)
+  const history = () => JSON.parse(a.inspect()).history
+  const original = find(a, ids[0]).fill
+  const before = history()
+  const preview = (token, color) => a.propertyPreview(token, 'paint.setFill', JSON.stringify({ ids: [ids[0]], color }))
+  preview(1, '#ab4293')
+  assert.equal(a.exportLive().length, 0)
+  fill(b, [ids[1]], '#fb8151')
+  submit(b)
+  assert.equal(find(a, ids[0]).fill, '#ab4293')
+  a.endPropertyPreview(1, false)
+  assert.equal(find(a, ids[0]).fill, original)
+  assert.equal(find(a, ids[1]).fill, '#fb8151')
+  assert.deepEqual(history(), before)
+  assert.equal(a.exportLive().length, 0)
+  preview(2, '#21cdb1')
+  preview(2, '#668391')
+  a.endPropertyPreview(2, true)
+  submit(a)
+  assert.equal(history().length, before.length + 1)
+  assert.equal(find(b, ids[0]).fill, '#668391')
+})

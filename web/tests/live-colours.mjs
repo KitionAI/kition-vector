@@ -33,6 +33,15 @@ try {
     await window.devHost.open('Sample.kvector', bytes)
     await window.devHost.connection().save()
   })
+  async function waitForState(check, message) {
+    const until = Date.now() + 30000
+    while (Date.now() < until) {
+      const current = await inspect()
+      if (check(current)) return current
+      await new Promise(resolve => setTimeout(resolve, 50))
+    }
+    throw new Error(message)
+  }
   const initial = await inspect()
   const layer = initial.layers[0]
   const target = layer.children[0]
@@ -170,7 +179,7 @@ try {
   await page.evaluate(id => window.remote('paint.setFill', { ids: [id], color: '#19a3eb' }), neighbour.id)
   await page.mouse.move(x + 45, y + 20, { steps: 5 })
   await page.mouse.up()
-  await page.waitForFunction(async id => (await window.devHost.connection().ai.inspect()).details.selection.includes(id), target.id)
+  await waitForState(s => s.selection.includes(target.id) && s.layers[0].children.find(n => n.id === target.id)?.bounds.x > target.bounds.x + 10, 'drag did not settle')
   assert((await node(target.id)).bounds.x > target.bounds.x + 10, 'the interrupted drag commits its final displacement')
   assert.equal((await node(neighbour.id)).fill, '#19a3eb')
   await page.waitForFunction(id => window.devHost.presences.at(-1)?.selection.includes(id), ids.target)
@@ -182,10 +191,14 @@ try {
   const textBox = await kit.locator('[data-mark="selection"]').boundingBox()
   await page.mouse.dblclick(textBox.x + textBox.width / 2, textBox.y + textBox.height / 2)
   const sink = kit.locator('textarea.kui-text-sink')
-  await sink.dispatchEvent('compositionstart', { data: '' })
-  await sink.dispatchEvent('compositionupdate', { data: 'zhong' })
-  await page.waitForFunction(async () => (await window.devHost.connection().ai.inspect()).details.typing.composing)
-  const composing = (await inspect()).typing
+  await waitForState(s => s.typing.editing === ids.localLabel, 'double-click did not begin editing the shared text')
+  await sink.evaluate(field => {
+    field.dispatchEvent(new CompositionEvent('compositionstart', { data: '', bubbles: true }))
+    field.value = 'zhong'
+    field.dispatchEvent(new CompositionEvent('compositionupdate', { data: 'zhong', bubbles: true }))
+    field.dispatchEvent(new InputEvent('input', { data: 'zhong', inputType: 'insertCompositionText', isComposing: true, bubbles: true }))
+  })
+  const { typing: composing } = await waitForState(s => s.typing.composing && s.typing.editing === ids.localLabel, 'marked text did not become active')
   const viewport = await page.evaluate(() => window.devHost.presences.at(-1)?.viewport)
   assert(viewport?.zoom > 0)
   await page.evaluate(id => window.remote('object.move', { ids: [id], dx: 7, dy: 0 }), neighbour.id)
@@ -210,6 +223,28 @@ try {
   assert.deepEqual(await version(), saved)
   assert.equal(await page.evaluate(async () => (await window.devHost.connection().live.export()).changes.byteLength), 0)
   assert.equal(await kit.locator('body').evaluate(() => window.openChanges), 0, 'reopening the checkpoint sends no replica/changed')
+  const viewer = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+  await viewer.goto('http://127.0.0.1:' + server.httpServer.address().port + '/dev.html?role=viewer&presence=1&replica=1')
+  await viewer.waitForFunction(() => window.devHost?.connection()?.historyAuthors)
+  await viewer.evaluate(async peer => {
+    const host = window.devHost, connection = host.connection()
+    const { changes, blobs } = await connection.replica.exportChanges(new ArrayBuffer(0))
+    const mod = await import('/engine/kition_vector_kit.js')
+    await mod.default()
+    const drawing = mod.VectorDocument.openWithReplica('Sample.kvector', new Uint8Array(), new Uint8Array(changes), new Uint8Array(blobs))
+    const node = JSON.parse(drawing.collaborationScene()).nodes.find(n => !n.container && n.bounds?.[2] > 0 && n.bounds[3] > 0)
+    drawing.free()
+    host.setPeers([{ ...peer, selection: [node.id] }])
+    await connection.historyAuthors.show([{ author: peer, objects: [node.id] }])
+  }, peer)
+  const viewerKit = viewer.frameLocator('#kit')
+  const historyMark = viewerKit.locator('[data-mark="history"]').first()
+  await historyMark.waitFor({ state: 'visible' })
+  assert.deepEqual(await historyMark.boundingBox(), await viewerKit.locator('[data-mark="selection"]').first().boundingBox())
+  assert.equal(await historyMark.evaluate(el => getComputedStyle(el).outlineColor), 'rgb(189, 71, 118)')
+  await viewer.evaluate(() => window.devHost.connection().historyAuthors.clear())
+  await historyMark.waitFor({ state: 'detached' })
+
 } finally {
   await browser.close()
   await server.close()

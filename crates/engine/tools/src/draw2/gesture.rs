@@ -117,11 +117,10 @@ impl GestureTool {
     }
 
     /// The selected open path whose end is near `p`.
-    fn find_extend(&self, cx: &ToolContext, p: Point) -> Option<(NodeId, bool)> {
-        let tol = cx.tol(self.edit_within);
-        for id in &cx.selection.objects {
-            let Some(pd) = cx.doc.node(*id).and_then(|n| n.path_data()) else { continue };
-            if !cx.doc.is_editable(*id) {
+    pub fn extend_at(doc: &kition_vector_doc::Document, selection: &[NodeId], p: Point, tol: f64) -> Option<(NodeId, bool)> {
+        for id in selection {
+            let Some(pd) = doc.node(*id).and_then(|n| n.path_data()) else { continue };
+            if !doc.is_editable(*id) {
                 continue;
             }
             let Some(sp) = pd.subpaths.iter().rev().find(|s| !s.closed && !s.anchors.is_empty()) else { continue };
@@ -194,7 +193,7 @@ impl Tool for GestureTool {
             PointerKind::Down => {
                 self.active = true;
                 self.began = false;
-                self.extend = if self.draws_path() { self.find_extend(cx, p) } else { None };
+                self.extend = if self.draws_path() { Self::extend_at(cx.doc, &cx.selection.objects, p, cx.tol(self.edit_within)) } else { None };
                 // A path continued starts at its end; a new one where it snaps.
                 let start = if self.snaps() && self.extend.is_none() { self.snap.press(cx, p, &[], None) } else { p };
                 self.clear();
