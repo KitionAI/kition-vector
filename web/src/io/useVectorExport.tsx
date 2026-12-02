@@ -10,7 +10,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { exportFields, exportParams, type ExportField, type ExportOptions, type ExportScopeOption, type KitEditor } from '@kition/sdk/editor'
 import type { ExportValue } from '@kition/tessera/ui'
 import type { VectorInfo } from '../vector'
-import type { ExportAnswer } from '../exporting'
+import { exportStem, type ExportAnswer } from '../exporting'
 import { FORMAT_LABELS, PICTURE_TYPES, RASTER_FORMATS, answerSize, exportScopes, exportedFilesOf, previewParams, scopeParams } from './exportOptions'
 import { formatBytes } from './files'
 import { errorMessage } from './errors'
@@ -137,13 +137,7 @@ export function useVectorExport(editor: KitEditor, info: VectorInfo | null, curr
         if (outlineText) shown.embedFonts = null
       }
       if (scope !== 'selection') shown.perObject = null
-      if (value.format === 'jpg') {
-        // On a format change the frame resets an unavailable choice. Once opaque, the regular
-        // colour field can pick any RGB background.
-        shown.background = value.background === 'transparent'
-          ? { label: t('exportBackground'), kind: 'choice', options: [{ value: '#ffffff', label: t('dialog.background.white') }], default: '#ffffff' }
-          : { label: t('exportBackground'), kind: 'color', transparent: false, default: '#ffffff' }
-      }
+      if (value.format === 'jpg') shown.background = { label: t('exportBackground'), kind: 'color', transparent: false, default: '#ffffff' }
       return made
         .filter((field) => shown[field.name] !== null)
         .map((field) => (shown[field.name] ? ({ ...field, ...shown[field.name] } as ExportField) : field))
@@ -156,6 +150,7 @@ export function useVectorExport(editor: KitEditor, info: VectorInfo | null, curr
       defaultScope: 'all',
       ppi: 72,
       formatLabels: FORMAT_LABELS,
+      baseName: () => exportStem(host.init.document.name),
       fields,
       preview: (value, scope) => {
         if (!value.format) return undefined
@@ -187,15 +182,16 @@ export function useVectorExport(editor: KitEditor, info: VectorInfo | null, curr
           pending,
         }
       },
-      run: async (params, { signal, progress }) => {
+      run: async (params, { signal, progress, editor }) => {
+        const at = now.current.info
+        const title = editor.session.info?.inspected?.title
         progress({ fraction: null, phrase: t('busy.export') })
         const text = await editor.session.run('file.export', params)
         if (signal.aborted) throw new DOMException('The export was stopped', 'AbortError')
         const answer = (text ? JSON.parse(text) : null) as ExportAnswer | null
         if (!answer?.dataBase64) throw new Error(t('exportNoFile'))
-        const at = now.current.info
         const every = params.pages === 'all' && !params.ids ? (at?.artboards.map((artboard) => artboard.name) ?? []) : []
-        return exportedFilesOf(answer, host.init.document, String(params.format), every)
+        return exportedFilesOf(answer, { ...host.init.document, ...(typeof title === 'string' ? { title } : {}) }, String(params.format), every)
       },
     }),
     // `made` redraws the preview once it is ready.

@@ -8,7 +8,6 @@ import {
   PLACE_ACCEPT,
   TEMPLATE_ACCEPT,
   copiedText,
-  copyName,
   copyTypes,
   dragHasFiles,
   dropCenters,
@@ -30,7 +29,7 @@ import {
  * Files in and out, every one through the host or the browser's own
  * clipboard and drag (Kit UI protocol UI-K2): File › Open… (the host's picker, then `host/open`),
  * Save (a drawing read from SVG, PDF or EPS is saved as a `.kvector` beside it, never over it),
- * Save a Copy…, New from Template…, Place… (the host's picker, placed in the middle of the view);
+ * New from Template…, Place… (the host's picker, placed in the middle of the view);
  * the system clipboard (Copy and Cut put the copy there as SVG, text and PNG as well as in the
  * engine's clipboard; Paste takes in SVG markup, pictures, PDF and text other applications put
  * there); and files dragged from the computer onto the canvas, placed where they drop. App
@@ -41,7 +40,6 @@ export type FileIo = {
   open: () => void
   /** File › Save: the host's save for a drawing, a `.kvector` beside the file for one read from another format. */
   save: () => void
-  saveCopy: () => void
   newFromTemplate: () => void
   place: () => void
   /** Whether the editor runs `command` itself (Copy, Cut and Paste from a menu, with the system clipboard). */
@@ -371,24 +369,21 @@ export function VectorFileIo({
       if (!answer?.dataBase64) throw new Error('the drawing could not be written as a file')
       return fromBase64(answer.dataBase64)
     }
-    const writeBeside = async (name: string, title: (path: string) => string) => {
+    const save = async () => {
+      const { editor: e } = now.current
+      if (host.readOnly) return
+      if (isNative(e.session.path)) return void e.save()
+      const name = nativeName(e.session.path)
       const started = busy.begin(t('busy.save'))
       try {
         const bytes = await nativeBytes()
         if (busy.end(started)) return
         const path = await host.exportFile(name, bytes)
-        announceWritten(host, t, title(path), path)
+        announceWritten(host, t, t('file.savedNative', { path }), path)
       } catch (error) {
         if (!busy.end(started)) report(t('file.saveFailed'), error)
       }
     }
-    const save = () => {
-      const { editor: e } = now.current
-      if (host.readOnly) return
-      if (isNative(e.session.path)) return void e.save()
-      void writeBeside(nativeName(e.session.path), (path) => t('file.savedNative', { path }))
-    }
-    const saveCopy = () => void writeBeside(copyName(now.current.editor.session.path), (path) => t('file.savedCopy', { path }))
     const newFromTemplate = async () => {
       const { hostPick: picker } = now.current
       if (!picker.can) return
@@ -424,7 +419,6 @@ export function VectorFileIo({
     api.current = {
       open: () => void pickOpen(),
       save,
-      saveCopy,
       newFromTemplate: () => void newFromTemplate(),
       place: () => void place(),
       handles: (command) => COPY_COMMANDS.has(command) || command === 'edit.paste',

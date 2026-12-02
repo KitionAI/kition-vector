@@ -331,6 +331,10 @@ try {
     await transparent.check()
     await format.selectOption('jpg')
     step('JPEG replaces a transparent background with opaque white', (await transparent.count()) === 0 && await background.isEnabled() && (await background.inputValue()) === '#ffffff')
+    await background.fill('#123456')
+    await format.selectOption('png')
+    await format.selectOption('jpg')
+    step('an opaque colour survives the PNG and JPEG format changes', await background.inputValue() === '#123456')
     const quality = kit.getByTestId('vector-export-dialog-field-quality-input')
     await quality.fill('101')
     await quality.press('Tab')
@@ -371,6 +375,45 @@ try {
   const native = await until(async () => ((await file('Badge.kvector'))?.bytes.length ?? 0) > 0, 100)
   await shot('files-saved-native')
   step('Save on a drawing read from SVG writes Badge.kvector beside it and leaves the SVG as it was', native && saveLabel.includes('.kvector') && (await text('Badge.svg')) === svgMarkup && (await text('Badge.kvector')).includes('"kvector"'), JSON.stringify({ saveLabel, toast: await toast() }))
+
+  // Open a drawing under a different file name from its embedded title.
+  await page.evaluate(() => window.devHost.open('brand/Logo.kvector', window.devHost.files.get('Sample.kvector').bytes.slice(0)))
+  await openIn('brand/Logo.kvector')
+  await kit.locator('.kui-app[data-ready]').waitFor()
+  await kit.getByTestId('vector-menu-File').click()
+  await kit.getByTestId('vector-cmd-file.saveCopy').click()
+  const copy = await until(async () => (await text('brand/Logo copy.kvector')).includes('"kvector"'))
+  step('Save a Copy writes brand/Logo copy.kvector beside the open drawing', copy && (await file('brand/Logo.kvector')).version === 1)
+  await kit.locator('.kui-app').focus()
+  await page.keyboard.press(`${primary}+Alt+KeyS`)
+  const secondCopy = await until(async () => (await text('brand/Logo copy 2.kvector')).includes('"kvector"'))
+  step('the copy shortcut reports the name chosen by the host', secondCopy && (await toast()).includes('Logo copy 2.kvector'))
+
+  await run('artboard.setProps', { index: 0, name: 'Front' })
+  await run('artboard.new', { name: 'Back', width: 120, height: 80 })
+  const received = () => page.evaluate(() => window.devHost.exportNames)
+  const fileName = kit.getByTestId('vector-export-dialog-file-name')
+  let beforeExport = (await received()).length
+  await exportWith(async () => {
+    await kit.getByTestId('vector-export-dialog-format').selectOption('svg')
+    await kit.getByTestId('vector-export-dialog-scope-all').click()
+    step('the editable export name starts with the open file stem', await fileName.inputValue() === 'Logo')
+    await fileName.fill('Print.proof')
+  })
+  const boards = (await received()).slice(beforeExport)
+  step('the host receives the edited stem with both artboard names', JSON.stringify(boards) === JSON.stringify(['Print.proof - Front.svg', 'Print.proof - Back.svg']), boards.join(', '))
+
+  await kit.locator('.kui-app').focus()
+  await page.keyboard.press(`${primary}+a`)
+  beforeExport = (await received()).length
+  await exportWith(async () => {
+    await kit.getByTestId('vector-export-dialog-format').selectOption('svg')
+    await kit.getByTestId('vector-export-dialog-scope-selection').click()
+    await kit.getByTestId('vector-export-dialog-field-perObject').check()
+    await fileName.fill('Assets')
+  })
+  const objects = (await received()).slice(beforeExport).sort()
+  step('the host receives the edited stem with each selected object name', JSON.stringify(objects) === JSON.stringify(['Assets - Object-2.svg', 'Assets - Object-3.svg', 'Assets - Object-5.svg']), objects.join(', '))
 } catch (error) {
   failures += 1
   console.log(`FAIL ${which} ${error instanceof Error ? error.message.split('\n').slice(0, 4).join(' | ') : String(error)}`)

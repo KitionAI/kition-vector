@@ -90,6 +90,7 @@ const DOCUMENT_SETUP_KEY = 'Cmd+Alt+P'
 const PLACE_KEY = 'Cmd+Shift+P'
 const SAVE_COPY_KEY = 'Cmd+Alt+S'
 const TEMPLATE_KEY = 'Cmd+Shift+N'
+const HELP_PALETTE = 'kit:help.palette'
 const HELP_SHORTCUTS = 'kit:help.shortcuts'
 const HELP_ABOUT = 'kit:help.about'
 /** File's own rows (its fourth group, KitCommon CM-S1): the drawing's files through the host, and its setup. */
@@ -435,7 +436,7 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
     (command: string) => {
       if (command.startsWith(EFFECT_ROW)) return dialogs.effectRow(command)
       if (windowTab(command)) return windowNow.current(command)
-      if (command === HELP_SHORTCUTS) return dialogs.invoke(command)
+      if (command === HELP_PALETTE || command === HELP_SHORTCUTS) return dialogs.invoke(command)
       if (command === HELP_ABOUT) return setHelp('about')
       if (command === FILE_NEW) return dialogs.newDocument()
       if (command === FILE_OPEN) return fileIo.current?.open()
@@ -480,7 +481,6 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
     (command: string) => {
       if (command === 'file.newFromTemplate') return abilities.pick ? fileIo.current?.newFromTemplate() : undefined
       if (command === 'file.place') return abilities.pick && abilities.edit ? fileIo.current?.place() : undefined
-      if (command === 'file.saveCopy') return fileIo.current?.saveCopy()
       return dialogs.invoke(command)
     },
     [dialogs, abilities.pick, abilities.edit],
@@ -511,6 +511,7 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
       return tab
     })
     const helpRows: MenuRow[] = [
+      { path: ['Help'], label: t('commandPalette'), command: HELP_PALETTE },
       { path: ['Help'], label: t('keyboardShortcuts'), command: HELP_SHORTCUTS },
       { path: ['Help'], label: t('help.aboutMenu'), command: HELP_ABOUT },
     ]
@@ -521,6 +522,9 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
     ]
   }, [commands, phrase, t, dialogs, kitCommand, effects, lastName, shown, view.toggles, view.engine, editor, fileRows, fileCommand])
   const exportOptions = useVectorExport(editor, state, active)
+  const [findId, setFindId] = useState<number | null>(null)
+  const matchBounds = findId !== null && state ? nodePath(state.layers, findId)?.node.bounds : null
+  const canvasView = canvas.current?.view()
 
   return (
     <KitEditorProvider editor={editor} tools={tools}>
@@ -536,6 +540,8 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
           onFit={() => zoomNow.current('fitArtboard')}
           zoomControl={{ min: ZOOM_MIN, sliderMin: 0.05, max: ZOOM_MAX, onActualSize: () => zoomNow.current('actualSize'), testIds: { value: 'vector-zoom-value' } }}
           exportOptions={exportOptions}
+          saveCopy={{ extension: 'kvector' }}
+          findOptions={{ onMatch: (match) => setFindId(typeof match?.id === 'number' ? match.id : null) }}
           ownKeys={manifest.ui.keys}
           shortcuts={shortcutRows}
           hiddenCommands={isHiddenEverywhere}
@@ -614,7 +620,7 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
               return true
             }
             if (shortcutMatches(SAVE_COPY_KEY, event)) {
-              fileIo.current?.saveCopy()
+              void editor.run('file.saveCopy')
               return true
             }
             if (shortcutMatches(TEMPLATE_KEY, event) && abilities.pick) {
@@ -698,6 +704,14 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
             >
               {doc && state && (host.init.capabilities.includes('presence') || host.init.capabilities.includes('lease') || host.historyAuthors) ? (
                 <DrawingCollaboration doc={doc} tick={state} view={canvas.current?.view() ?? null} origin={state.origin} />
+              ) : null}
+              {matchBounds && canvasView && origin ? (
+                <div className="vector-find-match" aria-hidden="true" style={{
+                  left: (matchBounds.x - origin[0] - canvasView.x) * canvasView.zoom,
+                  top: (matchBounds.y - origin[1] - canvasView.y) * canvasView.zoom,
+                  width: matchBounds.width * canvasView.zoom,
+                  height: matchBounds.height * canvasView.zoom,
+                }} />
               ) : null}
               {isolationPath ? <IsolationBar path={isolationPath} onExit={exitIsolation} /> : null}
               <BusyIndicator busy={busy} t={t} />

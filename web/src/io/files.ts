@@ -59,11 +59,6 @@ export function nativeName(path: string): string {
   return `${folder}${stem}.kvector`
 }
 
-/** A copy's name (File › Save a Copy…): `Poster copy.kvector`, beside the drawing. */
-export function copyName(path: string): string {
-  return nativeName(path).replace(/\.kvector$/, ' copy.kvector')
-}
-
 /** Standard base64 of `bytes`, in chunks (a large image overflows one `String.fromCharCode` call). */
 export function toBase64(bytes: Uint8Array): string {
   let binary = ''

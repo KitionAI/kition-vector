@@ -117,12 +117,7 @@ impl VectorDocument {
     /// undoes as that replica's own step. Contract 1's [`VectorDocument::execute`](kition_kit::KitDocument::execute)
     /// is this with the local person.
     pub fn execute_as(&mut self, command: &str, params: Value, origin: &Origin) -> Result<Value, String> {
-        self.pass.reset();
-        self.refuse_unknown(command, &params)?;
-        let answer = self.session.execute_as(command, &params, origin).map_err(engine_error);
-        // As `execute`: the command may change the keys the active tool takes.
-        self.after_command();
-        answer
+        self.run_command(command, params, Some(origin))
     }
 
     /// Every blob the drawing's replica references or can still bring back, as one buffer a

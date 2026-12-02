@@ -30,10 +30,10 @@ export const ASKS_ALWAYS: ReadonlySet<string> = new Set(['file.documentColorMode
 
 /**
  * Commands the editor frame answers with its own dialog or bar when they run without parameters
- * (KitCommon 1.0): File › Export…, Print… and Properties…, Edit › Find… and Replace…. They run
+ * (KitCommon 1.0): File › Save a Copy…, Export…, Print… and Properties…, Edit › Find… and Replace…. They run
  * without parameters, and the frame opens its dialog or bar; never the generic dialog.
  */
-export const FRAME_OWNED: ReadonlySet<string> = new Set(['file.export', 'file.print', 'file.properties', 'edit.find', 'edit.replace'])
+export const FRAME_OWNED: ReadonlySet<string> = new Set(['file.saveCopy', 'file.export', 'file.print', 'file.properties', 'edit.find', 'edit.replace'])
 
 /** A command as the routing reads it: its id, its title ("Offset Path…"), its menu, and whether it has a parameter a person can set. */
 export type RoutedCommand = { id: string; title: string; menu?: readonly string[] | null; asks: boolean }

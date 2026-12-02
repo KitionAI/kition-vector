@@ -32,7 +32,8 @@ test('the hidden table keeps the panel rows off the menus but their shortcuts on
   assert.ok(hiddenReason({ command: 'view.printTiling', path: ['View'] }))
   assert.ok(!isHiddenEverywhere('layer.new'), "New Layer's Cmd+L still runs it")
   assert.ok(isHiddenEverywhere('view.printTiling') && isHiddenEverywhere('file.saveAs'))
-  // File's shared rows run the editor's own placing, copy and template through the host (KitCommon CM-S1).
+  // The frame handles Save a Copy from every entry. Place and templates use Vector's picker.
+  assert.equal(dialogFor({ id: 'file.saveCopy', title: 'Save a Copy…', menu: ['File'], asks: true }), 'frame')
   assert.ok(!isHiddenEverywhere('file.place') && !isHiddenEverywhere('file.saveCopy') && !isHiddenEverywhere('file.newFromTemplate'))
 })
 

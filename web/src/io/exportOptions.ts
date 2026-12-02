@@ -68,9 +68,11 @@ export type ExportedFileOf = { name: string; bytes: Uint8Array }
  * every artboard was asked for; else the part of the engine's name after the drawing's), then the
  * images and image maps it links to under their own names.
  */
-export function exportedFilesOf(answer: ExportAnswer, document: { name: string; path: string }, format: string, artboards: readonly string[] = []): ExportedFileOf[] {
+export function exportedFilesOf(answer: ExportAnswer, document: { name: string; path: string; title?: string }, format: string, artboards: readonly string[] = []): ExportedFileOf[] {
   const files = answer.files ?? []
-  const stem = document.name.replace(/\.[^.]+$/, '')
+  // The engine prefixes its files with the embedded title, even after a host rename.
+  const title = document.title ?? document.name
+  const stem = title.slice(title.lastIndexOf('/') + 1).replace(/\.[^.]+$/, '')
   const parts = files.map((file) => {
     const bare = file.name.split('/').pop()?.replace(/\.[^.]+$/, '') ?? ''
     return bare.startsWith(`${stem}-`) ? bare.slice(stem.length + 1) : bare

@@ -1008,6 +1008,13 @@
   position: relative;
 }
 
+.vector-find-match {
+  position: absolute;
+  pointer-events: none;
+  outline: 2px solid var(--kit-primary);
+  background: color-mix(in srgb, var(--kit-primary) 18%, transparent);
+}
+
 .vector-canvas-area[data-drop]::before {
   content: '';
   position: absolute;
@@ -1120,5 +1127,5 @@
 }
 
 @media print {
-  .kui-collaboration-overlay { display: none !important; }
+  .kui-collaboration-overlay, .vector-find-match { display: none !important; }
 }

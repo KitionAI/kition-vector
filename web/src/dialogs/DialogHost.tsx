@@ -1,5 +1,5 @@
 import { createContext, Fragment, useContext, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
-import { useFrameShortcuts, useKitEditor, useUi, type KitCommand } from '@kition/sdk/editor'
+import { useFramePalette, useFrameShortcuts, useKitEditor, useUi, type KitCommand } from '@kition/sdk/editor'
 import type { VectorInfo } from '../vector'
 import { DocumentSetupDialog, type DocumentSetup } from './DocumentSetupDialog'
 import { effectOfRow, effectRoute } from './effects'
@@ -115,6 +115,7 @@ function fieldValues(answer: unknown, fields: readonly ParamField[]): Record<str
 export function VectorDialogs({ api, info, effects, onEffectApplied }: { api: RefObject<Dialogs | null>; info: VectorInfo | null; effects: readonly EffectEntry[]; onEffectApplied: (effect: EffectEntry) => void }) {
   const editor = useKitEditor()
   const ui = useUi()
+  const palette = useFramePalette()
   const shortcuts = useFrameShortcuts()
   const [open, setOpen] = useState<Open | null>(null)
   const serial = useRef(0)
@@ -193,6 +194,7 @@ export function VectorDialogs({ api, info, effects, onEffectApplied }: { api: Re
     api.current = {
       open: openDialog,
       invoke: (id) => {
+        if (id === 'kit:help.palette') return palette?.show()
         if (id === 'kit:help.shortcuts') return shortcuts?.show()
         if (!openDialog(id)) void latest.current.editor.run(id)
       },

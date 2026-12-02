@@ -7,7 +7,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { copyName, copyTypes, copiedText, dragHasFiles, dropCenters, extensionOf, fingerprint, flavourOf, formatBytes, fromBase64, importOf, isNative, isPlaceable, isSvgText, nativeName, toBase64, OPEN_ACCEPT, PLACE_ACCEPT } from './files.ts'
+import { copyTypes, copiedText, dragHasFiles, dropCenters, extensionOf, fingerprint, flavourOf, formatBytes, fromBase64, importOf, isNative, isPlaceable, isSvgText, nativeName, toBase64, OPEN_ACCEPT, PLACE_ACCEPT } from './files.ts'
 import { FORMAT_LABELS, PICTURE_TYPES, answerSize, base64Size, defaultParams, exportScopes, exportedFilesOf, previewParams, scopeParams } from './exportOptions.ts'
 import { Busy } from './busy.ts'
 import { explainError } from './errors.ts'
@@ -29,7 +29,6 @@ test('a drawing read from another format saves as a .kvector beside it, never ov
   assert.ok(isNative('brand/Logo.kvector') && !isNative('Poster.svg'))
   assert.equal(nativeName('brand/Poster.svg'), 'brand/Poster.kvector')
   assert.equal(nativeName('Scan.final.pdf'), 'Scan.final.kvector')
-  assert.equal(copyName('brand/Logo.kvector'), 'brand/Logo copy.kvector')
   assert.equal(explainError(new Error('saving as .svg is an export; save the drawing as .kvector')).key, 'error.saveAsExport')
 })
 
@@ -97,6 +96,7 @@ test('the files of an export are named after the drawing, an artboard or an obje
   const several = { dataBase64: 'QUJD', files: [{ name: 'Logo-Icon.png', dataBase64: 'QUJD' }, { name: 'Logo-Banner.png', dataBase64: 'QUI=' }] }
   assert.deepEqual(exportedFilesOf(several, doc, 'png').map((file) => file.name), ['Logo - Icon.png', 'Logo - Banner.png'])
   assert.deepEqual(exportedFilesOf(several, doc, 'png', ['Icon 1', 'Banner wide']).map((file) => file.name), ['Logo - Icon 1.png', 'Logo - Banner wide.png'], 'every artboard: their names as they are')
+  assert.deepEqual(exportedFilesOf(several, { name: 'Review.kvector', path: 'brand/Review.kvector', title: 'Logo' }, 'png').map((file) => file.name), ['Review - Icon.png', 'Review - Banner.png'])
   const linked = exportedFilesOf({ dataBase64: 'QUJD', linked: [{ name: 'brand/photo.png', dataBase64: 'QUI=' }] }, doc, 'svg')
   assert.deepEqual(linked.map((file) => file.name), ['Logo.svg', 'photo.png'])
   const schema = { scale: { default: 1, description: 'Formats: png, jpg. Pixels per point.' }, dpi: { default: 72, description: 'Formats: png, jpg.' }, decimals: { default: 3, description: 'Formats: svg.' }, acknowledgeLoss: { default: false } }
@@ -209,4 +209,13 @@ test('a drawing read from SVG is saved as a .kvector (its own Save refuses to wr
   const native = JSON.parse(read.execute('file.serialize', JSON.stringify({ format: 'kvector' })))
   const again = sdk.VectorDocument.open(nativeName('Poster.svg'), fromBase64(native.dataBase64))
   assert.equal(JSON.parse(again.inspect()).artboards.length, 1)
+
+  const renamed = sdk.VectorDocument.open('brand/Logo.kvector', sample)
+  try {
+    const copy = JSON.parse(renamed.execute('file.saveCopy', '{}'))
+    assert.equal(copy.name, 'Logo copy.kvector')
+    assert.equal(JSON.parse(Buffer.from(copy.dataBase64, 'base64')).document.title, 'Sample')
+  } finally {
+    renamed.free()
+  }
 })

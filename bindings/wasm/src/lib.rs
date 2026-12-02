@@ -208,6 +208,25 @@ impl VectorDocument {
         self.ask_claims(self.zoom);
     }
 
+    /// Both command entry points return a working copy under the open file's name.
+    fn run_command(&mut self, command: &str, params: Value, origin: Option<&kition_vector_engine::Origin>) -> Result<Value, String> {
+        self.pass.reset();
+        self.refuse_unknown(command, &params)?;
+        let answer = match origin {
+            Some(origin) => self.session.execute_as(command, &params, origin),
+            None => self.session.execute(command, &params),
+        }
+        .map_err(engine_error);
+        self.after_command();
+        let mut answer = answer?;
+        if command == "file.saveCopy" && answer.get("dataBase64").is_some() {
+            // The host can open a drawing under a different name from its embedded title.
+            let stem = kition_vector_engine::cmd::fileio::file_stem(&self.name);
+            answer["name"] = json!(format!("{stem} copy.kvector"));
+        }
+        Ok(answer)
+    }
+
     /// The visual bounds of the selected objects, in points.
     fn selected_bounds(&self) -> Option<Rect> {
         let state = self.active().ok()?;
@@ -563,11 +582,7 @@ impl KitDocument for VectorDocument {
     }
 
     fn execute(&mut self, command: &str, params: Value) -> Result<Value, String> {
-        self.pass.reset();
-        self.refuse_unknown(command, &params)?;
-        let answer = self.session.execute(command, &params).map_err(engine_error);
-        self.after_command();
-        answer
+        self.run_command(command, params, None)
     }
 
     /// The drawing as JSON: artboards, layer tree with bounds, selection, history.
