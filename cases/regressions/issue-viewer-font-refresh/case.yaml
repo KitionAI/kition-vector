@@ -1,0 +1,14 @@
+format: 1
+id: regressions/issue-viewer-font-refresh
+feature: vector.editor.viewer
+intent: When a font arrives after opening, a viewer updates text layout caches while preserving the drawing's saved type and clean state.
+layer: gate
+source: { kind: synthetic, from: a drawing with explicit paragraph styles, license: owned }
+input: []
+steps:
+  - cargo-test: { package: kition-vector-engine, filter: viewer_font_refresh_preserves_saved_text }
+expected:
+  - actual: out:cargo-test
+    compare: exit
+    value: 0
+since: "2026-12-02"

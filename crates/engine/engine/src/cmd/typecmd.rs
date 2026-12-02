@@ -120,6 +120,10 @@ pub(crate) fn refresh_bounds(t: &mut TextObject) {
     // Edits that changed the paragraph count keep one paragraph style per paragraph.
     t.normalize_paras();
     auto_height(t);
+    refresh_layout_cache(t);
+}
+
+pub(super) fn refresh_layout_cache(t: &mut TextObject) {
     let lay = kition_vector_text::layout(kition_vector_text::FontDb::global(), t);
     t.cached_bounds = Some(lay.bounds);
     t.cached_baselines = lay.baselines();

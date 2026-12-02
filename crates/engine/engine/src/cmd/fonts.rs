@@ -286,7 +286,11 @@ pub(crate) fn rescan(s: &mut Session, _: &Value) -> Result<Value> {
             let doc = std::sync::Arc::make_mut(&mut d.doc);
             for id in texts {
                 if let Some(NodeKind::Text(t)) = doc.node_mut(id).map(|n| &mut n.kind) {
-                    refresh_bounds(t);
+                    if s.read_only {
+                        super::typecmd::refresh_layout_cache(t);
+                    } else {
+                        refresh_bounds(t);
+                    }
                 }
             }
             if saved {
@@ -315,6 +319,28 @@ mod tests {
         }
         s.execute("prefs.set", &json!({"key": "fontsFolder", "value": ""})).unwrap();
         assert!(kition_vector_text::user_font_dirs().is_empty() && !kition_vector_text::system_font_dirs().contains(&dir));
+    }
+
+    #[test]
+    fn viewer_font_refresh_preserves_saved_text() {
+        let mut s = Session::new();
+        s.add_document(Document::new(100.0, 100.0), None);
+        let id = s.execute("text.add", &json!({"x": 10, "y": 20, "text": "Map"})).unwrap()["id"].as_u64().unwrap();
+        let state = s.doc_mut().unwrap();
+        let node = std::sync::Arc::make_mut(&mut state.doc).node_mut(NodeId(id)).unwrap();
+        let NodeKind::Text(t) = &mut node.kind else { panic!("expected type") };
+        // A saved explicit paragraph style that an edit would fold into the default.
+        t.paras = vec![t.para.clone()];
+        t.cached_bounds = None;
+        state.mark_saved();
+        let saved = kition_vector_format::save(&state.doc, false);
+        s.read_only = true;
+        rescan(&mut s, &json!({})).unwrap();
+        let state = s.doc().unwrap();
+        let NodeKind::Text(t) = &state.doc.node(NodeId(id)).unwrap().kind else { panic!("expected type") };
+        assert!(t.cached_bounds.is_some());
+        assert_eq!(kition_vector_format::save(&state.doc, false), saved);
+        assert!(!state.is_dirty());
     }
 
     #[test]
