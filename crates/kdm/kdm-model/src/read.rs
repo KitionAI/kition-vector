@@ -74,8 +74,10 @@ struct Reader<'r> {
     replica: &'r Replica,
     known: &'r Known,
     used: HashSet<u64>,
+    reserved: HashSet<u64>,
     next: u64,
     used_artboards: HashSet<u32>,
+    reserved_artboards: HashSet<u32>,
     next_artboard: u32,
     used_styles: HashSet<u32>,
     next_style: u32,
@@ -99,8 +101,10 @@ pub(crate) fn read_with(
         replica,
         known,
         used: HashSet::new(),
+        reserved: known.nodes.values().chain(known.slices.values()).map(|n| n.0).chain(known.assets.values().copied()).collect(),
         next: known.max,
         used_artboards: HashSet::new(),
+        reserved_artboards: known.artboards.values().copied().collect(),
         next_artboard: known.max_artboard,
         used_styles: HashSet::new(),
         next_style: known.max_style,
@@ -146,7 +150,7 @@ pub(crate) fn read_with(
     let mut artboards = Vec::new();
     for object in r.live(&root, "artboards")? {
         let stored = replica.get(&object, "id")?.as_u64().and_then(|id| u32::try_from(id).ok());
-        let id = r.mint_artboard(known.artboards.get(&object).copied().or(stored));
+        let id = r.mint_artboard(known.artboards.get(&object).copied().or_else(|| stored.filter(|id| !r.reserved_artboards.contains(id))));
         r.ids.artboards.insert(object.clone(), id);
         r.locals.artboards.insert(object.clone(), id);
         artboards.push((object, id));
@@ -161,14 +165,14 @@ pub(crate) fn read_with(
     let mut slices = Vec::new();
     for object in r.live(&root, "slices")? {
         let stored = replica.get(&object, "id")?.as_u64();
-        let id = NodeId(r.mint(known.slices.get(&object).map(|s| s.0).or(stored)));
+        let id = NodeId(r.mint(known.slices.get(&object).map(|s| s.0).or_else(|| stored.filter(|id| !r.reserved.contains(id)))));
         r.ids.slices.insert(object.clone(), id);
         slices.push((object, id));
     }
     let mut assets = Vec::new();
     for object in r.live(&root, "assets")? {
         let stored = replica.get(&object, "id")?.as_u64();
-        let id = r.mint(known.assets.get(&object).copied().or(stored));
+        let id = r.mint(known.assets.get(&object).copied().or_else(|| stored.filter(|id| !r.reserved.contains(id))));
         r.ids.assets.insert(object.clone(), id);
         assets.push((object, id));
     }
@@ -647,7 +651,7 @@ impl Reader<'_> {
         for i in self.readable(&entries, &children, &roots) {
             let Some(entry) = entries.get(i) else { continue };
             let stored = self.replica.get(&entry.object, "id")?.as_u64();
-            let id = NodeId(self.mint(self.known.nodes.get(&entry.object).map(|n| n.0).or(stored)));
+            let id = NodeId(self.mint(self.known.nodes.get(&entry.object).map(|n| n.0).or_else(|| stored.filter(|id| !self.reserved.contains(id)))));
             if let Some(slot) = local.get_mut(i) {
                 *slot = Some(id);
             }

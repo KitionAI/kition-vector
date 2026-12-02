@@ -35,7 +35,10 @@ export function DrawingCollaboration({ doc, tick, view, origin }: { doc: KitEngi
       const scope = scopeOf(target)
       const id = scope ? scope.type === 'page' ? scope.page : scope.id : target
       const bounds = scene.nodes.find(n => n.id === id)?.bounds ?? scene.boards.find(b => b.id === id)?.bounds
-      boxes = bounds ? [bounds] : ['*', 'drawing', 'drawing.artboards'].includes(id) ? scene.boards.map(b => b.bounds) : []
+      const frames = scene.threads.find(thread => thread.id === id)?.frames ?? []
+      boxes = bounds ? [bounds] : ['*', 'drawing', 'drawing.artboards'].includes(id)
+        ? scene.boards.map(b => b.bounds)
+        : scene.nodes.flatMap(n => frames.includes(n.local) && n.bounds ? [n.bounds] : [])
     } else boxes = textPlaces.get(JSON.stringify(target)) ?? []
     return boxes.map(([x,y,w,h]) => ({ x: (x - origin[0]! - view.x) * view.zoom, y: (y - origin[1]! - view.y) * view.zoom, width: w * view.zoom, height: Math.max(1, h * view.zoom) }))
   }

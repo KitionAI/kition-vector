@@ -1118,3 +1118,7 @@
     left: 100%;
   }
 }
+
+@media print {
+  .kui-collaboration-overlay { display: none !important; }
+}

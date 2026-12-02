@@ -1,10 +1,10 @@
 import { useLayoutEffect } from 'react'
 import { KitRpcError } from '@kition/sdk/protocol'
-import { kitLeases, withObjectLease, type HostConnection, type KitEngine, type KitPresence } from '@kition/sdk/editor'
+import { kitLeases, withObjectLease, type HostConnection, type KitEngine, type KitPresence, type useKitEditor } from '@kition/sdk/editor'
 
 export type Box = [number, number, number, number]
-type Row = { local: number; id: string; parent: string; container: boolean; bounds: Box | null }
-export type Scene = { nodes: Row[]; boards: { id: string; bounds: Box }[]; presence: KitPresence; activeLayer: number | null; layerRows: number[]; tool: string }
+type Row = { local: number; id: string; parent: string; container: boolean; layer: boolean; text: boolean; bounds: Box | null }
+export type Scene = { nodes: Row[]; boards: { id: string; bounds: Box; art: number[] }[]; threads: {id: string; frames: number[]}[]; artboard: {active: number; moveArt: boolean; scaleArt: boolean}; subjects: number[]; presence: KitPresence; activeLayer: number | null; layerRows: number[]; tool: string }
 type Scope = { type: 'object'; page: string; id: string } | { type: 'page'; page: string }
 
 export async function sceneOf(doc: KitEngine): Promise<Scene> {
@@ -48,56 +48,177 @@ function nodeScopes(scene: Scene, rows: Row[], order: boolean) {
 
 type Params = Record<string, unknown>
 type Agent = Parameters<KitEngine['execute']>[3]
-function commandScopes(scene: Scene, command: string, params: Params, agent?: Agent) {
+function commandScopes(scene: Scene, command: string, params: Params, agent?: Agent): Scope[] {
   if (/^shape\.|^(text\.(add|editRange)|symbol\.place|file\.place|edit\.(duplicate|paste|pasteInFront|pasteInBack|undo|redo))$/.test(command)) return []
   const saved = agent?.state.state ? JSON.parse(agent.state.state) : null
   const selection: unknown[] = agent?.set?.on ?? saved?.selection?.objects ?? scene.presence.selection
-  const named = [params.ids, params.id, params.target, params.parent].flat().filter(id => id != null)
+  const named = [params.ids, params.id, params.source, params.parent].flat().filter(id => id != null)
   const active = saved?.currentLayer ?? scene.activeLayer
   const highlighted: unknown[] = saved?.layerRows ?? scene.layerRows
   const base = named.length ? named : command.startsWith('layer.') ? highlighted.length ? highlighted : [active] : selection
-  const rows = scene.nodes.filter(n => base.includes(n.id) || base.includes(n.local))
-  if (command.startsWith('artboard.')) {
-    const board = scene.boards[Number(params.index ?? 0)]
-    const structural = /\.(new|duplicate|rearrange|reorder|convertToArtboards|cut|delete)$/.test(command)
+  const targets = !named.length && !agent && /^(appearance|transparency|effect)\./.test(command) ? scene.subjects : base
+  const rows = scene.nodes.filter(n => targets.includes(n.id) || targets.includes(n.local) || targets.includes(String(n.local)))
+  if (command === 'command.batch' && Array.isArray(params.commands)) {
+    return params.commands.flatMap((s: { command: string; params?: Params }) => commandScopes(scene, s.command, s.params ?? {}, agent))
+  }
+  if (command.startsWith('artboard.') || (scene.tool === 'artboard' && ['edit.cut', 'edit.delete'].includes(command))) {
+    const board = scene.boards[Number(params.index ?? scene.artboard.active ?? 0)]
+    const structural = params.copy === true || /\.(new|duplicate|rearrange|reorder|convertToArtboards|cut|delete)$/.test(command)
     const scopes: Scope[] = structural ? [page(boardList)] : []
     if (board && command !== 'artboard.new') scopes.push(object(boardList, board.id))
+    const movingArt = (command === 'artboard.rearrange' && params.moveArtwork !== false) ||
+      (['artboard.move', 'artboard.setProps'].includes(command) && params.moveArt === true && !params.copy) ||
+      (command.endsWith('.cut') && (params.art ?? scene.artboard.moveArt))
+    if (movingArt) {
+      const art = command === 'artboard.rearrange' ? scene.boards.flatMap(b => b.art) : board?.art ?? []
+      scopes.push(...nodeScopes(scene, scene.nodes.filter(n => art.includes(n.local)), false))
+    }
     return scopes
   }
-  if (command === 'layer.new') return [page('drawing')]
-  if (command === 'layer.newSublayer') return [page(rows[0]?.id ?? 'drawing')]
+  const currentLayer = scene.nodes.find(n => n.local === active)
+  if (command === 'layer.new') return [page(params.top ? 'drawing' : currentLayer?.parent ?? 'drawing')]
+  if (command === 'layer.newSublayer') {
+    let parent = rows.at(-1) ?? currentLayer
+    while (parent && !parent.layer) {
+      const id = parent.parent
+      parent = scene.nodes.find(n => n.id === id)
+    }
+    return [page(parent?.id ?? 'drawing')]
+  }
   const order = /^(arrange\.|layer\.(move|delete|merge|flatten|reverse|duplicate|collectInNew|releaseToLayers)|object\.reorder|text\.thread\.)/.test(command)
   const scopes = nodeScopes(scene, rows, order)
-  if (command === 'layer.move' && params.position === 'inside') {
-    const dest = rows.find(n => n.local === params.target)
-    if (dest) scopes.push(page(dest.id))
+  if (command === 'layer.move') {
+    const dest = scene.nodes.find(n => n.local === params.target)
+    if (dest) {
+      const beside = params.place === 'above' || params.place === 'below'
+      const inside = !beside || (dest.parent === 'drawing' && rows.some(n => !n.layer))
+      scopes.push(page(inside ? dest.id : dest.parent))
+    }
   }
   return scopes
 }
 
 // The development host compares page scope strings by equality. Resolve a known page/member
 // collision here too. The host still arbitrates requests from different tabs racing to acquire.
-async function guarded<T>(host: HostConnection, scopes: Scope[], edit: () => Promise<T>, command: string): Promise<T> {
-  const unique = [...new Set(scopes.map(s => JSON.stringify(s)))].sort()
-  async function take(index: number): Promise<T> {
-    if (index === unique.length) return edit()
-    const scope = unique[index]!
-    const blocking = kitLeases(host).list().find(l => !l.holder.self && intersects(JSON.parse(scope), l.scope))
-    let value!: T
-    const outcome = await withObjectLease(host, blocking?.scope ?? scope, async () => { value = await take(index + 1) })
-    if (!outcome.granted) {
-      const name = outcome.holder?.name ?? 'another editor'
-      throw new KitRpcError(-32000, name + ' is editing this object', { reason: outcome.reason, holder: outcome.holder, command, scope })
-    }
-    return value
+type Release = () => Promise<void>
+type Grant = { users: number; ready: Promise<void>; close: () => void; finished: Promise<void> }
+const grants = new WeakMap<HostConnection, Map<string, Grant>>()
+
+// The SDK releases on callback return. A command made during a drag shares that grant
+// until the last local user finishes, including when both requested it in the same tick.
+async function reserve(host: HostConnection, scope: Scope, command: string): Promise<Release> {
+  const key = JSON.stringify(scope)
+  let held = grants.get(host)
+  if (!held) grants.set(host, held = new Map())
+  let grant = held.get(key)
+  if (!grant) {
+    const entered = latch(), done = latch()
+    const blocking = kitLeases(host).list().find(l => !l.holder.self && intersects(scope, l.scope))
+    const finished = withObjectLease(host, blocking?.scope ?? key, async () => {
+      entered.resolve()
+      await done.promise
+    }).then(outcome => {
+      if (!outcome.granted) throw new KitRpcError(-32000, (outcome.holder?.name ?? 'Another editor') + ' is editing this object',
+        { reason: outcome.reason, holder: outcome.holder, command, scope: key })
+    })
+    grant = { users: 0, ready: Promise.race([entered.promise, finished]), close: done.resolve, finished }
+    held.set(key, grant)
   }
-  return take(0)
+  const mine = grant
+  mine.users++
+  try {
+    await mine.ready
+  } catch (error) {
+    if (held.get(key) === mine) held.delete(key)
+    throw error
+  }
+  return async () => {
+    if (--mine.users === 0) {
+      held.delete(key)
+      mine.close()
+      await mine.finished
+    }
+  }
+}
+
+async function reserveAll(host: HostConnection, scopes: Scope[], command: string): Promise<Release> {
+  const releases: Release[] = []
+  const drop = async () => { for (const release of releases.splice(0).reverse()) await release() }
+  try {
+    for (const scope of new Map(scopes.map(s => [JSON.stringify(s), s])).values()) releases.push(await reserve(host, scope, command))
+    return drop
+  } catch (error) {
+    await drop()
+    throw error
+  }
+}
+
+async function guarded<T>(host: HostConnection, scopes: Scope[], edit: () => Promise<T>, command: string): Promise<T> {
+  const release = await reserveAll(host, scopes, command)
+  try { return await edit() } finally { await release() }
 }
 
 function latch() {
   let resolve!: () => void
   const promise = new Promise<void>(r => { resolve = r })
   return { promise, resolve }
+}
+
+const previewTokens = new WeakMap<Params, number>()
+let nextToken = 0
+
+/** A panel or dialog preview keeps its leases and its uncommitted engine interaction across
+ * input updates. Going through session.run retains the usual command and permission checks. */
+export function propertyEdit(editor: Pick<ReturnType<typeof useKitEditor>, 'session' | 'host'>) {
+  const { session, host } = editor
+  const doc = session.doc
+  if (!doc || host.readOnly || !host.init.capabilities.includes('lease')) return null
+  const token = ++nextToken
+  let grants: Promise<Release> | null = null
+  let queue = Promise.resolve()
+  let shown = false
+  let previous = ''
+  function ordered(work: () => Promise<void>) {
+    const next = queue.then(work)
+    queue = next.catch(() => undefined)
+    return next
+  }
+  async function update(command: string, params: Params) {
+    const key = JSON.stringify([command, params])
+    if (shown && previous === key) return
+    grants ??= sceneOf(doc!).then(scene => reserveAll(host, commandScopes(scene, command, params), command))
+    await grants
+    const values = { ...params }
+    previewTokens.set(values, token)
+    try {
+      const answer = await session.run(command, values)
+      if (answer === null) throw new Error('The drawing refused the preview.')
+      shown = true
+      previous = key
+    } finally { previewTokens.delete(values) }
+  }
+  async function end(keep: boolean) {
+    try {
+      if (shown) {
+        await doc!.invoke('endPropertyPreview', token, keep)
+        await session.tool('toolState', [0, 0, '{}', 1], true)
+      }
+    } finally {
+      shown = false
+      const acquired = grants
+      grants = null
+      const release = await acquired?.catch(() => null)
+      await release?.()
+    }
+  }
+  return {
+    show: (command: string, params: Params) => ordered(() => update(command, params)),
+    commit: (command?: string, params: Params = {}) => ordered(async () => {
+      try { if (command) await update(command, params) } catch (error) { await end(false); throw error }
+      await end(true)
+    }),
+    cancel: () => ordered(() => end(false)),
+  }
 }
 
 const newArt = /^(rectangle|roundedRectangle|ellipse|polygon|star|flare|line|arc|spiral|rectangularGrid|polarGrid|pencil|paintbrush|blobBrush|symbolSprayer)$/
@@ -122,20 +243,24 @@ export function useDrawingLeases(host: HostConnection, doc: KitEngine | null) {
     const tool = doc.tool.bind(doc)
     const catalog = doc.commands().then(commands => new Set(commands.filter(c => c.mutates).map(c => c.id)))
     doc.execute = async (command, params = {}, origin, agent) => {
+      const token = previewTokens.get(params)
+      if (token !== undefined) {
+        const value = await doc.invoke<string>('propertyPreview', token, command, JSON.stringify(params))
+        await doc.refreshInfo()
+        return value
+      }
       const edit = () => execute(command, params, origin, agent)
       if (!(await catalog).has(command) || params.peek === true) return edit()
       const scopes = commandScopes(await sceneOf(doc), command, params, agent)
       return guarded(host, scopes, edit, command)
     }
-    let end: ReturnType<typeof latch> | null = null
-    let finished: Promise<void> | null = null
+    let drop: Release | null = null
     let refused = false
     let closed = false
     async function release() {
-      end?.resolve()
-      end = null
-      await finished
-      finished = null
+      const held = drop
+      drop = null
+      await held?.()
     }
     doc.tool = async <T,>(method: Parameters<KitEngine['tool']>[0], args: unknown[] = [], settled = false, quiet = false) => {
       const call = () => tool<T>(method, args, settled, quiet)
@@ -143,6 +268,14 @@ export function useDrawingLeases(host: HostConnection, doc: KitEngine | null) {
       if (method !== 'pointer') {
         if (method === 'selectTool' || (method === 'toolKey' && args[0] === 'Escape')) {
           try { return await call() } finally { await release(); refused = false }
+        }
+        if (method === 'toolKey' && ['Delete', 'Backspace', 'Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(String(args[0])) && !drop) {
+          const scene = await sceneOf(doc)
+          if (typeTool.test(scene.tool)) return call()
+          const scopes = scene.tool === 'artboard'
+            ? commandScopes(scene, args[0] === 'Delete' || args[0] === 'Backspace' ? 'artboard.delete' : 'artboard.move', { index: scene.artboard.active, moveArt: scene.artboard.moveArt })
+            : nodeScopes(scene, scene.nodes.filter(n => scene.presence.selection.includes(n.id)), false)
+          return guarded(host, scopes, call, scene.tool)
         }
         return call()
       }
@@ -152,20 +285,24 @@ export function useDrawingLeases(host: HostConnection, doc: KitEngine | null) {
         refused = false
         if (p.button === 'secondary') return call()
         const scene = await sceneOf(doc)
-        if (typeTool.test(scene.tool) || newArt.test(scene.tool)) return call()
+        if (newArt.test(scene.tool) && !p.mods?.command && !p.mods?.control) return call()
         const hit = JSON.parse(await doc.invoke<string>('collaborationHit', p.x, p.y, p.zoom))
         const target = scene.nodes.find(n => n.local === hit.node)
+        if (typeTool.test(scene.tool) && (!target || target.text || scene.tool === 'type' || scene.tool === 'verticalType')) return call()
         const selected = scene.nodes.filter(n => scene.presence.selection.includes(n.id))
         const rows = target && !selected.some(n => n.id === target.id) ? [target] : selected
         const board = scene.boards[hit.artboard]
-        const scopes = scene.tool === 'artboard' ? [board ? object(boardList, board.id) : page(boardList)] : nodeScopes(scene, rows, false)
+        const scopes = scene.tool === 'artboard'
+          ? commandScopes(scene, board ? 'artboard.move' : 'artboard.new', { index: hit.artboard, copy: p.mods?.alt, moveArt: scene.artboard.moveArt || scene.artboard.scaleArt })
+          : nodeScopes(scene, scene.tool === 'pen' && !target && !selected.length ? [] : rows, false)
         if (!scopes.length) return call()
-        const ready = latch(), done = latch()
-        end = done
-        finished = guarded(host, scopes, async () => { ready.resolve(); await done.promise }, scene.tool)
-          .catch(error => { refused = true; ready.resolve(); if (!(error instanceof KitRpcError)) throw error })
-        await ready.promise
-        if (closed || refused) return noChange()
+        try { drop = await reserveAll(host, scopes, scene.tool) }
+        catch (error) {
+          if (!(error instanceof KitRpcError)) throw error
+          refused = true
+          return noChange()
+        }
+        if (closed) { await release(); return noChange() }
       }
       if (refused && ['drag', 'up', 'doubleClick'].includes(p.action)) return noChange()
       if (p.action === 'up') {

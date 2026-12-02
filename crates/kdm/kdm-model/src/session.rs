@@ -76,6 +76,12 @@ impl VectorSession {
         self.model.document()
     }
 
+    /// A checkpoint uses the same local IDs a cold reader assigns in tree order.
+    /// The open editor keeps its own handles, including IDs shared by concurrent creations.
+    pub fn checkpoint_document(&self) -> Result<Document> {
+        read_document(&self.replica, &self.blobs).map(|(drawing, _)| drawing).map_err(kit_err)
+    }
+
     pub fn model(&self) -> &VectorModel {
         &self.model
     }

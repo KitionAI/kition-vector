@@ -100,7 +100,10 @@ test('a late join edits immediately and three writers converge after a seeded so
     for (const [i, doc] of docs.entries()) {
       const n = roll()
       if (n % 3 === 0) insert(doc, label, String.fromCharCode(65 + n % 26))
-      else if (n % 3 === 1) run(doc, 'object.move', { ids: [ids[i]], dx: 1 + n % 7, dy: -1 })
+      else if (n % 3 === 1) {
+        run(doc, 'select.set', { ids: [ids[i]] })
+        run(doc, 'object.move', { dx: 1 + n % 7, dy: -1 })
+      }
       else fill(doc, [ids[i]], '#' + (n & 0xffffff).toString(16).padStart(6, '0'))
     }
     const first = roll() % docs.length
@@ -112,4 +115,24 @@ test('a late join edits immediately and three writers converge after a seeded so
     assert.deepEqual(checkpoint(doc), pair)
     assert.equal(doc.exportLive().length, 0)
   }
+})
+
+test('simultaneous additions keep both selections and reopen to one native drawing', t => {
+  const { a, b, submit, join } = room(t)
+  const add = (doc, x) => run(doc, 'shape.rectangle', { x, y: 200, width: 40, height: 20 }).id
+  const mine = add(a, 15), theirs = add(b, 190)
+  const selected = doc => JSON.parse(doc.collaborationScene()).presence.selection
+  const aSelected = selected(a), bSelected = selected(b)
+  assert.equal(aSelected.length, 1)
+  assert.equal(bSelected.length, 1)
+  assert.notDeepEqual(aSelected, bSelected)
+  submit(a)
+  submit(b)
+  assert.deepEqual(selected(a), aSelected)
+  assert.deepEqual(selected(b), bSelected)
+  assert.equal(find(a, mine).bounds.x, 15)
+  assert.equal(find(b, theirs).bounds.x, 190)
+  const saved = checkpoint(a)
+  assert.deepEqual(checkpoint(b), saved)
+  assert.deepEqual(checkpoint(join(saved)), saved)
 })

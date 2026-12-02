@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useKitEditor, type PreviewDialogPreview } from '@kition/sdk/editor'
+import { propertyEdit } from '../leases'
 import { holdHistory } from '../panels/historyHold'
-import { createPreview, PREVIEW_DEBOUNCE_MS } from './preview'
+import { createPreview, END_GRACE_MS, PREVIEW_DEBOUNCE_MS } from './preview'
 
 /** `value`, once it has stayed the same (as JSON) for `ms`. */
 export function useDebounced<T>(value: T, ms: number): T {
@@ -28,7 +29,7 @@ export function useDebounced<T>(value: T, ms: number): T {
  * failed run throws, so the dialog shows why and stays open.
  */
 export function useCommandPreview(command: string, params: Record<string, unknown>, previewing: boolean) {
-  const { session, t } = useKitEditor()
+  const { session, host, t } = useKitEditor()
   // The History panel waits while a previewing dialog is open (its preview steps come and go).
   useEffect(() => (previewing ? holdHistory() : undefined), [previewing])
   const sessionNow = useRef(session)
@@ -47,6 +48,14 @@ export function useCommandPreview(command: string, params: Record<string, unknow
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [command],
   )
+  const shared = useMemo(() => previewing ? propertyEdit({ session, host }) : null, [session.doc, host, command, previewing])
+  useEffect(() => () => { if (shared) void shared.cancel() }, [shared])
+  const endTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const clearEnd = () => clearTimeout(endTimer.current)
+  const update = () => {
+    clearEnd()
+    return shared ? shared.show(command, settledNow.current) : preview.show(settledNow.current)
+  }
   const settled = useDebounced(params, PREVIEW_DEBOUNCE_MS)
   const settledNow = useRef(settled)
   settledNow.current = settled
@@ -54,15 +63,19 @@ export function useCommandPreview(command: string, params: Record<string, unknow
   paramsNow.current = params
   const dialogPreview: PreviewDialogPreview | undefined = previewing
     ? {
-        begin: () => preview.show(settledNow.current),
-        update: () => preview.show(settledNow.current),
-        end: () => preview.end(),
+        begin: update,
+        update,
+        end: () => { if (shared) endTimer.current = setTimeout(() => void shared.cancel(), END_GRACE_MS); else preview.end() },
         draft: settled,
       }
     : undefined
   return {
     preview: dialogPreview,
-    ok: (extra?: Record<string, unknown>) => preview.commit(extra ? { ...paramsNow.current, ...extra } : paramsNow.current),
-    cancel: () => void preview.drop(),
+    ok: (extra?: Record<string, unknown>) => {
+      clearEnd()
+      const values = extra ? { ...paramsNow.current, ...extra } : paramsNow.current
+      return shared ? shared.commit(command, values) : preview.commit(values)
+    },
+    cancel: () => { clearEnd(); if (shared) void shared.cancel(); else void preview.drop() },
   }
 }

@@ -48,6 +48,11 @@ try {
     peer.startLive(0n)
     let seq = 0
     window.remote = async (command, params) => {
+      if (command === 'object.move') {
+        peer.execute('select.set', JSON.stringify({ ids: params.ids }))
+        const { ids: _, ...move } = params
+        params = move
+      }
       const result = JSON.parse(peer.execute(command, JSON.stringify(params)))
       const bytes = peer.exportLive()
       seq++
@@ -146,6 +151,18 @@ try {
     assert.deepEqual((await inspect()).history, history)
     assert.deepEqual((await node(neighbour.id)).fill, neighbour.fill)
   }
+  for (const [held, command, params, selection] of [
+    [scope, 'arrange.bringToFront', {}, neighbour.id],
+    [JSON.stringify({ type: 'page', page: ids.layer }), 'object.move', { dx: 5, dy: 0 }, target.id],
+  ]) {
+    const reason = await page.evaluate(async ({ held, peer, command, params, selection }) => {
+      window.devHost.setPeers([], [{ scope: held, holder: { principalId: peer.principal, name: peer.name, color: peer.color, self: false } }])
+      try { await window.devHost.connection().ai.run([{ command, params, context: { on: [selection] } }], false) }
+      catch (error) { return error.data }
+    }, { held, peer, command, params, selection })
+    assert.equal(reason?.holder?.name, 'Mira', command + ' against the parent or a different member')
+    assert.deepEqual((await inspect()).history, history)
+  }
   await page.evaluate(() => window.devHost.setPeers([], []))
   await page.mouse.move(x, y)
   await page.mouse.down()
@@ -169,16 +186,24 @@ try {
   await sink.dispatchEvent('compositionupdate', { data: 'zhong' })
   await page.waitForFunction(async () => (await window.devHost.connection().ai.inspect()).details.typing.composing)
   const composing = (await inspect()).typing
+  const viewport = await page.evaluate(() => window.devHost.presences.at(-1)?.viewport)
+  assert(viewport?.zoom > 0)
   await page.evaluate(id => window.remote('object.move', { ids: [id], dx: 7, dy: 0 }), neighbour.id)
   const after = (await inspect()).typing
   assert.deepEqual([after.editing, after.start, after.end, after.composing], [composing.editing, composing.start, composing.end, true])
+  assert(await sink.evaluate(el => el === document.activeElement))
+  await page.evaluate(id => window.remote('text.editRange', { id, start: 0, end: 0, insert: 'Z' }), ids.localLabel)
+  const shifted = (await inspect()).typing
+  assert.deepEqual([shifted.editing, shifted.composing, shifted.start, shifted.end], [composing.editing, true, composing.start + 1, composing.end + 1])
+  assert.deepEqual(await page.evaluate(() => window.devHost.presences.at(-1)?.viewport), viewport)
   assert(await sink.evaluate(el => el === document.activeElement))
   await page.evaluate(id => window.remote('edit.delete', { ids: [id] }), ids.localLabel)
   assert.equal((await inspect()).typing.editing, null)
   assert(!(await inspect()).selection.includes(ids.localLabel))
   await page.waitForFunction(() => /delet|remov/i.test(document.querySelector('#status').textContent))
+  const stamp = await page.evaluate(() => window.devHost.files.get('Sample.kvector').version)
   await kit.getByTestId('vector-save').click()
-  await page.waitForFunction(() => window.devHost.history.replica('Sample.kvector') != null)
+  await page.waitForFunction(stamp => window.devHost.files.get('Sample.kvector').version > stamp && window.devHost.history.replica('Sample.kvector') != null, stamp)
   const version = () => page.evaluate(async () => Array.from(new Uint8Array(await window.devHost.connection().replica.version())))
   const saved = await version()
   await page.evaluate(() => window.devHost.reload())

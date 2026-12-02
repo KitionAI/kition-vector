@@ -49,6 +49,8 @@ pub struct VectorDocument {
     renderer: RefCell<Renderer>,
     /// Where the pointer hovers, for the hover highlight.
     hover: Option<Point>,
+    #[cfg(target_arch = "wasm32")]
+    property_edit: Option<u32>,
     /// The editor states [`KitDocument::editor_state`] answered lately, by their `session`
     /// digest: what the JSON cannot carry (the current paint, Transform Again) comes back from here.
     snapshots: RefCell<Vec<(Value, kition_vector_engine::editor_state::EditorSnapshot)>>,
@@ -152,6 +154,8 @@ impl VectorDocument {
             name: name.to_owned(),
             renderer: RefCell::new(Renderer::new()),
             hover: None,
+            #[cfg(target_arch = "wasm32")]
+            property_edit: None,
             snapshots: RefCell::new(Vec::new()),
             pass: pass::Pass::default(),
             held: Cell::new(None),
@@ -647,6 +651,10 @@ impl KitDocument for VectorDocument {
             std::path::Path::new(target).extension().map(|extension| extension.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
         let state = self.active()?;
         if extension.is_empty() || kition_vector_format::is_native_ext(&extension) {
+            if let Some(replica) = state.kdm().filter(|replica| replica.live()) {
+                let drawing = replica.checkpoint_document().map_err(engine_error)?;
+                return Ok(kition_vector_format::save_file(&drawing));
+            }
             return Ok(kition_vector_format::save_file(&state.doc));
         }
         Err(format!("saving as .{extension} is an export; save the drawing as .kvector"))
@@ -1112,6 +1120,43 @@ pub mod web {
         #[wasm_bindgen(js_name = setReadOnly)]
         pub fn set_read_only(&mut self, read_only: bool) {
             self.0.set_read_only(read_only);
+        }
+
+        /// A property inspector uses the same rebasable interaction as a canvas drag.
+        #[wasm_bindgen(js_name = propertyPreview)]
+        pub fn property_preview(&mut self, token: u32, command: &str, params: &str) -> Result<String, JsError> {
+            let doc = &mut self.0;
+            if doc.session.read_only {
+                return Err(JsError::new("the drawing is read-only"));
+            }
+            let params = serde_json::from_str(params).map_err(|e| JsError::new(&e.to_string()))?;
+            doc.refuse_unknown(command, &params).map_err(error)?;
+            if doc.property_edit != Some(token) {
+                if doc.session.in_interaction() {
+                    return Err(JsError::new("another gesture is active"));
+                }
+                doc.session.begin_interaction(command).map_err(|e| JsError::new(&e.to_string()))?;
+                doc.property_edit = Some(token);
+            }
+            let result = doc.session.preview(command, &params);
+            if result.is_err() {
+                doc.property_edit = None;
+                doc.session.cancel_interaction().map_err(|e| JsError::new(&e.to_string()))?;
+            }
+            doc.after_command();
+            result.map(|value| value.to_string()).map_err(|e| JsError::new(&e.to_string()))
+        }
+
+        #[wasm_bindgen(js_name = endPropertyPreview)]
+        pub fn end_property_preview(&mut self, token: u32, keep: bool) -> Result<(), JsError> {
+            let doc = &mut self.0;
+            if doc.property_edit == Some(token) {
+                doc.property_edit = None;
+                let result = if keep { doc.session.commit_interaction() } else { doc.session.cancel_interaction() };
+                result.map_err(|e| JsError::new(&e.to_string()))?;
+                doc.after_command();
+            }
+            Ok(())
         }
 
         #[wasm_bindgen(js_name = collaborationScene)]

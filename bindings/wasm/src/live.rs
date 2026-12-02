@@ -17,12 +17,26 @@ impl VectorDocument {
                 if let Some(id) = ids.node(node.id) {
                     let parent = state.doc.parent_of(node.id).and_then(|p| ids.node(p));
                     nodes.push(json!({"local": node.id.0, "id": id.as_str(), "parent": parent.map_or("drawing", ObjectId::as_str),
-                        "container": node.is_container(), "bounds": node.visual_bounds().map(rect)}));
+                        "container": node.is_container(), "layer":node.is_layer(), "text":matches!(&node.kind, NodeKind::Text(_)), "bounds": node.visual_bounds().map(rect)}));
                 }
             });
         }
-        let boards: Vec<_> =
-            state.doc.artboards.iter().filter_map(|a| Some(json!({"id":ids.artboards.object(a.id)?.as_str(), "bounds":rect(a.rect)}))).collect();
+        let boards: Vec<_> = state
+            .doc
+            .artboards
+            .iter()
+            .filter_map(|a| {
+                let art = state.doc.art_on_artboard(a.rect, self.session.prefs.move_locked_with_artboard);
+                Some(json!({"id":ids.artboards.object(a.id)?.as_str(), "bounds":rect(a.rect), "art":art}))
+            })
+            .collect();
+        let threads: Vec<_> = state
+            .doc
+            .text_threads
+            .iter()
+            .enumerate()
+            .filter_map(|(i, frames)| Some(json!({"id":ids.thread(i)?.as_str(), "frames":frames})))
+            .collect();
         let selection: Vec<_> = state.selection.objects.iter().filter_map(|&id| ids.node(id).map(ObjectId::as_str)).collect();
         let mut presence = json!({"selection":selection});
         let options = self.session.tool_options();
@@ -44,8 +58,10 @@ impl VectorDocument {
                 presence["textRange"] = json!({"anchor":anchor,"focus":focus});
             }
         }
-        Ok(json!({"nodes":nodes, "boards":boards, "presence":presence, "tool":self.session.tool_id(),
-            "activeLayer":state.active_layer.map(|id| id.0), "layerRows":state.layer_rows.iter().map(|id| id.0).collect::<Vec<_>>() }))
+        Ok(
+            json!({"nodes":nodes, "boards":boards, "threads":threads, "artboard":self.session.tool_options_of("artboard"), "subjects":state.selection.subjects(), "presence":presence, "tool":self.session.tool_id(),
+            "activeLayer":state.active_layer.map(|id| id.0), "layerRows":state.layer_rows.iter().map(|id| id.0).collect::<Vec<_>>() }),
+        )
     }
 
     /// Thread positions count the characters in the preceding frames of the same story.

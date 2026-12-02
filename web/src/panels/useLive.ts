@@ -1,5 +1,6 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useKitEditor } from '@kition/sdk/editor'
+import { propertyEdit } from '../leases'
 import { holdHistory } from './historyHold'
 import { createLiveEdit, type LiveEdit } from './live'
 
@@ -12,12 +13,28 @@ export function useLive(): Pick<LiveEdit, 'set' | 'commit' | 'cancel'> {
   const latest = useRef(editor)
   latest.current = editor
   const gesture = useRef<{ edit: LiveEdit; reported: boolean; release: () => void } | null>(null)
+  useEffect(() => () => {
+    const own = gesture.current
+    gesture.current = null
+    if (own) void own.edit.cancel().finally(own.release)
+  }, [editor.session.doc])
   return useMemo(() => {
     const current = () => {
       if (gesture.current) return gesture.current.edit
       // The History panel waits while the gesture's live steps come and go.
       const own = { edit: null as unknown as LiveEdit, reported: false, release: holdHistory() }
-      own.edit = createLiveEdit(
+      const shared = propertyEdit(latest.current)
+      const report = (error: unknown) => {
+        if (own.reported) return
+        own.reported = true
+        latest.current.report('', error)
+      }
+      own.edit = shared ? {
+        get live() { return true },
+        set: (command, params) => { void shared.show(command, params).catch(report) },
+        commit: (command, params) => shared.commit(command, params).catch(report),
+        cancel: shared.cancel,
+      } : createLiveEdit(
         {
           run: async (command, params) => {
             const answer = await latest.current.session.run(command, params)
@@ -26,11 +43,7 @@ export function useLive(): Pick<LiveEdit, 'set' | 'commit' | 'cancel'> {
           undo: () => latest.current.session.run('edit.undo', {}),
           revision: () => latest.current.session.doc?.info.revision ?? 0,
         },
-        (error) => {
-          if (own.reported) return
-          own.reported = true
-          latest.current.report('', error)
-        },
+        report,
       )
       gesture.current = own
       return own.edit
