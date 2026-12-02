@@ -1,4 +1,4 @@
-import { useLayoutEffect } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { KitRpcError } from '@kition/sdk/protocol'
 import { kitLeases, withObjectLease, type HostConnection, type KitEngine, type KitPresence, type useKitEditor } from '@kition/sdk/editor'
 
@@ -259,18 +259,31 @@ const typeTool = /^(type|areaType|typeOnPath|verticalType|verticalAreaType|verti
 /** Install at the engine call boundary. Agent context and the ordered input queue are both
  * in place here. A draft has its own engine. Its commands never reserve the shared drawing. */
 export function useDrawingLeases(host: HostConnection, doc: KitEngine | null) {
+  const removedFrom = useRef<KitEngine | null>(null)
   useLayoutEffect(() => {
-    if (!doc || host.readOnly || !host.init.capabilities.includes('lease')) return
+    if (!doc || host.readOnly || !host.init.capabilities.includes('live-editing')) return
     const liveUpdate = doc.liveUpdate.bind(doc)
     doc.liveUpdate = async request => {
       const before = doc.info.inspected?.typing as { editing?: number | null } | undefined
       const damage = await liveUpdate(request)
       const after = doc.info.inspected?.typing as { editing?: number | null } | undefined
       if (request.method === 'liveReceive' && before?.editing != null && after?.editing == null) {
-        host.notify({ level: 'info', title: 'The text object you were editing was deleted.' })
+        removedFrom.current = doc
       }
       return damage
     }
+    return () => { doc.liveUpdate = liveUpdate; removedFrom.current = null }
+  }, [doc, host])
+  // The session publishes the new revision on refresh. Deliver the notice after that
+  // update so hosts with one status line keep the reason the text editor closed.
+  useEffect(() => {
+    if (doc && removedFrom.current === doc) {
+      removedFrom.current = null
+      host.notify({ level: 'info', title: 'The text object you were editing was deleted.' })
+    }
+  })
+  useLayoutEffect(() => {
+    if (!doc || host.readOnly || !host.init.capabilities.includes('lease')) return
     const execute = doc.execute.bind(doc)
     const tool = doc.tool.bind(doc)
     const catalog = doc.commands().then(commands => new Set(commands.filter(c => c.mutates).map(c => c.id)))
@@ -375,6 +388,6 @@ export function useDrawingLeases(host: HostConnection, doc: KitEngine | null) {
       }
       return call()
     }
-    return () => { closed = true; void release(); doc.execute = execute; doc.tool = tool; doc.liveUpdate = liveUpdate }
+    return () => { closed = true; void release(); doc.execute = execute; doc.tool = tool }
   }, [doc, host])
 }

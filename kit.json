@@ -129,8 +129,7 @@
   ],
   "capabilities": [
     "engine-tools",
-    "kdm",
-    "live-editing"
+    "kdm"
   ],
   "ui": {
     "mode": "embedded",
