@@ -100,6 +100,9 @@ export function ColorPickerDialog({ title, value, allowNone, onLive, onDone }: {
     onPointerMove: (event: ReactPointerEvent<HTMLElement>) => {
       if (event.buttons & 1 && event.currentTarget.hasPointerCapture?.(event.pointerId)) dragTo(event, part)
     },
+    onPointerUp: (event: ReactPointerEvent<HTMLElement>) => {
+      if (event.button === 0 && event.currentTarget.hasPointerCapture?.(event.pointerId)) dragTo(event, part)
+    },
   })
   const nudge = (part: 'square' | 'hue') => (event: ReactKeyboardEvent<HTMLElement>) => {
     const step = event.shiftKey ? 10 : 1

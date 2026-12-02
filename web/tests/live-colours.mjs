@@ -222,9 +222,11 @@ try {
   assert.equal(await page.evaluate(async () => (await window.devHost.connection().live.export()).changes.byteLength), 0)
   assert.equal(await kit.locator('body').evaluate(() => window.openChanges), 0, 'reopening the checkpoint sends no replica/changed')
   const viewer = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+  viewer.on('pageerror', error => console.error(which, 'read-only viewer:', error.message))
   await viewer.goto('http://127.0.0.1:' + server.httpServer.address().port + '/dev.html?role=viewer&presence=1&replica=1')
   await viewer.waitForFunction(() => window.devHost?.connection()?.historyAuthors)
   assert.equal(await viewer.evaluate(() => window.devHost.connection().capabilities.includes('live-editing')), false, 'live editing requires a host offer')
+  await viewer.waitForFunction(() => window.devHost.presences.some(p => p.viewport?.zoom > 0))
   await viewer.evaluate(async peer => {
     const host = window.devHost, connection = host.connection()
     const { changes, blobs } = await connection.replica.exportChanges(new ArrayBuffer(0))

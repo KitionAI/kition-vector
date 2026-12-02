@@ -9,9 +9,16 @@ export function DrawingCollaboration({ doc, tick, view, origin }: { doc: KitEngi
   const [scene, setScene] = useState<Scene | null>(null)
   useEffect(() => {
     let current = true
-    void sceneOf(doc).then(s => { if (current) setScene(s) })
+    async function readScene() {
+      // A standalone native file gets its durable IDs on the first replica read.
+      // In a viewer, the geometry query itself must leave the replica unchanged.
+      if (host.readOnly && !doc.info.replica) await doc.replicaVersion()
+      const next = await sceneOf(doc)
+      if (current) setScene(next)
+    }
+    void readScene()
     return () => { current = false }
-  }, [doc, tick])
+  }, [doc, host.readOnly, tick])
   const local = scene && { ...scene.presence, ...(view && { viewport: { ...view } }) }
   const { peers } = usePresence(host, local)
   const { leases } = useLeases()
