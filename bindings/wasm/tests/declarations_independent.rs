@@ -553,7 +553,7 @@ fn every_write_rests_on_what_its_handler_reads() {
     if let Ok(path) = std::env::var("DECLARATIONS_REPORT") {
         std::fs::write(path, report.join("\n")).unwrap();
     }
-    assert_eq!(writes.len(), 505, "the write commands read");
+    assert_eq!(writes.len(), 507, "the write commands read");
     assert!(wrong.is_empty(), "{} rows differ from their readings:\n{}", wrong.len(), wrong.join("\n"));
 }
 
@@ -798,6 +798,9 @@ const ROWS: &[Row] = &[
     r("object.blend.make", r#"{"ids":["$R","$E"]}"#, &[], "mode", &[("$R", "-", true), ("$E", "-", true)]),
     r("object.blend.make", r#"{"ids":["$R","$E"],"steps":5,"orientation":"page"}"#, &[], "", &[("$R", "-", true), ("$E", "-", true)]),
     r("object.blend.make", r#"{}"#, &["$B", "$E"], "selection", &[("$B", "*", true), ("children:$B", "-", false), ("$E", "-", true)]),
+    // object.blend.options: the first selected blend's spacing and orientation are the defaults; every selected blend's spec gets the params' spacing and orientation. No blend selected: the options new blends start with (prefs.blend_options), no drawing write.
+    r("object.blend.options", r#"{"steps":4}"#, &["$B"], "selection", &[("$B", "data", false)]),
+    r("object.blend.options", r#"{"spacing":"smooth","orientation":"page"}"#, &[], "selection", &[]),
     // object.blend.release: selected blends replaced by a spine path (from the key centres) and the keys, or a group keeping the blend's own fields.
     r(
         "object.blend.release",
@@ -3258,6 +3261,10 @@ const ROWS: &[Row] = &[
         "selection",
         &[("drawing", "settings.saved_selections", false), ("$R", "-", false), ("$E", "-", false)],
     ),
+    // select.editSaved: renames or deletes saved selections by their names before the edit (one edit or `edits`); the names after must stay unique.
+    // UNSURE: the fixture has no saved selections: run on it this row fails with 'no saved selection'.
+    r("select.editSaved", r#"{"name":"Pair","delete":true}"#, &[], "", &[("drawing", "settings.saved_selections", false)]),
+    r("select.editSaved", r#"{"edits":[{"name":"Pair","newName":"Both"}]}"#, &[], "", &[("drawing", "settings.saved_selections", false)]),
     // view.guides.make: selected roots; every non-clipping path in them (groups recursed) gets the guide flag; selection cleared.
     r("view.guides.make", r#"{}"#, &["$P"], "selection", &[("$P", "data", false)]),
     r(
