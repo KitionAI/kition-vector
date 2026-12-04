@@ -64,7 +64,7 @@ try {
   }
   await page.keyboard.press('Escape')
   await byId('vector-menu-Help').click()
-  await kit.getByRole('menuitem', { name: /Command Palette/i }).click()
+  await byId('vector-control-help.palette').click()
   const field = byId('vector-palette-field')
   await field.fill('Delete')
   await byId('vector-palette-empty').waitFor()

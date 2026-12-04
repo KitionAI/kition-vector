@@ -555,7 +555,7 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
           zoom={state ? zoom : null}
           // Fit (the status bar's menu, Cmd+0) fits the active artboard; Fit All is View's and Cmd+Alt+0.
           onFit={() => zoomNow.current('fitArtboard')}
-          zoomControl={{ min: ZOOM_MIN, sliderMin: 0.05, max: ZOOM_MAX, onActualSize: () => zoomNow.current('actualSize'), testIds: { value: 'vector-zoom-value' } }}
+          zoomControl={{ min: ZOOM_MIN, sliderMin: 0.05, max: ZOOM_MAX, onActualSize: () => zoomNow.current('actualSize'), testIds: { value: 'vector-zoom-value', in: 'vector-zoom-in', out: 'vector-zoom-out' } }}
           exportOptions={exportOptions}
           saveCopy={readOnly ? false : { extension: 'kvector' }}
           findOptions={{ onMatch: (match) => setFindId(typeof match?.id === 'number' ? match.id : null) }}

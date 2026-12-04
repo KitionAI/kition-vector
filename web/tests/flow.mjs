@@ -96,7 +96,8 @@ try {
   const toast = () => kit.locator('.kui-toast').last().textContent().catch(() => '')
   const openExport = async () => {
     await kit.getByTestId('vector-menu-File').click()
-    await kit.getByTestId('vector-cmd-file.export').click()
+    await kit.getByTestId('vector-file-export-menu').hover()
+    await kit.getByTestId('vector-file-export-more').click()
     await kit.getByTestId('vector-export-dialog').waitFor({ state: 'visible', timeout: 10000 })
   }
   await openExport()

@@ -290,7 +290,8 @@ try {
   // ---------- Export: SVG with outlined text; PNG at 2x is twice the size of 1x ----------
   const exportWith = async (setup) => {
     await kit.getByTestId('vector-menu-File').click()
-    await kit.getByTestId('vector-cmd-file.export').click()
+    await kit.getByTestId('vector-file-export-menu').hover()
+    await kit.getByTestId('vector-file-export-more').click()
     await kit.getByTestId('vector-export-dialog').waitFor({ state: 'visible', timeout: 10000 })
     await setup()
     await kit.getByTestId('vector-export-size').filter({ hasText: /\d/ }).waitFor({ state: 'visible', timeout: 10000 })
