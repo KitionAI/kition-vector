@@ -29,10 +29,6 @@ Generated-in-code art is original and has no file to list. This covers the defau
 | `assets/fonts/OFL-SourceSerif4.txt` | (licence text) | upstream project | — |  |
 | `examples/dusk-poster.kvector` | upstream contributors (see NOTICE) | The SVG below read by the kit's own importer and saved as `.kvector` (`cargo run -p kition-vector-kit --example dusk_poster`) | MIT ([NOTICE](../NOTICE)) |  |
 | `examples/dusk-poster.svg` | upstream contributors (see NOTICE) | The upstream SVG export of the above (product name in its text replaced) | MIT ([NOTICE](../NOTICE)) |  |
-| `examples/neon-drive.kvector` | upstream contributors (see NOTICE) | The upstream example artwork, converted to `.kvector` by the Kition authors (product name in its text replaced) | MIT ([NOTICE](../NOTICE)) |  |
-| `examples/ribbons.kvector` | upstream contributors (see NOTICE) | The upstream example artwork, converted to `.kvector` by the Kition authors (product name in its text replaced) | MIT ([NOTICE](../NOTICE)) |  |
-| `examples/feature-sheet.kvector` | upstream contributors (see NOTICE) | The upstream example artwork, converted to `.kvector` by the Kition authors (product name in its text replaced) | MIT ([NOTICE](../NOTICE)) |  |
-| `examples/perspective-city.kvector` | upstream contributors (see NOTICE) | The upstream example artwork, converted to `.kvector` by the Kition authors (product name in its text replaced) | MIT ([NOTICE](../NOTICE)) |  |
 | `web/src/i18n/upstream/cs.tsv` | upstream contributors (see NOTICE) | The upstream Czech interface catalog: original translations of the upstream English labels, edited by the Kition authors | MIT ([NOTICE](../NOTICE)) | Czech UI strings |
 | `web/src/i18n/upstream/de.tsv` | upstream contributors (see NOTICE) | The upstream German interface catalog: original translations of the upstream English labels, edited by the Kition authors | MIT ([NOTICE](../NOTICE)) | German UI strings |
 | `web/src/i18n/upstream/es.tsv` | upstream contributors (see NOTICE) | The upstream Spanish interface catalog: original translations of the upstream English labels, edited by the Kition authors | MIT ([NOTICE](../NOTICE)) | Spanish UI strings |
