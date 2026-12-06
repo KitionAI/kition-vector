@@ -198,7 +198,7 @@ fn envelope_options_round_trip_natively_and_old_files_load() {
     let (_, e) = enveloped(&mut s, "object.envelope.makeWithWarp", json!({}));
     s.execute("object.envelope.options", &json!({"preserveShape": "transparency", "distortPatternFills": true})).unwrap();
     let d = &s.doc().unwrap().doc;
-    let back = kition_vector_format::load(&kition_vector_format::save(d, false)).unwrap();
+    let back = kdm_model::file::load(&kdm_model::file::save(d)).unwrap();
     assert_eq!(back.node(e), d.node(e));
     // An envelope saved before the options existed loads with its old behaviour.
     let mut old = serde_json::to_value(node(&s, e)).unwrap();

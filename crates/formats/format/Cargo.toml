@@ -4,19 +4,14 @@ version.workspace = true
 publish.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Kition Vector native .kvector format (JSON, embedded images)"
+description = "The .kvector file: kition-sdk's Kition document file (kition-container) for the drawing's format, the assets a package carries beside it, and safe saving"
 
 [lints]
 workspace = true
 
 [dependencies]
-kition-vector-doc = { workspace = true }
-serde = { workspace = true }
-serde_json = { workspace = true }
-thiserror = { workspace = true }
-flate2 = { workspace = true }
+kition-container = { workspace = true }
+kition-kit = { workspace = true, features = ["session"] }
 
 [dev-dependencies]
-kition-vector-testkit = { workspace = true }
 proptest = { workspace = true }
-kition-vector-geom = { workspace = true }

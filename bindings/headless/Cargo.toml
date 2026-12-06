@@ -21,6 +21,8 @@ serde_json = { workspace = true }
 # reads the pictures the kit answers.
 kition-vector-engine = { workspace = true }
 image = { workspace = true }
+# outside.rs and replica.rs read the drawing a saved `.kvector` holds.
+kdm-model = { workspace = true }
 # outside.rs: the agent drives the kit through the kits' MCP tools while another program rewrites the file.
 kition-kits = { workspace = true }
 # file.identity and file.fork through the real process (tests/identity.rs).

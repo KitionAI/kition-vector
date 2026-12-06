@@ -634,8 +634,8 @@ fn live_doc() -> Session {
 fn live_objects_round_trip_through_native_format() {
     let s = live_doc();
     let d = &s.doc().unwrap().doc;
-    let bytes = kition_vector_format::save(d, false);
-    let back = kition_vector_format::load(&bytes).unwrap();
+    let bytes = kdm_model::file::save(d);
+    let back = kdm_model::file::load(&bytes).unwrap();
     assert_eq!(&back.layers, &d.layers);
     let mut kinds = vec![];
     back.walk(|n| kinds.push(n.kind_label()));
@@ -665,7 +665,7 @@ fn pdf_export_expands_live_objects() {
 fn old_documents_still_load() {
     let s = session();
     let d = &s.doc().unwrap().doc;
-    let back = kition_vector_format::load(&kition_vector_format::save(d, true)).unwrap();
+    let back = kdm_model::file::load(&kdm_model::file::save(d)).unwrap();
     assert_eq!(back.layers.len(), d.layers.len());
 }
 

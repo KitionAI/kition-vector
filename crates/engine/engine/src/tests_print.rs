@@ -35,16 +35,18 @@ fn setup_is_saved_with_the_document_as_one_undo_step() {
     assert_eq!(s.doc().unwrap().history.undo.len(), undo + 1);
     // Saved in the native file, and gone again after undoing both steps.
     let doc = &s.doc().unwrap().doc;
-    let back = kition_vector_format::load(&kition_vector_format::save(doc, false)).unwrap();
+    let back = kdm_model::file::load(&kdm_model::file::save(doc)).unwrap();
     assert_eq!(back.print_setup, doc.print_setup);
     assert!(back.print_setup.as_ref().is_some_and(|p| p["copies"] == 3));
     s.execute("edit.undo", &json!({})).unwrap();
     s.execute("edit.undo", &json!({})).unwrap();
     assert!(s.doc().unwrap().doc.print_setup.is_none());
     // Files from before print settings load without them.
-    let mut v: Value = serde_json::from_slice(&kition_vector_format::save(&s.doc().unwrap().doc, false)).unwrap();
-    v.as_object_mut().unwrap().remove("printSetup");
-    assert!(kition_vector_format::load(v.to_string().as_bytes()).unwrap().print_setup.is_none());
+    let without = kdm_model::file::rewrite(&kdm_model::file::save(&s.doc().unwrap().doc), |v| {
+        v.as_object_mut().unwrap().remove("printSetup");
+    })
+    .unwrap();
+    assert!(kdm_model::file::load(&without).unwrap().print_setup.is_none());
 }
 
 #[test]

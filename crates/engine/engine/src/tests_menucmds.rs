@@ -614,7 +614,7 @@ fn saved_selections_live_in_the_document() {
     sel(&mut s, &[a, b]);
     s.execute("select.save", &json!({"name": "Both"})).unwrap();
     // They travel with the file.
-    let loaded = kition_vector_format::load(&kition_vector_format::save_file(&s.doc().unwrap().doc)).unwrap();
+    let loaded = kdm_model::file::load(&kdm_model::file::save(&s.doc().unwrap().doc)).unwrap();
     assert_eq!(loaded.saved_selections.iter().map(|x| x.name.as_str()).collect::<Vec<_>>(), ["A", "Both"]);
     // Saving is an undo step.
     s.execute("edit.undo", &json!({})).unwrap();

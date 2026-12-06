@@ -42,9 +42,10 @@ fn decode(text: &str) -> Vec<u8> {
     out
 }
 
-/// How many times `kind` appears in the drawing's saved file.
+/// How many times `kind` appears in the drawing its saved file holds (as the engine's JSON).
 fn count(doc: &VectorDocument, kind: &str) -> usize {
-    String::from_utf8(doc.save(None).unwrap()).unwrap().matches(kind).count()
+    let drawing = kdm_model::file::load(&doc.save(None).unwrap()).unwrap();
+    serde_json::to_string(&drawing).unwrap().matches(kind).count()
 }
 
 /// The room's drawing, as a collaborator holds it.

@@ -1,37 +1,21 @@
-//! The native format's options: compression, and the save options native and
-//! `.ai` files share: each artboard to a separate file, Include Linked Files, Embed ICC Profiles
-//! and Create PDF-Compatible File.
+//! The native format's save options, which native and `.ai` files share: each artboard to a
+//! separate file, Include Linked Files and Embed ICC Profiles. A native file the engine writes is
+//! a package (`kdm_model::file`): it carries the bytes of the assets its content names, since no
+//! host keeps them for it.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
+use kdm_model::file::{Carry, Extras};
 use kition_vector_color::cms;
 use kition_vector_doc::Document;
-use kition_vector_format::SaveOptions;
 use serde::Deserialize;
-use serde_json::{Value, json};
+use serde_json::Value;
 
 use super::super::*;
 use super::{Format, FormatOption};
 
 /// The options `file.save` and the native encoder read.
-pub const OPTIONS: &[FormatOption] = &[
-    FormatOption {
-        name: "compress",
-        ty: "boolean",
-        default: "false",
-        description: "gzip the file: smaller, not readable as text (saves default to Preferences → File Handling → Use Compression)",
-    },
-    SEPARATE_ARTBOARDS,
-    SEPARATE_RANGE,
-    INCLUDE_LINKED,
-    EMBED_PROFILES,
-    FormatOption {
-        name: "pdfCompatible",
-        ty: "boolean",
-        default: "false",
-        description: "also carry a PDF of every artboard, for apps that read PDF (a larger file)",
-    },
-];
+pub const OPTIONS: &[FormatOption] = &[SEPARATE_ARTBOARDS, SEPARATE_RANGE, INCLUDE_LINKED, EMBED_PROFILES];
 
 const SEPARATE_ARTBOARDS: FormatOption = FormatOption {
     name: "separateArtboards",
@@ -82,39 +66,51 @@ pub const AI_OPTIONS: &[FormatOption] = &[
 #[derive(Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 struct NativeOptions {
-    compress: Option<bool>,
     include_linked: bool,
     embed_profiles: Option<bool>,
-    pdf_compatible: bool,
 }
 
-/// What [`save_options`] leaves to [`encode`] (rendering and encoding take time).
-pub(super) struct Extras {
-    pdf: bool,
+/// What a native save writes beside the drawing.
+pub(super) struct SaveOptions {
+    /// Include Linked Files: linked images keep the file's own bytes, not just their preview.
+    include_linked: bool,
+    /// Embed ICC Profiles: ICC files by profile name.
+    profiles: BTreeMap<String, Vec<u8>>,
 }
 
-/// The options in `p` for saving `doc`, checked, with the profiles to embed (the PDF is left to
-/// [`encode`]).
-pub(super) fn save_options(f: &Format, doc: &Document, p: &Value) -> Result<(SaveOptions, Extras)> {
+/// The options in `p` for saving `doc`, checked, with the profiles to embed.
+pub(super) fn save_options(f: &Format, doc: &Document, p: &Value) -> Result<SaveOptions> {
     let o: NativeOptions = super::encode::options(f, p)?;
-    let mut so = SaveOptions { compress: o.compress.unwrap_or(false), include_linked: o.include_linked, ..SaveOptions::default() };
-    if o.embed_profiles.unwrap_or(true) {
-        so.profiles = embedded_profiles(doc);
-    }
-    Ok((so, Extras { pdf: o.pdf_compatible }))
+    let profiles = if o.embed_profiles.unwrap_or(true) { embedded_profiles(doc) } else { BTreeMap::new() };
+    Ok(SaveOptions { include_linked: o.include_linked, profiles })
+}
+
+/// The hashes of the bytes of linked images only linked images show, whose preview travels in
+/// their place (the engine reads the linked file again when the drawing opens).
+pub(crate) fn linked_bytes(doc: &Document) -> BTreeSet<String> {
+    kdm_model::file::linked_bytes(doc)
+}
+
+/// The `.kvector` package of `doc` as `so` says.
+fn write(cmd: &str, doc: &Document, so: &SaveOptions) -> Result<Vec<u8>> {
+    // Include Linked Files keeps placed documents' files.
+    let full = if so.include_linked { crate::cmd::place::document::full_documents(doc).0 } else { std::borrow::Cow::Borrowed(doc) };
+    let doc = &*full;
+    let left = if so.include_linked { BTreeSet::new() } else { linked_bytes(doc) };
+    let carry = if left.is_empty() { Carry::Everything } else { Carry::Except(&left) };
+    kdm_model::file::encode_with(doc, carry, Extras { entries: &[], profiles: Some(&so.profiles) }).map_err(|e| bad(cmd, e.to_string()))
+}
+
+/// The `.kvector` package of `doc` with no options: linked images travel as their previews and no
+/// profile is embedded. What Preserve Editing, a library graphic and a copy on the clipboard carry.
+pub(crate) fn package(doc: &Document) -> Vec<u8> {
+    kdm_model::file::save(doc)
 }
 
 /// The `.kvector` file of `doc` with the options in `p`.
 pub(super) fn encode(cmd: &str, f: &Format, doc: &Document, p: &Value) -> Result<Vec<u8>> {
-    let (mut so, extras) = save_options(f, doc, p)?;
-    // Include Linked Files keeps placed documents' files.
-    let full = if so.include_linked { crate::cmd::place::document::full_documents(doc).0 } else { std::borrow::Cow::Borrowed(doc) };
-    let doc = &*full;
-    if extras.pdf {
-        // Every artboard as PDF pages (no editing data: the file is the native document).
-        so.pdf = Some(super::pdf::encode(cmd, doc, &json!({ "range": "all", "preserveEditing": false }))?.0);
-    }
-    kition_vector_format::save_with(doc, &so).map_err(|e| bad(cmd, e.to_string()))
+    let so = save_options(f, doc, p)?;
+    write(cmd, doc, &so)
 }
 
 /// The ICC files of the profiles `doc` is tagged with that were loaded from files (the built-in
@@ -146,25 +142,12 @@ pub(super) fn install_profiles(profiles: BTreeMap<String, Vec<u8>>) -> Vec<Strin
 }
 
 /// The native document a `.ai` file carries, with the options in `p` that apply to it
-/// (`includeLinked`, `embedProfiles`; compact and uncompressed: the PDF compresses it).
+/// (`includeLinked`, `embedProfiles`).
 pub(super) fn ai_native(cmd: &str, f: &Format, doc: &Document, p: &Value) -> Result<Vec<u8>> {
     let mut q = p.clone();
     if let Some(o) = q.as_object_mut() {
         o.retain(|k, _| !matches!(k.as_str(), "compress" | "pdfCompatible"));
     }
-    let (mut so, _) = save_options(f, doc, &q)?;
-    so.pretty = false;
-    kition_vector_format::save_with(doc, &so).map_err(|e| bad(cmd, e.to_string()))
-}
-
-/// `p` with `compress` from the Use Compression preference when it doesn't say (saves only;
-/// exports and serializing write what they're told).
-pub fn with_compression_pref(prefs: &crate::Prefs, p: &Value) -> Value {
-    let mut q = if p.is_object() { p.clone() } else { Value::Object(Default::default()) };
-    if let Some(o) = q.as_object_mut()
-        && o.get("compress").is_none_or(Value::is_null)
-    {
-        o.insert("compress".into(), Value::Bool(prefs.use_compression));
-    }
-    q
+    let so = save_options(f, doc, &q)?;
+    write(cmd, doc, &so)
 }

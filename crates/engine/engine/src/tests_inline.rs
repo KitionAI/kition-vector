@@ -174,9 +174,9 @@ fn saved_documents_keep_inline_graphics() {
     let id = text(&mut s, "ab");
     s.execute("text.insertInline", &json!({"id": id.0, "at": 1, "symbol": "Dot", "scale": 2})).unwrap();
     let doc = (*s.doc().unwrap().doc).clone();
-    let bytes = kition_vector_format::save(&doc, false);
-    assert!(String::from_utf8_lossy(&bytes).contains("\"inline\""));
-    let mut back = kition_vector_format::load(&bytes).unwrap();
+    let bytes = kdm_model::file::save(&doc);
+    assert!(kdm_model::file::content_text(&bytes).contains("\"inline\""));
+    let mut back = kdm_model::file::load(&bytes).unwrap();
     // Bounds aren't saved: opening resolves them.
     let mut s2 = Session::new();
     back.title = "copy".into();

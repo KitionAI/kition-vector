@@ -6,10 +6,14 @@
 //! a graphic style the drawing lost, a font that is not installed) are made by editing the
 //! document, as a file damaged elsewhere would be.
 //!
+//! Each drawing is committed as a package (the headless kit that opens it has no host keeping its
+//! images), in the settled form a save, an open and a save again give ([`settled`]), so an
+//! unchanged fixture opened and saved is the same bytes.
+//!
 //! `KITION_WRITE_CONFORMANCE=1 cargo test -p kition-vector-kit conformance` writes them, and copies
 //! `basic` and `check-off-artboard` to the agent cases' inputs that name them as their source;
-//! without the variable the test only checks that every fixture it would write reports its code
-//! and that each case input is a copy of its source.
+//! without the variable the test checks that every fixture reports its code, that each committed
+//! drawing is what this writes, and that each case input is a copy of its source.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -183,7 +187,6 @@ fn every_fixture_reports_its_code_and_basic_is_clean() {
     if write {
         std::fs::create_dir_all(out.join("expected")).expect("conformance/expected");
         std::fs::create_dir_all(repo().join("agent")).expect("agent");
-        std::fs::write(out.join("basic.kvector"), basic.save(None).expect("save")).expect("basic");
         std::fs::write(out.join("edit.json"), format!("{:#}\n", edit())).expect("edit.json");
         std::fs::write(out.join("expected/basic.png"), png(&basic, 1.0)).expect("expected preview");
         std::fs::write(out.join("expected/basic-scale-2.png"), png(&basic, 2.0)).expect("expected preview scale 2");
@@ -195,14 +198,21 @@ fn every_fixture_reports_its_code_and_basic_is_clean() {
         std::fs::write(out.join("expected/tolerance.json"), format!("{tolerance:#}\n")).expect("tolerance");
         std::fs::write(repo().join("agent/checks.json"), format!("{:#}\n", catalogue_json())).expect("checks.json");
     }
+    let committed = |name: &str, bytes: &[u8]| {
+        let path = out.join(name);
+        if write {
+            std::fs::write(&path, bytes).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+        }
+        let held = std::fs::read(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+        assert!(held == bytes, "{} is not what the conformance writer writes (KITION_WRITE_CONFORMANCE=1)", path.display());
+    };
+    committed("basic.kvector", &settled(&basic));
     for entry in CATALOGUE {
         let drawing = fixture(entry.code);
-        let bytes = drawing.save(None).expect("save");
+        let bytes = settled(&drawing);
         let reopened = VectorDocument::open("fixture.kvector", &bytes).expect("reopen");
         assert!(codes(&reopened).iter().any(|code| code == entry.code), "{}: {:?}", entry.code, codes(&reopened));
-        if write {
-            std::fs::write(out.join(format!("check-{}.kvector", entry.code.trim_start_matches("vector."))), bytes).expect("fixture");
-        }
+        committed(&format!("check-{}.kvector", entry.code.trim_start_matches("vector.")), &bytes);
     }
     // The agent cases' inputs are copies of these drawings (their `source.from`).
     for (case, source) in CASE_INPUTS {
@@ -213,6 +223,13 @@ fn every_fixture_reports_its_code_and_basic_is_clean() {
         let (a, b) = (std::fs::read(&case).expect("case input"), std::fs::read(&source).expect("conformance drawing"));
         assert!(a == b, "{} is not a copy of {}", case.display(), source.display());
     }
+}
+
+/// The file `drawing` is committed as: its package saved, opened and saved again (a drawing opened
+/// from a package saves as one).
+fn settled(drawing: &VectorDocument) -> Vec<u8> {
+    let first = drawing.save_package().expect("save");
+    VectorDocument::open("fixture.kvector", &first).expect("reopen").save(None).expect("save again")
 }
 
 /// Each agent case input (`cases/…`) and the conformance drawing it copies.

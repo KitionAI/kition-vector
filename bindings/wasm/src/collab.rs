@@ -41,7 +41,11 @@ impl VectorDocument {
             Ok(session)
         })();
         match restored {
-            Ok(session) => Ok(Self::from_session(session, name)),
+            Ok(session) => {
+                let mut doc = Self::from_session(session, name);
+                doc.file = crate::FileParts::of(bytes);
+                Ok(doc)
+            }
             Err(_) => Self::open(name, bytes),
         }
     }

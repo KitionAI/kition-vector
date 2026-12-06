@@ -115,7 +115,16 @@ fn the_tool_puts_the_first_page_where_it_is_dragged_as_one_undo_step() {
     assert!((rect(&page["imageable"])[0] - 40.0).abs() < 1e-6 && (rect(&page["imageable"])[1] - 30.0).abs() < 1e-6);
     // Saved in the native file.
     let doc = &s.doc().unwrap().doc;
-    assert_eq!(kition_vector_format::load(&kition_vector_format::save(doc, false)).unwrap().print_setup, doc.print_setup);
+    let back = kdm_model::file::load(&kdm_model::file::save(doc)).unwrap();
+    assert!(
+        kition_vector_testkit::invariants::json_approx_eq(
+            &serde_json::to_value(&back.print_setup).unwrap(),
+            &serde_json::to_value(&doc.print_setup).unwrap(),
+            0.0
+        ),
+        "{:?}",
+        back.print_setup
+    );
     // A double click puts the pages back where the placement puts them.
     s.pointer(&PointerEvent::new(PointerKind::DoubleClick, 10.0, 10.0), v).unwrap();
     assert_eq!(s.execute("print.setup", &json!({})).unwrap()["settings"]["tileOrigin"]["placed"], false);

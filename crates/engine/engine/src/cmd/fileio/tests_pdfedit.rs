@@ -64,7 +64,7 @@ fn pages_changed_elsewhere_open_as_artwork_with_a_warning() {
     assert_eq!((&r["warnings"][0], &r["restored"]), (&json!(load::EDITING_STALE), &json!(false)), "{r}");
     assert!(s.doc().unwrap().doc.symbols.is_empty(), "plain import: no symbols");
     // Editing data that isn't a native document can't be read.
-    let damaged = patched(&pdf, b"{\"format\":\"kvector\"", b"{\"format\":\"kvectoX\"");
+    let damaged = patched(&pdf, b"application/vnd.kition.vector+zip", b"application/vnd.kition.vectoX+zip");
     let r = open(&mut s, "damaged.pdf", &damaged);
     assert_eq!(r["warnings"][0], load::EDITING_DAMAGED, "{r}");
 }
@@ -89,7 +89,7 @@ fn ai_files_are_pdfs_that_save_and_reopen_editable() {
     s.execute("shape.rectangle", &json!({"x": 1, "y": 1, "width": 5, "height": 5})).unwrap();
     s.execute("file.save", &json!({})).unwrap();
     let again = kition_vector_pdf::editing(&std::fs::read(&path).unwrap()).unwrap();
-    assert_eq!(kition_vector_format::load(&again.data).unwrap().layers, s.doc().unwrap().doc.layers);
+    assert_eq!(kdm_model::file::load(&again.data).unwrap().layers, s.doc().unwrap().doc.layers);
     // Save As also writes a plain PDF (the document then saves back as PDF); PNG stays an export.
     assert_eq!(s.execute("file.save", &json!({"path": tmp("x.pdf")})).unwrap()["format"], "pdf");
     assert!(s.execute("file.save", &json!({"path": tmp("x.png")})).is_err(), "PNG is written with file.export");

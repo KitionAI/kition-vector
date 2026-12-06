@@ -212,7 +212,7 @@ fn setup_survives_save_and_load() {
     )
     .unwrap();
     let d = &s.doc().unwrap().doc;
-    let back = kition_vector_format::load(&kition_vector_format::save_file(d)).unwrap();
+    let back = kdm_model::file::load(&kdm_model::file::save(d)).unwrap();
     assert_eq!(back.setup, d.setup);
     assert_eq!(back.setup.grid_colors_name(), "Custom");
 }

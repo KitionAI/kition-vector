@@ -22,7 +22,17 @@ fn saved() -> Value {
     doc.execute("charStyle.new", json!({"name":"Quiet"})).unwrap();
     doc.execute("paraStyle.new", json!({"name":"Emphasis"})).unwrap();
     doc.execute("symbol.new", json!({"name":"Mark","ids":[r]})).unwrap();
-    serde_json::from_slice(&doc.save(None).unwrap()).unwrap()
+    drawing_json(&doc.save(None).unwrap())
+}
+
+/// The drawing a `.kvector` file holds, as the engine's document JSON under `document`.
+fn drawing_json(bytes: &[u8]) -> Value {
+    json!({ "document": serde_json::to_value(kdm_model::file::load(bytes).unwrap()).unwrap() })
+}
+
+/// A `.kvector` file of the drawing `file["document"]` describes.
+fn file_of(file: &Value) -> Vec<u8> {
+    kdm_model::file::from_document_json(&file["document"]).unwrap()
 }
 
 fn named<'a>(list: &'a Value, name: &str) -> &'a Value {
@@ -47,8 +57,8 @@ fn a_file_with_a_name_twice_in_a_table_opens_with_each_name_once() {
         let copy = named(&d[table], name).clone();
         d[table].as_array_mut().unwrap().push(copy);
     }
-    let mut doc = VectorDocument::open("Names.kvector", &serde_json::to_vec(&file).unwrap()).unwrap();
-    let again: Value = serde_json::from_slice(&doc.save(None).unwrap()).unwrap();
+    let mut doc = VectorDocument::open("Names.kvector", &file_of(&file)).unwrap();
+    let again = drawing_json(&doc.save(None).unwrap());
     let d = &again["document"];
     let mut swatch_names = names(&d["swatches"]);
     for group in d["swatchGroups"].as_array().unwrap() {
@@ -82,7 +92,7 @@ fn a_text_style_write_rests_on_that_style_not_on_the_table() {
     let file = saved();
     // A style's tool id is its persistent identity, saved as `uid`.
     let uid = |table: &str| named(&file["document"][table], "Emphasis")["uid"].as_str().unwrap().to_owned();
-    let doc = VectorDocument::open("Names.kvector", &serde_json::to_vec(&file).unwrap()).unwrap();
+    let doc = VectorDocument::open("Names.kvector", &file_of(&file)).unwrap();
     let under = doc.under("charStyle.setAttrs", &json!({"name":"Emphasis","attrs":{"size":18}})).unwrap().unwrap();
     let ids = premise_ids(&under.premises);
     assert!(ids.contains(&format!("charStyle:{}", uid("charStyles"))), "{ids:?}");

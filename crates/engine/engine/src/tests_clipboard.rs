@@ -610,9 +610,9 @@ fn paste_remembers_layers_restores_the_source_layers() {
 fn paste_remembers_layers_survives_save_and_old_files_load_without_it() {
     let mut s = session();
     s.execute("layer.pasteRemembersLayers", &json!({"on": true})).unwrap();
-    let bytes = kition_vector_format::save(doc(&s), false);
-    assert!(kition_vector_format::load(&bytes).unwrap().paste_remembers_layers);
-    let v: Value = serde_json::from_slice(&kition_vector_format::save(&Document::new(10.0, 10.0), false)).unwrap();
-    assert!(v.get("pasteRemembersLayers").is_none(), "off is not written");
-    assert!(!kition_vector_format::load(v.to_string().as_bytes()).unwrap().paste_remembers_layers);
+    let bytes = kdm_model::file::save(doc(&s));
+    assert!(kdm_model::file::load(&bytes).unwrap().paste_remembers_layers);
+    let plain = kdm_model::file::save(&Document::new(10.0, 10.0));
+    assert!(!kdm_model::file::content_text(&plain).contains("pasteRemembersLayers"), "off is not written");
+    assert!(!kdm_model::file::load(&plain).unwrap().paste_remembers_layers);
 }

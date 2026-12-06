@@ -21,7 +21,7 @@ fn source(path: &str, w: f64, h: f64, rgb: [u8; 3], extra: usize) {
         let look = Appearance::basic(Paint::solid(Color::rgb8(r, g, b)), Paint::None, 0.0);
         d.insert(Some(layer), i, Node::path(id, shapes::rectangle(Rect::new(0.0, 0.0, w, h)), look)).unwrap();
     }
-    write(path, &kition_vector_format::save_file(&d));
+    write(path, &kdm_model::file::save(&d));
 }
 
 /// A document drawing symbol `Star` (a blue 100×50 rectangle) at `path`, titled `title` (tests
@@ -34,7 +34,7 @@ fn star_source(path: &str, title: &str) {
     d.symbols.push(kition_vector_doc::Symbol { uid: Default::default(), name: "Star".into(), art: std::sync::Arc::new(art) });
     let id = d.alloc_id();
     d.insert(Some(layer), 0, Node::new(id, NodeKind::SymbolInstance { symbol: "Star".into(), xf: kition_vector_geom::Affine::IDENTITY })).unwrap();
-    write(path, &kition_vector_format::save_file(&d));
+    write(path, &kdm_model::file::save(&d));
 }
 
 fn look(c: [u8; 3]) -> Appearance {
@@ -91,10 +91,9 @@ fn pdf_contents(bytes: &[u8]) -> (usize, usize) {
     (images, paths)
 }
 
-/// The JSON of a `.kvector` file (the data after it left out).
-fn file_json(bytes: &[u8]) -> Value {
-    let end = bytes.windows(kition_vector_format::BLOB_MAGIC.len()).position(|w| w == kition_vector_format::BLOB_MAGIC).unwrap_or(bytes.len());
-    serde_json::from_slice(&bytes[..end]).unwrap()
+/// The asset bytes a `.kvector` package carries.
+fn carried(bytes: &[u8]) -> Vec<Vec<u8>> {
+    kition_vector_format::packed_assets(&kition_vector_format::read(bytes).unwrap().extra).into_iter().map(|(_, bytes)| bytes).collect()
 }
 
 #[test]
@@ -120,7 +119,7 @@ fn a_document_places_linked_by_default_at_its_artboard_size() {
     let id2 = d.alloc_id();
     d.insert(Some(layer), 0, Node::path(id2, shapes::rectangle(Rect::new(10.0, 10.0, 40.0, 30.0)), look(RED))).unwrap();
     let small = dir.file("small.kvector");
-    write(&small, &kition_vector_format::save_file(&d));
+    write(&small, &kdm_model::file::save(&d));
     let r = s.execute("file.place", &json!({"path": small, "crop": "bounding", "at": [200, 150]})).unwrap();
     let p = placed(&s, NodeId(r["ids"][0].as_u64().unwrap()));
     assert!(p.bounding && (p.width - 30.0).abs() < 1e-6 && (p.height - 20.0).abs() < 1e-6, "{p:?}");
@@ -177,16 +176,19 @@ fn the_preview_is_saved_so_the_document_shows_it_without_its_file() {
     let doc_path = dir.file("poster/poster.kvector");
     std::fs::create_dir_all(dir.file("poster")).unwrap();
     save(&mut s, &doc_path);
-    let saved: Value = serde_json::from_slice(&std::fs::read(&doc_path).unwrap()).unwrap();
-    let kind = &saved["document"]["layers"][0]["kind"]["children"][0]["kind"];
-    assert_eq!(kind["kind"], "placedDocument");
-    assert_eq!(kind["link"]["relative"], "../logo.kvector");
-    let key = kind["key"].as_str().unwrap();
-    let entry = &saved["images"][key];
-    assert_eq!((entry["proxy"].as_bool(), entry["mime"].as_str()), (Some(true), Some("image/jpeg")), "the preview, as JPEG (opaque)");
+    let bytes = std::fs::read(&doc_path).unwrap();
+    let saved = kdm_model::file::load(&bytes).unwrap();
+    let NodeKind::PlacedDocument(p) = &saved.layers[0].children().unwrap()[0].kind else { panic!("not a placed document") };
+    assert_eq!(p.link.relative.as_deref(), Some("../logo.kvector"));
+    let key = p.key.clone();
+    let previews = carried(&bytes);
+    assert_eq!(previews.len(), 1, "the preview alone");
+    assert!(previews[0].starts_with(&[0xFF, 0xD8]), "the preview, as JPEG (opaque)");
+    assert!(saved.images[&key].is_proxy(), "the preview stands in for the file");
     // Include Linked Files keeps the file itself.
-    let full = file_json(&decode(&s.execute("file.serialize", &json!({"format": "kvector", "includeLinked": true})).unwrap()));
-    assert_eq!((full["images"][key]["proxy"].clone(), full["images"][key]["mime"].as_str()), (Value::Null, Some("application/json")));
+    let full = decode(&s.execute("file.serialize", &json!({"format": "kvector", "includeLinked": true})).unwrap());
+    assert!(carried(&full).contains(&std::fs::read(&src).unwrap()));
+    assert_eq!(kdm_model::file::load(&full).unwrap().images[&key].mime, kition_vector_format::MIME);
     std::fs::remove_file(&src).unwrap();
     let r = open(&mut s, &doc_path);
     assert_eq!(r["missingLinks"].as_array().map(Vec::len), Some(1), "{r}");
@@ -219,8 +221,9 @@ fn a_document_saved_with_previews_outputs_its_files_art() {
     let text = svg_text(&svg);
     assert!(!text.contains("<image") && (text.contains("<path") || text.contains("<rect")), "vectors");
     // So does saving with Include Linked Files, and the document stays as it was.
-    let full = file_json(&decode(&s.execute("file.serialize", &json!({"format": "kvector", "includeLinked": true})).unwrap()));
-    assert_eq!(full["images"][&key]["mime"], "application/json");
+    let full = decode(&s.execute("file.serialize", &json!({"format": "kvector", "includeLinked": true})).unwrap());
+    assert_eq!(kdm_model::file::load(&full).unwrap().images[&key].mime, kition_vector_format::MIME);
+    assert!(carried(&full).contains(&std::fs::read(&src).unwrap()), "the file itself");
     assert!(s.doc().unwrap().doc.images[&key].is_proxy());
 }
 
@@ -344,7 +347,7 @@ fn what_cant_be_placed_linked_is_an_error() {
     let e = place(&mut s, json!({"path": src, "crop": "art"}));
     assert!(e.contains("crop"), "{e}");
     let empty = dir.file("empty.kvector");
-    write(&empty, &kition_vector_format::save_file(&Document::new(100.0, 50.0)));
+    write(&empty, &kdm_model::file::save(&Document::new(100.0, 50.0)));
     let e = place(&mut s, json!({"path": empty, "crop": "bounding"}));
     assert!(e.contains("no art to place"), "{e}");
     // Junk params are errors, not crashes.
@@ -371,7 +374,7 @@ fn a_placed_documents_resources_stay_its_own() {
     let svg = s.execute("file.export", &json!({"format": "svg"})).unwrap();
     assert!(!svg_text(&svg).contains("<image"));
     // Nor its saves.
-    let saved = String::from_utf8(decode(&s.execute("file.serialize", &json!({"format": "kvector"})).unwrap())).unwrap();
+    let saved = kdm_model::file::content_text(&decode(&s.execute("file.serialize", &json!({"format": "kvector"})).unwrap()));
     assert!(!saved.contains(prefix), "{saved}");
 }
 
@@ -432,8 +435,8 @@ fn expand_turns_a_placed_document_into_editable_art_with_its_resources() {
     let after = n.geometric_bounds().unwrap();
     assert!((after.width() - before.width()).abs() < 0.5 && (after.height() - before.height()).abs() < 0.5, "{after:?} vs {before:?}");
     assert!(near(centre_colour(doc), BLUE));
-    let saved = kition_vector_format::save_file(doc);
-    assert!(near(centre_colour(&kition_vector_format::load(&saved).unwrap()), BLUE), "saved with its resources");
+    let saved = kdm_model::file::save(doc);
+    assert!(near(centre_colour(&kdm_model::file::load(&saved).unwrap()), BLUE), "saved with its resources");
     let info = s.execute("object.expand.info", &json!({})).unwrap();
     assert_eq!(info["object"], false, "nothing left to expand: {info}");
 }

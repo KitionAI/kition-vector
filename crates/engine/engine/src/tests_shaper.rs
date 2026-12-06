@@ -138,7 +138,7 @@ fn shaper_source_move_resize_native_roundtrip_and_release_preserve_live_art() {
     s.execute("object.setBounds", &json!({"width":120.0,"height":110.0,"reference":0})).unwrap();
     assert!(matches!(node(&s, a).kind, NodeKind::Path { live: Some(LiveShape::Rectangle { .. }), .. }));
     let doc = &s.doc().unwrap().doc;
-    let back = kition_vector_format::load(&kition_vector_format::save(doc, false)).unwrap();
+    let back = kdm_model::file::load(&kdm_model::file::save(doc)).unwrap();
     assert_eq!(back.layers, doc.layers);
     let originals = [node(&s, a).clone(), node(&s, b).clone()];
     s.execute("shaper.release", &json!({"id":g.0})).unwrap();

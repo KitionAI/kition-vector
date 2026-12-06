@@ -105,7 +105,7 @@ fn the_frame_round_trips_natively() {
     let e = arch(&mut s, 50.0, json!({}));
     s.execute("object.rotate", &json!({"angle": 30})).unwrap();
     let d = &s.doc().unwrap().doc;
-    let back = kition_vector_format::load(&kition_vector_format::save(d, false)).unwrap();
+    let back = kdm_model::file::load(&kdm_model::file::save(d)).unwrap();
     assert_eq!(back.node(e), d.node(e));
     let mut old = serde_json::to_value(node(&s, e)).unwrap();
     old["kind"].as_object_mut().unwrap().remove("frame");

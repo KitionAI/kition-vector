@@ -203,24 +203,23 @@ impl<'a> Collector<'a> {
                     if depth >= kition_vector_doc::placed_document::MAX_DEPTH {
                         self.warn(&mut lines, format!("{}: nesting limit reached; copied unchanged without collecting its own links", file.path));
                     } else {
-                        match kition_vector_format::load_file(&bytes) {
+                        match kdm_model::file::decode(&bytes) {
                             Ok(saved) => {
-                                let pdf = kition_vector_format::pdf_content(&bytes);
-                                let compressed = bytes.starts_with(&[0x1f, 0x8b]);
-                                let include_linked =
-                                    saved.doc.linked_only_images().iter().any(|key| saved.doc.images.get(key).is_some_and(|blob| !blob.is_proxy()));
-                                let mut nested = saved.doc;
+                                let include_linked = saved
+                                    .document
+                                    .linked_only_images()
+                                    .iter()
+                                    .any(|key| saved.document.images.get(key).is_some_and(|blob| !blob.is_proxy()));
+                                let mut nested = saved.document;
                                 self.collect(&mut nested, found_path, &destination_file, depth + 1)?;
                                 if self.opts.relink {
-                                    // Preserve auxiliary native-file content when rewriting.
-                                    let options = kition_vector_format::SaveOptions {
-                                        pdf,
-                                        profiles: saved.profiles,
-                                        compress: compressed,
-                                        include_linked,
-                                        ..Default::default()
-                                    };
-                                    match kition_vector_format::save_with(&nested, &options) {
+                                    // Keep what the native file carried beside the drawing: its
+                                    // other entries, its embedded profiles, its linked files' pixels.
+                                    let left = if include_linked { Default::default() } else { crate::cmd::fileio::linked_previews_only(&nested) };
+                                    let carry =
+                                        if left.is_empty() { kdm_model::file::Carry::Everything } else { kdm_model::file::Carry::Except(&left) };
+                                    let extras = kdm_model::file::Extras { entries: &saved.entries, profiles: Some(&saved.profiles) };
+                                    match kdm_model::file::encode_with(&nested, carry, extras) {
                                         Ok(rewritten) => bytes = rewritten,
                                         Err(e) => self.warn(
                                             &mut lines,
@@ -335,7 +334,7 @@ fn package(s: &mut Session, p: &Value) -> Result<Value> {
     let mut collector = Collector::new(&o, root.clone(), &doc_name);
     collector.collect(&mut doc, &doc_path, &doc_name, 0)?;
     let mut entries = std::mem::take(&mut collector.entries);
-    entries.insert(0, (doc_name.clone(), kition_vector_format::save_file(&doc)));
+    entries.insert(0, (doc_name.clone(), crate::cmd::fileio::native_package(&doc)));
     let mut taken = std::mem::take(&mut collector.taken);
     let lines = collector.sections.concat();
     let missing = std::mem::take(&mut collector.missing);

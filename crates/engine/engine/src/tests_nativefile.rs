@@ -1,10 +1,10 @@
-//! Native files: `file.save {compress, preview}`, the one format version, pretty output, the
-//! Use Compression preference, atomic writes, unused images left out, keys from newer releases and
-//! colour profiles kept.
+//! Native files: the shared container, `file.save {preview}` (no preview), atomic writes, unused
+//! images left out, keys from newer releases and colour profiles kept.
 
 use std::path::PathBuf;
+use std::sync::Arc;
 
-use kition_vector_format::{is_compressed, sniff};
+use kition_vector_format::sniff;
 use serde_json::{Value, json};
 
 use super::*;
@@ -36,67 +36,44 @@ fn open(s: &mut Session, name: &str, bytes: &[u8]) -> Value {
     s.execute("file.open", &json!({"name": name, "dataBase64": kition_vector_format::base64_encode(bytes)})).unwrap()
 }
 
-/// The file's JSON (unpacked when compressed).
-fn json_of(bytes: &[u8]) -> Value {
-    let mut text = Vec::new();
-    if is_compressed(bytes) {
-        std::io::Read::read_to_end(&mut flate2::read::GzDecoder::new(bytes), &mut text).unwrap();
-    } else {
-        text = bytes.to_vec();
-    }
-    serde_json::from_slice(&text).unwrap()
+/// The parts of a native file.
+fn parts(bytes: &[u8]) -> kition_vector_format::Container {
+    kition_vector_format::read(bytes).unwrap()
+}
+
+/// How many assets a native file the engine wrote carries (it is a package: no host keeps them).
+fn assets(bytes: &[u8]) -> usize {
+    kition_vector_format::packed_assets(&parts(bytes).extra).len()
 }
 
 #[test]
-fn compressed_saves_open_by_their_content() {
+fn saves_open_by_their_content() {
     let mut s = session();
-    let packed = saved(&mut s, json!({"compress": true}));
-    assert!(is_compressed(&packed) && sniff(&packed));
-    let plain = saved(&mut s, json!({}));
-    assert!(!is_compressed(&plain) && packed.len() < plain.len());
+    let file = saved(&mut s, json!({}));
+    assert!(sniff(&file));
     // Recognised by its content, whatever the name says.
-    for name in ["a.kvector", "a.kvector", "a.svgz", "a.bin"] {
-        let r = open(&mut s, name, &packed);
+    for name in ["a.kvector", "a.svgz", "a.bin"] {
+        let r = open(&mut s, name, &file);
         assert_eq!(r["format"], "kvector", "{name}");
         assert_eq!(s.doc().unwrap().doc.node_count(), 2);
     }
 }
 
 #[test]
-fn use_compression_preference_sets_the_default() {
-    let mut s = session();
-    s.execute("prefs.set", &json!({"key": "useCompression", "value": true})).unwrap();
-    assert!(is_compressed(&saved(&mut s, json!({}))));
-    assert!(!is_compressed(&saved(&mut s, json!({"compress": false}))), "the param wins");
-    assert!(is_compressed(&bytes_of(&s.execute("file.saveAsTemplate", &json!({})).unwrap())));
-    // Exports write what they're told.
-    let r = s.execute("file.serialize", &json!({"format": "kvector"})).unwrap();
-    assert!(!is_compressed(&bytes_of(&r)));
-}
-
-#[test]
-fn saves_write_version_1_pretty_printed() {
+fn saves_write_the_shared_container() {
     let mut s = session();
     let bytes = saved(&mut s, json!({}));
-    let j = json_of(&bytes);
-    assert_eq!((j["format"].as_str(), j["version"].as_u64()), (Some("kvector"), Some(1)));
-    let text = String::from_utf8(bytes.clone()).unwrap();
-    assert!(text.starts_with("{\n  \"format\": \"kvector\",\n  \"version\": 1,"), "{text}");
+    let file = parts(&bytes);
+    assert_eq!((file.meta.format.as_str(), file.meta.format_version, file.meta.kit.as_str()), ("kition.vector", 1, "kit.vector"));
+    assert!(String::from_utf8_lossy(&file.content).starts_with(&format!("{{\"kdm\":1,\"kit\":\"kit.vector\",\"docId\":\"{}\"", file.meta.doc_id)));
     open(&mut s, "again.kvector", &bytes);
     assert_eq!(s.doc().unwrap().doc.node_count(), 2);
-    // Files of any other version are refused.
-    for v in [0, 2, 4] {
-        let mut other = j.clone();
-        other["version"] = json!(v);
-        let r = s.execute(
-            "file.open",
-            &json!({"name": "other.kvector", "dataBase64": kition_vector_format::base64_encode(&serde_json::to_vec(&other).unwrap())}),
-        );
-        assert!(r.is_err(), "version {v}");
-    }
+    // A file whose meta.json names another format is refused.
+    let other = kition_vector_format::Format { name: "kition.other", ..kition_vector_format::VECTOR }.write(&file).unwrap();
+    let r = s.execute("file.open", &json!({"name": "other.kvector", "dataBase64": kition_vector_format::base64_encode(&other)}));
+    assert!(r.is_err(), "another format");
     let formats = s.execute("file.formats", &json!({})).unwrap();
     let native = formats["formats"].as_array().unwrap().iter().find(|f| f["id"] == "kvector").unwrap();
-    assert!(native["options"].get("compress").is_some(), "compress documented");
     assert!(native["options"].get("version").is_none(), "no version to choose");
     assert!(native["options"].get("preview").is_none(), "a file embeds no preview (a PNG is an export)");
 }
@@ -105,8 +82,8 @@ fn saves_write_version_1_pretty_printed() {
 fn a_native_save_embeds_no_preview() {
     let mut s = session();
     // An old option is not one any more: the file is the drawing only.
-    let j = json_of(&saved(&mut s, json!({"preview": true})));
-    assert!(j.get("preview").is_none());
+    let file = parts(&saved(&mut s, json!({"preview": true})));
+    assert!(file.extra.is_empty(), "{:?}", file.extra.iter().map(|(name, _)| name).collect::<Vec<_>>());
     // A PNG of the drawing is an export.
     let png = s.execute("file.export", &json!({"format": "png"})).unwrap();
     let png = kition_vector_format::base64_decode(png["dataBase64"].as_str().expect("dataBase64")).unwrap();
@@ -139,10 +116,10 @@ fn unused_images_are_left_out_of_saves() {
     image::RgbaImage::from_pixel(4, 4, image::Rgba([1, 2, 3, 255])).write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
     let r = s.execute("file.place", &json!({"name": "a.png", "dataBase64": kition_vector_format::base64_encode(&png)})).unwrap();
     let id = r["ids"][0].as_u64().unwrap();
-    assert_eq!(json_of(&saved(&mut s, json!({})))["images"].as_object().unwrap().len(), 1);
+    assert_eq!(assets(&saved(&mut s, json!({}))), 1);
     s.execute("edit.delete", &json!({"ids": [id]})).unwrap();
     assert_eq!(s.doc().unwrap().doc.images.len(), 1, "kept in memory (undo can bring the image back)");
-    assert!(json_of(&saved(&mut s, json!({})))["images"].as_object().unwrap().is_empty());
+    assert_eq!(assets(&saved(&mut s, json!({}))), 0);
     s.execute("edit.undo", &json!({})).unwrap();
     let bytes = saved(&mut s, json!({}));
     open(&mut s, "back.kvector", &bytes);
@@ -150,18 +127,16 @@ fn unused_images_are_left_out_of_saves() {
 }
 
 #[test]
-fn newer_keys_and_legacy_profiles_survive_open_and_save() {
+fn newer_keys_survive_open_and_save() {
     let mut s = session();
-    let mut j = json_of(&saved(&mut s, json!({})));
-    j["document"]["fromTheFuture"] = json!({"x": 1});
-    j["document"]["unknown"] = json!({"colorProfiles": {"rgb": "sRGB IEC61966-2.1", "cmyk": null}});
-    open(&mut s, "old.kvector", &serde_json::to_vec(&j).unwrap());
+    Arc::make_mut(&mut s.doc_mut().unwrap().doc).extra.insert("fromTheFuture".into(), json!({"x": 1}));
+    Arc::make_mut(&mut s.doc_mut().unwrap().doc).color_profiles.rgb = Some("sRGB IEC61966-2.1".into());
+    let bytes = saved(&mut s, json!({}));
+    open(&mut s, "newer.kvector", &bytes);
     let d = &s.doc().unwrap().doc;
-    assert_eq!(d.color_profiles.rgb.as_deref(), Some("sRGB IEC61966-2.1"), "profiles migrate");
-    assert!(d.unknown.is_empty());
+    assert_eq!(d.extra["fromTheFuture"], json!({"x": 1}));
     assert_eq!(cmd::colormgmt::doc_profiles(d).0.as_deref(), Some("sRGB IEC61966-2.1"));
-    let again = json_of(&saved(&mut s, json!({})));
-    assert_eq!(again["document"]["fromTheFuture"], json!({"x": 1}));
-    assert_eq!(again["document"]["colorProfiles"]["rgb"], "sRGB IEC61966-2.1");
-    assert!(again["document"]["unknown"].get("colorProfiles").is_none());
+    let again = saved(&mut s, json!({}));
+    open(&mut s, "again.kvector", &again);
+    assert_eq!(s.doc().unwrap().doc.extra["fromTheFuture"], json!({"x": 1}));
 }

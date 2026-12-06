@@ -70,7 +70,7 @@ fn recovery_save_writes_modified_documents_once() {
     assert_eq!(r["saved"][0]["file"], format!("{area}/Untitled-1-1"));
     assert_eq!(store.list().unwrap(), [format!("{area}/Untitled-1-1.json"), format!("{area}/Untitled-1-1.kvector")]);
     let doc = store.read(&format!("{area}/Untitled-1-1.kvector")).unwrap();
-    assert_eq!(kition_vector_format::load(&doc).unwrap().node_count(), s.documents()[0].doc.node_count());
+    assert_eq!(kdm_model::file::load(&doc).unwrap().node_count(), s.documents()[0].doc.node_count());
     // Unchanged since: nothing written again.
     let again = s.execute("file.recovery.save", &json!({})).unwrap();
     assert!(again["saved"].as_array().unwrap().is_empty());

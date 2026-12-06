@@ -149,12 +149,12 @@ fn raster_settings_round_trip_and_old_files_load() {
     let mut d = Document::new(10.0, 10.0);
     d.raster_effects =
         RasterEffectsSettings { color_model: RasterColorModel::Bitmap, background: Background::White, add_around: 12.0, ..Default::default() };
-    let back = kition_vector_format::load(&kition_vector_format::save_file(&d)).unwrap();
+    let back = kdm_model::file::load(&kdm_model::file::save(&d)).unwrap();
     assert_eq!(back.raster_effects, d.raster_effects);
     // Saved before the settings existed: only the resolution.
     let old = Document::new(10.0, 10.0);
-    let bytes = kition_vector_format::save_file(&old);
+    let bytes = kdm_model::file::save(&old);
     assert!(!String::from_utf8_lossy(&bytes).contains("raster_effects\""), "default settings aren't written");
-    let back = kition_vector_format::load(&bytes).unwrap();
+    let back = kdm_model::file::load(&bytes).unwrap();
     assert_eq!((back.raster_effects_ppi, back.raster_effects), (72.0, RasterEffectsSettings::default()));
 }

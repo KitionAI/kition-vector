@@ -16,6 +16,7 @@ kition-vector-doc = { workspace = true }
 kition-vector-engine = { workspace = true }
 kition-vector-render = { workspace = true }
 kition-vector-format = { workspace = true }
+kdm-model = { workspace = true }
 kition-vector-svg = { workspace = true }
 kurbo = { workspace = true }
 serde_json = { workspace = true }

@@ -408,6 +408,8 @@ fn blob(v: Value, blobs: &dyn BlobSource, cache: &ImageCache, out: &mut ImageCac
             None => return Ok(Some(Arc::new(Vec::new()))),
         },
     };
+    // A file of this drawing opened again in this process finds the bytes its view holds.
+    crate::file::remember(&hash, &bytes);
     out.insert(hash, bytes.clone());
     Ok(Some(bytes))
 }

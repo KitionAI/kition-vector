@@ -134,11 +134,11 @@ fn colour_values_parse_lab() {
 fn spot_options_and_lab_colours_round_trip() {
     let _g = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
     let (mut s, id) = lab_ink();
-    let saved = kition_vector_format::save(doc(&s), false);
+    let saved = kdm_model::file::save(doc(&s));
     assert!(!String::from_utf8_lossy(&saved).contains("spotUseLab"), "the default isn't written");
     run(&mut s, "swatch.spotOptions", json!({"useLab": false}));
     let d = doc(&s).clone();
-    let back = kition_vector_format::load(&kition_vector_format::save(&d, false)).unwrap();
+    let back = kdm_model::file::load(&kdm_model::file::save(&d)).unwrap();
     assert!(!back.spot_use_lab);
     assert_eq!(back.swatch("Lab Ink").unwrap().paint.color(), Some(LAB));
     assert_eq!(back.node(id).unwrap().appearance.fill_paint(), d.node(id).unwrap().appearance.fill_paint());

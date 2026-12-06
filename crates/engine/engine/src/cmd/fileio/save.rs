@@ -12,10 +12,7 @@ use kition_vector_doc::Document;
 use serde_json::{Map, Value, json};
 
 use super::super::*;
-use super::{
-    ArtboardPick, Encoded, Format, Loaded, encode_all, file_stem, format, format_for_name, load, read_file, with_compression_pref, write_encoded,
-    write_file,
-};
+use super::{ArtboardPick, Encoded, Format, Loaded, encode_all, file_stem, format, format_for_name, load, read_file, write_encoded, write_file};
 use crate::{DocState, Prefs};
 
 /// The formats Save As offers, in menu order (append-only). The other writable formats are exports:
@@ -219,7 +216,7 @@ pub fn save_plan(s: &Session, mode: SaveMode, p: &Value) -> Result<SavePlan> {
         given = svg;
     } else {
         // So do PDF options (as file.export and file.pdfSettings name them) and the
-        // native ones (compress).
+        // native ones (includeLinked, embedProfiles).
         if let Some(o) = p.as_object() {
             given.extend(
                 o.iter().filter(|(k, v)| !v.is_null() && k.as_str() != "path" && reads_option(format, k)).map(|(k, v)| (k.clone(), v.clone())),
@@ -346,7 +343,7 @@ const NOT_PDF_COMPATIBLE: &str = "saved without PDF content: Kition Vector opens
 
 /// The encoder's params for a `.ai` file, from a save's or an export's: a PDF of every artboard
 /// with the PDF options, always carrying the native document, its layers and sublayers PDF layers
-/// (hidden ones off) unless asked otherwise; Use Compression compresses the PDF's content.
+/// (hidden ones off) unless asked otherwise; `compress` compresses the PDF's content.
 pub(super) fn ai_params(params: &mut Value) {
     let Some(o) = params.as_object_mut() else { return };
     o.extend([("preserveEditing".into(), json!(true)), ("range".into(), json!("all"))]);
@@ -406,10 +403,8 @@ pub(crate) fn job_for(s: &Session, st: &DocState, plan: SavePlan) -> Result<Save
         // A save keeps hidden layers (not displayed) unless told otherwise; exports leave them out.
         params.entry("hiddenLayers").or_insert(Value::Bool(true));
     }
-    let mut params = Value::Object(params);
+    let params = Value::Object(params);
     if matches!(plan.format.id, "kvector" | "template") {
-        // Not remembered with the options: the preference decides each time it isn't given.
-        params = with_compression_pref(&s.prefs, &params);
         super::native::save_options(plan.format, &doc, &params)?;
     }
     let boards = separate_boards(cmd, plan.format, &doc, &params)?;
@@ -567,13 +562,10 @@ fn format_options(s: &mut Session, p: &Value) -> Result<Value> {
         .filter(|f| f.write || SAVE_FORMATS.contains(&f.id))
         .ok_or_else(|| bad(C, format!("`{id}` is no writable format (see file.formats)")))?;
     let saved = st.filter(|d| d.format == f.id).map(|d| &d.save_options);
-    // A native save compresses as Use Compression says, unless told otherwise.
-    let prefs = with_compression_pref(&s.prefs, &json!({}));
     let mut v = f.to_json();
     if let Some(options) = v["options"].as_object_mut() {
         for (name, o) in options.iter_mut() {
-            let default = prefs.get(name).filter(|_| matches!(f.id, "kvector" | "template")).unwrap_or(&o["default"]);
-            o["value"] = saved.and_then(|m| m.get(name)).unwrap_or(default).clone();
+            o["value"] = saved.and_then(|m| m.get(name)).unwrap_or(&o["default"]).clone();
         }
     }
     v["saveFormats"] =
@@ -602,7 +594,7 @@ pub(super) fn specs() -> Vec<CommandSpec> {
             "Save Document",
             [],
             None,
-            "{path?, format?: kvector|template|pdf|svg|svgz|ai (default: the path's extension, else the document's own format), options?: {…the format's options, see file.formatOptions; default: as last saved}, svg?: {…SVG options} (SVG options may also be given flat; an SVG save keeps hidden layers, display:none, unless hiddenLayers is false), compress?: bool (native: gzip, default: the useCompression preference; .ai: compression.compressText, default true), separateArtboards?: false (native and .ai: also save each artboard of range to <name>-<artboard>.<ext> beside the file, holding that artboard and the art touching it; the result's files lists every file written), range?: string (the artboards separateArtboards saves, like \"1-3, 5\" or \"all\"; default all), includeLinked?: false (keep linked files' own pixels, not just their previews; they stay linked), embedProfiles?: true (carry the ICC profiles loaded from files that the document is tagged with; opening the file installs them where missing), pdfCompatible?: false for native (also carry a PDF of every artboard) | true for .ai (false: blank pages, only the native document), modified?: Unix seconds|null (the File Info modified date, and created date when there is none, a save to a file stamps; default now, recorded in the journal so a replay matches; null: leave the dates)} → {path, format, bytes, warnings, files?: [path…] (the file and its artboards' files), linked?: [path…] (images an SVG links to)}. Save writes one artboard, except a .ai file: a PDF-compatible file of every artboard carrying the native document (preserveEditing always on; PDF options flat or in options), which file.open restores exactly; separateArtboards writes more files, one per artboard. Without a path it writes the document's own file in its own format: a document opened from or saved as SVG/PDF saves as that again (warnings name what the format loses). No path known (never saved, restored by Data Recovery, or another format) → {dataBase64, format, name, folder?, warnings} and the document stays modified",
+            "{path?, format?: kvector|template|pdf|svg|svgz|ai (default: the path's extension, else the document's own format), options?: {…the format's options, see file.formatOptions; default: as last saved}, svg?: {…SVG options} (SVG options may also be given flat; an SVG save keeps hidden layers, display:none, unless hiddenLayers is false), compress?: bool (.ai: compression.compressText, default true), separateArtboards?: false (native and .ai: also save each artboard of range to <name>-<artboard>.<ext> beside the file, holding that artboard and the art touching it; the result's files lists every file written), range?: string (the artboards separateArtboards saves, like \"1-3, 5\" or \"all\"; default all), includeLinked?: false (keep linked files' own pixels, not just their previews; they stay linked), embedProfiles?: true (carry the ICC profiles loaded from files that the document is tagged with; opening the file installs them where missing), pdfCompatible?: true (.ai: false writes blank pages, only the native document), modified?: Unix seconds|null (the File Info modified date, and created date when there is none, a save to a file stamps; default now, recorded in the journal so a replay matches; null: leave the dates)} → {path, format, bytes, warnings, files?: [path…] (the file and its artboards' files), linked?: [path…] (images an SVG links to)}. Save writes one artboard, except a .ai file: a PDF-compatible file of every artboard carrying the native document (preserveEditing always on; PDF options flat or in options), which file.open restores exactly; separateArtboards writes more files, one per artboard. Without a path it writes the document's own file in its own format: a document opened from or saved as SVG/PDF saves as that again (warnings name what the format loses). No path known (never saved, restored by Data Recovery, or another format) → {dataBase64, format, name, folder?, warnings} and the document stays modified",
             has_doc,
             |s, p| save(s, SaveMode::Save, p)
         ),
@@ -620,7 +612,7 @@ pub(super) fn specs() -> Vec<CommandSpec> {
             "Save a Copy…",
             ["File"],
             Some("Cmd+Alt+S"),
-            "{path?, compress?: bool (gzip, default: the useCompression preference), separateArtboards?: false, range?: string (the artboards separateArtboards saves), includeLinked?: false, embedProfiles?: true, pdfCompatible?: false (the native save options, as file.save)} write a copy in the kit's own format (.kvector); the document keeps its path, title and modified state → {path, format, bytes, warnings, files?}; no path → {dataBase64, format, name: \"<name> copy.kvector\", folder?, warnings}. Every other format is file.export",
+            "{path?, separateArtboards?: false, range?: string (the artboards separateArtboards saves), includeLinked?: false, embedProfiles?: true (the native save options, as file.save)} write a copy in the kit's own format (.kvector); the document keeps its path, title and modified state → {path, format, bytes, warnings, files?}; no path → {dataBase64, format, name: \"<name> copy.kvector\", folder?, warnings}. Every other format is file.export",
             has_doc,
             save_copy
         ),
@@ -629,7 +621,7 @@ pub(super) fn specs() -> Vec<CommandSpec> {
             "Save as Template…",
             ["File"],
             None,
-            "{path?, compress? (as file.save)} a native template (.vctemplate) that opens as a new untitled document; the document is unchanged → {path, format, bytes, warnings}; no path → {dataBase64, format, name: \"<name> template.vctemplate\", folder: the Templates folder (preference templatesFolder), warnings}",
+            "{path?} a native template (.vctemplate) that opens as a new untitled document; the document is unchanged → {path, format, bytes, warnings}; no path → {dataBase64, format, name: \"<name> template.vctemplate\", folder: the Templates folder (preference templatesFolder), warnings}",
             has_doc,
             |s, p| save(s, SaveMode::Template, p)
         ),

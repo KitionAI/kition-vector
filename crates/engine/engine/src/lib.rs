@@ -632,9 +632,6 @@ pub struct Prefs {
     // File Handling (continued)
     /// Where Save as Template and New from Template start ("" = `Documents/Kition Vector Templates`).
     pub templates_folder: String,
-    /// File Handling → Use Compression: native saves are gzip-compressed (`file.save
-    /// {compress}` overrides it).
-    pub use_compression: bool,
     /// Save for Web: the user's presets (the built-in ones aren't stored). A local library, not a
     /// Preferences dialog field: resetting the preferences keeps it; `webExport.presets.*` edit it.
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -803,7 +800,6 @@ impl Default for Prefs {
             recent_new_docs: vec![],
             pdf_presets: vec![],
             templates_folder: String::new(),
-            use_compression: false,
             web_export_presets: vec![],
             web_export_settings: None,
             print_presets: vec![],

@@ -88,11 +88,13 @@ pub fn check_session(s: &Session) -> Result<(), String> {
     Ok(())
 }
 
-/// `.kvector` save → load → the JSON of the document and of what loaded, without `images`: a
-/// save keeps only the images in use, which must come back byte for byte.
+/// `.kvector` save → load → the id-blind JSON of the document's file part (without the editing
+/// person's own state, which a file never holds) and of what loaded, without `images`: the images
+/// in use must come back byte for byte.
 fn native_roundtrip(doc: &Document) -> Result<(Value, Value), String> {
-    let bytes = kition_vector_format::save(doc, false);
-    let back = kition_vector_format::load(&bytes).map_err(|e| format!("load: {e}"))?;
+    let bytes = kdm_model::file::encode(doc, kdm_model::file::Carry::Everything).map_err(|e| format!("save: {e}"))?;
+    let back = kdm_model::file::load(&bytes).map_err(|e| format!("load: {e}"))?;
+    let doc = &*kdm_model::shared_part(doc);
     if let Some(k) = back.images.iter().find(|(k, b)| doc.images.get(*k).map(|d| &d.bytes) != Some(&b.bytes)).map(|(k, _)| k) {
         return Err(format!("native round trip changed image `{k}`"));
     }
@@ -119,7 +121,9 @@ fn native_roundtrip(doc: &Document) -> Result<(Value, Value), String> {
         }
         v
     };
-    Ok((strip(doc_json(doc)), strip(doc_json(&back))))
+    // Compared as a replica compares content (`kdm_model::normalize`): a file keeps every object's
+    // own id, but a symbol's art and the id counter are a read's.
+    Ok((strip(kdm_model::normalize(doc)), strip(kdm_model::normalize(&back))))
 }
 
 /// `.kvector` save → load must reproduce the document (numbers compared to 1e-12 relative —

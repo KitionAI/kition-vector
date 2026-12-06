@@ -223,7 +223,7 @@ fn render(r: &mut kition_vector_render::Renderer, doc: &Document, rect: Rect, ma
 fn native(doc: &Document, board: Option<usize>, include_linked: bool) -> Vec<u8> {
     let several = board.filter(|_| doc.artboards.len() > 1);
     if several.is_none() && !include_linked {
-        return kition_vector_format::save(doc, false);
+        return super::native::package(doc);
     }
     let mut d = doc.clone();
     if let Some(a) = several.and_then(|b| doc.artboards.get(b)) {
@@ -235,7 +235,7 @@ fn native(doc: &Document, board: Option<usize>, include_linked: bool) -> Vec<u8>
             blob.proxy = None;
         }
     }
-    kition_vector_format::save(&d, false)
+    super::native::package(&d)
 }
 
 /// Encode `doc` as EPS: one file of the visible art, or with Use Artboards one per chosen

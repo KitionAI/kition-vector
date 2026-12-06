@@ -122,8 +122,8 @@ fn an_entry_a_batch_creates_has_its_identity_in_the_receipt_and_the_file() {
 
 #[test]
 fn a_file_without_identities_reads_the_same_ones_every_time_and_its_first_save_keeps_them() {
-    let mut file: Value = serde_json::from_slice(&saved()).unwrap();
-    // As a file written before identities: no `uid`.
+    let mut file = json!({ "document": serde_json::to_value(kdm_model::file::load(&saved()).unwrap()).unwrap() });
+    // As a file another program wrote: no `uid`.
     for table in ["swatches", "graphicStyles", "charStyles", "paraStyles", "symbols", "patterns"] {
         for entry in file["document"][table].as_array_mut().unwrap() {
             entry.as_object_mut().unwrap().remove("uid");
@@ -134,7 +134,7 @@ fn a_file_without_identities_reads_the_same_ones_every_time_and_its_first_save_k
             entry.as_object_mut().unwrap().remove("uid");
         }
     }
-    let bytes = serde_json::to_vec(&file).unwrap();
+    let bytes = kdm_model::file::from_document_json(&file["document"]).unwrap();
     let state = |bytes: &[u8]| {
         let mut doc = VectorDocument::open("Identity.kvector", bytes).unwrap();
         let state = Exchange::new().replica(&mut doc).unwrap().state_json().unwrap();

@@ -85,8 +85,21 @@ pub(crate) fn near(a: [u8; 3], b: [u8; 3]) -> bool {
 }
 
 /// The first image object's JSON in a saved document.
-fn saved_image(v: &mut Value) -> &mut Value {
-    &mut v["document"]["layers"][0]["kind"]["children"][0]["kind"]
+/// The asset bytes a `.kvector` package carries.
+fn carried(file: &[u8]) -> Vec<Vec<u8>> {
+    kition_vector_format::packed_assets(&kition_vector_format::read(file).unwrap().extra).into_iter().map(|(_, bytes)| bytes).collect()
+}
+
+fn carried_of(path: &str) -> Vec<Vec<u8>> {
+    carried(&std::fs::read(path).unwrap())
+}
+
+/// The image object `id` of a drawing.
+fn image_of(d: &kition_vector_doc::Document, id: NodeId) -> kition_vector_doc::ImageObject {
+    match &d.node(id).unwrap().kind {
+        NodeKind::Image(im) => im.clone(),
+        k => panic!("not an image: {k:?}"),
+    }
 }
 
 pub(crate) fn save(s: &mut Session, path: &str) {
@@ -114,17 +127,18 @@ fn a_placed_link_records_the_file_and_the_document_saves_only_a_preview() {
     assert!(blob.proxy.is_some() && !blob.is_proxy(), "full pixels, with a preview to save");
     let doc_path = dir.file("poster.kvector");
     save(&mut s, &doc_path);
-    let mut saved: Value = serde_json::from_slice(&std::fs::read(&doc_path).unwrap()).unwrap();
-    let entry = &saved["images"][&im.key];
-    assert_eq!(entry["proxy"], true);
-    assert!(entry["data"].as_str().unwrap().len() * 3 / 4 < bytes.len(), "the preview is smaller than the file");
-    let saved_link = saved_image(&mut saved)["link"].clone();
-    assert_eq!((saved_link["path"].as_str(), saved_link["relative"].as_str()), (Some(pic.as_str()), Some("art/photo.png")));
-    // Embedding keeps the pixels, and no preview is saved for them.
+    let file = std::fs::read(&doc_path).unwrap();
+    let carried = carried(&file);
+    assert_eq!(carried.len(), 1, "the preview alone");
+    assert!(carried[0].len() < bytes.len(), "the preview is smaller than the file");
+    let saved = kdm_model::file::load(&file).unwrap();
+    assert!(saved.images[&im.key].is_proxy(), "the preview stands in for the file");
+    let saved_link = image_of(&saved, id).link.unwrap();
+    assert_eq!((saved_link.path.as_str(), saved_link.relative.as_deref()), (pic.as_str(), Some("art/photo.png")));
+    // Embedding keeps the pixels: the file carries them.
     s.execute("file.place", &json!({"path": pic, "link": false})).unwrap();
     save(&mut s, &doc_path);
-    let saved: Value = serde_json::from_slice(&std::fs::read(&doc_path).unwrap()).unwrap();
-    assert_eq!(saved["images"][&im.key]["proxy"], Value::Null, "an embedded image shows it too");
+    assert!(carried_of(&doc_path).contains(&bytes), "an embedded image shows it too");
 }
 
 /// A flat `w`×`h` Photoshop document of one colour (raw RGB, no layers).
@@ -266,10 +280,10 @@ fn links_from_older_files_load_and_keep_their_pixels() {
     let mut s = session();
     s.execute("file.place", &json!({"path": pic, "at": [200, 150], "link": false})).unwrap();
     // As older versions saved a link: the path alone, the pixels embedded.
-    let mut v: Value = serde_json::from_slice(&kition_vector_format::save(&s.doc().unwrap().doc, false)).unwrap();
-    saved_image(&mut v)["link"] = json!(pic);
-    v["format"] = json!("kvector");
-    let legacy = serde_json::to_vec(&v).unwrap();
+    let legacy = kdm_model::file::rewrite(&kdm_model::file::save(&s.doc().unwrap().doc), |v| {
+        v["layers"][0]["kind"]["children"][0]["kind"]["link"] = json!(pic);
+    })
+    .unwrap();
     let doc_path = dir.file("old.kvector");
     write(&doc_path, &legacy);
     let r = open(&mut s, &doc_path);
@@ -296,9 +310,9 @@ fn without_a_file_system_the_saved_preview_shows() {
     write(&pic, &png(600, 300, RED));
     let mut s = session();
     let id = place(&mut s, &pic);
-    let saved = kition_vector_format::save(&s.doc().unwrap().doc, false);
+    let saved = kdm_model::file::save(&s.doc().unwrap().doc);
     std::fs::remove_file(&pic).unwrap();
-    let doc = kition_vector_format::load(&saved).unwrap();
+    let doc = kdm_model::file::load(&saved).unwrap();
     assert!(doc.images.values().all(|b| b.is_proxy()));
     assert!(near(centre_colour(&doc), RED), "the preview renders");
     let r = s.execute("file.open", &json!({"name": "poster.kvector", "dataBase64": kition_vector_format::base64_encode(&saved)})).unwrap();

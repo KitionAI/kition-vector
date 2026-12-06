@@ -200,16 +200,27 @@ fn templates_suggest_a_name_in_the_templates_folder_and_open_untitled() {
     let _ = std::fs::remove_dir_all(d);
 }
 
-/// A native file whose top-level `version` is `version` (the format has only version 1).
+/// A native file whose `meta.json` names the container version `version` (this build writes 1).
 fn file_of_version(version: u32) -> Vec<u8> {
-    let text = String::from_utf8(kition_vector_format::save(&kition_vector_doc::Document::new(50.0, 50.0), false)).unwrap();
-    let other = text.replacen("\"version\":1", &format!("\"version\":{version}"), 1);
-    assert_eq!(other == text, version == 1);
-    other.into_bytes()
+    use std::io::Write as _;
+    let file = kition_vector_format::read(&kdm_model::file::save(&kition_vector_doc::Document::new(50.0, 50.0))).unwrap();
+    let mut meta = serde_json::to_value(&file.meta).unwrap();
+    meta["formatVersion"] = json!(version);
+    let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    let stored = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+    for (name, data) in [
+        ("mimetype", kition_vector_format::MIME.as_bytes().to_vec()),
+        ("meta.json", serde_json::to_vec(&meta).unwrap()),
+        ("content.json", file.content),
+    ] {
+        zip.start_file(name, stored).unwrap();
+        zip.write_all(&data).unwrap();
+    }
+    zip.finish().unwrap().into_inner()
 }
 
 #[test]
-fn native_files_open_under_their_name_and_other_versions_are_refused() {
+fn native_files_open_under_their_name_and_newer_versions_are_refused() {
     let d = dir("versions");
     let file = path(&d, "badge.kvector");
     std::fs::write(&file, file_of_version(1)).unwrap();
@@ -221,8 +232,8 @@ fn native_files_open_under_their_name_and_other_versions_are_refused() {
     let saved = path(&d, "badge2.kvector");
     s.execute("file.saveAs", &json!({"path": saved})).unwrap();
     assert_eq!(s.doc().unwrap().title(), "badge2.kvector");
-    // Any other version is refused, older or newer.
-    for version in [0, 2, 3, 4] {
+    // A newer container version is refused (`too-new`).
+    for version in [2, 3, 4] {
         let other = path(&d, &format!("v{version}.kvector"));
         std::fs::write(&other, file_of_version(version)).unwrap();
         assert!(s.execute("file.open", &json!({"path": other})).is_err(), "version {version}");

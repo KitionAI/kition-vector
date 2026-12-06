@@ -54,7 +54,8 @@ fn the_same_commands_save_the_same_bytes() {
         assert!(first == again, "build {build} saved other bytes than build 0");
     }
     std::fs::remove_dir_all(&dir).ok();
-    assert!(String::from_utf8_lossy(&first).contains("\"created\": \"2026-11-09T00:00:00Z\""), "created at the epoch");
+    let content = kition_vector_format::read(&first).unwrap().content;
+    assert!(String::from_utf8_lossy(&content).contains("\"created\":\"2026-11-09T00:00:00Z\""), "created at the epoch");
 }
 
 /// The kit's save writes the drawing only: two sessions that open the same file and save without
@@ -75,7 +76,9 @@ fn two_sessions_that_open_the_same_file_and_save_without_editing_write_identical
     let first = a.save(None).unwrap();
     let second = b.save(None).unwrap();
     assert!(first == second, "two sessions saved other bytes");
-    let text = String::from_utf8_lossy(&first);
+    let file = kition_vector_format::read(&first).unwrap();
+    assert!(file.extra.is_empty(), "the drawing's parts only");
+    let text = String::from_utf8_lossy(&file.content);
     for key in ["\"last_view\"", "\"layers_open\"", "\"preview\""] {
         assert!(!text.contains(key), "{key} in the file");
     }

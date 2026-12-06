@@ -589,7 +589,7 @@ fn a_file_newer_than_its_stored_replica_wins_on_open() {
     // The file saved elsewhere has one more object than the replica.
     rect(&mut a, "D", 500.0, 500.0);
     let file = kition_vector_engine::doc::Document::clone(doc(&a));
-    let bytes = kition_vector_format::save(&file, false);
+    let bytes = kdm_model::file::save(&file);
 
     let mut b = Session::new();
     b.open_with_replica("Drawing.kvector", &bytes, &snapshot, blobs.clone()).unwrap();
@@ -599,7 +599,7 @@ fn a_file_newer_than_its_stored_replica_wins_on_open() {
 
     // The same file as the replica opens without writing anything.
     let mut c = Session::new();
-    let same = kition_vector_format::save(&replica_doc(&b), false);
+    let same = kdm_model::file::save(&replica_doc(&b));
     let version = b.version().unwrap();
     c.open_with_replica("Drawing.kvector", &same, &b.snapshot().unwrap(), b.blobs().unwrap()).unwrap();
     assert_eq!(c.version().unwrap(), version);

@@ -360,10 +360,18 @@ fn asset_fields(a: &ExportAsset, ids: &Ids) -> KdmResult<Fields> {
 /// "kition-asset:<sha256>", "mime", "size"}`, KitModel M30) of the bytes and of a linked image's
 /// preview; `key` (what image objects name) and `mime` describe it for the kit.
 fn image_fields(key: &str, img: &ImageBlob, blobs: &mut dyn BlobSink) -> KdmResult<Fields> {
-    let blob = if img.bytes.is_empty() { Value::Null } else { value(&blobs.put(&img.bytes, &img.mime))? };
+    // A file of this drawing opened again in this process finds the bytes it holds.
+    let mut put = |bytes: &Arc<Vec<u8>>, mime: &str| {
+        let reference = blobs.put(bytes, mime);
+        if let Some(hash) = reference.hash() {
+            crate::file::remember(hash, bytes);
+        }
+        value(&reference)
+    };
+    let blob = if img.bytes.is_empty() { Value::Null } else { put(&img.bytes, &img.mime)? };
     let proxy = match &img.proxy {
         Some(p) if Arc::ptr_eq(p, &img.bytes) && !blob.is_null() => blob.clone(),
-        Some(p) if !p.is_empty() => value(&blobs.put(p, preview_mime(p)))?,
+        Some(p) if !p.is_empty() => put(p, preview_mime(p))?,
         _ => Value::Null,
     };
     Ok(vec![("key", json!(key)), ("mime", json!(img.mime)), ("blob", blob), ("proxy", proxy)])

@@ -530,8 +530,8 @@ async fn s15_a_renamed_swatch_keeps_its_tool_id_and_its_old_name_refuses() {
     let changed = ids(&set["changes"]["changed"]);
     assert!(changed.contains(&brand), "{set}");
     let doc = VectorDocument::open(FILE, &std::fs::read(f.file()).unwrap()).unwrap();
-    let saved: Value = serde_json::from_slice(&doc.save(None).unwrap()).unwrap();
-    let names: Vec<&str> = saved["document"]["swatches"].as_array().unwrap().iter().filter_map(|s| s["name"].as_str()).collect();
+    let saved = serde_json::to_value(kdm_model::file::load(&doc.save(None).unwrap()).unwrap()).unwrap();
+    let names: Vec<&str> = saved["swatches"].as_array().unwrap().iter().filter_map(|s| s["name"].as_str()).collect();
     assert!(names.contains(&"Brand Green") && !names.contains(&"Brand Blue"), "{names:?}");
     println!("s15: rename of another swatch: applied; of Brand: refused {}; set by {brand}: applied", refused["conflicts"]);
     f.shutdown().await;

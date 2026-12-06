@@ -121,7 +121,7 @@ fn character_stroke_options_round_trip_natively_and_old_files_load() {
     let id = stroked_text(&mut s);
     run(&mut s, "stroke.set", json!({"cap": "round", "join": "bevel", "miterLimit": 3, "dash": [5, 1]}));
     let d = &s.doc().unwrap().doc;
-    let back = kition_vector_format::load(&kition_vector_format::save(d, false)).unwrap();
+    let back = kdm_model::file::load(&kdm_model::file::save(d)).unwrap();
     let NodeKind::Text(t) = &back.node(id).unwrap().kind else { panic!("not type") };
     assert_eq!(t.runs, text(&s, id).runs);
     // A character style written before stroke options existed takes the defaults.

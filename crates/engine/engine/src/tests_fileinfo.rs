@@ -97,15 +97,15 @@ fn file_info_round_trips_and_old_files_load() {
     let mut s = session();
     s.execute("file.properties", &set(info())).unwrap();
     let d = &s.doc().unwrap().doc;
-    let back = kition_vector_format::load(&kition_vector_format::save_file(d)).unwrap();
+    let back = kdm_model::file::load(&kdm_model::file::save(d)).unwrap();
     assert_eq!(back.metadata, d.metadata);
     assert_eq!(back.metadata.copyright_status, CopyrightStatus::Copyrighted);
     // A document saved before File Info existed has none.
     let mut old = kition_vector_doc::Document::new(10.0, 10.0);
     old.metadata = DocMetadata::default();
-    let bytes = kition_vector_format::save_file(&old);
+    let bytes = kdm_model::file::save(&old);
     assert!(!String::from_utf8_lossy(&bytes).contains("\"metadata\""), "default File Info isn't written");
-    assert_eq!(kition_vector_format::load(&bytes).unwrap().metadata, DocMetadata::default());
+    assert_eq!(kdm_model::file::load(&bytes).unwrap().metadata, DocMetadata::default());
 }
 
 #[test]
@@ -117,7 +117,7 @@ fn saving_to_a_file_stamps_the_modified_date() {
     let st = s.doc().unwrap();
     assert!(st.doc.metadata.modified.is_some() && st.doc.metadata.created == created);
     assert!(!st.is_dirty(), "the stamped document is the saved one");
-    let back = kition_vector_format::load(&std::fs::read(&path).unwrap()).unwrap();
+    let back = kdm_model::file::load(&std::fs::read(&path).unwrap()).unwrap();
     assert_eq!(back.metadata.modified, st.doc.metadata.modified);
     let _ = std::fs::remove_file(&path);
     assert!(fact(&s.execute("file.properties", &json!({})).unwrap(), "Modified").is_some());

@@ -167,7 +167,7 @@ fn attributes_survive_a_native_round_trip() {
     let a = rect(&mut s, 10.0);
     run(&mut s, "attribute.set", json!({"showCenter": false, "imageMap": "polygon", "url": "https://example.com/x", "note": "keep"}));
     let doc = s.doc().unwrap().doc.clone();
-    let back = kition_vector_format::load(&kition_vector_format::save(&doc, false)).unwrap();
+    let back = kdm_model::file::load(&kdm_model::file::save(&doc)).unwrap();
     assert_eq!(back.node(a).unwrap().attrs, doc.node(a).unwrap().attrs);
     assert!(back.node(a).unwrap().attrs.is_some());
 }
@@ -211,7 +211,7 @@ fn object_data_is_set_saved_and_written_to_svg() {
     let svg = run(&mut s, "file.export", json!({"format": "svg"}))["dataBase64"].as_str().unwrap().to_string();
     let svg = String::from_utf8(kition_vector_format::base64_decode(&svg).unwrap()).unwrap();
     assert!(svg.contains("data-pivot=\"60,100\" data-z=\"3\""), "{svg}");
-    let native = kition_vector_format::save(&s.doc().unwrap().doc, false);
-    let back = kition_vector_format::load(&native).unwrap();
+    let native = kdm_model::file::save(&s.doc().unwrap().doc);
+    let back = kdm_model::file::load(&native).unwrap();
     assert_eq!(back.node(a).unwrap().attrs, s.doc().unwrap().doc.node(a).unwrap().attrs);
 }

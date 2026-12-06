@@ -258,7 +258,7 @@ fn svgz_opens_and_pastes_like_svg() {
         s.execute("file.open", &json!({"name": name, "dataBase64": kition_vector_format::base64_encode(bytes)})).unwrap();
         let mut doc = (*s.doc().unwrap().doc).clone();
         doc.title.clear();
-        kition_vector_format::save(&doc, false)
+        kdm_model::file::save(&doc)
     };
     let plain = open(&mut s, "a.svg", text.as_bytes());
     // Detected by the magic bytes whatever the name says.

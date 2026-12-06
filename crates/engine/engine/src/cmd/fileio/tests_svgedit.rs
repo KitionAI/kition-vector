@@ -46,8 +46,10 @@ fn open(s: &mut Session, name: &str, text: &str) -> Value {
 }
 
 /// `d` without what opening a file sets anew.
+/// `d` as a `.kvector` file reads it (whole numbers as integers, a symbol's art numbered as a
+/// read numbers it), without its title: two documents with the same content are equal.
 pub(super) fn comparable(d: &Document) -> Document {
-    let mut d = d.clone();
+    let mut d = kdm_model::file::load(&kdm_model::file::save(d)).unwrap();
     d.title.clear();
     d
 }

@@ -2,8 +2,9 @@
 //! runs (`kition-vector-kit`), served headless over the Kit Protocol by `kition-headless`, as the
 //! kit's `kit.json` declares it, with the object model
 //! (`model.describe`, `model.batch`) over the document's change exchange, and the identity a file
-//! carries (`file.identity`, `file.fork`): a `.kvector` embeds no replica (the kit makes
-//! one under a new id each time it opens a file), so it carries none and a fork is the same bytes.
+//! carries (`file.identity`, `file.fork`): the kit makes a replica under a new id each time it
+//! opens a file (a `.kvector`'s `docId` comes from its content, the same for the same drawing), so a
+//! file carries no identity of its own and a fork is the same bytes.
 //! The host owns every file (KHP A29): the kit reaches none by path.
 
 use kition_headless::{FileIdentity, Headless, KitInfo};

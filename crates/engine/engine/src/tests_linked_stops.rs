@@ -145,7 +145,7 @@ fn linked_stops_round_trip() {
     let (mut s, id) = setup();
     run(&mut s, "paint.editGradient", ink_to_white(30.0));
     let d = doc(&s).clone();
-    let back = kition_vector_format::load(&kition_vector_format::save(&d, false)).unwrap();
+    let back = kdm_model::file::load(&kdm_model::file::save(&d)).unwrap();
     assert_eq!(back.node(id).unwrap().appearance.fill_paint(), d.node(id).unwrap().appearance.fill_paint());
     // Stops from before links read as unlinked.
     let old: GradientStop = serde_json::from_value(json!({"offset": 0.5, "color": {"model": "rgb", "r": 1, "g": 0, "b": 0}})).unwrap();

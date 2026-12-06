@@ -3415,12 +3415,7 @@
   }
  },
  "file.saveAsTemplate": {
-  "description": "Writes the document as a native template that opens as a new untitled document; the document itself is unchanged.",
-  "params": {
-   "compress": {
-    "type": "boolean"
-   }
-  }
+  "description": "Writes the document as a native template that opens as a new untitled document; the document itself is unchanged."
  },
  "file.saveCopy": {
   "description": "Writes a copy of the document in the kit's own format (.kvector) to path while the document keeps its own path, title and modified state; other formats are file.export.",
@@ -7576,9 +7571,6 @@
       "updateLinks": {
        "type": "string"
       },
-      "useCompression": {
-       "type": "boolean"
-      },
       "usePreciseCursors": {
        "type": "boolean"
       },
@@ -8029,9 +8021,6 @@
       },
       "updateLinks": {
        "type": "string"
-      },
-      "useCompression": {
-       "type": "boolean"
       },
       "usePreciseCursors": {
        "type": "boolean"

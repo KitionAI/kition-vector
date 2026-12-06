@@ -29,8 +29,8 @@ use super::super::*;
 pub(crate) const MAX_FILE: usize = 256 << 20;
 /// The format ids of Kition Vector documents.
 const NATIVE: [&str; 2] = ["kvector", "template"];
-/// The type a placed file's bytes are stored with.
-const MIME: &str = "application/json";
+/// The type a placed file's bytes are stored with: a `.kvector` file's.
+const MIME: &str = kition_vector_format::MIME;
 
 /// Is `name` with `bytes` a Kition Vector document?
 pub(crate) fn is_native(name: &str, bytes: &[u8]) -> bool {

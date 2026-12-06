@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- A `.kvector` is kition-sdk's Kition document file (`application/vnd.kition.vector+zip`): a ZIP of
+  `mimetype`, `meta.json` and `content.json`, the drawing's replica content, read and written by
+  `kition-container`. It holds no bytes: images, previews, placed documents' files and embedded ICC
+  profiles are asset references the host keeps; a package carries their bytes under
+  `assets/<sha256>`, and the files the engine writes itself are packages. Files of the earlier JSON
+  layout are not read. The native save options Create PDF-Compatible File (`pdfCompatible`) and
+  `compress`, and the Use Compression preference, are gone (the `.ai` options of those names stay).
 - A drawing stores its values in the form every kit uses (KitModel M28, M29): lower camelCase
   member names, marks and words, `kind` on every value of several shapes (node data, paints,
   live shapes, envelopes, repeats, tilings, text layouts, area fits, blend spacing, layer colours,

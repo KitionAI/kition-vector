@@ -79,26 +79,23 @@ fn an_export_without_the_sources_is_a_plain_group() {
     assert!(!only(&s).region_paint);
 }
 
-/// A `.kvector` file written before the mark existed (the same file without `region_paint`): the
-/// art is all there, the group named "Region Paint Group" is a plain group, and Region Paint's
-/// Release refuses it.
+/// A `.kvector` file of the same art without the mark (`regionPaint`): the art is all there, the
+/// group named "Region Paint Group" is a plain group, and Region Paint's Release refuses it.
 #[test]
-fn a_file_from_before_the_mark_opens_as_a_plain_group() {
+fn a_file_without_the_mark_opens_as_a_plain_group() {
     let mut s = session();
     live(&mut s);
     let marked = only(&s);
-    let saved = kition_vector_format::save(&s.doc().unwrap().doc, false);
-    let mut v: Value = serde_json::from_slice(&saved).unwrap();
-    fn unmark(v: &mut Value) -> usize {
-        match v {
-            Value::Object(o) => o.remove("regionPaint").map_or(0, |_| 1) + o.values_mut().map(unmark).sum::<usize>(),
-            Value::Array(a) => a.iter_mut().map(unmark).sum(),
-            _ => 0,
+    let mut doc = (*s.doc().unwrap().doc).clone();
+    let mut marks = Vec::new();
+    doc.walk(|n| {
+        if n.region_paint {
+            marks.push(n.id);
         }
-    }
-    assert_eq!(unmark(&mut v), 1, "the file carried one mark");
-    assert_eq!(v["version"], kition_vector_format::VERSION);
-    let old = serde_json::to_vec(&v).unwrap();
+    });
+    assert_eq!(marks, [marked.id], "the drawing carried one mark");
+    doc.node_mut(marked.id).unwrap().region_paint = false;
+    let old = kdm_model::file::save(&doc);
     let r = open(&mut s, "old.kvector", &old);
     assert_eq!(r["warnings"], json!([]), "{r}");
     let n = only(&s);

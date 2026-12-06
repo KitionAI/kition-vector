@@ -72,7 +72,7 @@ fn every_setting_reaches_the_document() {
     assert_eq!(d.color_mode, ColorMode::Cmyk);
     assert_eq!(d.raster_effects_ppi, 150.0);
     // Saved and reopened, the settings stay.
-    let back = kition_vector_format::load(&kition_vector_format::save_file(d)).unwrap();
+    let back = kdm_model::file::load(&kdm_model::file::save(d)).unwrap();
     assert_eq!((back.raster_effects_ppi, back.setup.bleed, back.setup.background), (150.0, d.setup.bleed, Background::White));
 }
 

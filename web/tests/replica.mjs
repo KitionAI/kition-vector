@@ -5,8 +5,15 @@
 // `import` change: the outside change shows, the replica is the same one (its id, its line of
 // changes, its checkpoints), and the object ids from before stay. Undo steps live in the session,
 // so they are not asserted here.
+import fs from 'node:fs/promises'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { chromium, webkit } from 'playwright'
 import { createServer } from 'vite'
+
+// The outside program: the kit's own engine, loaded here as the sample script loads it.
+const web = fileURLToPath(new URL('..', import.meta.url))
+const engine = await import(pathToFileURL(`${web}public/engine/kition_vector_kit.js`).href)
+await engine.default({ module_or_path: await fs.readFile(`${web}public/engine/kition_vector_kit_bg.wasm`) })
 
 const which = process.argv[2] ?? 'chromium'
 const server = await createServer({ configFile: new URL('../vite.config.ts', import.meta.url).pathname, server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' })
@@ -67,32 +74,14 @@ try {
   })
   step('the replica has an id', typeof docId === 'string' && docId.length > 0, String(docId))
 
-  // Another program recolours the rectangle in the saved file.
-  const changed = await page.evaluate(
-    ([path, id]) => {
-      const text = new TextDecoder().decode(window.devHost.files.get(path).bytes)
-      const file = JSON.parse(text)
-      let hit = false
-      const walk = (nodes) => {
-        for (const node of nodes ?? []) {
-          if (node.id === id && node.appearance) {
-            for (const item of node.appearance.items) {
-              if (item.kind === 'fill') {
-                item.paint = { kind: 'solid', color: { model: 'rgb', r: 1, g: 0, b: 0 } }
-                hit = true
-              }
-            }
-          }
-          walk(node.kind?.children ?? node.children)
-        }
-      }
-      for (const layer of file.document.layers) walk(layer.kind?.children)
-      return hit ? JSON.stringify(file) : null
-    },
-    [PATH, rect.id],
-  )
-  step('the outside program changes the file', changed != null)
-  await page.evaluate((text) => window.devHost.reopenChanged(new TextEncoder().encode(text).buffer), changed)
+  // Another program recolours the rectangle in the saved file: another engine, outside the page,
+  // opens the file, fills the rectangle red and saves it.
+  const saved = await page.evaluate((path) => Array.from(new Uint8Array(window.devHost.files.get(path).bytes)), PATH)
+  const outside = engine.VectorDocument.open(PATH, Uint8Array.from(saved))
+  outside.execute('paint.setFill', JSON.stringify({ ids: [rect.id], color: '#ff0000' }))
+  const changed = outside.save()
+  step('the outside program changes the file', changed != null && changed.length > 0)
+  await page.evaluate((data) => window.devHost.reopenChanged(new Uint8Array(data).buffer), Array.from(changed))
   await opened()
   await until(async () => (await objects())[rect.id] === '#ff0000')
   const after = await objects()

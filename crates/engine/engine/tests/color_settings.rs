@@ -48,7 +48,7 @@ fn legacy_profile_name_resolves_in_commands_and_files() {
     // A document saved by an older version names the profile the old way.
     let mut d = (*s.doc().unwrap().doc).clone();
     d.unknown.insert(PROFILES_KEY.into(), json!({"rgb": old, "cmyk": null}));
-    let back = kition_vector_format::load(&kition_vector_format::save(&d, false)).unwrap();
+    let back = kdm_model::file::load(&kdm_model::file::save(&d)).unwrap();
     assert_eq!(doc_profiles(&back), (Some(cms::WIDE_GAMUT_RGB.to_string()), None));
     cms::set_active(&before).unwrap();
 }

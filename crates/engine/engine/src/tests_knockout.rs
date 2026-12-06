@@ -108,15 +108,14 @@ fn knockout_settings_round_trip_and_old_bools_load() {
     run(&mut s, "transparency.set", json!({"ids": [child], "knockout": "on", "knockoutShape": true}));
     run(&mut s, "transparency.togglePageIsolatedBlending", json!({}));
     run(&mut s, "transparency.togglePageKnockoutGroup", json!({}));
-    let bytes = kition_vector_format::save(&s.doc().unwrap().doc, false);
-    let back = kition_vector_format::load(&bytes).unwrap();
+    let bytes = kdm_model::file::save(&s.doc().unwrap().doc);
+    let back = kdm_model::file::load(&bytes).unwrap();
     let (bg, bc) = (back.node(NodeId(g)).unwrap(), back.node(NodeId(child)).unwrap());
     assert_eq!((bg.knockout, bc.knockout, bc.knockout_shape, back.page_isolate, back.page_knockout), (Knockout::Off, Knockout::On, true, true, true));
     // Defaults are not written.
-    let text = String::from_utf8(kition_vector_format::save(&session().doc().unwrap().doc, false)).unwrap();
+    let text = kdm_model::file::content_text(&kdm_model::file::save(&session().doc().unwrap().doc));
     assert!(!text.contains("knockout") && !text.contains("pageIsolate"), "{text}");
     // Files from before the three states stored a bool: true is On, false is Neutral.
-    let mut v: Value = serde_json::from_slice(&bytes).unwrap();
     let mut patched = 0;
     fn patch(v: &mut Value, n: &mut usize) {
         match v {
@@ -131,9 +130,9 @@ fn knockout_settings_round_trip_and_old_bools_load() {
             _ => {}
         }
     }
-    patch(&mut v, &mut patched);
+    let old = kdm_model::file::rewrite(&bytes, |v| patch(v, &mut patched)).unwrap();
     assert_eq!(patched, 2);
-    let old = kition_vector_format::load(&serde_json::to_vec(&v).unwrap()).unwrap();
+    let old = kdm_model::file::load(&old).unwrap();
     assert_eq!((old.node(NodeId(g)).unwrap().knockout, old.node(NodeId(child)).unwrap().knockout), (Knockout::Neutral, Knockout::On));
 }
 

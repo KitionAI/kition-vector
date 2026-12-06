@@ -242,14 +242,14 @@ fn a_read_only_session_exports_without_remembering_its_settings() {
     let mut s = session(2);
     s.doc_mut().unwrap().mark_saved();
     s.read_only = true;
-    let bytes = kition_vector_format::save(&s.doc().unwrap().doc, false);
+    let bytes = kdm_model::file::save(&s.doc().unwrap().doc);
     let revision = s.doc().unwrap().revision;
     let r = export(&mut s, json!({"range": "2", "prefix": "p-", "formats": [{"format": "png", "scale": "2x"}]}));
     assert_eq!(files(&r).len(), 1, "one file: {:?}", names(&r));
     assert_eq!(s.execute("file.exportSettings", &json!({})).unwrap()["settings"], json!({}));
     assert!(!s.doc().unwrap().is_dirty(), "nothing unsaved");
     assert_eq!(s.doc().unwrap().revision, revision, "the document did not change");
-    assert_eq!(kition_vector_format::save(&s.doc().unwrap().doc, false), bytes, "the same bytes");
+    assert_eq!(kdm_model::file::save(&s.doc().unwrap().doc), bytes, "the same bytes");
     // The same session editing again remembers them.
     s.read_only = false;
     export(&mut s, json!({"range": "2"}));
@@ -282,9 +282,9 @@ fn the_document_remembers_its_export_settings() {
     assert!(s.execute("file.exportForScreens", &json!({"range": "9"})).is_err());
     assert_eq!(s.execute("file.exportSettings", &json!({})).unwrap()["settings"], json!({"range": "1"}));
     // Saved with the document (native round trip); older files have none.
-    let doc = kition_vector_format::load(&kition_vector_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let doc = kdm_model::file::load(&kdm_model::file::save(&s.doc().unwrap().doc)).unwrap();
     assert_eq!(doc.export_settings, s.doc().unwrap().doc.export_settings);
-    let plain = String::from_utf8(kition_vector_format::save(&kition_vector_doc::Document::new(5.0, 5.0), false)).unwrap();
-    assert!(!plain.contains("exportSettings") && !plain.contains("exportSettings"), "not written when empty");
-    assert!(kition_vector_format::load(plain.as_bytes()).unwrap().export_settings.is_empty());
+    let plain = kdm_model::file::save(&kition_vector_doc::Document::new(5.0, 5.0));
+    assert!(!kdm_model::file::content_text(&plain).contains("exportSettings"), "not written when empty");
+    assert!(kdm_model::file::load(&plain).unwrap().export_settings.is_empty());
 }

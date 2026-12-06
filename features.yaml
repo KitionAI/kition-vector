@@ -131,7 +131,7 @@ features:
     dimension: [data-safety, collab]
     priority: P0
     status: has
-    paths: [crates/formats/format/src/lib.rs, crates/engine/engine/src/cmd/fileio/save.rs, crates/engine/engine/src/cmd/fileio/native.rs, bindings/wasm/tests/deterministic_save.rs]
+    paths: [crates/formats/format/src/lib.rs, crates/kdm/kdm-model/src/file.rs, crates/engine/engine/src/cmd/fileio/save.rs, crates/engine/engine/src/cmd/fileio/native.rs, bindings/wasm/tests/deterministic_save.rs]
     cases: [vector.file.drawing-only/same-bytes, vector.file.drawing-only/reopen-same-ids]
     since: "2026-11-23"
   - id: vector.document.inspect

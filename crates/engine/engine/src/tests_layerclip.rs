@@ -75,11 +75,11 @@ fn layer_clipping_masks_save_and_export() {
     art_and_clip(&mut s);
     toggle(&mut s);
     let doc = &s.doc().unwrap().doc;
-    let back = kition_vector_format::load(&kition_vector_format::save(doc, false)).unwrap();
+    let back = kdm_model::file::load(&kdm_model::file::save(doc)).unwrap();
     assert!(back.layers[0].clips());
     assert_eq!(back, **doc);
     // An unclipped layer writes no `clip` key (older files stay as they were).
-    let plain = String::from_utf8(kition_vector_format::save(&session().doc().unwrap().doc, false)).unwrap();
+    let plain = kdm_model::file::content_text(&kdm_model::file::save(&session().doc().unwrap().doc));
     assert!(!plain.contains("\"clip\""), "{plain}");
     // SVG and PDF clip the same way as the canvas.
     assert_outputs_agree(&mut s, &[(50, 50), (10, 10), (30, 30), (80, 80), (74, 26)]);

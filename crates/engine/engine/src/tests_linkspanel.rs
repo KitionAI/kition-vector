@@ -247,19 +247,16 @@ fn placement_options_read_set_and_round_trip() {
     // Saved and opened again.
     let doc_path = dir.file("poster.kvector");
     save(&mut s, &doc_path);
-    let saved: Value = serde_json::from_slice(&std::fs::read(&doc_path).unwrap()).unwrap();
-    assert_eq!(
-        saved["document"]["layers"][0]["kind"]["children"][0]["kind"]["placement"],
-        json!({"preserve": "fill", "align": "topRight", "clip": true})
-    );
+    let saved = serde_json::to_value(kdm_model::file::load(&std::fs::read(&doc_path).unwrap()).unwrap()).unwrap();
+    assert_eq!(saved["layers"][0]["kind"]["children"][0]["kind"]["placement"], json!({"preserve": "fill", "align": "topRight", "clip": true}));
     open(&mut s, &doc_path);
     let want = PlacementOptions { preserve: kition_vector_doc::links::Preserve::Fill, align: kition_vector_doc::links::Align::TopRight, clip: true };
     assert_eq!(image(&s, id).placement, want);
     run(&mut s, "edit.selectAll", json!({}));
     run(&mut s, "linkedFile.placementOptions", json!({"preserve": "bounds", "align": "center", "clip": false}));
     save(&mut s, &doc_path);
-    let saved: Value = serde_json::from_slice(&std::fs::read(&doc_path).unwrap()).unwrap();
-    assert_eq!(saved["document"]["layers"][0]["kind"]["children"][0]["kind"]["placement"], Value::Null, "the default isn't written");
+    let saved = serde_json::to_value(kdm_model::file::load(&std::fs::read(&doc_path).unwrap()).unwrap()).unwrap();
+    assert_eq!(saved["layers"][0]["kind"]["children"][0]["kind"]["placement"], Value::Null, "the default isn't written");
 }
 
 #[test]

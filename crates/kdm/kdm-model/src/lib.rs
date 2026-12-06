@@ -64,6 +64,7 @@
 
 mod blob_gc;
 mod compare;
+pub mod file;
 mod ids;
 mod list;
 mod read;
@@ -153,13 +154,11 @@ pub fn shared_part(doc: &Document) -> Cow<'_, Document> {
 pub fn decode(name: &str, bytes: &[u8]) -> Result<Document> {
     let lower = name.to_ascii_lowercase();
     let svg = lower.ends_with(".svg") || lower.ends_with(".svgz") || kition_vector_svg::is_svgz(bytes) || looks_like_svg(bytes);
-    let doc = if kition_vector_format::sniff(bytes) {
-        kition_vector_format::load(bytes).map_err(kit_err)?
-    } else if svg {
+    let doc = if svg && !kition_vector_format::sniff(bytes) {
         let text = kition_vector_svg::text_of(bytes).map_err(kit_err)?;
         kition_vector_svg::import(&text).map_err(kit_err)?
     } else {
-        kition_vector_format::load(bytes).map_err(kit_err)?
+        file::load(bytes)?
     };
     let mut doc = shared_part(&doc).into_owned();
     doc.settle_uids(None);
@@ -276,12 +275,13 @@ impl KitModel for VectorModel {
         Ok(replica)
     }
 
-    /// `.svg` when `name` says so, otherwise `.kvector`.
+    /// `.svg` when `name` says so, otherwise `.kvector` (the plain file: the host keeps the
+    /// assets it names).
     fn export(&self, _replica: &Replica, name: &str, _blobs: &dyn BlobSource) -> Result<Vec<u8>> {
         if name.to_ascii_lowercase().ends_with(".svg") {
             Ok(kition_vector_svg::export(&self.document, &kition_vector_svg::ExportOptions::default()).into_bytes())
         } else {
-            Ok(kition_vector_format::save_file(&self.document))
+            file::encode(&self.document, file::Carry::Nothing)
         }
     }
 }

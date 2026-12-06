@@ -34,8 +34,8 @@ fn show_swatch_bounds_is_a_pattern_option_that_saves() {
     assert!(!def(&s).show_swatch_bounds);
     run(&mut s, "edit.redo", json!({}));
     // Saved with the document; files from before the option load with it off.
-    let bytes = kition_vector_format::save(&s.doc().unwrap().doc, false);
-    let back = kition_vector_format::load(&bytes).unwrap();
+    let bytes = kdm_model::file::save(&s.doc().unwrap().doc);
+    let back = kdm_model::file::load(&bytes).unwrap();
     assert_eq!(back.patterns, s.doc().unwrap().doc.patterns);
     assert!(back.pattern("Dots").unwrap().show_swatch_bounds);
     let mut old = serde_json::to_value(def(&s)).unwrap();

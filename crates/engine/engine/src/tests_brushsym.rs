@@ -235,7 +235,7 @@ fn paintbrush_records_pen_pressure_on_the_stroke() {
     let even = kition_vector_brush::pieces_bounds(&art(&doc, mouse)).unwrap();
     assert!((even.height() - 3.0).abs() < 0.1, "no pressure draws the size itself: {even:?}");
     // Saved and reopened as it was.
-    let back = kition_vector_format::load(&kition_vector_format::save(&doc, false)).unwrap();
+    let back = kdm_model::file::load(&kdm_model::file::save(&doc)).unwrap();
     assert_eq!(back.node(pen).unwrap().appearance.stroke().unwrap().pressure, Some(p));
     // SVG and PDF draw the brush through the same stroke code: without the pressure they differ.
     let mut flat = doc.clone();
@@ -556,12 +556,13 @@ fn brushes_and_symbols_survive_kition_vector_round_trip() {
     let l = line(&mut s);
     s.execute("brush.apply", &json!({"name": "Mine", "ids": [l.0]})).unwrap();
     let doc = s.doc().unwrap().doc.clone();
-    let bytes = kition_vector_format::save(&doc, false);
-    let back = kition_vector_format::load(&bytes).unwrap();
+    let bytes = kdm_model::file::save(&doc);
+    let back = kdm_model::file::load(&bytes).unwrap();
     assert_eq!(kition_vector_brush::library(&back), kition_vector_brush::library(&doc));
     assert_eq!(kition_vector_brush::find(&back, "Mine").map(|b| b.kind.type_id()), Some("calligraphic"));
-    assert_eq!(back.symbols, doc.symbols);
-    assert_eq!(back.unknown.get("symbolSizes"), doc.unknown.get("symbolSizes"));
+    // A symbol's art takes the ids a read gives it; compared as a replica compares content.
+    assert_eq!(kdm_model::normalize(&back)["symbols"], kdm_model::normalize(&doc)["symbols"]);
+    assert!(kition_vector_testkit::invariants::json_approx_eq(&json!(back.unknown.get("symbolSizes")), &json!(doc.unknown.get("symbolSizes")), 0.0));
     let bl = back.node(l).unwrap();
     assert_eq!(bl.appearance.stroke().unwrap().brush.as_deref(), Some("Mine"));
     // A reloaded document places instances at the natural size.

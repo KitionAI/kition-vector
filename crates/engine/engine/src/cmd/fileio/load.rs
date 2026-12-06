@@ -122,9 +122,9 @@ fn restore_or_import(
 /// A native file's document, the colour profiles it carries installed where missing
 /// (with a warning for each that can't be used).
 pub(crate) fn native_file(bytes: &[u8]) -> Result<(Document, Vec<String>)> {
-    let f = kition_vector_format::load_file(bytes).map_err(err)?;
+    let f = kdm_model::file::decode(bytes).map_err(err)?;
     let warnings = super::native::install_profiles(f.profiles);
-    Ok((f.doc, warnings))
+    Ok((f.document, warnings))
 }
 
 /// Read a file of any readable format (`name`: its file name or path, for the extension and title;

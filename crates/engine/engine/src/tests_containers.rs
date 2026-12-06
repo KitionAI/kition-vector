@@ -131,8 +131,12 @@ fn group_appearance_round_trips_and_expands() {
     run(&mut s, "appearance.moveItem", json!({"from": "contents", "to": 1}));
     run(&mut s, "effect.apply", json!({"effect": "distort.transform", "params": {"moveV": 50}}));
     let doc = s.doc().unwrap().doc.clone();
-    let back = kition_vector_format::load(&kition_vector_format::save(&doc, false)).unwrap();
-    assert_eq!(back.node(g).unwrap().appearance, doc.node(g).unwrap().appearance);
+    let back = kdm_model::file::load(&kdm_model::file::save(&doc)).unwrap();
+    assert!(kition_vector_testkit::invariants::json_approx_eq(
+        &serde_json::to_value(&back.node(g).unwrap().appearance).unwrap(),
+        &serde_json::to_value(&doc.node(g).unwrap().appearance).unwrap(),
+        0.0
+    ));
     assert_eq!(back.node(g).unwrap().appearance.contents_index, Some(1));
     // Expand Appearance: the fill and stroke become paths below and above the moved members.
     run(&mut s, "effect.expandAppearance", json!({}));

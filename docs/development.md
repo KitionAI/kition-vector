@@ -110,6 +110,18 @@ checkout is needed. To develop against local checkouts instead, run `KITION_LINK
 stays on npm. The linked install rewrites
 `web/pnpm-lock.yaml`; a lockfile changed that way must not be committed.
 
+### Committed drawings
+
+Every `.kvector` the repository commits is written by a generator in the repository, and a test
+checks that the committed file is what the generator writes (in the settled form a save, an open and
+a save again give):
+
+| Files | Generator |
+|---|---|
+| `conformance/*.kvector` and the agent cases' `input/*.kvector` (copies of them) | `KITION_WRITE_CONFORMANCE=1 cargo test -p kition-vector-kit conformance` (`bindings/wasm/src/conformance.rs`) |
+| `examples/dusk-poster.kvector` | `cargo run -p kition-vector-kit --example dusk_poster -- examples/dusk-poster.kvector` (its SVG read by the kit's importer; `bindings/wasm/src/sample.rs`) |
+| `web/public/sample/Sample.kvector` | `cargo run -p kition-vector-kit --example sample -- web/public/sample/Sample.kvector` (`bindings/wasm/src/sample.rs`; `web/scripts/sample.mjs` makes the same file through a WebAssembly build) |
+
 ## Run the headless kit for an agent
 
 `kition-vector` (`bindings/headless`) serves one drawing at a time over the Kit Protocol.

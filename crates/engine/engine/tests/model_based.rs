@@ -137,10 +137,12 @@ fn save_open_via_commands_roundtrips() {
     let dir = kition_vector_testkit::temp_dir("engine-save");
     let path = dir.join("rich.kvector");
     exec(&mut s, "file.save", json!({"path": path.to_str().unwrap()}));
-    let want = doc_json(&s.doc().unwrap().doc);
+    // Compared as a replica compares content (a symbol's art takes the ids a read gives it), the
+    // file part only (a file holds nothing of the editing person's own: the active data set).
+    let want = kdm_model::normalize(&kdm_model::shared_part(&s.doc().unwrap().doc));
     exec(&mut s, "file.open", json!({"path": path.to_str().unwrap()}));
     assert_eq!(s.documents().len(), 2);
-    let got = doc_json(&s.doc().unwrap().doc);
+    let got = kdm_model::normalize(&s.doc().unwrap().doc);
     // Numbers to 1e-12 (bit-exactness is a known bug: known_bugs.rs::bug_native_roundtrip_not_bit_exact).
     assert!(invariants::json_approx_eq(&got, &want, 1e-12), "{}", first_diff(&want, &got, "$"));
     check_all(&mut s).unwrap();

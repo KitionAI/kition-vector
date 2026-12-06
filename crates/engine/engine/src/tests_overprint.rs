@@ -175,11 +175,11 @@ fn old_documents_with_an_overprint_black_list_still_preview() {
     // How older versions stored Overprint Black.
     let mut old = (*s.doc().unwrap().doc).clone();
     old.unknown.insert("overprintBlack".into(), json!([k.0]));
-    let bytes = kition_vector_format::save(&old, false);
-    let text = String::from_utf8(bytes.clone()).unwrap();
+    let bytes = kdm_model::file::save(&old);
+    let text = kdm_model::file::content_text(&bytes);
     assert!(text.contains("\"overprintBlack\"") && !text.contains("\"overprint\""));
 
-    let doc = kition_vector_format::load(&bytes).unwrap();
+    let doc = kdm_model::file::load(&bytes).unwrap();
     assert!(!doc.unknown.contains_key("overprintBlack"), "migrated on load");
     let n = doc.node(k).unwrap();
     assert!(n.appearance.fill().unwrap().overprint && !n.appearance.stroke().unwrap().overprint, "the black fill, not the cyan stroke");
@@ -189,7 +189,7 @@ fn old_documents_with_an_overprint_black_list_still_preview() {
     assert!((knock[0] as i32 - knock[2] as i32).abs() < 8, "knockout without the preview: {knock:?}");
 
     // The flags round-trip through the native format.
-    let back = kition_vector_format::load(&kition_vector_format::save(&doc, false)).unwrap();
+    let back = kdm_model::file::load(&kdm_model::file::save(&doc)).unwrap();
     assert_eq!(back.node(k).unwrap().appearance, n.appearance);
 }
 

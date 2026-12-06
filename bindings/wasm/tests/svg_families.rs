@@ -26,8 +26,8 @@ const VOLATILE: &[&str] = kition_vector_kit::EDITOR_STATE;
 /// The drawing written as SVG by this kit's SVG writer (as `file.export` writes one file of
 /// every artboard's art), with or without its editing data.
 fn svg_of(doc: &mut VectorDocument, preserve: bool) -> Vec<u8> {
-    let drawing = kition_vector_format::load(&doc.save(Some("Drawing.kvector")).unwrap()).unwrap();
-    let native = preserve.then(|| kition_vector_format::save(&drawing, false));
+    let drawing = kdm_model::file::load(&doc.save(Some("Drawing.kvector")).unwrap()).unwrap();
+    let native = preserve.then(|| kdm_model::file::save(&drawing));
     let opts = kition_vector_svg::ExportOptions { preserve_editing: preserve, hidden_layers: true, ..Default::default() };
     kition_vector_svg::export_full(&drawing, &opts, native.as_deref()).svg.into_bytes()
 }

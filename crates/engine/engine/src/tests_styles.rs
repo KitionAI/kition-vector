@@ -66,7 +66,7 @@ fn styles_carry_opacity_and_blend_through_a_save() {
 
     // Native round trip: the style's transparency, its id and the objects' links survive.
     let doc = s.doc().unwrap().doc.clone();
-    let back = kition_vector_format::load(&kition_vector_format::save(&doc, false)).unwrap();
+    let back = kdm_model::file::load(&kdm_model::file::save(&doc)).unwrap();
     assert_eq!(back.graphic_styles, doc.graphic_styles);
     assert_eq!(back.node(b).unwrap().graphic_style, Some(g.id));
     // Styles and objects from files without links still load (and get an id when first linked).

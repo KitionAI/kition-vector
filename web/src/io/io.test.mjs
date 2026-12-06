@@ -214,7 +214,13 @@ test('a drawing read from SVG is saved as a .kvector (its own Save refuses to wr
   try {
     const copy = JSON.parse(renamed.execute('file.saveCopy', '{}'))
     assert.equal(copy.name, 'Logo copy.kvector')
-    assert.equal(JSON.parse(Buffer.from(copy.dataBase64, 'base64')).document.title, 'Sample')
+    // The copy is the same drawing: it opens with the sample's layers.
+    const reopened = sdk.VectorDocument.open(copy.name, Buffer.from(copy.dataBase64, 'base64'))
+    try {
+      assert.deepEqual(JSON.parse(reopened.inspect()).layers.map((layer) => layer.name), JSON.parse(renamed.inspect()).layers.map((layer) => layer.name))
+    } finally {
+      reopened.free()
+    }
   } finally {
     renamed.free()
   }

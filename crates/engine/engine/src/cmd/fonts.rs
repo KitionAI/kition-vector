@@ -333,13 +333,13 @@ mod tests {
         t.paras = vec![t.para.clone()];
         t.cached_bounds = None;
         state.mark_saved();
-        let saved = kition_vector_format::save(&state.doc, false);
+        let saved = kdm_model::file::save(&state.doc);
         s.read_only = true;
         rescan(&mut s, &json!({})).unwrap();
         let state = s.doc().unwrap();
         let NodeKind::Text(t) = &state.doc.node(NodeId(id)).unwrap().kind else { panic!("expected type") };
         assert!(t.cached_bounds.is_some());
-        assert_eq!(kition_vector_format::save(&state.doc, false), saved);
+        assert_eq!(kdm_model::file::save(&state.doc), saved);
         assert!(!state.is_dirty());
     }
 
@@ -411,8 +411,8 @@ mod open_tests {
         s.execute("text.setStyle", &json!({"tracking": 400})).unwrap();
         let want = s.doc().unwrap().doc.node(NodeId(id)).unwrap().geometric_bounds().unwrap();
         // Save and reopen: the cache isn't in the file, yet the bounds must match.
-        let bytes = kition_vector_format::save(&s.doc().unwrap().doc, false);
-        let reopened = kition_vector_format::load(&bytes).unwrap();
+        let bytes = kdm_model::file::save(&s.doc().unwrap().doc);
+        let reopened = kdm_model::file::load(&bytes).unwrap();
         let mut t = Session::new();
         t.add_document(reopened, None);
         let got = t.doc().unwrap().doc.node(NodeId(id)).unwrap().geometric_bounds().unwrap();

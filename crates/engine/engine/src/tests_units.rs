@@ -117,7 +117,7 @@ fn canvas_measurement_labels_follow_the_units() {
 fn units_survive_a_native_round_trip() {
     let mut s = session();
     s.execute("file.setUnits", &json!({"units": "Feet & Inches"})).unwrap();
-    let back = kition_vector_format::load(&kition_vector_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let back = kdm_model::file::load(&kdm_model::file::save(&s.doc().unwrap().doc)).unwrap();
     assert_eq!(back.units, Unit::FeetInches);
 }
 

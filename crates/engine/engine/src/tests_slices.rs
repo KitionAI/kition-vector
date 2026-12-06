@@ -241,7 +241,7 @@ fn slices_survive_a_native_round_trip() {
     run(&mut s, "object.slice.clipToArtboard", json!({"on": false}));
     let doc = s.doc().unwrap().doc.clone();
     kition_vector_testkit::invariants::check_native_roundtrip_exact(&doc).unwrap();
-    let back = kition_vector_format::load(&kition_vector_format::save(&doc, false)).unwrap();
+    let back = kdm_model::file::load(&kdm_model::file::save(&doc)).unwrap();
     assert_eq!(back.slices, doc.slices);
     assert_eq!(back.node(NodeId(a)).unwrap().slice.as_ref().unwrap().alt, "logo");
     assert!(!back.slices_clip_to_artboard);

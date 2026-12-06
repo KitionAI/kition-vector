@@ -76,7 +76,7 @@ fn eps_covers_the_art_y_up_from_the_first_artboard_with_a_preview_and_the_docume
     // RGB documents are written in CMYK by default.
     assert!(!ps.contains(" rg\n") && ps.contains(" k\n"), "{ps}");
     // The document comes back whole, and so does a thumbnail.
-    let native = kition_vector_format::load(&kition_vector_eps::native(&bytes).unwrap()).unwrap();
+    let native = kdm_model::file::load(&kition_vector_eps::native(&bytes).unwrap()).unwrap();
     assert_eq!(native.layers[0].children().unwrap().len(), 1);
     assert!(kition_vector_eps::thumbnail(&bytes).unwrap().starts_with(b"\x89PNG"));
     // Without the preview, thumbnail and CMYK: plain PostScript in RGB.
@@ -103,7 +103,7 @@ fn use_artboards_writes_a_file_per_artboard_named_with_an_underscore() {
         let ps = postscript(&bytes);
         assert_eq!(dsc(&ps, "BoundingBox").as_deref(), Some("0 0 100 100"));
         // Each carries the document with its own artboard.
-        let native = kition_vector_format::load(&kition_vector_eps::native(&bytes).unwrap()).unwrap();
+        let native = kdm_model::file::load(&kition_vector_eps::native(&bytes).unwrap()).unwrap();
         assert_eq!(native.artboards.len(), 1);
     }
     // A range names the artboards (useArtboards implied); one file keeps the path's name.
@@ -137,7 +137,7 @@ fn transparency_is_flattened_with_the_flattener_preset() {
     // The document is left as it was, and reopens with its transparency.
     let doc = &s.doc().unwrap().doc;
     assert_eq!(doc.layers[0].children().unwrap().len(), 2);
-    let native = kition_vector_format::load(&kition_vector_eps::native(&b64(&r)).unwrap()).unwrap();
+    let native = kdm_model::file::load(&kition_vector_eps::native(&b64(&r)).unwrap()).unwrap();
     assert!(native.layers[0].children().unwrap().iter().any(|c| c.opacity < 1.0));
     // A saved preset by name; an unknown one is refused.
     s.execute("flattener.presets.save", &json!({"name": "All Raster", "balance": 0})).unwrap();

@@ -666,7 +666,16 @@ mod tests {
         s.execute("paraStyle.redefine", &json!({"name": NORMAL_PARA})).unwrap();
         assert_eq!(s.execute("paraStyle.list", &json!({})).unwrap()["styles"][0]["attrs"]["justify"], "center");
         let d = s.doc().unwrap().doc.clone();
-        let back = kition_vector_format::load(&kition_vector_format::save(&d, false)).unwrap();
-        assert_eq!(back.para_styles, d.para_styles);
+        let back = kdm_model::file::load(&kdm_model::file::save(&d)).unwrap();
+        // Numbers as a file holds them (a whole number is an integer), equal as numbers.
+        assert!(
+            kition_vector_testkit::invariants::json_approx_eq(
+                &serde_json::to_value(&back.para_styles).unwrap(),
+                &serde_json::to_value(&d.para_styles).unwrap(),
+                0.0
+            ),
+            "{:?}",
+            back.para_styles
+        );
     }
 }

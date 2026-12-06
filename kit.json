@@ -32,7 +32,7 @@
       "extensions": [
         "kvector"
       ],
-      "mime": "application/vnd.kition.vector+json",
+      "mime": "application/vnd.kition.vector+zip",
       "role": "edit"
     },
     {

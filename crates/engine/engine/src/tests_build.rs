@@ -818,7 +818,7 @@ fn image_trace_object_remembers_its_settings() {
     let r = s.execute("imageTrace.make", &json!({"id": g.0, "preset": "6 Colors", "params": {"colors": 9}})).unwrap();
     let g = NodeId(r["id"].as_u64().unwrap());
     let d = s.doc().unwrap().doc.clone();
-    let back = kition_vector_format::load(&kition_vector_format::save(&d, false)).unwrap();
+    let back = kdm_model::file::load(&kdm_model::file::save(&d)).unwrap();
     let t = back.node(g).unwrap().trace.clone().unwrap();
     assert_eq!((t["preset"].as_str(), t["params"]["colors"].as_u64()), (Some("Custom"), Some(9)));
     // Expanded traces are plain groups.
@@ -864,7 +864,7 @@ fn image_trace_view_is_stored_kept_and_validated() {
     let g = NodeId(s.execute("imageTrace.make", &json!({"id": g.0, "params": {"ignoreWhite": true, "noise": 30}})).unwrap()["id"].as_u64().unwrap());
     assert_eq!(node(&s, g).trace_view(), kition_vector_doc::TraceView::OutlinesWithSource);
     let g = NodeId(s.execute("imageTrace.make", &json!({"id": g.0, "view": "SourceImage"})).unwrap()["id"].as_u64().unwrap());
-    let back = kition_vector_format::load(&kition_vector_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let back = kdm_model::file::load(&kdm_model::file::save(&s.doc().unwrap().doc)).unwrap();
     assert_eq!(back.node(g).unwrap().trace_view(), kition_vector_doc::TraceView::Source);
     // Bad views and other objects are refused.
     assert!(s.execute("imageTrace.setView", &json!({"view": "sepia"})).is_err());

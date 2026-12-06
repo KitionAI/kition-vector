@@ -41,7 +41,7 @@ fn renders(s: &Session, what: &str) -> Result<(), TestCaseError> {
         }
         let _ = kition_vector_svg::export(d, &kition_vector_svg::ExportOptions::default());
         let _ = kition_vector_engine::export_pdf(d, &kition_vector_pdf::PdfOptions::default());
-        let _ = kition_vector_format::save_file(d);
+        let _ = kdm_model::file::save(d);
     });
     r.map_err(|msg| TestCaseError::fail(format!("{what}: panicked: {msg}")))
 }

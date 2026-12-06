@@ -213,8 +213,8 @@ fn shrink_text_round_trips_through_the_native_format() {
     let mut s = session();
     let id = area(&mut s, 120.0, 30.0, STORY, json!({"fit": "shrinkText", "fitMinPercent": 35}));
     let doc = s.doc().unwrap().doc.clone();
-    let bytes = kition_vector_format::save(&doc, false);
-    let back = kition_vector_format::load(&bytes).unwrap();
+    let bytes = kdm_model::file::save(&doc);
+    let back = kdm_model::file::load(&bytes).unwrap();
     let NodeKind::Text(t) = &back.node(id).unwrap().kind else { panic!() };
     assert_eq!(t.area.fit, AreaFit::ShrinkText { min_percent: 35.0 });
 }

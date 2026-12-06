@@ -1,4 +1,7 @@
-// Makes public/sample/Sample.kvector with the engine itself: a few colored shapes on two layers.
+// Makes public/sample/Sample.kvector with the engine itself: a few colored shapes on two layers,
+// saved, opened and saved again (the settled form). bindings/wasm/src/sample.rs makes the same file
+// natively (`cargo run -p kition-vector-kit --example sample -- web/public/sample/Sample.kvector`);
+// change the two together.
 import fs from 'node:fs/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -18,5 +21,6 @@ run('layer.new', { name: 'Details' })
 run('shape.star', { cx: 640, cy: 420, radius1: 70, radius2: 32 })
 run('paint.setFill', { color: '#2e9e6b' })
 run('edit.deselectAll')
-await fs.writeFile(`${web}public/sample/Sample.kvector`, doc.save())
+const settled = engine.VectorDocument.open('Sample.kvector', doc.save())
+await fs.writeFile(`${web}public/sample/Sample.kvector`, settled.save())
 console.log('wrote public/sample/Sample.kvector')

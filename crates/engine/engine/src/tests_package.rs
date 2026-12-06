@@ -111,7 +111,7 @@ fn without_a_folder_the_zip_has_the_same_files() {
     assert_eq!(zip.keys().cloned().collect::<Vec<_>>(), want_sorted);
     assert_eq!(zip["Poster Kit/Links/blue.png"], png(300, 300, BLUE));
     // The packaged document links to the files beside it.
-    let doc = kition_vector_format::load(&zip["Poster Kit/poster.kvector"]).unwrap();
+    let doc = kdm_model::file::load(&zip["Poster Kit/poster.kvector"]).unwrap();
     let mut rel = vec![];
     doc.visit_images(|_, im| rel.push(im.link.clone().unwrap().relative.unwrap()));
     rel.sort();
@@ -133,12 +133,12 @@ fn options_leave_out_links_fonts_and_the_report() {
     let r = run(&mut s, "file.package", json!({"copyLinks": false}));
     assert_eq!(r["files"], json!(["poster.kvector", "Fonts/SourceSans3-Regular.ttf", "poster Report.txt"]));
     let zip = unzip(&kition_vector_format::base64_decode(r["dataBase64"].as_str().unwrap()).unwrap());
-    let doc = kition_vector_format::load(&zip["poster Folder/poster.kvector"]).unwrap();
+    let doc = kdm_model::file::load(&zip["poster Folder/poster.kvector"]).unwrap();
     doc.visit_images(|_, im| assert!(im.link.as_ref().unwrap().path.contains("art"), "not relinked: the originals"));
     let r = run(&mut s, "file.package", json!({"relink": false}));
     let zip = unzip(&kition_vector_format::base64_decode(r["dataBase64"].as_str().unwrap()).unwrap());
     assert!(zip.contains_key("poster Folder/Links/red.png"), "copied");
-    let doc = kition_vector_format::load(&zip["poster Folder/poster.kvector"]).unwrap();
+    let doc = kdm_model::file::load(&zip["poster Folder/poster.kvector"]).unwrap();
     doc.visit_images(|_, im| assert!(im.link.as_ref().unwrap().path.contains("art"), "not relinked"));
     assert!(s.execute("file.package", &json!({"name": "../up"})).is_err());
 }
@@ -363,12 +363,12 @@ fn identical_stale_paths_in_different_nested_documents_keep_separate_assets() {
 
         // Two otherwise independent linked documents have the *same* obsolete
         // absolute image path. Their relative paths identify different files.
-        let mut saved = kition_vector_format::load(&std::fs::read(&name).unwrap()).unwrap();
+        let mut saved = kdm_model::file::load(&std::fs::read(&name).unwrap()).unwrap();
         saved.update_links(|link| {
             link.path = "/old-computer/illustrations/photo.png".into();
             link.relative = Some("photo.png".into());
         });
-        write(&name, &kition_vector_format::save_file(&saved));
+        write(&name, &kdm_model::file::save(&saved));
         run(&mut poster, "file.place", json!({ "path": name, "link": true }));
     }
     save(&mut poster, &dir.file("poster.kvector"));
@@ -395,22 +395,22 @@ fn identical_stale_paths_in_different_nested_documents_keep_separate_assets() {
 }
 
 #[test]
-fn packaging_nested_files_preserves_embedded_pdf_and_compression() {
+fn packaging_nested_files_preserves_their_other_entries() {
     let dir = Folder::new("package-native-extras");
     let mut parent = poster_with_placed_document(&dir);
     let source = dir.file("art/part.kvector");
     let original = std::fs::read(&source).unwrap();
-    let doc = kition_vector_format::load(&original).unwrap();
-    let pdf = b"%PDF-1.7\n%Embedded client preview\n".to_vec();
-    let opts = kition_vector_format::SaveOptions { pdf: Some(pdf.clone()), compress: true, ..Default::default() };
-    write(&source, &kition_vector_format::save_with(&doc, &opts).unwrap());
+    // An entry another program put in the file (the container keeps it byte for byte).
+    let mut parts = kition_vector_format::read(&original).unwrap();
+    parts.extra.push(("notes/readme.txt".into(), b"kept".to_vec()));
+    write(&source, &kition_vector_format::write(&parts).unwrap());
 
     let result = run(&mut parent, "file.package", json!({ "folder": dir.file("delivery") }));
     assert_eq!(result["missingLinks"], json!([]), "{result}");
     let packaged = std::fs::read(dir.0.join("delivery/poster Folder/Links/part.kvector")).unwrap();
-    assert!(packaged.starts_with(&[0x1f, 0x8b]), "compression must be preserved");
-    assert_eq!(kition_vector_format::pdf_content(&packaged), Some(pdf));
-    let nested = kition_vector_format::load(&packaged).unwrap();
+    let extra = kition_vector_format::read(&packaged).unwrap().extra;
+    assert!(extra.contains(&("notes/readme.txt".to_owned(), b"kept".to_vec())), "the other entry must be preserved");
+    let nested = kdm_model::file::load(&packaged).unwrap();
     let mut images = Vec::new();
     nested.visit_images(|_, image| images.push(image.link.clone()));
     assert_eq!(images.len(), 1);
@@ -476,8 +476,8 @@ fn circular_placed_links_copy_each_document_once_and_warn() {
     assert_eq!(result["missingLinks"], json!([]), "{result}");
     assert!(result["warnings"].as_array().unwrap().iter().any(|w| w.as_str().unwrap().contains("circular placed-document link")), "{result}");
     let packaged = dir.0.join("delivery/root Folder");
-    let root_doc = kition_vector_format::load(&std::fs::read(packaged.join("root.kvector")).unwrap()).unwrap();
-    let child_doc = kition_vector_format::load(&std::fs::read(packaged.join("Links/child.kvector")).unwrap()).unwrap();
+    let root_doc = kdm_model::file::load(&std::fs::read(packaged.join("root.kvector")).unwrap()).unwrap();
+    let child_doc = kdm_model::file::load(&std::fs::read(packaged.join("Links/child.kvector")).unwrap()).unwrap();
     let mut direct = Vec::new();
     root_doc.visit_placed(|_, p| direct.push(p.link.relative.clone()));
     assert_eq!(direct, [Some("Links/child.kvector".into())]);

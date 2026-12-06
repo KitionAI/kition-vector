@@ -481,8 +481,8 @@ mod tests {
         select(&mut s, &[a, b]);
         s.execute("transparency.makeOpacityMask", &json!({"invert": true})).unwrap();
         let d = s.doc().unwrap().doc.clone();
-        let bytes = kition_vector_format::save(&d, false);
-        let back = kition_vector_format::load(&bytes).unwrap();
+        let bytes = kdm_model::file::save(&d);
+        let back = kdm_model::file::load(&bytes).unwrap();
         assert_eq!(back.node(NodeId(a)).unwrap().mask, d.node(NodeId(a)).unwrap().mask);
     }
 }

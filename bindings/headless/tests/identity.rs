@@ -1,7 +1,7 @@
 //! `file.identity` and `file.fork` (Kit Process Protocol section 5.6, KitModel M7a)
-//! through the real `kition-vector` process. A `.kvector` embeds no replica: it holds the drawing's
-//! document model as JSON (`kition_vector_format`), and the kit makes a replica under a new
-//! document id each time it opens a file. So a drawing carries no identity, a byte copy carries
+//! through the real `kition-vector` process. The kit makes a replica under a new document id each
+//! time it opens a file (a `.kvector`'s `docId` comes from its content, the same for the same
+//! drawing), and it serves no identity from the file. So a drawing carries no identity, a byte copy carries
 //! none either, and a fork is the same bytes with no document id; a fork still never replaces a
 //! file.
 

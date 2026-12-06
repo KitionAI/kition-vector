@@ -280,7 +280,7 @@ fn survive(what: &str, import: impl FnOnce() -> Option<Document>) -> Result<(), 
             }
             let _ = kition_vector_svg::export(&d, &kition_vector_svg::ExportOptions::default());
             let _ = kition_vector_engine::export_pdf(&d, &kition_vector_pdf::PdfOptions::default());
-            let _ = kition_vector_format::save_file(&d);
+            let _ = kdm_model::file::save(&d);
         }
     });
     r.map_err(|msg| TestCaseError::fail(format!("{what}: panicked: {msg}")))
@@ -1053,7 +1053,7 @@ fn saved_svg() -> String {
         std::sync::Arc::make_mut(l).visible = false;
     }
     let opts = kition_vector_svg::ExportOptions { hidden_layers: true, preserve_editing: true, ..Default::default() };
-    kition_vector_svg::export_full(&d, &opts, Some(&kition_vector_format::save(&d, false))).svg
+    kition_vector_svg::export_full(&d, &opts, Some(&kdm_model::file::save(&d))).svg
 }
 
 proptest! {
@@ -1184,56 +1184,34 @@ proptest! {
     }
 }
 
-// ---------- native files: compressed, compact and pretty ----------
+// ---------- native files: the plain file and a package ----------
 
-/// The rich document saved compressed, compact and pretty.
+/// The rich document saved as the plain file and as a package.
 fn native_samples() -> &'static [Vec<u8>] {
-    use kition_vector_format::{SaveOptions, save_with};
     static SAMPLES: std::sync::OnceLock<Vec<Vec<u8>>> = std::sync::OnceLock::new();
     SAMPLES.get_or_init(|| {
         let d = rich_doc();
-        [
-            SaveOptions { compress: true, ..SaveOptions::default() },
-            SaveOptions { pretty: false, ..SaveOptions::default() },
-            SaveOptions { pretty: true, ..SaveOptions::default() },
-        ]
-        .iter()
-        .map(|o| save_with(&d, o).unwrap())
-        .collect()
+        [kdm_model::file::Carry::Nothing, kdm_model::file::Carry::Everything]
+            .into_iter()
+            .map(|carry| kdm_model::file::encode(&d, carry).unwrap())
+            .collect()
     })
-}
-
-fn gzip(bytes: &[u8]) -> Vec<u8> {
-    use std::io::Write as _;
-    let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
-    gz.write_all(bytes).unwrap();
-    gz.finish().unwrap()
 }
 
 proptest! {
     #![proptest_config(config())]
 
-    /// Damaged native files of every kind: flipped bytes and cuts in the compressed stream, in
-    /// compact and pretty text, and in the text inside an intact compressed stream.
+    /// Damaged native files of every kind: flipped bytes and cuts in the plain file and in a
+    /// package.
     #[test]
-    fn native_mutated_files_never_panic(which in 0usize..4, cut in 0usize..80_000, edits in prop::collection::vec((0usize..80_000, any::<u8>()), 0..10)) {
-        let samples = native_samples();
-        let mut bytes = samples.get(which).cloned().unwrap_or_else(|| {
-            let mut f = kition_vector_format::save(&rich_doc(), false);
-            f.truncate(cut.max(16));
-            f
-        });
+    fn native_mutated_files_never_panic(which in 0usize..2, cut in 0usize..80_000, edits in prop::collection::vec((0usize..80_000, any::<u8>()), 0..10)) {
+        let mut bytes = native_samples().get(which).cloned().unwrap_or_default();
         for &(at, b) in &edits {
             let n = bytes.len();
             bytes[at % n] = b;
         }
-        if which < samples.len() {
-            bytes.truncate(cut.max(2));
-        } else {
-            bytes = gzip(&bytes);
-        }
+        bytes.truncate(cut.max(2));
         let _ = kition_vector_format::sniff(&bytes);
-        let _ = kition_vector_format::pdf_content(&bytes);
         survive("mutated native file", || kition_vector_engine::cmd::fileio::load("x.kvector", &bytes).ok().map(|l| l.doc))?;
     }
 }
@@ -1262,7 +1240,7 @@ proptest! {
         bytes.truncate(cut.max(4));
         let _ = kition_vector_eps::sections(&bytes);
         let _ = kition_vector_eps::thumbnail(&bytes);
-        survive("mutated EPS file", || kition_vector_eps::native(&bytes).and_then(|n| kition_vector_format::load(&n).ok()))?;
+        survive("mutated EPS file", || kition_vector_eps::native(&bytes).and_then(|n| kdm_model::file::load(&n).ok()))?;
     }
 
     /// Damaged EPS files without the document: the PostScript interpreter (or the preview

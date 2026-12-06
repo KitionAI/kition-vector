@@ -28,6 +28,8 @@ mod params;
 mod pass;
 mod place;
 mod rests;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod sample;
 mod selection;
 mod typing;
 mod viewing;
@@ -73,6 +75,31 @@ pub struct VectorDocument {
     toggles: viewing::Toggles,
     /// Where the canvas window is, as the page last said.
     screen: Option<viewing::Screen>,
+    /// What the opened `.kvector` file held beside the drawing ([`FileParts`]).
+    file: FileParts,
+}
+
+/// What a `.kvector` file held beside the drawing, which a save of it writes again: its other
+/// entries (kept byte for byte, `KitModel` M25), and whether it was a package (a copy carrying the
+/// bytes of the assets it names, for a process with no host to keep them: a save of it carries them
+/// too).
+#[derive(Clone, Debug, Default)]
+pub(crate) struct FileParts {
+    entries: Vec<(String, Vec<u8>)>,
+    package: bool,
+}
+
+impl FileParts {
+    /// The parts of `bytes` when they are a `.kvector` file, else none.
+    pub(crate) fn of(bytes: &[u8]) -> Self {
+        match kition_vector_format::read(bytes) {
+            Ok(file) => Self {
+                package: kition_vector_format::is_package(&file.extra),
+                entries: file.extra.into_iter().filter(|(name, _)| !name.starts_with(kition_vector_format::PACKED)).collect(),
+            },
+            Err(_) => Self::default(),
+        }
+    }
 }
 
 /// The places in `inspect()` that are the editing session, not the drawing (Kit Process Protocol
@@ -166,7 +193,17 @@ impl VectorDocument {
             editing: typing::Editing::default(),
             toggles: viewing::Toggles::default(),
             screen: None,
+            file: FileParts::default(),
         }
+    }
+
+    /// The drawing as a `.kvector` package: the file [`KitDocument::save`] writes, carrying the
+    /// bytes of every asset its content names, for a process with no host to keep them (a
+    /// conformance fixture, a sample, a case input, a copy for a worker).
+    pub fn save_package(&self) -> Result<Vec<u8>, String> {
+        let state = self.active()?;
+        let extras = kdm_model::file::Extras { entries: &self.file.entries, profiles: None };
+        kdm_model::file::encode_with(&state.doc, kdm_model::file::Carry::Everything, extras).map_err(|error| error.to_string())
     }
 
     fn active(&self) -> Result<&kition_vector_engine::DocState, String> {
@@ -538,7 +575,9 @@ impl KitDocument for VectorDocument {
     fn open(name: &str, bytes: &[u8]) -> Result<Self, String> {
         let mut session = kit_session();
         session.execute("file.open", &json!({ "name": name, "dataBase64": kition_vector_format::base64_encode(bytes) })).map_err(engine_error)?;
-        Ok(Self::from_session(session, name))
+        let mut doc = Self::from_session(session, name);
+        doc.file = FileParts::of(bytes);
+        Ok(doc)
     }
 
     /// A new drawing with one artboard of `width × height` points.
@@ -670,18 +709,25 @@ impl KitDocument for VectorDocument {
         command_specs().iter().filter(|spec| (spec.enabled)(&self.session).is_err()).map(|spec| spec.id.to_owned()).collect()
     }
 
-    /// The drawing as file bytes in the format of `name`'s extension (`.kvector` by default).
+    /// The drawing as file bytes in the format of `name`'s extension (`.kvector` by default): the
+    /// shared container whose content names the images by asset references; the host keeps their
+    /// bytes (`blobs()`). Its document id comes from the content, so the same drawing saves to the
+    /// same bytes in every session. Entries another program put in the file are written back as
+    /// they came, and a drawing opened from a package saves as one, with the assets it names now.
     fn save(&self, name: Option<&str>) -> Result<Vec<u8>, String> {
         let target = name.unwrap_or(&self.name);
         let extension =
             std::path::Path::new(target).extension().map(|extension| extension.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
         let state = self.active()?;
         if extension.is_empty() || kition_vector_format::is_native_ext(&extension) {
-            if let Some(replica) = state.kdm().filter(|replica| replica.live()) {
-                let drawing = replica.checkpoint_document().map_err(engine_error)?;
-                return Ok(kition_vector_format::save_file(&drawing));
-            }
-            return Ok(kition_vector_format::save_file(&state.doc));
+            let carry = if self.file.package { kdm_model::file::Carry::Everything } else { kdm_model::file::Carry::Nothing };
+            let extras = kdm_model::file::Extras { entries: &self.file.entries, profiles: None };
+            let checkpoint = match state.kdm().filter(|replica| replica.live()) {
+                Some(replica) => Some(replica.checkpoint_document().map_err(engine_error)?),
+                None => None,
+            };
+            let drawing = checkpoint.as_ref().unwrap_or(&state.doc);
+            return kdm_model::file::encode_with(drawing, carry, extras).map_err(|error| error.to_string());
         }
         Err(format!("saving as .{extension} is an export; save the drawing as .kvector"))
     }
@@ -1396,16 +1442,16 @@ mod tests {
     #[test]
     fn rejects_foreign_native_format_tags_even_under_the_native_extension() {
         let ours = fixture();
-        let text = String::from_utf8(ours.clone()).unwrap();
-        // Saved pretty-printed (`"format": "kvector"`).
-        let foreign = text.replacen("\"format\": \"kvector\"", "\"format\": \"otherapp\"", 1);
-        assert_ne!(foreign, text);
+        // The same parts in a file whose meta.json names another product's format.
+        let parts = kition_vector_format::read(&ours).unwrap();
+        let foreign = kition_vector_format::Format { name: "otherapp", ..kition_vector_format::VECTOR }.write(&parts).unwrap();
+        assert_ne!(foreign, ours);
         for name in ["Drawing.otherapp", "Drawing.kvector"] {
-            assert!(VectorDocument::open(name, foreign.as_bytes()).is_err(), "{name}");
+            assert!(VectorDocument::open(name, &foreign).is_err(), "{name}");
         }
         let doc = VectorDocument::open("Drawing.kvector", &ours).unwrap();
         let saved = doc.save(Some("Drawing.kvector")).unwrap();
-        assert!(kition_vector_format::load_file(&saved).is_ok());
+        assert!(kdm_model::file::load(&saved).is_ok());
     }
 
     #[test]

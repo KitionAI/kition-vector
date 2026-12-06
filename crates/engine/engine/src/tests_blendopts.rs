@@ -146,7 +146,7 @@ fn start_points_round_trip_and_old_blends_load() {
     let (a, b) = (rect(&mut s, 0.0, 0.0, 10.0), rect(&mut s, 100.0, 0.0, 10.0));
     s.execute("object.blend.make", &json!({"ids": [a.0, b.0], "starts": [null, 3]})).unwrap();
     let d = &s.doc().unwrap().doc;
-    let back = kition_vector_format::load(&kition_vector_format::save(d, false)).unwrap();
+    let back = kdm_model::file::load(&kdm_model::file::save(d)).unwrap();
     assert_eq!(&back.layers, &d.layers);
     // A blend saved before start points has none.
     let old: BlendSpec = serde_json::from_value(json!({"spacing": {"kind": "steps", "steps": 4}, "orientation": "alignToPage"})).unwrap();

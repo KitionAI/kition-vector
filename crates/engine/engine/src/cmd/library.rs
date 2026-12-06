@@ -768,7 +768,7 @@ fn graphic_of(s: &Session, p: &Value, cmd: &str) -> Result<LibraryGraphic> {
     };
     let name = if name.trim().is_empty() || name.starts_with('<') { "Graphic".to_string() } else { name };
     let thumbnail = thumbnail_png(&doc)?.map(|b| kition_vector_format::base64_encode(&b)).unwrap_or_default();
-    let data = kition_vector_format::base64_encode(&kition_vector_format::save(&doc, false));
+    let data = kition_vector_format::base64_encode(&crate::cmd::fileio::native_package(&doc));
     Ok(LibraryGraphic { id: String::new(), name, width: bounds.width(), height: bounds.height(), data, thumbnail })
 }
 
@@ -878,7 +878,7 @@ fn use_item(s: &mut Session, p: &Value) -> Result<Value> {
                 .and_then(Value::as_str)
                 .and_then(kition_vector_format::base64_decode)
                 .ok_or_else(|| bad(C, "the graphic's data is damaged"))?;
-            let doc = kition_vector_format::load(&bytes).map_err(|e| bad(C, format!("the graphic can't be read: {e}")))?;
+            let doc = kdm_model::file::load(&bytes).map_err(|e| bad(C, format!("the graphic can't be read: {e}")))?;
             let clip = Clipboard::from_document(&doc);
             if clip.is_empty() {
                 return Err(bad(C, "the graphic is empty"));

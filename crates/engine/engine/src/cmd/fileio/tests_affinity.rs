@@ -47,9 +47,9 @@ fn preview_opens_with_a_warning_and_never_saves_to_the_source() {
         assert_eq!(st.format, "kvector");
         assert_eq!((st.doc.artboards[0].rect.width(), st.doc.artboards[0].rect.height()), (2.0, 1.0));
         assert_eq!(st.doc.images.values().next().unwrap().bytes.as_slice(), png());
-        let saved = kition_vector_format::save_file(&st.doc);
-        let reopened = kition_vector_format::load_file(&saved).unwrap();
-        assert_eq!(reopened.doc.images, st.doc.images);
+        let saved = kdm_model::file::save(&st.doc);
+        let reopened = kdm_model::file::load(&saved).unwrap();
+        assert_eq!(reopened.images, st.doc.images);
         let plan = save_plan(&s, SaveMode::Save, &json!({})).unwrap();
         assert!(plan.path.is_none(), "Save must ask for a new destination");
         assert_eq!(plan.format.id, "kvector");
@@ -306,8 +306,8 @@ mod native {
         let mut s = Session::new();
         open_bytes(&mut s, "native.af", &bytes, None).unwrap();
         let doc = s.doc().unwrap().doc.clone();
-        let reopened = kition_vector_format::load_file(&kition_vector_format::save_file(&doc)).unwrap();
-        assert_eq!(reopened.doc.layers, doc.layers);
+        let reopened = kdm_model::file::load(&kdm_model::file::save(&doc)).unwrap();
+        assert_eq!(reopened.layers, doc.layers);
         for format in ["svg", "pdf", "png"] {
             assert!(s.execute("file.export", &json!({"format": format})).is_ok(), "{format}");
         }

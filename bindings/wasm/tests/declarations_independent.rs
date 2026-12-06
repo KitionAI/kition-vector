@@ -231,8 +231,8 @@ struct Names {
 
 impl Names {
     fn new(bytes: &[u8], roles: &[(&'static str, u64)], doc: &mut VectorDocument) -> Self {
-        let file: Value = serde_json::from_slice(bytes).unwrap();
-        let drawing = &file["document"];
+        let drawing = serde_json::to_value(kdm_model::file::load(bytes).unwrap()).unwrap();
+        let drawing = &drawing;
         let mut tool_ids = BTreeMap::new();
         for (list, prefix) in [
             ("swatches", "swatch"),

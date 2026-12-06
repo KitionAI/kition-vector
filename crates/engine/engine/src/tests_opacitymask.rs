@@ -204,7 +204,7 @@ fn saving_while_editing_writes_no_editing_layer() {
     let obj = editing_mask(&mut s);
     s.execute("object.move", &json!({"dx": 50, "dy": 0})).unwrap();
     let bytes = data(&s.execute("file.save", &json!({})).unwrap());
-    let back = kition_vector_format::load(&bytes).unwrap();
+    let back = kdm_model::file::load(&bytes).unwrap();
     assert!(back.mask_edit.is_none() && !has_edit_layer(&back));
     assert_eq!(back.layers.len(), 1);
     // The edit made while editing is in the saved mask.
@@ -212,11 +212,14 @@ fn saving_while_editing_writes_no_editing_layer() {
     // Still editing in the session.
     assert!(doc(&s).mask_edit.is_some() && has_edit_layer(doc(&s)));
     // A file saved mid-edit by an older version (editing record and layer written) opens clean.
-    let mut v: Value = serde_json::from_slice(&kition_vector_format::save(doc(&s), false)).unwrap();
     let full = serde_json::to_value(doc(&s)).unwrap();
-    v["document"]["layers"] = full["layers"].clone();
-    v["document"]["maskEdit"] = json!({"object": obj.0, "layer": doc(&s).mask_edit.unwrap().layer.0});
-    let old = kition_vector_format::load(&serde_json::to_vec(&v).unwrap()).unwrap();
+    let layer = doc(&s).mask_edit.unwrap().layer.0;
+    let old = kdm_model::file::rewrite(&kdm_model::file::save(doc(&s)), |v| {
+        v["layers"] = full["layers"].clone();
+        v["maskEdit"] = json!({"object": obj.0, "layer": layer});
+    })
+    .unwrap();
+    let old = kdm_model::file::load(&old).unwrap();
     assert!(old.mask_edit.is_none() && !has_edit_layer(&old) && old.layers.len() == 1);
 }
 

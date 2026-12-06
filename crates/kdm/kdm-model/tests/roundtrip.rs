@@ -75,13 +75,15 @@ fn sample_and_examples_round_trip() {
 #[test]
 fn rejects_foreign_native_format_tags() {
     let file = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../web/public/sample/Sample.kvector");
-    let ours = std::fs::read_to_string(file).unwrap();
-    let foreign = ours.replacen("\"format\":\"kvector\"", "\"format\":\"otherapp\"", 1);
+    let ours = std::fs::read(file).unwrap();
+    let parts = kition_vector_format::read(&ours).unwrap();
+    // The same parts in a file whose meta.json names another product's format.
+    let foreign = kition_vector_format::Format { name: "otherapp", ..kition_vector_format::VECTOR }.write(&parts).unwrap();
     assert_ne!(foreign, ours);
     for name in ["Sample.otherapp", "Sample.kvector"] {
-        assert!(decode(name, foreign.as_bytes()).is_err(), "{name}");
+        assert!(decode(name, &foreign).is_err(), "{name}");
     }
-    assert!(decode("Sample.kvector", ours.as_bytes()).is_ok());
+    assert!(decode("Sample.kvector", &ours).is_ok());
 }
 
 #[test]
@@ -104,7 +106,7 @@ fn drawing_with_every_reference_round_trips() {
 #[test]
 fn import_and_export_through_a_session() {
     let d = drawing();
-    let bytes = kition_vector_format::save_file(&d);
+    let bytes = kdm_model::file::save(&d);
     let session: KitSession<VectorModel> =
         KitSession::import("Logo.kvector", &bytes, Box::new(SharedBlobs::default()), ActorId::from_u64(7).unwrap_or_else(|_| panic!("actor")))
             .unwrap_or_else(|error| panic!("import: {error}"));

@@ -124,7 +124,7 @@ mod tests {
         s.execute("view.saved.edit", &json!({"name": "Logo", "delete": true})).unwrap();
         assert_eq!(s.doc().unwrap().doc.views.len(), 1);
         // Views travel with the file.
-        let bytes = kition_vector_format::save_file(&s.doc().unwrap().doc);
-        assert_eq!(kition_vector_format::load(&bytes).unwrap().views[0].name, "Overview");
+        let bytes = kdm_model::file::save(&s.doc().unwrap().doc);
+        assert_eq!(kdm_model::file::load(&bytes).unwrap().views[0].name, "Overview");
     }
 }

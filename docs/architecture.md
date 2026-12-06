@@ -67,10 +67,22 @@ offscreen per object and cached while panning. See [hardware-parity.md](parity/h
 
 ## Files
 
-The native `.kvector` format is pretty-printed JSON (gzip-compressed with Use Compression) with
-embedded images, saved atomically, and tagged `"format": "kvector"`; other products' native format
-tags are refused. It has one format version, 1: files of any other version are
-refused, and there is no saving for older versions. The `FORMATS` table in `crates/engine/engine/src/cmd/fileio/mod.rs`
+A `.kvector` file is kition-sdk's Kition document file (`KitModel` M25 to M27), read and written by
+`kition-container` for the drawing's format (`crates/formats/format`): a ZIP whose entries are a stored
+`mimetype` (`application/vnd.kition.vector+zip`, the media type `kit.json` declares), `meta.json`
+(`format` `kition.vector`, `formatVersion` 1, `kit` `kit.vector`, `kdm`, `schemaVersion`, `docId`) and
+`content.json`, the drawing's replica content in the KDM content encoding (C1 to C16), written by
+`kdm-model`'s `file` module. The file holds no history, nothing of one person's editing, no preview and
+no bytes: an image, a linked image's preview, a placed document's file and an embedded ICC profile are
+asset references (`kition-asset:<sha256>`, M30) whose bytes the host keeps. A **package** is the same
+file with the bytes of the assets its content names under `assets/<sha256>`: what the engine writes
+itself (Save to a path, Preserve Editing in SVG, PDF, `.ai` and EPS, library graphics, packaged
+documents), and what the committed conformance drawings, case inputs and the editor's sample are. A
+drawing opened from a package saves as one, and the editor's save writes back the other entries a file held. The
+document id comes from the content (a UUID of its SHA-256), so the same drawing saves to the same
+bytes in every session. A file that is not the drawing's is refused with `not-a-vector`, `damaged` or
+`too-new`; nothing of an earlier layout is read. Saves are atomic. The `FORMATS` table in
+`crates/engine/engine/src/cmd/fileio/mod.rs`
 lists every format read or written; importers are fuzzed (`crates/engine/engine/tests/import_fuzz.rs`). See
 [file-format-parity.md](parity/file-format-parity.md).
 

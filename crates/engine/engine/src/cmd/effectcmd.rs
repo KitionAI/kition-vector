@@ -551,7 +551,7 @@ mod tests {
         let before = effects_for_test(&s, id);
         assert_eq!(node(&s, id).path_data(), Some(&source));
         let doc = &s.doc().unwrap().doc;
-        let restored = kition_vector_format::load(&kition_vector_format::save(doc, false)).unwrap();
+        let restored = kdm_model::file::load(&kdm_model::file::save(doc)).unwrap();
         assert_eq!(restored.node(id).unwrap().path_data(), Some(&source));
         assert_eq!(effects::revolve_art(restored.node(id).unwrap()).unwrap(), before);
         let pdf = s.execute("file.export", &json!({"format":"pdf"})).unwrap();
@@ -583,7 +583,7 @@ mod tests {
         let id = NodeId(r["id"].as_u64().unwrap());
         s.execute("effect.apply", &json!({"effect":"threeD.revolve","ids":[id.0],"item":null})).unwrap();
         let live = node(&s, id);
-        let restored = kition_vector_format::load(&kition_vector_format::save(&s.doc().unwrap().doc, false)).unwrap();
+        let restored = kdm_model::file::load(&kdm_model::file::save(&s.doc().unwrap().doc)).unwrap();
         assert_eq!(restored.node(id).unwrap().appearance.effects[0].params["expandVisibleOnly"], json!(true));
         let count = |n: &kition_vector_doc::Node| n.children().unwrap()[0].children().unwrap().len();
         s.execute("effect.expandAppearance", &json!({"ids":[id.0]})).unwrap();
