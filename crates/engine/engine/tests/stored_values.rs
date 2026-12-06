@@ -585,11 +585,6 @@ fn a_drawing_using_every_feature_conforms_to_the_schema() {
     assert!(failed.is_empty(), "commands of the drawing failed:\n{}", failed.join("\n"));
 }
 
-/// Drawings in the tree in a form from before the shared container, left for the owner to remove:
-/// they do not open (`sample_and_examples_round_trip` reports them).
-const OLD_FORM: &[&str] =
-    &["examples/feature-sheet.kvector", "examples/neon-drive.kvector", "examples/perspective-city.kvector", "examples/ribbons.kvector"];
-
 /// Every `.kvector` under `dir`, as paths relative to `root`.
 fn kvector_files(dir: &Path, root: &Path, out: &mut Vec<String>) {
     let Ok(entries) = std::fs::read_dir(dir) else { return };
@@ -619,10 +614,6 @@ fn every_committed_drawing_opens_and_its_content_conforms_to_the_schema() {
     let shared = SharedTypes::published().unwrap();
     let mut problems = Vec::new();
     for file in &files {
-        if OLD_FORM.contains(&file.as_str()) {
-            eprintln!("{file}: an old-form file awaiting removal, not checked");
-            continue;
-        }
         let bytes = std::fs::read(root.join(file)).unwrap();
         let doc = match kdm_model::file::load(&bytes) {
             Ok(doc) => doc,
