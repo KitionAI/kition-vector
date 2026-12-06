@@ -40,6 +40,7 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, HashSet};
 use std::io::{Read as _, Write as _};
 
+use kition_vector_doc::links::preview_mime;
 use kition_vector_doc::{Document, ImageBlob};
 use serde::{Deserialize, Serialize};
 
@@ -124,11 +125,6 @@ impl Blobs {
         }
         Image { mime: mime.into(), data: base64_encode(bytes), blob: None, proxy }
     }
-}
-
-/// The MIME type of a preview's bytes (JPEG or PNG).
-fn preview_mime(bytes: &[u8]) -> &'static str {
-    if bytes.starts_with(&[0xff, 0xd8]) { "image/jpeg" } else { kition_vector_doc::links::PROXY_MIME }
 }
 
 /// The JSON of a file and the data after it, split at [`BLOB_MAGIC`] after the first JSON

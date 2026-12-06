@@ -14,7 +14,8 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
 use kition_kit::kdm::{KdmError, ObjectId, Replica, TreeEntry};
-use kition_kit::session::{BlobRef, BlobSource};
+use kition_kit::kdm::asset::AssetRef;
+use kition_kit::session::BlobSource;
 use kition_vector_doc::{Document, FORMAT_VERSION, Guide, ImageBlob, Node, NodeId, NodeKind, TextObject};
 use serde_json::{Map, Value, json};
 
@@ -393,10 +394,13 @@ fn blob(v: Value, blobs: &dyn BlobSource, cache: &ImageCache, out: &mut ImageCac
     if v.is_null() {
         return Ok(None);
     }
-    let r: BlobRef = serde_json::from_value(v).map_err(kdm_err)?;
-    let bytes = match cache.get(&r.hash).or_else(|| out.get(&r.hash)) {
+    let r: AssetRef = serde_json::from_value(v).map_err(kdm_err)?;
+    let Some(hash) = r.hash().map(str::to_owned) else {
+        return Err(kdm_err(format!("not an asset reference: {}", r.asset)));
+    };
+    let bytes = match cache.get(&hash).or_else(|| out.get(&hash)) {
         Some(bytes) => bytes.clone(),
-        None => match blobs.get(&r.hash) {
+        None => match blobs.get(&hash) {
             Some(bytes) => Arc::new(bytes.to_vec()),
             // Not here yet (blobs travel apart from changes): an empty image, not cached, until
             // the bytes arrive (`VectorSession::add_blobs` reloads it). Failing the read would
@@ -404,7 +408,7 @@ fn blob(v: Value, blobs: &dyn BlobSource, cache: &ImageCache, out: &mut ImageCac
             None => return Ok(Some(Arc::new(Vec::new()))),
         },
     };
-    out.insert(r.hash, bytes.clone());
+    out.insert(hash, bytes.clone());
     Ok(Some(bytes))
 }
 

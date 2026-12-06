@@ -7,8 +7,9 @@ use std::collections::{BTreeSet, HashMap};
 use std::sync::{Arc, Mutex};
 
 use kdm_model::{Ids, VectorModel, write_changes, write_document};
+use kition_kit::kdm::asset::AssetRef;
 use kition_kit::kdm::{ActorId, DocId, ObjectId, Origin, Replica, Version};
-use kition_kit::session::{BlobRef, BlobSink, BlobSource, KitError, KitModel, KitSession, sha256_hex};
+use kition_kit::session::{BlobSink, BlobSource, KitError, KitModel, KitSession, sha256_hex};
 use kition_vector_doc::color::{Color, Paint, Swatch};
 use kition_vector_doc::geom::{Affine, Rect, shapes};
 use kition_vector_doc::{
@@ -29,10 +30,10 @@ impl BlobSource for SharedBlobs {
 }
 
 impl BlobSink for SharedBlobs {
-    fn put(&mut self, bytes: &[u8], mime: &str) -> BlobRef {
+    fn put(&mut self, bytes: &[u8], mime: &str) -> AssetRef {
         let hash = sha256_hex(bytes);
         self.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner).entry(hash.clone()).or_insert_with(|| Arc::from(bytes));
-        BlobRef { hash, mime: mime.to_owned(), size: bytes.len() as u64 }
+        AssetRef::new(&hash, mime).with_size(bytes.len() as u64)
     }
 }
 

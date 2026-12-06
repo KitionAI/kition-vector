@@ -541,8 +541,9 @@ pub struct ImageBlob {
     pub mime: String,
     #[serde(skip)]
     pub bytes: Arc<Vec<u8>>,
-    /// A linked image's low-resolution preview (PNG, see [`links`]): what a save writes when only
-    /// linked images show this blob, and what `bytes` hold while the linked file can't be read.
+    /// A linked image's low-resolution preview (PNG, or JPEG for an opaque placed document; see
+    /// [`links::preview_mime`]): what a save writes when only linked images show this blob, and
+    /// what `bytes` hold while the linked file can't be read.
     #[serde(skip)]
     pub proxy: Option<Arc<Vec<u8>>>,
 }

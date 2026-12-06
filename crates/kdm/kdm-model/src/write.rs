@@ -27,6 +27,7 @@ use std::sync::Arc;
 
 use kition_kit::kdm::{NodeRef, ObjectId, Tx};
 use kition_kit::session::{BlobSink, IdMap, TextRun as Delta, write_rich_text};
+use kition_vector_doc::links::preview_mime;
 use kition_vector_doc::{Artboard, Document, ExportAsset, Guide, ImageBlob, Node, NodeId, NodeKind, Slice, TextKind, TextObject};
 use serde::Serialize;
 use serde_json::{Map, Value, json};
@@ -355,11 +356,14 @@ fn asset_fields(a: &ExportAsset, ids: &Ids) -> KdmResult<Fields> {
     Ok(vec![("id", json!(a.id)), ("props", props)])
 }
 
+/// An `Image` object: its `blob` and `proxy` hold the shared asset reference (`{"asset":
+/// "kition-asset:<sha256>", "mime", "size"}`, KitModel M30) of the bytes and of a linked image's
+/// preview; `key` (what image objects name) and `mime` describe it for the kit.
 fn image_fields(key: &str, img: &ImageBlob, blobs: &mut dyn BlobSink) -> KdmResult<Fields> {
     let blob = if img.bytes.is_empty() { Value::Null } else { value(&blobs.put(&img.bytes, &img.mime))? };
     let proxy = match &img.proxy {
         Some(p) if Arc::ptr_eq(p, &img.bytes) && !blob.is_null() => blob.clone(),
-        Some(p) if !p.is_empty() => value(&blobs.put(p, "image/png"))?,
+        Some(p) if !p.is_empty() => value(&blobs.put(p, preview_mime(p)))?,
         _ => Value::Null,
     };
     Ok(vec![("key", json!(key)), ("mime", json!(img.mime)), ("blob", blob), ("proxy", proxy)])

@@ -16,6 +16,12 @@ pub const PROXY_SIZE: u32 = 256;
 /// The MIME type of previews.
 pub const PROXY_MIME: &str = "image/png";
 
+/// The MIME type of a preview's bytes: JPEG (an opaque placed document's preview) or
+/// [`PROXY_MIME`].
+pub fn preview_mime(bytes: &[u8]) -> &'static str {
+    if bytes.starts_with(&[0xff, 0xd8]) { "image/jpeg" } else { PROXY_MIME }
+}
+
 /// A linked file: an image object shows the file at `path` (File → Place with Link) and the
 /// document saves only a preview of it.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

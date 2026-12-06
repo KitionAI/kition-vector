@@ -169,3 +169,50 @@ fn a_mask_group_with_an_id_beyond_2_pow_53_replicates() {
     moved.node_mut(id).unwrap().mask.as_mut().unwrap().invert = true;
     assert_eq!(session.record(&common::person("p"), &Arc::new(moved)).unwrap(), 1, "the edit is one undo step");
 }
+
+/// An `Image` object's `blob` and `proxy` hold the shared asset reference of their bytes
+/// (`{"asset": "kition-asset:<sha256>", "mime", "size"}`, KitModel M30), the proxy with the MIME
+/// type of its own bytes, and read back as the same bytes.
+#[test]
+fn an_image_and_its_preview_are_stored_as_asset_references() {
+    use kition_kit::kdm::asset::{AssetRef, is_asset_ref_value};
+    use kition_kit::session::{BlobSource, sha256_hex};
+    use kition_vector_doc::ImageBlob;
+    use serde_json::json;
+
+    let mut d = drawing();
+    let bytes = vec![0x89, b'P', b'N', b'G', 9, 8, 7];
+    let preview = vec![0xff, 0xd8, 0xff, 0xe0, 1, 2];
+    d.images.get_mut("img-1").unwrap_or_else(|| panic!("img-1")).bytes = Arc::new(bytes.clone());
+    d.images.get_mut("img-1").unwrap_or_else(|| panic!("img-1")).proxy = Some(Arc::new(preview.clone()));
+    // A linked image whose file was not read: its preview is its bytes.
+    let mut linked = ImageBlob::new("image/png", bytes.clone());
+    linked.proxy = Some(linked.bytes.clone());
+    d.images.insert("same".into(), linked);
+    let blobs = SharedBlobs::default();
+    let (replica, _) = new_replica(&d, &blobs);
+    let stored: Vec<_> = replica
+        .objects_of_type("Image")
+        .into_iter()
+        .map(|o| {
+            let field = |f: &str| replica.get(&o, f).unwrap_or_else(|error| panic!("{f}: {error}"));
+            (field("key"), field("mime"), field("blob"), field("proxy"))
+        })
+        .collect();
+    let of = |key: &str| stored.iter().find(|s| s.0 == json!(key)).unwrap_or_else(|| panic!("image {key}")).clone();
+    let bytes_ref = json!({ "asset": format!("kition-asset:{}", sha256_hex(&bytes)), "mime": "image/png", "size": bytes.len() });
+    let preview_ref = json!({ "asset": format!("kition-asset:{}", sha256_hex(&preview)), "mime": "image/jpeg", "size": preview.len() });
+    assert_eq!(of("img-1"), (json!("img-1"), json!("image/png"), bytes_ref.clone(), preview_ref));
+    let same = of("same");
+    assert_eq!((same.2.clone(), same.3.clone()), (bytes_ref.clone(), bytes_ref), "a preview that is the bytes names the same asset");
+    for (_, _, blob, proxy) in &stored {
+        for v in [blob, proxy].into_iter().filter(|v| !v.is_null()) {
+            assert!(is_asset_ref_value(v), "{v}");
+            let r: AssetRef = serde_json::from_value(v.clone()).unwrap_or_else(|error| panic!("{error}"));
+            assert!(blobs.get(r.hash().unwrap_or_default()).is_some(), "the store holds {v}");
+        }
+    }
+    let (read, _) = read_document(&replica, &blobs).unwrap_or_else(|error| panic!("read: {error}"));
+    let back = &read.images["img-1"];
+    assert_eq!((back.bytes.as_slice(), back.proxy.as_deref().map(Vec::as_slice)), (bytes.as_slice(), Some(preview.as_slice())));
+}

@@ -27,7 +27,9 @@
 //! - guides are `Guide` objects in `Drawing.guides` (their layer and artboard `ref` fields);
 //! - artboards, swatches (and swatch groups), graphic styles, character and paragraph styles,
 //!   symbols, patterns, slices, export assets and images are objects in lists of the `Drawing`;
-//!   image bytes are blobs, content-addressed through [`BlobSink`]/[`BlobSource`];
+//!   image bytes are blobs, content-addressed through [`BlobSink`]/[`BlobSource`]: an `Image`'s
+//!   `blob` and `proxy` fields hold their asset references (`{"asset": "kition-asset:<sha256>",
+//!   "mime", "size"}`, the one form every kit stores; KitModel M30);
 //! - every other key of the document (setup, views, saved selections, variables, metadata,
 //!   foreign `unknown` data, keys a newer version wrote…) is one entry of the `Drawing.settings`
 //!   map, so two peers changing different settings both keep theirs and nothing is lost on a
