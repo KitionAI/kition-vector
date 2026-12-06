@@ -170,6 +170,25 @@ fn linked_images_travel_as_their_preview() {
     assert_eq!(carried(&save(&d)), BTreeSet::from([sha256_hex(&preview)]));
 }
 
+/// A link to a graphic style the drawing lacks (a file damaged elsewhere) survives a save and an
+/// open, so the check that reports it still sees it.
+#[test]
+fn a_link_to_a_missing_graphic_style_survives() {
+    let mut d = Document::new(100.0, 100.0);
+    let id = d.alloc_id();
+    let mut n = Node::path(
+        id,
+        kition_vector_geom::shapes::rectangle(kition_vector_geom::Rect::new(0.0, 0.0, 10.0, 10.0)),
+        kition_vector_doc::Appearance::default_art(),
+    );
+    n.graphic_style = Some(77);
+    place(&mut d, n);
+    let back = load(&save(&d)).unwrap();
+    assert_eq!(back.node(id).unwrap().graphic_style, Some(77));
+    let again = load(&encode(&back, Carry::Nothing).unwrap()).unwrap();
+    assert_eq!(again.node(id).unwrap().graphic_style, Some(77));
+}
+
 /// Keys a newer version wrote (`Document::extra`) and foreign data (`Document::unknown`) are kept.
 #[test]
 fn keys_from_newer_versions_and_foreign_data_round_trip() {

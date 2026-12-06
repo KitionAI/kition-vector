@@ -501,10 +501,17 @@ impl Builder<'_> {
     fn node(&self, object: &ObjectId, id: NodeId) -> KdmResult<Node> {
         let get = |field: &str| self.replica.get(object, field);
         let mut map = object_of(get("props")?);
-        if let Some(Value::String(style)) = map.remove("graphicStyle")
-            && let Some(local) = self.locals.styles.get(&ObjectId::from_string(style))
-        {
-            map.insert("graphicStyle".into(), Value::from(*local));
+        match map.remove("graphicStyle") {
+            Some(Value::String(style)) => {
+                if let Some(local) = self.locals.styles.get(&ObjectId::from_string(style)) {
+                    map.insert("graphicStyle".into(), Value::from(*local));
+                }
+            }
+            // A link to a style the drawing lacks, kept as that style's own id (see `write`).
+            Some(dangling @ Value::Number(_)) => {
+                map.insert("graphicStyle".into(), dangling);
+            }
+            _ => {}
         }
         let name = get("name")?;
         if !name.is_null() {

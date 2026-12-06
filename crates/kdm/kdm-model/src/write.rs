@@ -161,10 +161,19 @@ pub(crate) fn node_fields(n: &Node, names: &Names) -> KdmResult<Fields> {
     map.remove("visible");
     map.remove("locked");
     let mut appearance = map.remove("appearance").unwrap_or(Value::Null);
-    if let Some(style) = map.remove("graphicStyle")
-        && let Some(object) = style.as_u64().and_then(|s| u32::try_from(s).ok()).and_then(|s| names.styles.get(&s))
-    {
-        map.insert("graphicStyle".into(), oid(object));
+    // A link to a graphic style the drawing has is its object id; a link to one it lacks (a file
+    // damaged elsewhere) keeps the style's own id, so a save and an open keep the broken link and
+    // the check that reports it (`vector.missing-graphic-style`) still sees it.
+    if let Some(style) = map.remove("graphicStyle") {
+        match style.as_u64().and_then(|s| u32::try_from(s).ok()).and_then(|s| names.styles.get(&s)) {
+            Some(object) => {
+                map.insert("graphicStyle".into(), oid(object));
+            }
+            None if style.as_u64().is_some() => {
+                map.insert("graphicStyle".into(), style);
+            }
+            None => {}
+        }
     }
     let mut props = if map.is_empty() { Value::Null } else { Value::Object(map) };
     names_out(&mut data, names);
