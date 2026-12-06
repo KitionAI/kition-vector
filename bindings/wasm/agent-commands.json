@@ -1795,7 +1795,7 @@
        "type": "string"
       },
       "created": {
-       "type": "number"
+       "type": "string"
       },
       "description": {
        "type": "string"

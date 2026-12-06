@@ -29,8 +29,11 @@ fn repo() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
+/// A new drawing, its File Info dates fixed so every run writes the same bytes.
 fn drawing() -> VectorDocument {
-    VectorDocument::create("Drawing.kvector", 200, 100).expect("drawing")
+    let mut drawing = VectorDocument::create("Drawing.kvector", 200, 100).expect("drawing");
+    crate::sample::pin_drawing_dates(&mut drawing);
+    drawing
 }
 
 fn run(drawing: &mut VectorDocument, command: &str, params: Value) -> Value {
