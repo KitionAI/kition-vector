@@ -64,9 +64,18 @@ pub(crate) type Fields = Vec<(&'static str, Value)>;
 /// `v` as the JSON a register holds, with every `id` beyond ±2^53 brought into range (see
 /// [`safe_ids`]).
 pub(crate) fn value(v: &impl Serialize) -> KdmResult<Value> {
-    let mut v = serde_json::to_value(v).map_err(kdm_err)?;
+    let mut v = stored(v)?;
     safe_ids(&mut v, 0);
     Ok(v)
+}
+
+/// `v` as the JSON a drawing stores: written as text and read back, so an `f32` (a colour
+/// component, an opacity, a gradient stop) is the shortest decimal that names it (`0.15`, not the
+/// `0.15000000596046448` its widening to `f64` gives) and reads back as the very same `f32`. Art
+/// nested deeper than the text reader goes is taken as `serde_json` gives it.
+pub(crate) fn stored(v: &impl Serialize) -> KdmResult<Value> {
+    let text = serde_json::to_vec(v).map_err(kdm_err)?;
+    serde_json::from_slice(&text).or_else(|_| serde_json::to_value(v)).map_err(kdm_err)
 }
 
 /// The largest integer every KDM implementation reads exactly (JavaScript's 2^53 - 1).
@@ -1173,5 +1182,27 @@ impl<'w, 'tx> Writer<'w, 'tx> {
             }
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::stored;
+
+    /// An `f32` is stored as the shortest decimal that names it (what `serde_json` writes for the
+    /// `f32`), not its widening to `f64`, and reads back with the very same bits.
+    #[test]
+    fn an_f32_is_stored_as_its_shortest_decimal_and_reads_back_with_the_same_bits() {
+        for bits in (0..u32::MAX).step_by(65_521).chain([0.15_f32.to_bits(), 0.8_f32.to_bits(), (-0.0_f32).to_bits(), 1]) {
+            let x = f32::from_bits(bits);
+            if !x.is_finite() {
+                continue;
+            }
+            let value = stored(&x).ok();
+            let shortest = serde_json::to_string(&x).ok().and_then(|text| text.parse::<f64>().ok());
+            assert_eq!(value.as_ref().and_then(serde_json::Value::as_f64).map(f64::to_bits), shortest.map(f64::to_bits), "{x:?}");
+            let back: Option<f32> = value.and_then(|value| serde_json::from_value(value).ok());
+            assert_eq!(back.map(f32::to_bits), Some(bits), "{x:?}");
+        }
     }
 }

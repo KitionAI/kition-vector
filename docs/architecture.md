@@ -118,7 +118,12 @@ Affinity, DXF) are written from the Rust values, so their output does not follow
   `{"subpaths":[{"anchors":[{"p":[x,y],"in"?,"out"?,"kind"?}],"closed"}]}`, the forms kition-layout
   stores too; only their names and words follow the rules above.
 - **Assets.** An image's bytes and a linked image's preview are asset references (an `Image`'s
-  `blob` and `proxy`, `{"asset":"kition-asset:<sha256>","mime","size"}`, `KitModel` M30).
+  `blob` and `proxy`, `{"asset":"kition-asset:<sha256>","mime","size"}`, `KitModel` M30), and so
+  is an embedded ICC profile (`embeddedProfiles`, `{"asset","mime"}` by profile name).
+- **Numbers.** An `f32` (a colour component, an opacity, a gradient stop) is stored as the
+  shortest decimal that names it (`0.15`, not `0.15000000596046448`) and reads back as the same
+  `f32`. `docs/format.md` describes every stored value; the schema says the same
+  (`KitModel` M31), and a test checks a drawing using every feature against it.
 
 Units:
 

@@ -656,10 +656,10 @@ pub struct Document {
     #[serde(default, skip_serializing_if = "ColorProfiles::is_empty")]
     pub color_profiles: ColorProfiles,
     /// Embed ICC Profiles: the ICC files of the profiles the document is tagged with that were
-    /// loaded from files, by profile name, as asset references (`kition-asset:<sha256>`, KitModel
-    /// M30). A package carries their bytes beside the content; opening it installs the profiles
-    /// that are not installed.
-    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    /// loaded from files, by profile name, as the `kition-asset:<sha256>` of their bytes, stored as
+    /// asset references (`{"asset", "mime"}`, KitModel M30). A package carries their bytes beside
+    /// the content; opening it installs the profiles that are not installed.
+    #[serde(default, with = "crate::stored::icc_refs", skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub embedded_profiles: std::collections::BTreeMap<String, String>,
     /// File → Export for Screens: the settings it last exported with (`file.exportForScreens`
     /// params), so the dialog reopens on them.

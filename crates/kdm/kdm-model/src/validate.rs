@@ -291,7 +291,7 @@ pub(crate) fn complete_entries(tx: &mut Tx<'_>) -> KdmResult<bool> {
     use kition_vector_doc::text::TextStyleDef;
     use kition_vector_doc::{Appearance, GraphicStyle, Node, NodeId, NodeKind};
     fn props_of<T: serde::Serialize>(value: &T) -> Value {
-        let mut v = serde_json::to_value(value).unwrap_or(Value::Null);
+        let mut v = crate::write::stored(value).unwrap_or(Value::Null);
         if let Some(map) = v.as_object_mut() {
             map.remove("name");
             map.remove("uid");

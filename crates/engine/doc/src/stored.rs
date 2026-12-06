@@ -235,3 +235,29 @@ pub(crate) mod key_anchors {
         Ok(starts)
     }
 }
+
+/// The embedded ICC profiles, kept as each profile's `kition-asset:<sha256>` by name, stored as
+/// asset references (`{"asset": "kition-asset:<sha256>", "mime": "application/vnd.iccprofile"}`,
+/// KitModel M30), never as the bare string.
+pub(crate) mod icc_refs {
+    use std::collections::BTreeMap;
+
+    use super::*;
+
+    /// The media type of an ICC profile.
+    const MIME: &str = "application/vnd.iccprofile";
+
+    #[derive(Serialize, Deserialize)]
+    struct AssetRef {
+        asset: String,
+        mime: String,
+    }
+
+    pub(crate) fn serialize<S: Serializer>(refs: &BTreeMap<String, String>, s: S) -> Result<S::Ok, S::Error> {
+        s.collect_map(refs.iter().map(|(name, asset)| (name, AssetRef { asset: asset.clone(), mime: MIME.to_owned() })))
+    }
+
+    pub(crate) fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<BTreeMap<String, String>, D::Error> {
+        Ok(BTreeMap::<String, AssetRef>::deserialize(d)?.into_iter().map(|(name, r)| (name, r.asset)).collect())
+    }
+}

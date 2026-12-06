@@ -117,14 +117,14 @@ fn object_of(v: Value) -> Map<String, Value> {
 
 /// `style`'s character marks.
 fn char_marks(style: &CharStyle, names: &Names) -> KdmResult<Marks> {
-    let mut v = serde_json::to_value(style).map_err(kdm_err)?;
+    let mut v = crate::write::stored(style)?;
     names_out(&mut v, names);
     Ok(object_of(v).into_iter().filter(|(_, v)| !v.is_null()).collect())
 }
 
 /// `para`'s paragraph marks.
 fn para_marks(para: &ParaStyle, names: &Names) -> KdmResult<Marks> {
-    let mut v = serde_json::to_value(para).map_err(kdm_err)?;
+    let mut v = crate::write::stored(para)?;
     names_out(&mut v, names);
     Ok(object_of(v).into_iter().filter(|(_, v)| !v.is_null()).map(|(k, v)| (para_mark(&k), v)).collect())
 }
@@ -172,7 +172,7 @@ pub(crate) fn encode(runs: &[TextRun], paras: &[ParaStyle], names: &Names) -> Kd
         let marks = char_marks(&run.style, names)?;
         let mut body = marks.clone();
         if let Some(art) = &run.inline {
-            let mut v = serde_json::to_value(art).map_err(kdm_err)?;
+            let mut v = crate::write::stored(art)?;
             names_out(&mut v, names);
             body.insert(INLINE.to_owned(), v);
         }

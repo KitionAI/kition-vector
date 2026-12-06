@@ -443,7 +443,8 @@ pub struct SavedProfile {
 pub struct Effect {
     /// Stable id, e.g. `stylize.dropShadow`, `distort.roughen`, `path.offsetPath`, `warp.arc`.
     pub id: String,
-    #[serde(default)]
+    /// Left out when there are none (`null`): a member that is not set is not written.
+    #[serde(default, skip_serializing_if = "serde_json::Value::is_null")]
     pub params: serde_json::Value,
     #[serde(default = "yes")]
     pub visible: bool,

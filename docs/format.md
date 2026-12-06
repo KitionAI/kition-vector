@@ -1,0 +1,1919 @@
+# The vector file format
+
+What a Kition Vector file holds. The sections outside the generated part are written by hand; see
+kition-sdk's `docs/platform/kit-format-page.md` for what each holds, and
+`docs/platform/data-architecture.md` for the layers they build on.
+
+## The file and its entries
+
+Kition Vector edits **`.kvector`**, Kition's own drawing file, media type
+`application/vnd.kition.vector+zip`. It is the Kition document file of `KitModel` M25 to M27, read
+and written by kition-sdk's `kition-container` (`crates/formats/format` holds this format's
+parameters; `kdm-model`'s `file` module writes and reads the content). A ZIP whose entries are, in
+this order:
+
+| Entry | Compression | Content |
+| --- | --- | --- |
+| `mimetype` | stored, first, no extra field | `application/vnd.kition.vector+zip` |
+| `meta.json` | DEFLATE | `format` (`kition.vector`), `formatVersion` (1), `kit` (`kit.vector`), `kdm` (1), `schemaVersion` (the drawing's minimum schema version), `docId` |
+| `content.json` | DEFLATE | the drawing's content in the KDM content encoding: the objects below, their state and nothing else |
+
+The document id is a UUID made from the SHA-256 of the content, so the same drawing saves to the
+same bytes. The file holds no history, nothing of one person's editing (the opacity-mask and pattern
+editing modes, the applied dataset, warp pins), no view of the drawing (the zoom, the open Layers
+rows) and no bytes: an image, a linked image's preview, a placed document's file and an embedded ICC
+profile are asset references (`{"asset": "kition-asset:<sha256>", "mime": …}`, `KitModel` M30)
+whose bytes the host keeps. A **package**, the same file with the bytes of the assets its content
+names under `assets/<sha256>`, is what the engine writes itself (a save to a path, Preserve Editing
+in SVG, PDF, `.ai` and EPS, library graphics) and what the committed drawings are. Any other entry
+with a safe name is kept byte for byte and written back after these; a `blobs/` entry is refused.
+
+A reader refuses a file, opening nothing, with one of three codes: `not-a-vector` (no stored
+`mimetype` first entry naming the drawing's media type, or a `meta.json` that names another
+format), `too-new` (a newer `formatVersion`, or a minimum schema version newer than the kit's) and
+`damaged` (a missing entry, an unsafe or repeated entry name, encryption, ZIP64, a limit broken, a
+`meta.json` naming another kit or another document than its content).
+
+The kit also opens SVG and SVGZ (and `.ai` and EPS, read for their art) as drawings, and writes
+them among its exports; what each keeps is under "Round trip".
+
+## The kit's own value types
+
+The kit stores no shared office type: its colours, paints, gradients and paths are its own, in the
+forms below. Every member is lower camel case and every word lower camel case (`KitModel` M28); a
+member that is not set is left out, and a value of several shapes names its shape by `kind` (a
+colour by `model`).
+
+A **node** (`Node`) is one object of the layer tree: its `name`, `visible`, `locked`, its
+`appearance` (fills, strokes and effects), its `data` (what it is and its geometry, without its
+children, which are its children in the `Drawing.nodes` tree) and its `props` (everything else). A
+filled path:
+
+```json
+"data": { "kind": "path", "path": { "subpaths": [{ "anchors": [{ "p": [20, 20] }, { "p": [60, 0], "in": [40, 0], "out": [80, 0], "kind": "smooth" }, { "p": [120, 80] }], "closed": true }] } }
+"appearance": { "items": [{ "kind": "fill", "paint": { "kind": "solid", "color": { "model": "rgb", "r": 1, "g": 0.5, "b": 0 } } },
+                          { "kind": "stroke", "paint": { "kind": "none" }, "width": 0 }] }
+"props": { "opacity": 0.6, "blend": "multiply" }
+```
+
+A **colour** is `{"model": "rgb", "r", "g", "b"}`, `{"model": "cmyk", "c", "m", "y", "k"}`,
+`{"model": "gray", "k"}` (fractions) or `{"model": "lab", "l", "a", "b"}` (CIE L\*a\*b\*, D50). A
+**paint** is `{"kind": "none"}`, `{"kind": "solid", "color": …}`,
+`{"kind": "gradient", "gradient": {"kind": "linear", "stops": […]}, "angle": 0}` or
+`{"kind": "pattern", "pattern": …}`. A paint, a gradient stop or an inline graphic that names a
+swatch, a pattern or a symbol by name holds `{"ref": "<object id>", "name": "<name>"}` while the
+name names one of the drawing's (so it follows a rename by another person), and the plain name
+otherwise:
+
+```json
+{ "kind": "solid", "color": { "model": "cmyk", "c": 0, "m": 0.6, "y": 1, "k": 0 }, "swatch": { "ref": "swatch-0086b59e2a22", "name": "Sunset" }, "tint": 0.5 }
+```
+
+A **type object**'s characters are its `Node.text` (a threaded story's, the `Thread.text` its
+frames share): the plain text and one final `\n`, every character carrying its run's character
+attributes as marks (`fontFamily`, `size`, `fill`, …) and every paragraph break its paragraph's
+attributes, prefixed `para` (`paraJustify`, `paraLeftIndent`, …); an inline graphic is one U+FFFC
+with the mark `inline`. Its geometry (`textKind`, `xf`, area and path options) stays in `data`:
+
+```json
+"data": { "kind": "text", "textKind": { "kind": "point" }, "xf": [1, 0, 0, 1, 20, 40] }
+"text": [{ "insert": "Hi", "attributes": { "fontFamily": "Source Sans 3", "fontStyle": "Regular", "size": 12, "fill": { "kind": "solid", "color": { "model": "gray", "k": 1 } }, … } },
+         { "insert": "\n", "attributes": { …, "paraJustify": "left", "paraSpaceAfter": 0 } }]
+```
+
+Artboards, swatches (alone and in groups), graphic styles, character and paragraph styles,
+symbols, patterns, slices, export assets, images, guides and threads are objects of their own,
+listed in order by the drawing. Art that is data of something else (an opacity mask, a pattern's
+tile, a brush) is written whole, children inside it (`Art` under "Definitions"). Every other
+setting is one entry of `Drawing.settings`: Document Setup, File Info, the raster effects settings,
+the print settings changed from their defaults, the grid, saved views and selections, variables,
+and the kit's data kept in `unknown` (its brushes, the perspective grid). A reference to an object
+inside a value (a saved selection, a variable binding, an asset's art, a node's graphic style) is
+the object id it names.
+
+## Units
+
+The `KitModel` M29 units: a position, a size, a stroke weight, a dash, a font size, leading, an
+indent, a spacing, a baseline shift, a guide's position, an inset or an offset is in points, in the
+drawing's space, whose y axis points down; a transform (`xf`, `frame`) is an affine matrix
+`[a, b, c, d, e, f]` with `e` and `f` in points; a ratio (an opacity, a tint, a gradient stop's
+`offset`, `opacity` and `midpoint`, a position along a path, a width profile's position, a pen
+pressure, a layer's `dimImages`, a pattern's `dimCopies`, a graph's `columnWidth` and
+`clusterWidth`, a colour component of RGB, CMYK or gray) is a fraction, 1 being 100%; a date (File
+Info's `created` and `modified`) is an ISO 8601 UTC string. The kit's own other units:
+
+| Value | Unit |
+| --- | --- |
+| An image object's `width` and `height`, Image Trace's `strokeWidth` | pixels of the image |
+| `rasterEffectsPpi` | pixels per inch |
+| Tracking and kerning | thousandths of an em |
+| A Lab colour's `l`, `a`, `b` | CIE L\*a\*b\* (D50): `l` 0 to 100, `a` and `b` about −128 to 127 |
+| A miter limit, a width profile's `left` and `right`, an inline graphic's `scale` | a multiple of the stroke weight, of half of it, of the type size |
+| A linked file's `modified` | milliseconds since the Unix epoch |
+| An envelope's `fidelity`, Image Trace's `colorDetail`, `paths`, `corners` | 0 to 100 |
+
+Departures from M29 that the kit keeps, as its commands and panels give them: angles (a gradient's
+`angle`, a character's `rotation`, `bboxAngle`, a repeat's angles, a live ellipse's `pie`, a brush's
+angle, a calligraphic brush's angle variation) are degrees counter-clockwise; a character's `hScale`,
+`vScale`, `smallCaps`, superscript and subscript `size` and `position`, Document Setup's
+`smallCapsSize`, Shrink Text to Fit's `minPercent`, a stroke's `arrowScale`, a warp's `bend`, `h`
+and `v`, the print settings' `scale`, the perspective grid's `opacity` and a brush's percentages are
+percent (`Percent` under "Definitions"). An effect's `params` are as the effect catalogue
+(`effect.list`) documents each effect, in the units it gives.
+
+## Kept members
+
+Members the kit keeps for another program or a newer version and writes back unchanged; an editor
+or an agent does not read them:
+
+| Where | What |
+| --- | --- |
+| `Drawing.settings`, a key not listed under "Object types" | a setting a newer version of the kit wrote |
+| `Drawing.settings.unknown`, a key not listed under `KitData` | data a file of another program carried, kept as it was read |
+| a `.kvector`'s other entries | written back after `content.json`, byte for byte |
+
+## What can be linked to
+
+The kit declares no `view` members of its own yet: a link names the drawing. The objects its tools
+name by tool id are a node (its `id`, a number), an artboard (`artboard:<id>`), a swatch, swatch
+group, graphic style, character or paragraph style, symbol or pattern (`swatch:<key>`,
+`swatchGroup:<key>`, `graphicStyle:<key>`, `charStyle:<key>`, `paraStyle:<key>`, `symbol:<key>`,
+`pattern:<key>`), a slice and an export asset (their `id`).
+
+## Round trip
+
+**SVG and SVGZ.** Read into the model: what the file draws, as paths, groups, type, paints,
+gradients, patterns, clipping, masks, opacity and blending, symbols and images. Written: the
+drawing as SVG elements; what SVG has no element for is written as the art it draws. With Preserve
+Editing on, the file also carries the drawing as a `.kvector` package, and opening it restores the
+drawing whole. `docs/parity/file-format-parity.md` lists the details.
+
+**PDF, `.ai` and EPS.** Read for their art (and, for `.ai` and EPS, the structure of their editing
+data); written as print-ready files, with the drawing as a `.kvector` package beside the page when
+Preserve Editing is on. `docs/parity/file-format-parity.md` lists what each format keeps.
+
+**`.kvector`.** Everything above, as the content the generated part describes; a drawing saved
+unchanged is the same bytes.
+
+<!-- kition-format:begin (generated by kition-sdk tools/format-page.mjs from the schema; edit the schema, not this text) -->
+
+## Object types
+
+Generated from the kit's `model/schema.json` (`kit.vector`, schema version 1). The root type is `Drawing`. A field left out of an object is empty (KitModel M5); a value's kinds are KitModel's field kinds, and a described value has the shape given here (KitModel M31).
+
+### `Drawing`
+
+| Field | Kind | Value | Notes |
+| --- | --- | --- | --- |
+| `artboards` | list | `Artboard` |  |
+| `assets` | list | `Asset` |  |
+| `charStyles` | list | `CharStyle` |  |
+| `graphicStyles` | list | `GraphicStyle` |  |
+| `guides` | list | `Guide` |  |
+| `images` | list | `Image` |  |
+| `nodes` | tree | `Node` |  |
+| `paraStyles` | list | `ParaStyle` |  |
+| `patterns` | list | `Pattern` |  |
+| `settings` | map | entries `version`, `title`, `template`, `units`, `colorMode`, `views`, `savedSelections`, `variables` and 16 more | Every other setting of the drawing, one entry each. |
+| `slices` | list | `Slice` |  |
+| `swatchGroups` | list | `SwatchGroup` |  |
+| `swatches` | list | `Swatch` |  |
+| `symbols` | list | `Symbol` |  |
+| `threads` | list | `Thread` |  |
+
+`Drawing.settings` entries:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `version` | integer |  | required | The drawing's format version, 1. |
+| `title` | string |  | required |  |
+| `template` | boolean |  |  | The drawing is a template. |
+| `units` | one of `points`, `picas`, `inches`, `millimeters`, `centimeters`, `pixels`, `feetInches`, `meters`, `yards`, `feet` |  | required | The unit the rulers and panels show. |
+| `colorMode` | one of `rgb`, `cmyk` |  | required |  |
+| `views` | array of [`SavedView`](#savedview) |  |  | Saved views. |
+| `savedSelections` | array of object: `name`, `objects` |  |  | Saved selections. |
+| `variables` | [`Variables`](#variables) |  |  |  |
+| `grid` | object: `spacing`, `subdivisions` |  | required | The grid. |
+| `rasterEffectsPpi` | number |  | required | The resolution of raster effects, pixels per inch. |
+| `unknown` | [`KitData`](#kitdata) |  |  |  |
+| `pageIsolate` | boolean |  |  |  |
+| `pageKnockout` | boolean |  |  |  |
+| `spotUseLab` | boolean |  |  | Off: spot colours show from their process values instead of Lab. |
+| `setup` | [`DocSetup`](#docsetup) |  | required |  |
+| `pasteRemembersLayers` | boolean |  |  |  |
+| `metadata` | [`DocMetadata`](#docmetadata) |  | required |  |
+| `rasterEffects` | [`RasterEffects`](#rastereffects) |  | required |  |
+| `colorProfiles` | object: `rgb`, `cmyk` |  |  | The profiles the drawing is tagged with, by name. |
+| `embeddedProfiles` | object of [`kdm.AssetRef`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmassetref) |  |  | The ICC files of embedded profiles, by profile name. |
+| `exportSettings` | object of  |  |  | The Export for Screens settings of the last export: the parameters of `file.exportForScreens` without `zip` and `assets`. |
+| `slicesClipToArtboard` | boolean |  |  |  |
+| `printSetup` | [`PrintSetup`](#printsetup) |  | required |  |
+| `*` |  |  | required | A setting a newer version wrote, kept as it was. |
+
+`Drawing.settings.savedSelections[]` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `name` | string |  | required |  |
+| `objects` | array of string |  | required | Object ids. |
+
+`Drawing.settings.grid` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `spacing` | number | points | required |  |
+| `subdivisions` | integer |  | required |  |
+
+`Drawing.settings.colorProfiles` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `rgb` | string |  |  |  |
+| `cmyk` | string |  |  |  |
+
+`Drawing.settings.embeddedProfiles` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `*` | [`kdm.AssetRef`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmassetref) |  | required |  |
+
+`Drawing.settings.exportSettings` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `*` |  |  | required | A parameter of `file.exportForScreens`. |
+
+### `Artboard`
+
+tool id `artboard:` + `id`.
+
+| Field | Kind | Value | Notes |
+| --- | --- | --- | --- |
+| `id` | integer |  | optional, read-only |
+| `props` | json | members `name`, `showCenterMark`, `showCrossHairs` | optional |
+| `rect` | json | [`Rect`](#rect) | optional |
+
+`Artboard.props` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `name` | string |  | required |  |
+| `showCenterMark` | boolean |  | required |  |
+| `showCrossHairs` | boolean |  | required |  |
+
+### `Asset`
+
+tool id `` + `id`.
+
+| Field | Kind | Value | Notes |
+| --- | --- | --- | --- |
+| `id` | integer |  | optional, read-only |
+| `props` | json | members `name`, `nodes` | optional |
+
+`Asset.props` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `name` | string |  | required |  |
+| `nodes` | array of string |  | required | The art the asset collects. |
+
+### `CharStyle`
+
+tool id `charStyle:` + `key`.
+
+| Field | Kind | Value | Notes |
+| --- | --- | --- | --- |
+| `key` | string |  | optional, read-only |
+| `name` | string |  | optional |
+| `props` | json | members `attrs` | optional |
+
+`CharStyle.props` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `attrs` | [`CharAttrs`](#charattrs) |  | required | The attributes the style sets. |
+
+### `GraphicStyle`
+
+tool id `graphicStyle:` + `key`.
+
+| Field | Kind | Value | Notes |
+| --- | --- | --- | --- |
+| `key` | string |  | optional, read-only |
+| `name` | string |  | optional |
+| `props` | json | members `appearance`, `opacity`, `blend`, `isolate`, `knockout`, `unitBox` | optional |
+
+`GraphicStyle.props` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `appearance` | [`Appearance`](#appearance) |  | required |  |
+| `opacity` | number | fraction | `1` |  |
+| `blend` | [`BlendMode`](#blendmode) |  | `"normal"` |  |
+| `isolate` | boolean |  | `false` |  |
+| `knockout` | one of `neutral`, `off`, `on` |  | `"neutral"` |  |
+| `unitBox` | boolean |  | `false` | Scaled to the object's box. |
+
+### `Guide`
+
+| Field | Kind | Value | Notes |
+| --- | --- | --- | --- |
+| `artboard` | ref | `Artboard` | optional |
+| `layer` | ref | `Node` | optional |
+| `pos` | number |  | optional |
+| `vertical` | boolean |  | optional |
+
+### `Image`
+
+read-only (kept as read).
+
+| Field | Kind | Value | Notes |
+| --- | --- | --- | --- |
+| `blob` | blob | [`kdm.AssetRef`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmassetref) | optional |
+| `key` | string |  | optional |
+| `mime` | string |  | optional |
+| `proxy` | blob | [`kdm.AssetRef`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmassetref) | optional |
+
+### `Node`
+
+tool id `` + `id`.
+
+| Field | Kind | Value | Notes |
+| --- | --- | --- | --- |
+| `appearance` | json | [`Appearance`](#appearance) | optional |
+| `data` | json | [`NodeData`](#nodedata) | optional |
+| `id` | integer |  | optional, read-only |
+| `locked` | boolean |  | optional, "locked" |
+| `name` | string |  | optional |
+| `props` | json | [`NodeProps`](#nodeprops) | optional |
+| `text` | text | rich text (marks below) |  |
+| `visible` | boolean |  | optional, "shown" |
+
+`Node.text` marks:
+
+| Mark | Grows | Value | Unit |
+| --- | --- | --- | --- |
+| `allCaps` | after | boolean |  |
+| `baselineShift` | after | number | points |
+| `charAlign` | after | one of `romanBaseline`, `emBoxTop`, `emBoxCenter`, `emBoxBottom`, `icfTop`, `icfBottom` |  |
+| `features` | after | array of string |  |
+| `fill` | after | [`Paint`](#paint) |  |
+| `fontFamily` | after | string |  |
+| `fontStyle` | after | string |  |
+| `fontVersion` | after | string |  |
+| `hScale` | after | [`Percent`](#percent) |  |
+| `inline` | none | [`InlineArt`](#inlineart) |  |
+| `kerning` | after | [`EmThousandths`](#emthousandths) |  |
+| `leading` | after | number | points |
+| `overprintFill` | after | boolean |  |
+| `overprintStroke` | after | boolean |  |
+| `paraBurasagari` | none | one of `none`, `standard`, `forced` |  |
+| `paraComposer` | none | one of `singleLine`, `everyLine` |  |
+| `paraDirection` | none | one of `leftToRight`, `rightToLeft` |  |
+| `paraFirstLineIndent` | none | number | points |
+| `paraHyphenate` | none | boolean |  |
+| `paraJustify` | none | one of `auto`, `left`, `center`, `right`, `justifyLeft`, `justifyCenter`, `justifyRight`, `justifyAll` |  |
+| `paraJustifyAuto` | none | boolean |  |
+| `paraKinsoku` | none | one of `none`, `hard`, `soft` |  |
+| `paraLeadingModel` | none | one of `romanBaseline`, `emBoxTop` |  |
+| `paraLeftIndent` | none | number | points |
+| `paraMojikumi` | none | one of `none`, `lineEndHalf` |  |
+| `paraRightIndent` | none | number | points |
+| `paraSpaceAfter` | none | number | points |
+| `paraSpaceBefore` | none | number | points |
+| `paraStyleName` | none | string |  |
+| `paraTabs` | none | array of [`TabStop`](#tabstop) |  |
+| `position` | after | [`CharPosition`](#charposition) |  |
+| `rotation` | after | number | degrees |
+| `size` | after | number | points |
+| `smallCaps` | after | [`Percent`](#percent) |  |
+| `strikethrough` | after | boolean |  |
+| `stroke` | after | [`Paint`](#paint) |  |
+| `strokeCap` | after | one of `butt`, `round`, `square` |  |
+| `strokeDash` | after | [`Dash`](#dash) |  |
+| `strokeJoin` | after | one of `miter`, `round`, `bevel` |  |
+| `strokeMiterLimit` | after | [`Multiple`](#multiple) |  |
+| `strokeWidth` | after | number | points |
+| `styleName` | after | string |  |
+| `tracking` | after | [`EmThousandths`](#emthousandths) |  |
+| `underline` | after | boolean |  |
+| `vScale` | after | [`Percent`](#percent) |  |
+
+### `ParaStyle`
+
+tool id `paraStyle:` + `key`.
+
+| Field | Kind | Value | Notes |
+| --- | --- | --- | --- |
+| `key` | string |  | optional, read-only |
+| `name` | string |  | optional |
+| `props` | json | members `attrs` | optional |
+
+`ParaStyle.props` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `attrs` | [`ParaAttrs`](#paraattrs) |  | required | The attributes the style sets. |
+
+### `Pattern`
+
+tool id `pattern:` + `key`.
+
+| Field | Kind | Value | Notes |
+| --- | --- | --- | --- |
+| `key` | string |  | optional, read-only |
+| `name` | string |  | optional |
+| `props` | json | members `tile`, `tileType`, `art`, `overlap`, `sizeTileToArt`, `hSpacing`, `vSpacing`, `copies` and 3 more | optional |
+
+`Pattern.props` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `tile` | [`Rect`](#rect) |  | required | The tile, in the art's space. |
+| `tileType` | [`TileType`](#tiletype) |  | required |  |
+| `art` | array of [`Art`](#art) |  | required |  |
+| `overlap` | object: `rightInFront`, `bottomInFront` |  | required |  |
+| `sizeTileToArt` | boolean |  | required |  |
+| `hSpacing` | number | points | required |  |
+| `vSpacing` | number | points | required |  |
+| `copies` | integer |  | required | Pattern editing's copies per side. |
+| `dimCopies` | number | fraction | required | The opacity of pattern editing's copies. |
+| `showTileEdge` | boolean |  | required |  |
+| `showSwatchBounds` | boolean |  | `false` |  |
+
+`Pattern.props.overlap` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `rightInFront` | boolean |  | required |  |
+| `bottomInFront` | boolean |  | required |  |
+
+### `Slice`
+
+tool id `` + `id`.
+
+| Field | Kind | Value | Notes |
+| --- | --- | --- | --- |
+| `id` | integer |  | optional, read-only |
+| `props` | json | members `rect`, `options` | optional |
+
+`Slice.props` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `rect` | [`Rect`](#rect) |  | required |  |
+| `options` | [`SliceOptions`](#sliceoptions) |  |  |  |
+
+### `Swatch`
+
+tool id `swatch:` + `key`.
+
+| Field | Kind | Value | Notes |
+| --- | --- | --- | --- |
+| `key` | string |  | optional, read-only |
+| `name` | string |  | optional |
+| `props` | json | members `paint`, `global`, `spot` | optional |
+| `role` | enum | one of `builtIn` | optional, read-only |
+
+`Swatch.props` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `paint` | [`Paint`](#paint) |  | required |  |
+| `global` | boolean |  | required | Edits to the swatch update every object that uses it. |
+| `spot` | boolean |  | required | A spot colour. |
+
+### `SwatchGroup`
+
+tool id `swatchGroup:` + `key`.
+
+| Field | Kind | Value | Notes |
+| --- | --- | --- | --- |
+| `key` | string |  | optional, read-only |
+| `name` | string |  | optional |
+| `swatches` | list | `Swatch` |  |
+
+### `Symbol`
+
+tool id `symbol:` + `key`.
+
+| Field | Kind | Value | Notes |
+| --- | --- | --- | --- |
+| `key` | string |  | optional, read-only |
+| `name` | string |  | optional |
+| `nodes` | tree | `Node` |  |
+
+### `Thread`
+
+| Field | Kind | Value | Notes |
+| --- | --- | --- | --- |
+| `frames` | list | `Node` |  |
+| `text` | text | rich text (marks below) |  |
+
+`Thread.text` marks:
+
+| Mark | Grows | Value | Unit |
+| --- | --- | --- | --- |
+| `allCaps` | after | boolean |  |
+| `baselineShift` | after | number | points |
+| `charAlign` | after | one of `romanBaseline`, `emBoxTop`, `emBoxCenter`, `emBoxBottom`, `icfTop`, `icfBottom` |  |
+| `features` | after | array of string |  |
+| `fill` | after | [`Paint`](#paint) |  |
+| `fontFamily` | after | string |  |
+| `fontStyle` | after | string |  |
+| `fontVersion` | after | string |  |
+| `hScale` | after | [`Percent`](#percent) |  |
+| `inline` | none | [`InlineArt`](#inlineart) |  |
+| `kerning` | after | [`EmThousandths`](#emthousandths) |  |
+| `leading` | after | number | points |
+| `overprintFill` | after | boolean |  |
+| `overprintStroke` | after | boolean |  |
+| `paraBurasagari` | none | one of `none`, `standard`, `forced` |  |
+| `paraComposer` | none | one of `singleLine`, `everyLine` |  |
+| `paraDirection` | none | one of `leftToRight`, `rightToLeft` |  |
+| `paraFirstLineIndent` | none | number | points |
+| `paraHyphenate` | none | boolean |  |
+| `paraJustify` | none | one of `auto`, `left`, `center`, `right`, `justifyLeft`, `justifyCenter`, `justifyRight`, `justifyAll` |  |
+| `paraJustifyAuto` | none | boolean |  |
+| `paraKinsoku` | none | one of `none`, `hard`, `soft` |  |
+| `paraLeadingModel` | none | one of `romanBaseline`, `emBoxTop` |  |
+| `paraLeftIndent` | none | number | points |
+| `paraMojikumi` | none | one of `none`, `lineEndHalf` |  |
+| `paraRightIndent` | none | number | points |
+| `paraSpaceAfter` | none | number | points |
+| `paraSpaceBefore` | none | number | points |
+| `paraStyleName` | none | string |  |
+| `paraTabs` | none | array of [`TabStop`](#tabstop) |  |
+| `position` | after | [`CharPosition`](#charposition) |  |
+| `rotation` | after | number | degrees |
+| `size` | after | number | points |
+| `smallCaps` | after | [`Percent`](#percent) |  |
+| `strikethrough` | after | boolean |  |
+| `stroke` | after | [`Paint`](#paint) |  |
+| `strokeCap` | after | one of `butt`, `round`, `square` |  |
+| `strokeDash` | after | [`Dash`](#dash) |  |
+| `strokeJoin` | after | one of `miter`, `round`, `bevel` |  |
+| `strokeMiterLimit` | after | [`Multiple`](#multiple) |  |
+| `strokeWidth` | after | number | points |
+| `styleName` | after | string |  |
+| `tracking` | after | [`EmThousandths`](#emthousandths) |  |
+| `underline` | after | boolean |  |
+| `vScale` | after | [`Percent`](#percent) |  |
+
+## Definitions
+
+The value shapes the schema defines once and names by `type` (KitModel M31):
+
+### `Affine`
+
+An affine transform `[a, b, c, d, e, f]` mapping (x, y) to (a·x + c·y + e, b·x + d·y + f).
+
+Value: [number, number, number, number, number, number].
+
+### `Anchor`
+
+An anchor point with its handles.
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `p` | [`XY`](#xy) |  | required | The anchor point. |
+| `in` | [`XY`](#xy) |  |  | The handle on the side of the previous anchor; left out: on the anchor point. |
+| `out` | [`XY`](#xy) |  |  | The handle on the side of the next anchor; left out: on the anchor point. |
+| `kind` | one of `corner`, `smooth` |  | `"corner"` | Smooth: the handles stay in line. |
+
+### `Appearance`
+
+Fills, strokes and effects.
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `items` | array of [`AppearanceItem`](#appearanceitem) |  | required | Fills and strokes, bottom first. |
+| `effects` | array of [`Effect`](#effect) |  |  | Effects on the whole object, in order. |
+| `contentsIndex` | integer |  |  | Groups, layers and type: how many items paint below the contents; left out: every item paints above them. |
+
+### `AppearanceItem`
+
+Value: object tagged by `kind`: `fill`, `stroke`.
+
+Told apart by `kind`:
+
+- `fill`: [`FillLayer`](#filllayer)
+- `stroke`: [`StrokeLayer`](#strokelayer)
+
+### `AreaFit`
+
+Value: object tagged by `kind`: `none`, `autoHeight`, `shrinkText`.
+
+Told apart by `kind`:
+
+- `none`: no further members
+- `autoHeight`: no further members
+- `shrinkText`: `minPercent`: [`Percent`](#percent)
+
+### `AreaOptions`
+
+Area Type Options.
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `rows` | integer |  | required |  |
+| `columns` | integer |  | required |  |
+| `gutter` | number | points | required |  |
+| `inset` | number | points | required |  |
+| `firstBaseline` | one of `ascent`, `capHeight`, `xHeight`, `leading`, `fixed` |  | required |  |
+| `firstBaselineMin` | number | points | required |  |
+| `verticalAlign` | one of `top`, `center`, `bottom`, `justify` |  | required |  |
+| `fit` | [`AreaFit`](#areafit) |  | `{"kind":"none"}` |  |
+
+### `Art`
+
+An object written whole, its children inside its `kind`: the art of an opacity mask, a pattern or a brush.
+
+Also has every member of [`NodeProps`](#nodeprops).
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `id` | integer |  | required |  |
+| `name` | string |  |  |  |
+| `visible` | boolean |  | `true` |  |
+| `locked` | boolean |  | `false` |  |
+| `appearance` | [`Appearance`](#appearance) |  |  |  |
+| `kind` | [`NodeData`](#nodedata) |  | required | What the object is, its geometry and its children. |
+
+### `ArtScale`
+
+Value: object tagged by `kind`: `proportional`, `stretch`, `betweenGuides`.
+
+Told apart by `kind`:
+
+- `proportional`: no further members
+- `stretch`: no further members
+- `betweenGuides`: `start`: number; `end`: number
+
+### `BlendData`
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `children` | array of [`Art`](#art) |  |  | The key objects. Left out of a Node's `data`: there they are the node's children in the tree. |
+| `spec` | [`BlendSpec`](#blendspec) |  | required |  |
+
+### `BlendMode`
+
+A blending mode.
+
+Value: one of `normal`, `darken`, `multiply`, `colorBurn`, `lighten`, `screen`, `colorDodge`, `overlay`, `softLight`, `hardLight`, `difference`, `exclusion` and 4 more.
+
+### `BlendSpacing`
+
+Value: object tagged by `kind`: `smoothColor`, `steps`, `distance`.
+
+Told apart by `kind`:
+
+- `smoothColor`: no further members
+- `steps`: `steps`: integer
+- `distance`: `distance`: number
+
+### `BlendSpec`
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `spacing` | [`BlendSpacing`](#blendspacing) |  | required |  |
+| `orientation` | one of `alignToPage`, `alignToPath` |  | required |  |
+| `spine` | [`PathData`](#pathdata) |  |  |  |
+| `keyAnchors` | array of integer |  |  | The spine anchor each key object sits on. |
+| `starts` | array of object: `key`, `anchor` |  |  | The anchor each key object's blend starts from, for the keys that have one. |
+
+`BlendSpec.starts[]` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `key` | integer |  | required |  |
+| `anchor` | integer |  | required |  |
+
+### `Brush`
+
+A brush definition.
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `name` | string |  | required |  |
+
+Told apart by `kind`:
+
+- `calligraphic`: `angle`: number; `roundness`: [`Percent`](#percent); `size`: number; `variation`: [number, [`Percent`](#percent), number]; `modes`: [[`Variation`](#variation), [`Variation`](#variation), [`Variation`](#variation)] (optional)
+- `scatter`: `art`: [`Art`](#art); `size`: [[`Percent`](#percent), [`Percent`](#percent)]; `spacing`: [[`Percent`](#percent), [`Percent`](#percent)]; `scatter`: [[`Percent`](#percent), [`Percent`](#percent)]; `rotation`: [number, number]; `rotationRelativeToPath`: boolean; `colorization`: [`Colorization`](#colorization); `modes`: [[`Variation`](#variation), [`Variation`](#variation), [`Variation`](#variation), [`Variation`](#variation)] (optional)
+- `art`: `art`: [`Art`](#art); `direction`: one of `leftToRight`, `rightToLeft`, `topToBottom`, `bottomToTop`; `scale`: [`ArtScale`](#artscale); `width`: [`Percent`](#percent); `flipAlong`: boolean; `flipAcross`: boolean; `colorization`: [`Colorization`](#colorization)
+- `pattern`: `side`: [`Art`](#art); `outerCorner`: [`Art`](#art) (optional); `innerCorner`: [`Art`](#art) (optional); `start`: [`Art`](#art) (optional); `end`: [`Art`](#art) (optional); `scale`: [`Percent`](#percent); `spacing`: [`Percent`](#percent); `fit`: one of `stretch`, `addSpace`, `approximate`; `flipAlong`: boolean; `flipAcross`: boolean; `colorization`: [`Colorization`](#colorization)
+- `bristle`: `shape`: one of `roundPoint`, `flatPoint`, `roundBlunt`, `flatBlunt`, `roundCurve`, `flatCurve`, `roundAngle`, `flatAngle`, `roundFan`, `flatFan`; `size`: number; `length`: [`Percent`](#percent); `density`: [`Percent`](#percent); `thickness`: [`Percent`](#percent); `opacity`: [`Percent`](#percent); `stiffness`: [`Percent`](#percent)
+
+### `CharAttrs`
+
+Character attributes. A run's style holds every attribute without a default; a character style holds the attributes it sets.
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `fontFamily` | string |  |  |  |
+| `fontStyle` | string |  | `"Regular"` |  |
+| `fontVersion` | string |  |  | The installed version of the font, when several are installed and the text was set in one the family and style alone would not pick. |
+| `size` | number | points |  | The type size. |
+| `leading` | number | points |  | Left out: Auto (120% of the size). |
+| `tracking` | [`EmThousandths`](#emthousandths) |  | `0` |  |
+| `kerning` | [`EmThousandths`](#emthousandths) |  |  | Manual kerning; left out: from the font's metrics. |
+| `baselineShift` | number | points | `0` |  |
+| `hScale` | [`Percent`](#percent) |  | `100` | Horizontal scale. |
+| `vScale` | [`Percent`](#percent) |  | `100` | Vertical scale. |
+| `rotation` | number | degrees | `0` | Counter-clockwise. |
+| `fill` | [`Paint`](#paint) |  |  |  |
+| `stroke` | [`Paint`](#paint) |  | `{"kind":"none"}` |  |
+| `strokeWidth` | number | points | `0` |  |
+| `underline` | boolean |  | `false` |  |
+| `strikethrough` | boolean |  | `false` |  |
+| `allCaps` | boolean |  | `false` |  |
+| `features` | array of string |  |  | OpenType features that differ from the defaults: `dlig` on, `-liga` off. |
+| `styleName` | string |  |  | The character style these attributes come from. |
+| `overprintFill` | boolean |  | `false` |  |
+| `overprintStroke` | boolean |  | `false` |  |
+| `strokeCap` | one of `butt`, `round`, `square` |  | `"butt"` |  |
+| `strokeJoin` | one of `miter`, `round`, `bevel` |  | `"miter"` |  |
+| `strokeMiterLimit` | [`Multiple`](#multiple) |  | `10` | A multiple of the stroke weight. |
+| `strokeDash` | [`Dash`](#dash) |  |  |  |
+| `position` | [`CharPosition`](#charposition) |  | `{"kind":"normal"}` |  |
+| `smallCaps` | [`Percent`](#percent) |  |  | Small caps at this percentage of the size; left out: off. |
+| `charAlign` | one of `romanBaseline`, `emBoxTop`, `emBoxCenter`, `emBoxBottom`, `icfTop`, `icfBottom` |  | `"romanBaseline"` |  |
+
+### `CharPosition`
+
+Superscript or subscript.
+
+Value: object tagged by `kind`: `normal`, `superscript`, `subscript`.
+
+Told apart by `kind`:
+
+- `normal`: no further members
+- `superscript`: [`ScriptMetrics`](#scriptmetrics)
+- `subscript`: [`ScriptMetrics`](#scriptmetrics)
+
+### `Color`
+
+A colour in the model `model` names.
+
+Value: object tagged by `model`: `rgb`, `cmyk`, `gray`, `lab`.
+
+Told apart by `model`:
+
+- `rgb`: `r`: number; `g`: number; `b`: number
+- `cmyk`: `c`: number; `m`: number; `y`: number; `k`: number
+- `gray`: `k`: number
+- `lab`: `l`: number; `a`: number; `b`: number
+
+### `Colorization`
+
+Value: object tagged by `kind`: `none`, `tints`, `tintsAndShades`, `hueShift`.
+
+Told apart by `kind`:
+
+- `none`: no further members
+- `tints`: no further members
+- `tintsAndShades`: no further members
+- `hueShift`: `key`: [`Color`](#color)
+
+### `CompoundData`
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `children` | array of [`Art`](#art) |  |  | The member paths. Left out of a Node's `data`: there they are the node's children in the tree. |
+| `rule` | one of `nonZero`, `evenOdd` |  | required |  |
+
+### `CornerKind`
+
+A live corner's shape.
+
+Value: one of `round`, `invertedRound`, `chamfer`.
+
+### `Dash`
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `pattern` | array of number |  | required | Dash, gap, dash, gap... |
+| `offset` | number | points | required |  |
+| `alignCorners` | boolean |  | required | Dashes are adjusted to fit corners and path ends. |
+
+### `DataValue`
+
+Value: object tagged by `kind`: `text`, `visible`.
+
+Told apart by `kind`:
+
+- `text`: `text`: string
+- `visible`: `visible`: boolean
+
+### `DocMetadata`
+
+File Info.
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `author` | string |  | required |  |
+| `authorTitle` | string |  | required |  |
+| `description` | string |  | required |  |
+| `keywords` | array of string |  | required |  |
+| `rating` | integer |  | required | 0 to 5. |
+| `copyrightStatus` | one of `unknown`, `copyrighted`, `publicDomain` |  | required |  |
+| `copyrightNotice` | string |  | required |  |
+| `copyrightUrl` | string |  | required |  |
+| `created` | string |  |  | An ISO 8601 UTC date. |
+| `modified` | string |  |  | An ISO 8601 UTC date. |
+
+### `DocSetup`
+
+Document Setup.
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `bleed` | [number, number, number, number] |  | required |  |
+| `outlineImages` | boolean |  | required |  |
+| `highlightSubstitutedFonts` | boolean |  | required |  |
+| `highlightSubstitutedGlyphs` | boolean |  | required |  |
+| `gridSize` | one of `small`, `medium`, `large` |  | required |  |
+| `gridColors` | [[`Color`](#color), [`Color`](#color)] |  | required | The transparency grid's colours; the first is also the paper colour. |
+| `simulatePaper` | boolean |  | required |  |
+| `flattenerPreset` | string |  |  |  |
+| `discardWhiteOverprint` | boolean |  | required |  |
+| `language` | string |  | required |  |
+| `quotes` | object: `double`, `single` |  | required |  |
+| `typographersQuotes` | boolean |  | required |  |
+| `superscript` | [`ScriptMetrics`](#scriptmetrics) |  | required |  |
+| `subscript` | [`ScriptMetrics`](#scriptmetrics) |  | required |  |
+| `smallCapsSize` | [`Percent`](#percent) |  | required | Of the type size. |
+| `exportText` | one of `editable`, `appearance` |  | required |  |
+| `background` | one of `transparent`, `white` |  | required |  |
+
+`DocSetup.quotes` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `double` | [one character, one character] |  | required |  |
+| `single` | [one character, one character] |  | required |  |
+
+### `Effect`
+
+A live effect.
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `id` | string |  | required | The effect: `distort.roughen`, `stylize.dropShadow`, `plugin.<id>`, ... (the effect catalogue, `effect.list`). |
+| `params` | object of  |  |  | The effect's parameters by name; a parameter left out takes the effect's default. |
+| `visible` | boolean |  | required |  |
+
+`Effect.params` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `*` |  |  | required | A parameter, as the effect catalogue documents it. |
+
+### `EmThousandths`
+
+Thousandths of an em (of the type size).
+
+Value: number.
+
+### `EnvelopeData`
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `content` | array of [`Art`](#art) |  |  | The distorted art. Left out of a Node's `data`: there they are the node's children in the tree. |
+| `envelopeKind` | [`EnvelopeKind`](#envelopekind) |  | required |  |
+| `fidelity` | number |  | required | 0 to 100. |
+| `editing` | boolean |  | required | The contents are being edited. |
+| `options` | [`EnvelopeOptions`](#envelopeoptions) |  |  |  |
+| `frame` | [`Affine`](#affine) |  |  |  |
+
+### `EnvelopeKind`
+
+Value: object tagged by `kind`: `warp`, `mesh`, `topObject`.
+
+Told apart by `kind`:
+
+- `warp`: `style`: string; `bend`: [`Percent`](#percent); `h`: [`Percent`](#percent); `v`: [`Percent`](#percent); `horizontal`: boolean
+- `mesh`: `rows`: integer; `cols`: integer; `points`: array of [`Point`](#point); `handles`: array of [[`Vec2`](#vec2), [`Vec2`](#vec2), [`Vec2`](#vec2), [`Vec2`](#vec2)] (optional)
+- `topObject`: `path`: [`PathData`](#pathdata)
+
+### `EnvelopeOptions`
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `antiAlias` | boolean |  | required |  |
+| `preserveShape` | one of `clippingMask`, `transparency` |  | required |  |
+| `distortAppearance` | boolean |  | required |  |
+| `distortLinearGradients` | boolean |  | required |  |
+| `distortPatternFills` | boolean |  | required |  |
+
+### `FillLayer`
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `paint` | [`Paint`](#paint) |  | required |  |
+| `opacity` | number | fraction | `1` |  |
+| `blend` | [`BlendMode`](#blendmode) |  | `"normal"` |  |
+| `visible` | boolean |  | `true` |  |
+| `effects` | array of [`Effect`](#effect) |  |  |  |
+| `overprint` | boolean |  | `false` |  |
+
+### `Freeform`
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `points` | array of [`FreeformPoint`](#freeformpoint) |  | required |  |
+| `lines` | array of array of integer |  |  | Each line a smooth curve through the points at these indexes. |
+| `mode` | one of `points`, `lines` |  | `"points"` |  |
+
+### `FreeformPoint`
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `at` | [`Point`](#point) |  | required |  |
+| `color` | [`Color`](#color) |  | required |  |
+| `opacity` | number | fraction | required |  |
+| `spread` | number | fraction | required | The radius of the disc of pure colour around the point. |
+
+### `Gradient`
+
+A gradient's kind and colour stops.
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `kind` | one of `linear`, `radial`, `freeform` |  | required |  |
+| `stops` | array of [`GradientStop`](#gradientstop) |  | required |  |
+
+### `GradientGeom`
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `start` | [`Point`](#point) |  | required |  |
+| `end` | [`Point`](#point) |  | required |  |
+| `aspect` | number |  | required | A radial gradient's height over its width (1: a circle). |
+| `focal` | [`Point`](#point) |  |  | A radial gradient's focal point; left out: `start`. |
+
+### `GradientStop`
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `offset` | number | fraction | required | Where along the gradient. |
+| `color` | [`Color`](#color) |  | required |  |
+| `opacity` | number | fraction | required |  |
+| `midpoint` | number | fraction | required | The midpoint to the next stop (0.13 to 0.87). |
+| `swatch` | [`NameRef`](#nameref) |  |  | The swatch the stop's colour is linked to. |
+| `tint` | number | fraction | `1` | The tint of the linked swatch. |
+
+### `GraphKind`
+
+Value: one of `column`, `stackedColumn`, `bar`, `stackedBar`, `line`, `area`, `scatter`, `pie`, `radar`.
+
+### `GraphSpec`
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `seriesPaints` | array of object: `fill`, `stroke`, `strokeWidth` |  | required | By series. |
+| `kind` | [`GraphKind`](#graphkind) |  | required |  |
+| `seriesKinds` | array of object: `series`, `kind` |  |  | The series drawn as another kind. |
+| `rect` | [`Rect`](#rect) |  | required | The plot rectangle. |
+| `series` | array of string |  | required |  |
+| `categories` | array of string |  | required |  |
+| `rows` | array of array of number |  | required | The data, by category. |
+| `blanks` | array of [integer, integer] |  |  | Blank cells. |
+| `columnWidth` | number | fraction | required |  |
+| `clusterWidth` | number | fraction | required |  |
+| `legend` | boolean |  | required |  |
+| `ticks` | integer |  | required |  |
+| `axisMin` | number |  |  |  |
+| `axisMax` | number |  |  |  |
+| `valueAxis` | one of `left`, `right`, `both` |  | `"left"` |  |
+| `separateScales` | boolean |  | `false` |  |
+| `rightSeries` | array of integer |  |  |  |
+| `rightTicks` | integer |  | `0` |  |
+| `rightAxisMin` | number |  |  |  |
+| `rightAxisMax` | number |  |  |  |
+| `tickLength` | [`TickLength`](#ticklength) |  | `"short"` |  |
+| `tickMarks` | integer |  |  |  |
+| `rightTickLength` | [`TickLength`](#ticklength) |  | `"short"` |  |
+| `rightTickMarks` | integer |  |  |  |
+| `categoryTickLength` | [`TickLength`](#ticklength) |  | `"none"` |  |
+| `categoryTickMarks` | integer |  |  |  |
+| `ticksBetweenLabels` | boolean |  | `false` |  |
+| `prefix` | string |  |  |  |
+| `suffix` | string |  |  |  |
+| `rightPrefix` | string |  |  |  |
+| `rightSuffix` | string |  |  |  |
+| `markPoints` | boolean |  | required |  |
+| `connectPoints` | boolean |  | required |  |
+| `edgeToEdge` | boolean |  | required |  |
+| `placed` | [`Rect`](#rect) |  |  | The art's bounds when it was last generated. |
+
+`GraphSpec.seriesPaints[]` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `fill` | [`Paint`](#paint) |  |  |  |
+| `stroke` | [`Paint`](#paint) |  |  |  |
+| `strokeWidth` | number | points |  |  |
+
+`GraphSpec.seriesKinds[]` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `series` | integer |  | required |  |
+| `kind` | [`GraphKind`](#graphkind) |  | required |  |
+
+### `GroupData`
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `children` | array of [`Art`](#art) |  |  | The members, bottom first. Left out of a Node's `data`: there they are the node's children in the tree. |
+| `clip` | boolean |  | required | A clip group. |
+
+### `ImageData`
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `key` | string |  | required | The `key` of the Image object with the bytes. |
+| `width` | number | pixels | required | The image's width. |
+| `height` | number | pixels | required | The image's height. |
+| `xf` | [`Affine`](#affine) |  | required | The image's pixels to the drawing (a pixel is a point at 100%). |
+| `link` | [`LinkInfo`](#linkinfo) |  |  | A linked image's file. |
+| `placement` | [`PlacementOptions`](#placementoptions) |  |  |  |
+
+### `InlineArt`
+
+An inline graphic: a symbol set in the text as one character.
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `symbol` | [`NameRef`](#nameref) |  | required | The symbol drawn in the text. |
+| `scale` | [`Multiple`](#multiple) |  | required | The art's height, a multiple of the type size. |
+| `baselineShift` | number | points | required | Positive is up. |
+
+### `KitData`
+
+The kit's data kept beside the drawing, and foreign data kept as read.
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `brushes` | array of [`Brush`](#brush) |  |  | The drawing's brushes. |
+| `currentBrush` | string |  |  | The brush new strokes take. |
+| `currentSymbol` | string |  |  | The symbol the Symbol Sprayer places. |
+| `symbolSizes` | object of [number, number] |  |  | By symbol name. |
+| `perspectiveGrid` | [`PerspectiveGrid`](#perspectivegrid) |  |  |  |
+| `*` |  |  | required | Data a file of another program carried, kept as it was read. |
+
+`KitData.symbolSizes` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `*` | [number, number] |  | required |  |
+
+### `LayerColor`
+
+Value: object tagged by `kind`: `preset`, `custom`.
+
+Told apart by `kind`:
+
+- `preset`: `index`: integer
+- `custom`: `color`: `#RRGGBB`
+
+### `LayerData`
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `color` | [`LayerColor`](#layercolor) |  | required | The layer's highlight colour. |
+| `template` | boolean |  | required |  |
+| `printable` | boolean |  | required |  |
+| `children` | array of [`Art`](#art) |  |  | The layer's contents, bottom first. Left out of a Node's `data`: there they are the node's children in the tree. |
+| `clip` | boolean |  | `false` | The first object clips the rest. |
+| `preview` | boolean |  | `true` | Off: the layer shows as outlines. |
+| `dimImages` | number | fraction |  | Images on the layer are shown at this opacity. |
+
+### `LinkInfo`
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `path` | string |  | required | The file's absolute path. |
+| `relative` | string |  |  | The path relative to the drawing's folder. |
+| `modified` | integer |  |  | The file's modification time when last read, milliseconds since the Unix epoch. |
+| `size` | integer |  |  | The file's size in bytes when last read. |
+| `hash` | string |  |  | The hash of the file's bytes when last read. |
+| `page` | integer |  |  | The page shown (1-based). |
+
+### `LiveShape`
+
+A live shape.
+
+Value: object tagged by `kind`: `rectangle`, `ellipse`, `polygon`, `line`, `path`.
+
+Told apart by `kind`:
+
+- `rectangle`: `w`: number; `h`: number; `radii`: [number, number, number, number]; `kinds`: [[`CornerKind`](#cornerkind), [`CornerKind`](#cornerkind), [`CornerKind`](#cornerkind), [`CornerKind`](#cornerkind)] (optional); `xf`: [`Affine`](#affine)
+- `ellipse`: `w`: number; `h`: number; `pie`: [number, number]; `xf`: [`Affine`](#affine)
+- `polygon`: `radius`: number; `sides`: integer; `xf`: [`Affine`](#affine); `radii`: array of number (optional); `kinds`: array of [`CornerKind`](#cornerkind) (optional)
+- `line`: `a`: [`Point`](#point); `b`: [`Point`](#point)
+- `path`: `base`: [`PathData`](#pathdata); `radii`: array of number (optional); `kinds`: array of [`CornerKind`](#cornerkind) (optional)
+
+### `MeshData`
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `rows` | integer |  | required |  |
+| `cols` | integer |  | required |  |
+| `points` | array of [`MeshPoint`](#meshpoint) |  | required | (rows + 1) × (cols + 1) points, row by row. |
+
+### `MeshPoint`
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `p` | [`Point`](#point) |  | required |  |
+| `color` | [`Color`](#color) |  | required |  |
+| `opacity` | number | fraction | required |  |
+| `handles` | [[`Vec2`](#vec2), [`Vec2`](#vec2), [`Vec2`](#vec2), [`Vec2`](#vec2)] |  | required | Tangent handles as offsets from `p`. |
+
+### `Multiple`
+
+A multiple of another length, named where it is used.
+
+Value: number.
+
+### `NameRef`
+
+A reference by name to a swatch, a symbol or a pattern: `{ref, name}` while the name names one of the drawing's (it follows a rename), else the name as written.
+
+Value: string, or object: `ref`, `name`.
+
+### `NodeData`
+
+What an object is and its geometry.
+
+Value: object tagged by `kind`: `layer`, `group`, `path`, `compound`, `text`, `image`, `symbolInstance`, `blend`, `envelope`, `mesh`, `repeat`, `placedDocument`.
+
+Told apart by `kind`:
+
+- `layer`: [`LayerData`](#layerdata)
+- `group`: [`GroupData`](#groupdata)
+- `path`: [`PathNodeData`](#pathnodedata)
+- `compound`: [`CompoundData`](#compounddata)
+- `text`: [`TextData`](#textdata)
+- `image`: [`ImageData`](#imagedata)
+- `symbolInstance`: [`SymbolInstanceData`](#symbolinstancedata)
+- `blend`: [`BlendData`](#blenddata)
+- `envelope`: [`EnvelopeData`](#envelopedata)
+- `mesh`: [`MeshData`](#meshdata)
+- `repeat`: [`RepeatData`](#repeatdata)
+- `placedDocument`: [`PlacedDocumentData`](#placeddocumentdata)
+
+### `NodeProps`
+
+Everything of an object besides its name, visibility, lock, appearance and data.
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `opacity` | number | fraction | `1` |  |
+| `blend` | [`BlendMode`](#blendmode) |  | `"normal"` |  |
+| `isolate` | boolean |  | `false` | Isolate Blending. |
+| `knockout` | one of `neutral`, `off`, `on` |  | `"neutral"` | Knockout Group. |
+| `knockoutShape` | boolean |  | `false` |  |
+| `mask` | [`OpacityMask`](#opacitymask) |  |  |  |
+| `trace` | [`Trace`](#trace) |  |  |  |
+| `wrap` | [`TextWrap`](#textwrap) |  |  | Area type below flows around the object. |
+| `graph` | [`GraphSpec`](#graphspec) |  |  | A graph object's data and options. |
+| `seriesIndex` | integer |  |  | A graph's series this art draws. |
+| `regionPaint` | boolean |  | `false` |  |
+| `shaper` | [`ShaperSpec`](#shaperspec) |  |  |  |
+| `graphicStyle` | [`ObjectRef`](#objectref) |  |  | The graphic style the object is linked to. |
+| `attrs` | [`ObjectAttributes`](#objectattributes) |  |  |  |
+| `slice` | [`SliceOptions`](#sliceoptions) |  |  | An object slice. |
+| `bboxAngle` | number | degrees | `0` | The angle of the object's bounding box, counter-clockwise. |
+| `perspective` | [`PerspectiveAttachment`](#perspectiveattachment) |  |  |  |
+
+### `ObjectAttributes`
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `showCenter` | boolean |  |  |  |
+| `imageMap` | one of `none`, `rectangle`, `polygon` |  | `"none"` |  |
+| `url` | string |  |  |  |
+| `note` | string |  |  |  |
+| `data` | array of object: `name`, `value` |  |  |  |
+
+`ObjectAttributes.data[]` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `name` | string |  | required |  |
+| `value` | string |  | required |  |
+
+### `ObjectRef`
+
+An object of the drawing by its object id; a link a damaged file holds to a graphic style the drawing lacks keeps that style's own number.
+
+Value: string, or integer.
+
+### `OpacityMask`
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `art` | [`Art`](#art) |  | required |  |
+| `clip` | boolean |  | required |  |
+| `invert` | boolean |  | required |  |
+| `disabled` | boolean |  | required |  |
+| `linked` | boolean |  | required |  |
+
+### `Paint`
+
+A fill or stroke paint.
+
+Value: object tagged by `kind`: `none`, `solid`, `gradient`, `pattern`.
+
+Told apart by `kind`:
+
+- `none`: no further members
+- `solid`: `color`: [`Color`](#color); `swatch`: [`NameRef`](#nameref) (optional); `tint`: number (optional)
+- `gradient`: `gradient`: [`Gradient`](#gradient); `geom`: [`GradientGeom`](#gradientgeom) (optional); `angle`: number; `swatch`: [`NameRef`](#nameref) (optional); `freeform`: [`Freeform`](#freeform) (optional)
+- `pattern`: `pattern`: [`NameRef`](#nameref); `xf`: [`Affine`](#affine) (optional)
+
+### `ParaAttrs`
+
+Paragraph attributes. A paragraph style holds the attributes it sets.
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `justify` | one of `auto`, `left`, `center`, `right`, `justifyLeft`, `justifyCenter`, `justifyRight`, `justifyAll` |  | `"left"` |  |
+| `justifyAuto` | boolean |  | `false` |  |
+| `leftIndent` | number | points | `0` |  |
+| `rightIndent` | number | points | `0` |  |
+| `firstLineIndent` | number | points | `0` |  |
+| `spaceBefore` | number | points | `0` |  |
+| `spaceAfter` | number | points | `0` |  |
+| `hyphenate` | boolean |  | `false` |  |
+| `composer` | one of `singleLine`, `everyLine` |  | `"everyLine"` |  |
+| `tabs` | array of [`TabStop`](#tabstop) |  |  | Tab stops by position. |
+| `styleName` | string |  |  | The paragraph style these attributes come from. |
+| `mojikumi` | one of `none`, `lineEndHalf` |  | `"none"` |  |
+| `direction` | one of `leftToRight`, `rightToLeft` |  |  | Left out: from each paragraph's first strong character. |
+| `leadingModel` | one of `romanBaseline`, `emBoxTop` |  | `"romanBaseline"` |  |
+| `burasagari` | one of `none`, `standard`, `forced` |  | `"none"` |  |
+| `kinsoku` | one of `none`, `hard`, `soft` |  | `"hard"` |  |
+
+### `PathData`
+
+A path: its subpaths in order.
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `subpaths` | array of [`SubPath`](#subpath) |  | required |  |
+
+### `PathNodeData`
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `path` | [`PathData`](#pathdata) |  | required |  |
+| `rule` | one of `nonZero`, `evenOdd` |  | `"nonZero"` |  |
+| `live` | [`LiveShape`](#liveshape) |  |  | The live shape the path is drawn from. |
+| `clipping` | boolean |  | `false` | The clipping path of a clip group. |
+| `guide` | boolean |  | `false` | A guide made of the path. |
+
+### `Percent`
+
+Percent, 100 being 100% (the kit's type and brush settings keep percentages; see the format page).
+
+Value: number.
+
+### `PerspectiveAttachment`
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `plane` | one of `left`, `right`, `ground` |  |  |  |
+| `depth` | number | points | `0` |  |
+| `projection` | [number, number, number, number, number, number, number, number, number] |  |  | The projective map, row by row. |
+
+### `PerspectiveGrid`
+
+The perspective grid.
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `kind` | integer |  | required | 1, 2 or 3-point perspective. |
+| `origin` | [number, number] |  | required | Where the planes meet at ground level. |
+| `horizon` | number | points | required | The horizon's height (y). |
+| `vpLeft` | number | points | required | The left vanishing point's x. |
+| `vpRight` | number | points | required | The right vanishing point's x. |
+| `vpVertical` | [number, number] |  | required | The third vanishing point. |
+| `distance` | number | points | required | The viewing distance. |
+| `cell` | number | points | required | A gridline every this much. |
+| `extent` | number | points | required |  |
+| `height` | number | points | required |  |
+| `visible` | boolean |  | required |  |
+| `plane` | one of `left`, `right`, `ground`, `none` |  | required | The active plane. |
+| `attached` | object of one of `left`, `right`, `ground`, `none` |  |  | The plane of each attached object, by its number. |
+| `name` | string |  |  | The preset the grid came from. |
+| `angle` | number | degrees |  | The viewing angle. |
+| `units` | string |  | `"points"` | The unit Define Grid measures in. |
+| `scale` | [number, number] |  | `[1,1]` |  |
+| `leftColor` | `#RRGGBB` |  | required |  |
+| `rightColor` | `#RRGGBB` |  | required |  |
+| `groundColor` | `#RRGGBB` |  | required |  |
+| `opacity` | [`Percent`](#percent) |  | required | Of the gridlines. |
+| `leftOffset` | number | points | `0` |  |
+| `rightOffset` | number | points | `0` |  |
+| `groundOffset` | number | points | `0` |  |
+| `locked` | boolean |  | `false` |  |
+| `lockStation` | boolean |  | `false` |  |
+| `snap` | boolean |  | required |  |
+| `rulers` | boolean |  | `false` |  |
+| `extentRight` | number | points |  |  |
+
+`PerspectiveGrid.attached` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `*` | one of `left`, `right`, `ground`, `none` |  | required |  |
+
+### `PlacedDocumentData`
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `link` | [`LinkInfo`](#linkinfo) |  | required | The file; its `page` is the artboard shown. |
+| `key` | string |  | required | The `key` of the Image object with the file's bytes. |
+| `bounding` | boolean |  | `false` | The art's bounds instead of the artboard. |
+| `width` | number | points | required | The artboard's (or the art's) width at 100%. |
+| `height` | number | points | required |  |
+| `xf` | [`Affine`](#affine) |  | required |  |
+| `placement` | [`PlacementOptions`](#placementoptions) |  |  |  |
+
+### `PlacementOptions`
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `preserve` | one of `transforms`, `bounds`, `fileDimensions`, `fit`, `fill` |  | required |  |
+| `align` | one of `topLeft`, `top`, `topRight`, `left`, `center`, `right`, `bottomLeft`, `bottom`, `bottomRight` |  | required |  |
+| `clip` | boolean |  | `false` |  |
+
+### `Point`
+
+A point in the drawing's space (y down).
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `x` | number | points | required |  |
+| `y` | number | points | required |  |
+
+### `PressureProfile`
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `points` | array of object: `at`, `pressure` |  | required |  |
+
+`PressureProfile.points[]` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `at` | number | fraction | required | The position along the path. |
+| `pressure` | number | fraction | required |  |
+
+### `PrintSetup`
+
+The print settings the drawing changed from the defaults.
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `copies` | integer |  |  |  |
+| `collate` | boolean |  |  |  |
+| `reverse` | boolean |  |  |  |
+| `artboards` | one of `all`, `range`, `ignore` |  |  |  |
+| `range` | string |  |  | Artboards, 1-based (`1-3, 5`). |
+| `skipBlank` | boolean |  |  |  |
+| `media` | one of `letter`, `legal`, `tabloid`, `a3`, `a4`, `a5`, `b4`, `b5`, `custom` |  |  |  |
+| `width` | number | points |  | A custom paper's width. |
+| `height` | number | points |  |  |
+| `orientation` | one of `portrait`, `landscape`, `portraitFlipped`, `landscapeFlipped` |  |  |  |
+| `autoRotate` | boolean |  |  |  |
+| `transverse` | boolean |  |  |  |
+| `printLayers` | one of `visiblePrintable`, `visible`, `all` |  |  |  |
+| `placement` | object: `origin`, `x`, `y` |  |  |  |
+| `scaling` | one of `none`, `fit`, `custom`, `tileFull`, `tileImageable` |  |  |  |
+| `scale` | object: `width`, `height` |  |  |  |
+| `overlap` | number | points |  |  |
+| `tileRange` | string |  |  |  |
+| `margin` | number | points |  |  |
+| `marks` | object: `trim`, `registration`, `colorBars`, `pageInfo`, `kind`, `weight`, `offset` |  |  |  |
+| `bleed` | object: `useDocument`, `top`, `bottom`, `left`, `right` |  |  |  |
+| `output` | object: `mode`, `emulsion`, `image`, `spotsToProcess`, `inks` |  |  |  |
+| `graphics` | object: `autoFlatness`, `flatness`, `fonts` |  |  |  |
+| `color` | object: `intent`, `preserveNumbers`, `profile` |  |  |  |
+| `tileOrigin` | object: `placed`, `x`, `y` |  |  |  |
+| `advanced` | object: `printAsBitmap`, `overprints`, `flattenerPreset` |  |  |  |
+
+`PrintSetup.placement` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `origin` | one of `topLeft`, `top`, `topRight`, `left`, `center`, `right`, `bottomLeft`, `bottom`, `bottomRight` |  |  |  |
+| `x` | number | points |  |  |
+| `y` | number | points |  |  |
+
+`PrintSetup.scale` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `width` | [`Percent`](#percent) |  |  |  |
+| `height` | [`Percent`](#percent) |  |  |  |
+
+`PrintSetup.marks` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `trim` | boolean |  |  |  |
+| `registration` | boolean |  |  |  |
+| `colorBars` | boolean |  |  |  |
+| `pageInfo` | boolean |  |  |  |
+| `kind` | one of `roman`, `japanese` |  |  |  |
+| `weight` | number | points |  |  |
+| `offset` | number | points |  |  |
+
+`PrintSetup.bleed` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `useDocument` | boolean |  |  |  |
+| `top` | number | points |  |  |
+| `bottom` | number | points |  |  |
+| `left` | number | points |  |  |
+| `right` | number | points |  |  |
+
+`PrintSetup.output` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `mode` | one of `composite`, `separations` |  |  |  |
+| `emulsion` | one of `up`, `down` |  |  |  |
+| `image` | one of `positive`, `negative` |  |  |  |
+| `spotsToProcess` | boolean |  |  |  |
+| `inks` | array of object: `name`, `print`, `frequency`, `angle` |  |  |  |
+
+`PrintSetup.graphics` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `autoFlatness` | boolean |  |  |  |
+| `flatness` | number |  |  | Device pixels. |
+| `fonts` | one of `none`, `subset`, `complete` |  |  |  |
+
+`PrintSetup.color` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `intent` | one of `perceptual`, `relativeColorimetric`, `saturation`, `absoluteColorimetric` |  |  |  |
+| `preserveNumbers` | boolean |  |  |  |
+| `profile` | string |  |  |  |
+
+`PrintSetup.tileOrigin` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `placed` | boolean |  |  |  |
+| `x` | number | points |  |  |
+| `y` | number | points |  |  |
+
+`PrintSetup.advanced` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `printAsBitmap` | boolean |  |  |  |
+| `overprints` | one of `preserve`, `discard`, `simulate` |  |  |  |
+| `flattenerPreset` | string |  |  |  |
+
+### `RasterEffects`
+
+Document Raster Effects Settings besides the resolution.
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `colorModel` | one of `document`, `grayscale`, `bitmap` |  | required |  |
+| `background` | one of `transparent`, `white` |  | required |  |
+| `antiAlias` | boolean |  | required |  |
+| `clippingMask` | boolean |  | required |  |
+| `addAround` | number | points | required |  |
+| `preserveSpotColors` | boolean |  | required |  |
+
+### `Rect`
+
+A rectangle by its edges, in the drawing's space (y down).
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `x0` | number | points | required | Left. |
+| `y0` | number | points | required | Top. |
+| `x1` | number | points | required | Right. |
+| `y1` | number | points | required | Bottom. |
+
+### `RepeatData`
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `repeatKind` | [`RepeatKind`](#repeatkind) |  | required |  |
+| `source` | array of [`Art`](#art) |  |  | The repeated art. Left out of a Node's `data`: there they are the node's children in the tree. |
+
+### `RepeatKind`
+
+Value: object tagged by `kind`: `radial`, `grid`, `mirror`.
+
+Told apart by `kind`:
+
+- `radial`: `instances`: integer; `radius`: number; `center`: [`Point`](#point); `reverseOverlap`: boolean; `startAngle`: number; `endAngle`: number
+- `grid`: `hSpacing`: number; `vSpacing`: number; `rows`: integer; `cols`: integer; `gridType`: [`TileType`](#tiletype); `flipRows`: boolean; `flipCols`: boolean
+- `mirror`: `angle`: number; `center`: [`Point`](#point)
+
+### `SavedView`
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `name` | string |  | required |  |
+| `center` | [`Point`](#point) |  | required |  |
+| `zoom` | number | fraction | required |  |
+| `rotation` | number | degrees | required |  |
+
+### `ScriptMetrics`
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `size` | [`Percent`](#percent) |  | required | Of the type size. |
+| `position` | [`Percent`](#percent) |  | required | The baseline offset, of the type size. |
+
+### `ShaperSpec`
+
+A Shaper group's edits over its source paths.
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `faces` | array of object: `selector`, `erase`, `eraseEdges`, `paintSource`, `merge`, `paint` |  | required |  |
+| `edges` | array of object: `source`, `sides`, `anchor`, `erase`, `paint` |  | required |  |
+
+`ShaperSpec.faces[]` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `selector` | object: `sources`, `anchor` |  | required |  |
+| `erase` | boolean |  | required |  |
+| `eraseEdges` | boolean |  | required |  |
+| `paintSource` | integer |  |  |  |
+| `merge` | integer |  |  |  |
+| `paint` | [`Appearance`](#appearance) |  |  |  |
+
+`ShaperSpec.edges[]` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `source` | integer |  | required |  |
+| `sides` | [array of integer, array of integer] |  | required |  |
+| `anchor` | [`Point`](#point) |  | required |  |
+| `erase` | boolean |  | required |  |
+| `paint` | [`Appearance`](#appearance) |  |  |  |
+
+### `SliceOptions`
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `kind` | one of `image`, `noImage`, `htmlText` |  | `"image"` |  |
+| `name` | string |  |  |  |
+| `url` | string |  |  |  |
+| `target` | string |  |  |  |
+| `message` | string |  |  |  |
+| `alt` | string |  |  |  |
+| `text` | string |  |  |  |
+| `background` | string |  |  | `matte` or `#rrggbb`. |
+| `hAlign` | one of `default`, `left`, `center`, `right` |  | `"default"` |  |
+| `vAlign` | one of `default`, `top`, `middle`, `baseline`, `bottom` |  | `"default"` |  |
+
+### `StrokeLayer`
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `paint` | [`Paint`](#paint) |  | required |  |
+| `width` | number | points | required | The stroke weight. |
+| `cap` | one of `butt`, `round`, `square` |  | `"butt"` |  |
+| `join` | one of `miter`, `round`, `bevel` |  | `"miter"` |  |
+| `miterLimit` | [`Multiple`](#multiple) |  | `10` | The miter limit, a multiple of the stroke weight. |
+| `align` | one of `center`, `inside`, `outside` |  | `"center"` |  |
+| `dash` | [`Dash`](#dash) |  |  |  |
+| `startArrow` | one of `triangle`, `triangleOpen`, `circle`, `circleOpen`, `square`, `squareOpen`, `bar`, `diamond`, `arrow`, `arrowOpen`, `barbed`, `halfArrowLeft` and 28 more |  |  |  |
+| `endArrow` | one of `triangle`, `triangleOpen`, `circle`, `circleOpen`, `square`, `squareOpen`, `bar`, `diamond`, `arrow`, `arrowOpen`, `barbed`, `halfArrowLeft` and 28 more |  |  |  |
+| `arrowScale` | [[`Percent`](#percent), [`Percent`](#percent)] |  | `[100,100]` | The arrowheads' scale. |
+| `profile` | [`WidthProfile`](#widthprofile) |  |  |  |
+| `brush` | string |  |  | The brush applied to the stroke, by name. |
+| `opacity` | number | fraction | `1` |  |
+| `blend` | [`BlendMode`](#blendmode) |  | `"normal"` |  |
+| `visible` | boolean |  | `true` |  |
+| `effects` | array of [`Effect`](#effect) |  |  |  |
+| `arrowAlign` | one of `extend`, `tip` |  | `"extend"` |  |
+| `overprint` | boolean |  | `false` |  |
+| `gradientMode` | one of `within`, `along`, `across` |  | `"within"` |  |
+| `pressure` | [`PressureProfile`](#pressureprofile) |  |  | The pen pressure the stroke was drawn with. |
+
+### `SubPath`
+
+One subpath: its anchor points in order, and whether it closes back to the first.
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `anchors` | array of [`Anchor`](#anchor) |  | required |  |
+| `closed` | boolean |  | required |  |
+
+### `SymbolInstanceData`
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `symbol` | [`NameRef`](#nameref) |  | required |  |
+| `xf` | [`Affine`](#affine) |  | required |  |
+
+### `TabStop`
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `position` | number | points | required |  |
+| `align` | one of `left`, `center`, `right`, `decimal` |  | required |  |
+| `leader` | string |  |  | Leader characters repeated across the gap. |
+| `alignOn` | one character |  | required | A decimal tab aligns on this character. |
+
+### `TextData`
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `vertical` | boolean |  | `false` |  |
+| `textKind` | [`TextKind`](#textkind) |  | required |  |
+| `xf` | [`Affine`](#affine) |  | required | Text space to the drawing. |
+| `runs` | array of [`TextRun`](#textrun) |  |  | The characters. Left out of a Node's `data`: there they are its `text`. |
+| `para` | [`ParaAttrs`](#paraattrs) |  |  | The attributes of every paragraph `paras` does not list. Left out of a Node's `data`. |
+| `paras` | array of [`ParaAttrs`](#paraattrs) |  |  | Each paragraph's attributes. Left out of a Node's `data`. |
+| `area` | [`AreaOptions`](#areaoptions) |  |  |  |
+| `pathEffect` | one of `rainbow`, `skew`, `3dRibbon`, `stairStep`, `gravity` |  | `"rainbow"` |  |
+| `pathAlign` | one of `ascender`, `descender`, `center`, `baseline` |  | `"baseline"` |  |
+| `pathSpacing` | number | points | `0` |  |
+| `wrap` | array of [`WrapShape`](#wrapshape) |  |  | Objects the area type wraps around, as the engine resolved them. |
+
+### `TextKind`
+
+Point type, area type or type on a path.
+
+Value: object tagged by `kind`: `point`, `area`, `onPath`.
+
+Told apart by `kind`:
+
+- `point`: no further members
+- `area`: `frame`: [`PathData`](#pathdata)
+- `onPath`: `path`: [`PathData`](#pathdata); `start`: number; `end`: number (optional)
+
+### `TextRun`
+
+Characters sharing one style, or one inline graphic.
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `text` | string |  | required |  |
+| `style` | [`CharAttrs`](#charattrs) |  | required |  |
+| `inline` | [`InlineArt`](#inlineart) |  |  |  |
+
+### `TextWrap`
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `offset` | number | points | required | The distance kept between the text and the object. |
+| `invert` | boolean |  | required | Text flows inside the object. |
+
+### `TickLength`
+
+Value: one of `none`, `short`, `full`.
+
+### `TileType`
+
+Value: object tagged by `kind`: `grid`, `brickByRow`, `brickByColumn`, `hexByColumn`, `hexByRow`.
+
+Told apart by `kind`:
+
+- `grid`: no further members
+- `brickByRow`: `offset`: number
+- `brickByColumn`: `offset`: number
+- `hexByColumn`: no further members
+- `hexByRow`: no further members
+
+### `Trace`
+
+An Image Trace object's settings.
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `preset` | string |  |  | The tracing preset. |
+| `params` | [`TraceParams`](#traceparams) |  |  |  |
+| `view` | one of `tracingResult`, `tracingResultWithOutlines`, `outlines`, `outlinesWithSourceImage`, `sourceImage` |  |  |  |
+
+### `TraceParams`
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `mode` | one of `blackAndWhite`, `grayscale`, `color`, `logo` |  | required |  |
+| `threshold` | integer |  | required | 0 to 255. |
+| `palette` | one of `limited`, `fullTone`, `automatic`, `documentLibrary` |  | required |  |
+| `colors` | integer |  | required |  |
+| `colorDetail` | number |  | required | 0 to 100. |
+| `library` | string |  | required |  |
+| `paths` | number |  | required | 0 to 100. |
+| `corners` | number |  | required | 0 to 100. |
+| `noise` | integer |  | required | In pixels. |
+| `method` | one of `abutting`, `overlapping` |  | required |  |
+| `ignoreWhite` | boolean |  | required |  |
+| `snapCurvesToLines` | boolean |  | required |  |
+| `fills` | boolean |  | required |  |
+| `strokes` | boolean |  | required |  |
+| `strokeWidth` | number | pixels | required |  |
+| `logoColors` | array of `#RRGGBB` |  | required |  |
+
+### `Variables`
+
+Variables, datasets and bindings.
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `variables` | array of object: `name`, `kind` |  |  |  |
+| `datasets` | array of object: `name`, `values` |  |  |  |
+| `bindings` | object of array of string |  |  | By object id. |
+
+`Variables.variables[]` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `name` | string |  | required |  |
+| `kind` | one of `text`, `visibility` |  | required |  |
+
+`Variables.datasets[]` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `name` | string |  | required |  |
+| `values` | object of [`DataValue`](#datavalue) |  |  | By variable name. |
+
+`Variables.bindings` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `*` | array of string |  | required | The variables bound to the object. |
+
+### `Variation`
+
+Value: one of `fixed`, `random`, `pressure`.
+
+### `Vec2`
+
+An offset in the drawing's space (y down).
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `x` | number | points | required |  |
+| `y` | number | points | required |  |
+
+### `WidthProfile`
+
+A variable width profile, in order along the path.
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `points` | array of object: `at`, `left`, `right` |  | required |  |
+
+`WidthProfile.points[]` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `at` | number | fraction | required | The position along the path. |
+| `left` | [`Multiple`](#multiple) |  | required | The width on the left, a multiple of half the stroke weight. |
+| `right` | [`Multiple`](#multiple) |  | required | The width on the right, a multiple of half the stroke weight. |
+
+### `WrapShape`
+
+An object area type wraps around, in text space.
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `path` | [`PathData`](#pathdata) |  | required |  |
+| `offset` | number | points | required |  |
+| `invert` | boolean |  | required |  |
+
+### `XY`
+
+A point as `[x, y]` (y down).
+
+Value: [number, number].
+
+## Shared types
+
+The shared types this format stores, defined in kition-sdk:
+
+- [`kdm.AssetRef`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmassetref)
+
+## Not yet described
+
+The schema describes every value.
+
+<!-- kition-format:end -->
+
+## A minimal file
+
+The `content.json` of a drawing of one 200 × 100 point artboard and one layer holding one filled
+path, without the swatches and graphic styles a new drawing starts with (a test checks that this
+is what the kit stores, its document id aside):
+
+```json
+{
+  "kdm": 1,
+  "kit": "kit.vector",
+  "docId": "00000000-0000-8000-8000-000000000000",
+  "schemaVersion": 1,
+  "objects": {
+    "artboard-1": {
+      "$type": "Artboard",
+      "id": 1,
+      "props": { "name": "Artboard 1", "showCenterMark": false, "showCrossHairs": false },
+      "rect": { "x0": 0, "x1": 200, "y0": 0, "y1": 100 }
+    },
+    "drawing": {
+      "$type": "Drawing",
+      "artboards": ["artboard-1"],
+      "nodes": [[0, "node-1"], [1, "node-2"]],
+      "settings": {
+        "colorMode": "rgb",
+        "grid": { "spacing": 72, "subdivisions": 8 },
+        "metadata": {
+          "author": "", "authorTitle": "", "copyrightNotice": "", "copyrightStatus": "unknown", "copyrightUrl": "",
+          "description": "", "keywords": [], "rating": 0
+        },
+        "printSetup": {},
+        "rasterEffects": {
+          "addAround": 0, "antiAlias": true, "background": "transparent", "clippingMask": false, "colorModel": "document",
+          "preserveSpotColors": true
+        },
+        "rasterEffectsPpi": 72,
+        "setup": {
+          "background": "transparent",
+          "bleed": [0, 0, 0, 0],
+          "discardWhiteOverprint": true,
+          "exportText": "editable",
+          "gridColors": [{ "b": 1, "g": 1, "model": "rgb", "r": 1 }, { "b": 0.8, "g": 0.8, "model": "rgb", "r": 0.8 }],
+          "gridSize": "medium",
+          "highlightSubstitutedFonts": true,
+          "highlightSubstitutedGlyphs": false,
+          "language": "English: USA",
+          "outlineImages": false,
+          "quotes": { "double": ["“", "”"], "single": ["‘", "’"] },
+          "simulatePaper": false,
+          "smallCapsSize": 70,
+          "subscript": { "position": 33.3, "size": 58.3 },
+          "superscript": { "position": 33.3, "size": 58.3 },
+          "typographersQuotes": true
+        },
+        "title": "Box",
+        "units": "points",
+        "version": 1
+      }
+    },
+    "node-1": {
+      "$type": "Node",
+      "data": { "color": { "index": 0, "kind": "preset" }, "kind": "layer", "printable": true, "template": false },
+      "id": 1,
+      "locked": false,
+      "name": "Layer 1",
+      "visible": true
+    },
+    "node-2": {
+      "$type": "Node",
+      "appearance": { "items": [{ "kind": "fill", "paint": { "color": { "b": 0, "g": 0.5, "model": "rgb", "r": 1 }, "kind": "solid" } }] },
+      "data": {
+        "kind": "path",
+        "path": { "subpaths": [{ "anchors": [{ "p": [20, 20] }, { "p": [120, 20] }, { "p": [120, 80] }, { "p": [20, 80] }], "closed": true }] }
+      },
+      "id": 2,
+      "locked": false,
+      "name": "Box",
+      "visible": true
+    }
+  }
+}
+```
+
+- `kdm`, `kit`, `docId`, `schemaVersion`: the KDM version, the kit, the document's id (the one
+  `meta.json` names, a UUID of the content's hash) and its minimum schema version.
+- `objects`: every object by its id; `drawing` is the root. An object made from a file is named
+  after its tool id (`node-2`, `artboard-1`), or a hash of its name.
+- The artboard: its number (`id`, its tool id `artboard:1`), its name and options in `props`, its
+  edges in points in `rect`.
+- The drawing: `artboards` lists its artboards in order; `nodes` is the layer tree, each entry
+  `[depth, object id]` in order (the layer at depth 0, its path inside it); `settings` holds one
+  entry per setting: the colour mode, the grid, File Info, the print settings changed from their
+  defaults (none), the raster effects settings and resolution, Document Setup, the title, the ruler
+  units and the format version.
+- The layer: its `data` is its kind and options (a preset highlight colour, not a template,
+  printable); its members are its children in the tree.
+- The path: its `id` is its tool id, `appearance` its one fill, `data` its kind and outline, the
+  anchor points in points.

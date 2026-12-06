@@ -17,7 +17,57 @@
         "artboards": { "description": "the artboards' ids in order: what a write by artboard index rests on" }
       },
       "fields": {
-        "settings": { "kind": "map" },
+        "settings": {
+          "kind": "map",
+          "description": "Every other setting of the drawing, one entry each.",
+          "entries": {
+            "version": { "kind": "integer", "description": "The drawing's format version, 1." },
+            "title": { "kind": "string" },
+            "template": { "kind": "boolean", "description": "The drawing is a template.", "optional": true },
+            "units": {
+              "values": ["points", "picas", "inches", "millimeters", "centimeters", "pixels", "feetInches", "meters", "yards", "feet"],
+              "description": "The unit the rulers and panels show."
+            },
+            "colorMode": { "values": ["rgb", "cmyk"] },
+            "views": { "items": { "type": "SavedView" }, "description": "Saved views.", "optional": true },
+            "savedSelections": {
+              "items": { "members": { "name": { "kind": "string" }, "objects": { "items": { "kind": "string" }, "description": "Object ids." } } },
+              "description": "Saved selections.",
+              "optional": true
+            },
+            "variables": { "type": "Variables", "optional": true },
+            "grid": { "members": { "spacing": { "unit": "pt" }, "subdivisions": { "kind": "integer" } }, "description": "The grid." },
+            "rasterEffectsPpi": { "kind": "number", "description": "The resolution of raster effects, pixels per inch." },
+            "unknown": { "type": "KitData", "optional": true },
+            "pageIsolate": { "kind": "boolean", "optional": true },
+            "pageKnockout": { "kind": "boolean", "optional": true },
+            "spotUseLab": { "kind": "boolean", "description": "Off: spot colours show from their process values instead of Lab.", "optional": true },
+            "setup": { "type": "DocSetup" },
+            "pasteRemembersLayers": { "kind": "boolean", "optional": true },
+            "metadata": { "type": "DocMetadata" },
+            "rasterEffects": { "type": "RasterEffects" },
+            "colorProfiles": {
+              "members": { "rgb": { "kind": "string", "optional": true }, "cmyk": { "kind": "string", "optional": true } },
+              "description": "The profiles the drawing is tagged with, by name.",
+              "optional": true
+            },
+            "embeddedProfiles": {
+              "kind": "object",
+              "members": { "*": { "type": "kdm.AssetRef" } },
+              "description": "The ICC files of embedded profiles, by profile name.",
+              "optional": true
+            },
+            "exportSettings": {
+              "kind": "object",
+              "members": { "*": { "description": "A parameter of `file.exportForScreens`." } },
+              "description": "The Export for Screens settings of the last export: the parameters of `file.exportForScreens` without `zip` and `assets`.",
+              "optional": true
+            },
+            "slicesClipToArtboard": { "kind": "boolean", "optional": true },
+            "printSetup": { "type": "PrintSetup" },
+            "*": { "description": "A setting a newer version wrote, kept as it was." }
+          }
+        },
         "nodes": { "kind": "tree", "of": "Node" },
         "artboards": { "kind": "list", "of": "Artboard" },
         "swatches": { "kind": "list", "of": "Swatch" },
@@ -43,57 +93,57 @@
         "name": { "kind": "string", "optional": true },
         "visible": { "kind": "boolean", "optional": true, "label": "shown" },
         "locked": { "kind": "boolean", "optional": true, "label": "locked" },
-        "appearance": { "kind": "json", "optional": true },
-        "props": { "kind": "json", "optional": true },
-        "data": { "kind": "json", "optional": true },
+        "appearance": { "kind": "json", "optional": true, "type": "Appearance" },
+        "props": { "kind": "json", "optional": true, "type": "NodeProps" },
+        "data": { "kind": "json", "optional": true, "type": "NodeData" },
         "text": {
           "kind": "text",
           "marks": {
-            "fontFamily": { "expand": "after" },
-            "fontStyle": { "expand": "after" },
-            "fontVersion": { "expand": "after" },
-            "size": { "expand": "after" },
-            "leading": { "expand": "after" },
-            "tracking": { "expand": "after" },
-            "kerning": { "expand": "after" },
-            "baselineShift": { "expand": "after" },
-            "hScale": { "expand": "after" },
-            "vScale": { "expand": "after" },
-            "rotation": { "expand": "after" },
-            "fill": { "expand": "after" },
-            "stroke": { "expand": "after" },
-            "strokeWidth": { "expand": "after" },
-            "underline": { "expand": "after" },
-            "strikethrough": { "expand": "after" },
-            "allCaps": { "expand": "after" },
-            "features": { "expand": "after" },
-            "styleName": { "expand": "after" },
-            "overprintFill": { "expand": "after" },
-            "overprintStroke": { "expand": "after" },
-            "strokeCap": { "expand": "after" },
-            "strokeJoin": { "expand": "after" },
-            "strokeMiterLimit": { "expand": "after" },
-            "strokeDash": { "expand": "after" },
-            "position": { "expand": "after" },
-            "smallCaps": { "expand": "after" },
-            "charAlign": { "expand": "after" },
-            "paraJustify": { "expand": "none" },
-            "paraJustifyAuto": { "expand": "none" },
-            "paraLeftIndent": { "expand": "none" },
-            "paraRightIndent": { "expand": "none" },
-            "paraFirstLineIndent": { "expand": "none" },
-            "paraSpaceBefore": { "expand": "none" },
-            "paraSpaceAfter": { "expand": "none" },
-            "paraHyphenate": { "expand": "none" },
-            "paraComposer": { "expand": "none" },
-            "paraTabs": { "expand": "none" },
-            "paraStyleName": { "expand": "none" },
-            "paraMojikumi": { "expand": "none" },
-            "paraDirection": { "expand": "none" },
-            "paraLeadingModel": { "expand": "none" },
-            "paraBurasagari": { "expand": "none" },
-            "paraKinsoku": { "expand": "none" },
-            "inline": { "expand": "none" }
+            "fontFamily": { "expand": "after", "kind": "string", "description": "The font family." },
+            "fontStyle": { "expand": "after", "kind": "string", "description": "The style in the family." },
+            "fontVersion": { "expand": "after", "kind": "string", "description": "The installed version of the font." },
+            "size": { "expand": "after", "unit": "pt", "description": "The type size." },
+            "leading": { "expand": "after", "unit": "pt", "description": "Left out: Auto (120% of the size)." },
+            "tracking": { "expand": "after", "type": "EmThousandths" },
+            "kerning": { "expand": "after", "type": "EmThousandths", "description": "Manual kerning; left out: from the font's metrics." },
+            "baselineShift": { "expand": "after", "unit": "pt" },
+            "hScale": { "expand": "after", "type": "Percent" },
+            "vScale": { "expand": "after", "type": "Percent" },
+            "rotation": { "expand": "after", "unit": "deg", "description": "Counter-clockwise." },
+            "fill": { "expand": "after", "type": "Paint" },
+            "stroke": { "expand": "after", "type": "Paint" },
+            "strokeWidth": { "expand": "after", "unit": "pt" },
+            "underline": { "expand": "after", "kind": "boolean" },
+            "strikethrough": { "expand": "after", "kind": "boolean" },
+            "allCaps": { "expand": "after", "kind": "boolean" },
+            "features": { "expand": "after", "items": { "kind": "string" }, "description": "OpenType features that differ from the defaults." },
+            "styleName": { "expand": "after", "kind": "string", "description": "The character style." },
+            "overprintFill": { "expand": "after", "kind": "boolean" },
+            "overprintStroke": { "expand": "after", "kind": "boolean" },
+            "strokeCap": { "expand": "after", "values": ["butt", "round", "square"] },
+            "strokeJoin": { "expand": "after", "values": ["miter", "round", "bevel"] },
+            "strokeMiterLimit": { "expand": "after", "type": "Multiple", "description": "A multiple of the stroke weight." },
+            "strokeDash": { "expand": "after", "type": "Dash" },
+            "position": { "expand": "after", "type": "CharPosition" },
+            "smallCaps": { "expand": "after", "type": "Percent", "description": "Of the type size." },
+            "charAlign": { "expand": "after", "values": ["romanBaseline", "emBoxTop", "emBoxCenter", "emBoxBottom", "icfTop", "icfBottom"] },
+            "paraJustify": { "expand": "none", "values": ["auto", "left", "center", "right", "justifyLeft", "justifyCenter", "justifyRight", "justifyAll"] },
+            "paraJustifyAuto": { "expand": "none", "kind": "boolean" },
+            "paraLeftIndent": { "expand": "none", "unit": "pt" },
+            "paraRightIndent": { "expand": "none", "unit": "pt" },
+            "paraFirstLineIndent": { "expand": "none", "unit": "pt" },
+            "paraSpaceBefore": { "expand": "none", "unit": "pt" },
+            "paraSpaceAfter": { "expand": "none", "unit": "pt" },
+            "paraHyphenate": { "expand": "none", "kind": "boolean" },
+            "paraComposer": { "expand": "none", "values": ["singleLine", "everyLine"] },
+            "paraTabs": { "expand": "none", "items": { "type": "TabStop" } },
+            "paraStyleName": { "expand": "none", "kind": "string", "description": "The paragraph style." },
+            "paraMojikumi": { "expand": "none", "values": ["none", "lineEndHalf"] },
+            "paraDirection": { "expand": "none", "values": ["leftToRight", "rightToLeft"] },
+            "paraLeadingModel": { "expand": "none", "values": ["romanBaseline", "emBoxTop"] },
+            "paraBurasagari": { "expand": "none", "values": ["none", "standard", "forced"] },
+            "paraKinsoku": { "expand": "none", "values": ["none", "hard", "soft"] },
+            "inline": { "expand": "none", "type": "InlineArt" }
           }
         }
       }
@@ -104,8 +154,12 @@
       "label": "props.name",
       "fields": {
         "id": { "kind": "integer", "readOnly": true, "optional": true },
-        "rect": { "kind": "json", "optional": true },
-        "props": { "kind": "json", "optional": true }
+        "rect": { "kind": "json", "optional": true, "type": "Rect" },
+        "props": {
+          "kind": "json",
+          "optional": true,
+          "members": { "name": { "kind": "string" }, "showCenterMark": { "kind": "boolean" }, "showCrossHairs": { "kind": "boolean" } }
+        }
       }
     },
     "Swatch": {
@@ -117,7 +171,15 @@
         "key": { "kind": "string", "readOnly": true, "optional": true },
         "role": { "kind": "enum", "values": ["builtIn"], "readOnly": true, "optional": true },
         "name": { "kind": "string", "optional": true },
-        "props": { "kind": "json", "optional": true }
+        "props": {
+          "kind": "json",
+          "optional": true,
+          "members": {
+            "paint": { "type": "Paint" },
+            "global": { "kind": "boolean", "description": "Edits to the swatch update every object that uses it." },
+            "spot": { "kind": "boolean", "description": "A spot colour." }
+          }
+        }
       }
     },
     "SwatchGroup": {
@@ -137,7 +199,18 @@
       "fields": {
         "key": { "kind": "string", "readOnly": true, "optional": true },
         "name": { "kind": "string", "optional": true },
-        "props": { "kind": "json", "optional": true }
+        "props": {
+          "kind": "json",
+          "optional": true,
+          "members": {
+            "appearance": { "type": "Appearance" },
+            "opacity": { "unit": "ratio", "default": 1 },
+            "blend": { "type": "BlendMode", "default": "normal" },
+            "isolate": { "kind": "boolean", "default": false },
+            "knockout": { "values": ["neutral", "off", "on"], "default": "neutral" },
+            "unitBox": { "kind": "boolean", "description": "Scaled to the object's box.", "default": false }
+          }
+        }
       }
     },
     "CharStyle": {
@@ -147,7 +220,7 @@
       "fields": {
         "key": { "kind": "string", "readOnly": true, "optional": true },
         "name": { "kind": "string", "optional": true },
-        "props": { "kind": "json", "optional": true }
+        "props": { "kind": "json", "optional": true, "members": { "attrs": { "type": "CharAttrs", "description": "The attributes the style sets." } } }
       }
     },
     "ParaStyle": {
@@ -157,7 +230,7 @@
       "fields": {
         "key": { "kind": "string", "readOnly": true, "optional": true },
         "name": { "kind": "string", "optional": true },
-        "props": { "kind": "json", "optional": true }
+        "props": { "kind": "json", "optional": true, "members": { "attrs": { "type": "ParaAttrs", "description": "The attributes the style sets." } } }
       }
     },
     "Symbol": {
@@ -177,18 +250,47 @@
       "fields": {
         "key": { "kind": "string", "readOnly": true, "optional": true },
         "name": { "kind": "string", "optional": true },
-        "props": { "kind": "json", "optional": true }
+        "props": {
+          "kind": "json",
+          "optional": true,
+          "members": {
+            "tile": { "type": "Rect", "description": "The tile, in the art's space." },
+            "tileType": { "type": "TileType" },
+            "art": { "items": { "type": "Art" } },
+            "overlap": { "members": { "rightInFront": { "kind": "boolean" }, "bottomInFront": { "kind": "boolean" } } },
+            "sizeTileToArt": { "kind": "boolean" },
+            "hSpacing": { "unit": "pt" },
+            "vSpacing": { "unit": "pt" },
+            "copies": { "kind": "integer", "description": "Pattern editing's copies per side." },
+            "dimCopies": { "unit": "ratio", "description": "The opacity of pattern editing's copies." },
+            "showTileEdge": { "kind": "boolean" },
+            "showSwatchBounds": { "kind": "boolean", "default": false }
+          }
+        }
       }
     },
     "Slice": {
       "batchOps": { "*": { "direct": true } },
       "toolId": { "field": "id" },
-      "fields": { "id": { "kind": "integer", "readOnly": true, "optional": true }, "props": { "kind": "json", "optional": true } }
+      "fields": {
+        "id": { "kind": "integer", "readOnly": true, "optional": true },
+        "props": { "kind": "json", "optional": true, "members": { "rect": { "type": "Rect" }, "options": { "type": "SliceOptions", "optional": true } } }
+      }
     },
     "Asset": {
       "batchOps": { "*": { "direct": true } },
       "toolId": { "field": "id" },
-      "fields": { "id": { "kind": "integer", "readOnly": true, "optional": true }, "props": { "kind": "json", "optional": true } }
+      "fields": {
+        "id": { "kind": "integer", "readOnly": true, "optional": true },
+        "props": {
+          "kind": "json",
+          "optional": true,
+          "members": {
+            "name": { "kind": "string" },
+            "nodes": { "items": { "kind": "string", "description": "An object id." }, "description": "The art the asset collects." }
+          }
+        }
+      }
     },
     "Image": {
       "readOnly": true,
@@ -215,54 +317,1395 @@
         "text": {
           "kind": "text",
           "marks": {
-            "fontFamily": { "expand": "after" },
-            "fontStyle": { "expand": "after" },
-            "fontVersion": { "expand": "after" },
-            "size": { "expand": "after" },
-            "leading": { "expand": "after" },
-            "tracking": { "expand": "after" },
-            "kerning": { "expand": "after" },
-            "baselineShift": { "expand": "after" },
-            "hScale": { "expand": "after" },
-            "vScale": { "expand": "after" },
-            "rotation": { "expand": "after" },
-            "fill": { "expand": "after" },
-            "stroke": { "expand": "after" },
-            "strokeWidth": { "expand": "after" },
-            "underline": { "expand": "after" },
-            "strikethrough": { "expand": "after" },
-            "allCaps": { "expand": "after" },
-            "features": { "expand": "after" },
-            "styleName": { "expand": "after" },
-            "overprintFill": { "expand": "after" },
-            "overprintStroke": { "expand": "after" },
-            "strokeCap": { "expand": "after" },
-            "strokeJoin": { "expand": "after" },
-            "strokeMiterLimit": { "expand": "after" },
-            "strokeDash": { "expand": "after" },
-            "position": { "expand": "after" },
-            "smallCaps": { "expand": "after" },
-            "charAlign": { "expand": "after" },
-            "paraJustify": { "expand": "none" },
-            "paraJustifyAuto": { "expand": "none" },
-            "paraLeftIndent": { "expand": "none" },
-            "paraRightIndent": { "expand": "none" },
-            "paraFirstLineIndent": { "expand": "none" },
-            "paraSpaceBefore": { "expand": "none" },
-            "paraSpaceAfter": { "expand": "none" },
-            "paraHyphenate": { "expand": "none" },
-            "paraComposer": { "expand": "none" },
-            "paraTabs": { "expand": "none" },
-            "paraStyleName": { "expand": "none" },
-            "paraMojikumi": { "expand": "none" },
-            "paraDirection": { "expand": "none" },
-            "paraLeadingModel": { "expand": "none" },
-            "paraBurasagari": { "expand": "none" },
-            "paraKinsoku": { "expand": "none" },
-            "inline": { "expand": "none" }
+            "fontFamily": { "expand": "after", "kind": "string", "description": "The font family." },
+            "fontStyle": { "expand": "after", "kind": "string", "description": "The style in the family." },
+            "fontVersion": { "expand": "after", "kind": "string", "description": "The installed version of the font." },
+            "size": { "expand": "after", "unit": "pt", "description": "The type size." },
+            "leading": { "expand": "after", "unit": "pt", "description": "Left out: Auto (120% of the size)." },
+            "tracking": { "expand": "after", "type": "EmThousandths" },
+            "kerning": { "expand": "after", "type": "EmThousandths", "description": "Manual kerning; left out: from the font's metrics." },
+            "baselineShift": { "expand": "after", "unit": "pt" },
+            "hScale": { "expand": "after", "type": "Percent" },
+            "vScale": { "expand": "after", "type": "Percent" },
+            "rotation": { "expand": "after", "unit": "deg", "description": "Counter-clockwise." },
+            "fill": { "expand": "after", "type": "Paint" },
+            "stroke": { "expand": "after", "type": "Paint" },
+            "strokeWidth": { "expand": "after", "unit": "pt" },
+            "underline": { "expand": "after", "kind": "boolean" },
+            "strikethrough": { "expand": "after", "kind": "boolean" },
+            "allCaps": { "expand": "after", "kind": "boolean" },
+            "features": { "expand": "after", "items": { "kind": "string" }, "description": "OpenType features that differ from the defaults." },
+            "styleName": { "expand": "after", "kind": "string", "description": "The character style." },
+            "overprintFill": { "expand": "after", "kind": "boolean" },
+            "overprintStroke": { "expand": "after", "kind": "boolean" },
+            "strokeCap": { "expand": "after", "values": ["butt", "round", "square"] },
+            "strokeJoin": { "expand": "after", "values": ["miter", "round", "bevel"] },
+            "strokeMiterLimit": { "expand": "after", "type": "Multiple", "description": "A multiple of the stroke weight." },
+            "strokeDash": { "expand": "after", "type": "Dash" },
+            "position": { "expand": "after", "type": "CharPosition" },
+            "smallCaps": { "expand": "after", "type": "Percent", "description": "Of the type size." },
+            "charAlign": { "expand": "after", "values": ["romanBaseline", "emBoxTop", "emBoxCenter", "emBoxBottom", "icfTop", "icfBottom"] },
+            "paraJustify": { "expand": "none", "values": ["auto", "left", "center", "right", "justifyLeft", "justifyCenter", "justifyRight", "justifyAll"] },
+            "paraJustifyAuto": { "expand": "none", "kind": "boolean" },
+            "paraLeftIndent": { "expand": "none", "unit": "pt" },
+            "paraRightIndent": { "expand": "none", "unit": "pt" },
+            "paraFirstLineIndent": { "expand": "none", "unit": "pt" },
+            "paraSpaceBefore": { "expand": "none", "unit": "pt" },
+            "paraSpaceAfter": { "expand": "none", "unit": "pt" },
+            "paraHyphenate": { "expand": "none", "kind": "boolean" },
+            "paraComposer": { "expand": "none", "values": ["singleLine", "everyLine"] },
+            "paraTabs": { "expand": "none", "items": { "type": "TabStop" } },
+            "paraStyleName": { "expand": "none", "kind": "string", "description": "The paragraph style." },
+            "paraMojikumi": { "expand": "none", "values": ["none", "lineEndHalf"] },
+            "paraDirection": { "expand": "none", "values": ["leftToRight", "rightToLeft"] },
+            "paraLeadingModel": { "expand": "none", "values": ["romanBaseline", "emBoxTop"] },
+            "paraBurasagari": { "expand": "none", "values": ["none", "standard", "forced"] },
+            "paraKinsoku": { "expand": "none", "values": ["none", "hard", "soft"] },
+            "inline": { "expand": "none", "type": "InlineArt" }
           }
         }
       }
+    }
+  },
+  "definitions": {
+    "Point": { "members": { "x": { "unit": "pt" }, "y": { "unit": "pt" } }, "description": "A point in the drawing's space (y down)." },
+    "Vec2": { "members": { "x": { "unit": "pt" }, "y": { "unit": "pt" } }, "description": "An offset in the drawing's space (y down)." },
+    "XY": { "tuple": [{ "unit": "pt", "description": "x" }, { "unit": "pt", "description": "y" }], "description": "A point as `[x, y]` (y down)." },
+    "Rect": {
+      "members": {
+        "x0": { "unit": "pt", "description": "Left." },
+        "y0": { "unit": "pt", "description": "Top." },
+        "x1": { "unit": "pt", "description": "Right." },
+        "y1": { "unit": "pt", "description": "Bottom." }
+      },
+      "description": "A rectangle by its edges, in the drawing's space (y down)."
+    },
+    "Affine": {
+      "tuple": [
+        { "kind": "number", "description": "a" },
+        { "kind": "number", "description": "b" },
+        { "kind": "number", "description": "c" },
+        { "kind": "number", "description": "d" },
+        { "unit": "pt", "description": "e: the horizontal move." },
+        { "unit": "pt", "description": "f: the vertical move." }
+      ],
+      "description": "An affine transform `[a, b, c, d, e, f]` mapping (x, y) to (a·x + c·y + e, b·x + d·y + f)."
+    },
+    "PathData": { "members": { "subpaths": { "items": { "type": "SubPath" } } }, "description": "A path: its subpaths in order." },
+    "SubPath": {
+      "members": { "anchors": { "items": { "type": "Anchor" } }, "closed": { "kind": "boolean" } },
+      "description": "One subpath: its anchor points in order, and whether it closes back to the first."
+    },
+    "Anchor": {
+      "members": {
+        "p": { "type": "XY", "description": "The anchor point." },
+        "in": { "type": "XY", "description": "The handle on the side of the previous anchor; left out: on the anchor point.", "optional": true },
+        "out": { "type": "XY", "description": "The handle on the side of the next anchor; left out: on the anchor point.", "optional": true },
+        "kind": { "values": ["corner", "smooth"], "description": "Smooth: the handles stay in line.", "default": "corner" }
+      },
+      "description": "An anchor point with its handles."
+    },
+    "CornerKind": { "values": ["round", "invertedRound", "chamfer"], "description": "A live corner's shape." },
+    "NameRef": {
+      "description": "A reference by name to a swatch, a symbol or a pattern: `{ref, name}` while the name names one of the drawing's (it follows a rename), else the name as written.",
+      "oneOf": [
+        { "kind": "string", "description": "A name that names nothing in the drawing." },
+        {
+          "members": {
+            "ref": { "kind": "string", "description": "The object id of the swatch, symbol or pattern." },
+            "name": { "kind": "string", "description": "Its name when the reference was written." }
+          }
+        }
+      ]
+    },
+    "ObjectRef": {
+      "description": "An object of the drawing by its object id; a link a damaged file holds to a graphic style the drawing lacks keeps that style's own number.",
+      "oneOf": [
+        { "kind": "string", "description": "The object id." },
+        { "kind": "integer", "description": "The number of a graphic style the drawing lacks." }
+      ]
+    },
+    "Color": {
+      "tag": "model",
+      "variants": {
+        "rgb": { "members": { "r": { "unit": "ratio" }, "g": { "unit": "ratio" }, "b": { "unit": "ratio" } } },
+        "cmyk": { "members": { "c": { "unit": "ratio" }, "m": { "unit": "ratio" }, "y": { "unit": "ratio" }, "k": { "unit": "ratio" } } },
+        "gray": { "members": { "k": { "unit": "ratio", "description": "The amount of black ink." } } },
+        "lab": {
+          "members": {
+            "l": { "kind": "number", "description": "Lightness, 0 to 100." },
+            "a": { "kind": "number", "description": "Green (negative) to red, about -128 to 127." },
+            "b": { "kind": "number", "description": "Blue (negative) to yellow, about -128 to 127." }
+          },
+          "description": "CIE L*a*b*, D50."
+        }
+      },
+      "description": "A colour in the model `model` names."
+    },
+    "BlendMode": {
+      "values": [
+        "normal",
+        "darken",
+        "multiply",
+        "colorBurn",
+        "lighten",
+        "screen",
+        "colorDodge",
+        "overlay",
+        "softLight",
+        "hardLight",
+        "difference",
+        "exclusion",
+        "hue",
+        "saturation",
+        "color",
+        "luminosity"
+      ],
+      "description": "A blending mode."
+    },
+    "Paint": {
+      "tag": "kind",
+      "variants": {
+        "none": { "description": "No paint." },
+        "solid": {
+          "members": {
+            "color": { "type": "Color", "description": "The colour shown: with a swatch link, the swatch's colour at `tint`." },
+            "swatch": { "type": "NameRef", "description": "The global or spot swatch the colour is linked to.", "optional": true },
+            "tint": { "unit": "ratio", "description": "The tint of the linked swatch.", "default": 1 }
+          }
+        },
+        "gradient": {
+          "members": {
+            "gradient": { "type": "Gradient" },
+            "geom": {
+              "type": "GradientGeom",
+              "description": "Where the gradient lies; left out: fitted to the object's bounds at `angle`.",
+              "optional": true
+            },
+            "angle": { "unit": "deg", "description": "The angle a fitted gradient runs at, counter-clockwise." },
+            "swatch": { "type": "NameRef", "description": "The gradient swatch it is linked to.", "optional": true },
+            "freeform": { "type": "Freeform", "description": "A freeform gradient's points; left out: placed on the object's box.", "optional": true }
+          }
+        },
+        "pattern": {
+          "members": {
+            "pattern": { "type": "NameRef", "description": "The pattern swatch." },
+            "xf": { "type": "Affine", "description": "Pattern space to the drawing; left out: the identity.", "optional": true }
+          }
+        }
+      },
+      "description": "A fill or stroke paint."
+    },
+    "Gradient": {
+      "members": { "kind": { "values": ["linear", "radial", "freeform"] }, "stops": { "items": { "type": "GradientStop" } } },
+      "description": "A gradient's kind and colour stops."
+    },
+    "GradientStop": {
+      "members": {
+        "offset": { "unit": "ratio", "description": "Where along the gradient." },
+        "color": { "type": "Color" },
+        "opacity": { "unit": "ratio" },
+        "midpoint": { "unit": "ratio", "description": "The midpoint to the next stop (0.13 to 0.87)." },
+        "swatch": { "type": "NameRef", "description": "The swatch the stop's colour is linked to.", "optional": true },
+        "tint": { "unit": "ratio", "description": "The tint of the linked swatch.", "default": 1 }
+      }
+    },
+    "GradientGeom": {
+      "members": {
+        "start": { "type": "Point" },
+        "end": { "type": "Point" },
+        "aspect": { "kind": "number", "description": "A radial gradient's height over its width (1: a circle)." },
+        "focal": { "type": "Point", "description": "A radial gradient's focal point; left out: `start`.", "optional": true }
+      }
+    },
+    "Freeform": {
+      "members": {
+        "points": { "items": { "type": "FreeformPoint" } },
+        "lines": {
+          "items": { "items": { "kind": "integer" } },
+          "description": "Each line a smooth curve through the points at these indexes.",
+          "optional": true
+        },
+        "mode": { "values": ["points", "lines"], "default": "points" }
+      }
+    },
+    "FreeformPoint": {
+      "members": {
+        "at": { "type": "Point" },
+        "color": { "type": "Color" },
+        "opacity": { "unit": "ratio" },
+        "spread": { "unit": "ratio", "description": "The radius of the disc of pure colour around the point." }
+      }
+    },
+    "Appearance": {
+      "members": {
+        "items": { "items": { "type": "AppearanceItem" }, "description": "Fills and strokes, bottom first." },
+        "effects": { "items": { "type": "Effect" }, "description": "Effects on the whole object, in order.", "optional": true },
+        "contentsIndex": {
+          "kind": "integer",
+          "description": "Groups, layers and type: how many items paint below the contents; left out: every item paints above them.",
+          "optional": true
+        }
+      },
+      "description": "Fills, strokes and effects."
+    },
+    "AppearanceItem": { "tag": "kind", "variants": { "fill": { "type": "FillLayer" }, "stroke": { "type": "StrokeLayer" } } },
+    "FillLayer": {
+      "members": {
+        "paint": { "type": "Paint" },
+        "opacity": { "unit": "ratio", "default": 1 },
+        "blend": { "type": "BlendMode", "default": "normal" },
+        "visible": { "kind": "boolean", "default": true },
+        "effects": { "items": { "type": "Effect" }, "optional": true },
+        "overprint": { "kind": "boolean", "default": false }
+      }
+    },
+    "StrokeLayer": {
+      "members": {
+        "paint": { "type": "Paint" },
+        "width": { "unit": "pt", "description": "The stroke weight." },
+        "cap": { "values": ["butt", "round", "square"], "default": "butt" },
+        "join": { "values": ["miter", "round", "bevel"], "default": "miter" },
+        "miterLimit": { "type": "Multiple", "description": "The miter limit, a multiple of the stroke weight.", "default": 10 },
+        "align": { "values": ["center", "inside", "outside"], "default": "center" },
+        "dash": { "type": "Dash", "optional": true },
+        "startArrow": {
+          "values": [
+            "triangle",
+            "triangleOpen",
+            "circle",
+            "circleOpen",
+            "square",
+            "squareOpen",
+            "bar",
+            "diamond",
+            "arrow",
+            "arrowOpen",
+            "barbed",
+            "halfArrowLeft",
+            "halfArrowRight",
+            "concave",
+            "doubleBar",
+            "feather",
+            "dotOnBar",
+            "chevron",
+            "doubleArrow",
+            "target",
+            "star",
+            "cross",
+            "plus",
+            "hexagon",
+            "hexagonOpen",
+            "tag",
+            "tagOpen",
+            "halfCircle",
+            "drop",
+            "slash",
+            "doubleSlash",
+            "diamondOpen",
+            "triangleReverse",
+            "swallowtail",
+            "bracket",
+            "fork",
+            "leaf",
+            "kite",
+            "triangleBar",
+            "oval"
+          ],
+          "optional": true
+        },
+        "endArrow": {
+          "values": [
+            "triangle",
+            "triangleOpen",
+            "circle",
+            "circleOpen",
+            "square",
+            "squareOpen",
+            "bar",
+            "diamond",
+            "arrow",
+            "arrowOpen",
+            "barbed",
+            "halfArrowLeft",
+            "halfArrowRight",
+            "concave",
+            "doubleBar",
+            "feather",
+            "dotOnBar",
+            "chevron",
+            "doubleArrow",
+            "target",
+            "star",
+            "cross",
+            "plus",
+            "hexagon",
+            "hexagonOpen",
+            "tag",
+            "tagOpen",
+            "halfCircle",
+            "drop",
+            "slash",
+            "doubleSlash",
+            "diamondOpen",
+            "triangleReverse",
+            "swallowtail",
+            "bracket",
+            "fork",
+            "leaf",
+            "kite",
+            "triangleBar",
+            "oval"
+          ],
+          "optional": true
+        },
+        "arrowScale": {
+          "tuple": [{ "type": "Percent", "description": "Start." }, { "type": "Percent", "description": "End." }],
+          "description": "The arrowheads' scale.",
+          "default": [100, 100]
+        },
+        "profile": { "type": "WidthProfile", "optional": true },
+        "brush": { "kind": "string", "description": "The brush applied to the stroke, by name.", "optional": true },
+        "opacity": { "unit": "ratio", "default": 1 },
+        "blend": { "type": "BlendMode", "default": "normal" },
+        "visible": { "kind": "boolean", "default": true },
+        "effects": { "items": { "type": "Effect" }, "optional": true },
+        "arrowAlign": { "values": ["extend", "tip"], "default": "extend" },
+        "overprint": { "kind": "boolean", "default": false },
+        "gradientMode": { "values": ["within", "along", "across"], "default": "within" },
+        "pressure": { "type": "PressureProfile", "description": "The pen pressure the stroke was drawn with.", "optional": true }
+      }
+    },
+    "Effect": {
+      "members": {
+        "id": {
+          "kind": "string",
+          "description": "The effect: `distort.roughen`, `stylize.dropShadow`, `plugin.<id>`, ... (the effect catalogue, `effect.list`)."
+        },
+        "params": {
+          "kind": "object",
+          "members": { "*": { "description": "A parameter, as the effect catalogue documents it." } },
+          "description": "The effect's parameters by name; a parameter left out takes the effect's default.",
+          "optional": true
+        },
+        "visible": { "kind": "boolean" }
+      },
+      "description": "A live effect."
+    },
+    "Dash": {
+      "members": {
+        "pattern": { "items": { "unit": "pt" }, "description": "Dash, gap, dash, gap..." },
+        "offset": { "unit": "pt" },
+        "alignCorners": { "kind": "boolean", "description": "Dashes are adjusted to fit corners and path ends." }
+      }
+    },
+    "WidthProfile": {
+      "members": {
+        "points": {
+          "items": {
+            "members": {
+              "at": { "unit": "ratio", "description": "The position along the path." },
+              "left": { "type": "Multiple", "description": "The width on the left, a multiple of half the stroke weight." },
+              "right": { "type": "Multiple", "description": "The width on the right, a multiple of half the stroke weight." }
+            }
+          }
+        }
+      },
+      "description": "A variable width profile, in order along the path."
+    },
+    "PressureProfile": {
+      "members": {
+        "points": { "items": { "members": { "at": { "unit": "ratio", "description": "The position along the path." }, "pressure": { "unit": "ratio" } } } }
+      }
+    },
+    "Percent": { "kind": "number", "description": "Percent, 100 being 100% (the kit's type and brush settings keep percentages; see the format page)." },
+    "Multiple": { "kind": "number", "description": "A multiple of another length, named where it is used." },
+    "EmThousandths": { "kind": "number", "description": "Thousandths of an em (of the type size)." },
+    "CharAttrs": {
+      "members": {
+        "fontFamily": { "kind": "string", "optional": true },
+        "fontStyle": { "kind": "string", "default": "Regular" },
+        "fontVersion": {
+          "kind": "string",
+          "description": "The installed version of the font, when several are installed and the text was set in one the family and style alone would not pick.",
+          "optional": true
+        },
+        "size": { "unit": "pt", "description": "The type size.", "optional": true },
+        "leading": { "unit": "pt", "description": "Left out: Auto (120% of the size).", "optional": true },
+        "tracking": { "type": "EmThousandths", "default": 0 },
+        "kerning": { "type": "EmThousandths", "description": "Manual kerning; left out: from the font's metrics.", "optional": true },
+        "baselineShift": { "unit": "pt", "default": 0 },
+        "hScale": { "type": "Percent", "description": "Horizontal scale.", "default": 100 },
+        "vScale": { "type": "Percent", "description": "Vertical scale.", "default": 100 },
+        "rotation": { "unit": "deg", "description": "Counter-clockwise.", "default": 0 },
+        "fill": { "type": "Paint", "optional": true },
+        "stroke": { "type": "Paint", "default": { "kind": "none" } },
+        "strokeWidth": { "unit": "pt", "default": 0 },
+        "underline": { "kind": "boolean", "default": false },
+        "strikethrough": { "kind": "boolean", "default": false },
+        "allCaps": { "kind": "boolean", "default": false },
+        "features": { "items": { "kind": "string" }, "description": "OpenType features that differ from the defaults: `dlig` on, `-liga` off.", "optional": true },
+        "styleName": { "kind": "string", "description": "The character style these attributes come from.", "optional": true },
+        "overprintFill": { "kind": "boolean", "default": false },
+        "overprintStroke": { "kind": "boolean", "default": false },
+        "strokeCap": { "values": ["butt", "round", "square"], "default": "butt" },
+        "strokeJoin": { "values": ["miter", "round", "bevel"], "default": "miter" },
+        "strokeMiterLimit": { "type": "Multiple", "description": "A multiple of the stroke weight.", "default": 10 },
+        "strokeDash": { "type": "Dash", "optional": true },
+        "position": { "type": "CharPosition", "default": { "kind": "normal" } },
+        "smallCaps": { "type": "Percent", "description": "Small caps at this percentage of the size; left out: off.", "optional": true },
+        "charAlign": { "values": ["romanBaseline", "emBoxTop", "emBoxCenter", "emBoxBottom", "icfTop", "icfBottom"], "default": "romanBaseline" }
+      },
+      "description": "Character attributes. A run's style holds every attribute without a default; a character style holds the attributes it sets."
+    },
+    "CharPosition": {
+      "tag": "kind",
+      "variants": { "normal": { "description": "Neither." }, "superscript": { "type": "ScriptMetrics" }, "subscript": { "type": "ScriptMetrics" } },
+      "description": "Superscript or subscript."
+    },
+    "ScriptMetrics": {
+      "members": {
+        "size": { "type": "Percent", "description": "Of the type size." },
+        "position": { "type": "Percent", "description": "The baseline offset, of the type size." }
+      }
+    },
+    "ParaAttrs": {
+      "members": {
+        "justify": { "values": ["auto", "left", "center", "right", "justifyLeft", "justifyCenter", "justifyRight", "justifyAll"], "default": "left" },
+        "justifyAuto": { "kind": "boolean", "default": false },
+        "leftIndent": { "unit": "pt", "default": 0 },
+        "rightIndent": { "unit": "pt", "default": 0 },
+        "firstLineIndent": { "unit": "pt", "default": 0 },
+        "spaceBefore": { "unit": "pt", "default": 0 },
+        "spaceAfter": { "unit": "pt", "default": 0 },
+        "hyphenate": { "kind": "boolean", "default": false },
+        "composer": { "values": ["singleLine", "everyLine"], "default": "everyLine" },
+        "tabs": { "items": { "type": "TabStop" }, "description": "Tab stops by position.", "optional": true },
+        "styleName": { "kind": "string", "description": "The paragraph style these attributes come from.", "optional": true },
+        "mojikumi": { "values": ["none", "lineEndHalf"], "default": "none" },
+        "direction": { "values": ["leftToRight", "rightToLeft"], "description": "Left out: from each paragraph's first strong character.", "optional": true },
+        "leadingModel": { "values": ["romanBaseline", "emBoxTop"], "default": "romanBaseline" },
+        "burasagari": { "values": ["none", "standard", "forced"], "default": "none" },
+        "kinsoku": { "values": ["none", "hard", "soft"], "default": "hard" }
+      },
+      "description": "Paragraph attributes. A paragraph style holds the attributes it sets."
+    },
+    "TabStop": {
+      "members": {
+        "position": { "unit": "pt" },
+        "align": { "values": ["left", "center", "right", "decimal"] },
+        "leader": { "kind": "string", "description": "Leader characters repeated across the gap.", "optional": true },
+        "alignOn": { "format": "char", "description": "A decimal tab aligns on this character." }
+      }
+    },
+    "InlineArt": {
+      "members": {
+        "symbol": { "type": "NameRef", "description": "The symbol drawn in the text." },
+        "scale": { "type": "Multiple", "description": "The art's height, a multiple of the type size." },
+        "baselineShift": { "unit": "pt", "description": "Positive is up." }
+      },
+      "description": "An inline graphic: a symbol set in the text as one character."
+    },
+    "TextRun": {
+      "members": { "text": { "kind": "string" }, "style": { "type": "CharAttrs" }, "inline": { "type": "InlineArt", "optional": true } },
+      "description": "Characters sharing one style, or one inline graphic."
+    },
+    "TextKind": {
+      "tag": "kind",
+      "variants": {
+        "point": { "description": "Point type: anchored at the first baseline's start." },
+        "area": { "members": { "frame": { "type": "PathData", "description": "The frame the type flows in." } } },
+        "onPath": {
+          "members": {
+            "path": { "type": "PathData" },
+            "start": { "unit": "ratio", "description": "The start bracket, along the path." },
+            "end": { "unit": "ratio", "description": "The end bracket; left out: the end of the path.", "optional": true }
+          }
+        }
+      },
+      "description": "Point type, area type or type on a path."
+    },
+    "AreaOptions": {
+      "members": {
+        "rows": { "kind": "integer" },
+        "columns": { "kind": "integer" },
+        "gutter": { "unit": "pt" },
+        "inset": { "unit": "pt" },
+        "firstBaseline": { "values": ["ascent", "capHeight", "xHeight", "leading", "fixed"] },
+        "firstBaselineMin": { "unit": "pt" },
+        "verticalAlign": { "values": ["top", "center", "bottom", "justify"] },
+        "fit": { "type": "AreaFit", "default": { "kind": "none" } }
+      },
+      "description": "Area Type Options."
+    },
+    "AreaFit": {
+      "tag": "kind",
+      "variants": {
+        "none": { "description": "The frame keeps its size." },
+        "autoHeight": { "description": "The frame's height follows the text." },
+        "shrinkText": { "members": { "minPercent": { "type": "Percent", "description": "The smallest scale the text shrinks to." } } }
+      }
+    },
+    "WrapShape": {
+      "members": { "path": { "type": "PathData" }, "offset": { "unit": "pt" }, "invert": { "kind": "boolean" } },
+      "description": "An object area type wraps around, in text space."
+    },
+    "TextWrap": {
+      "members": {
+        "offset": { "unit": "pt", "description": "The distance kept between the text and the object." },
+        "invert": { "kind": "boolean", "description": "Text flows inside the object." }
+      }
+    },
+    "NodeData": {
+      "tag": "kind",
+      "variants": {
+        "layer": { "type": "LayerData" },
+        "group": { "type": "GroupData" },
+        "path": { "type": "PathNodeData" },
+        "compound": { "type": "CompoundData" },
+        "text": { "type": "TextData" },
+        "image": { "type": "ImageData" },
+        "symbolInstance": { "type": "SymbolInstanceData" },
+        "blend": { "type": "BlendData" },
+        "envelope": { "type": "EnvelopeData" },
+        "mesh": { "type": "MeshData" },
+        "repeat": { "type": "RepeatData" },
+        "placedDocument": { "type": "PlacedDocumentData" }
+      },
+      "description": "What an object is and its geometry."
+    },
+    "LayerData": {
+      "members": {
+        "color": { "type": "LayerColor", "description": "The layer's highlight colour." },
+        "template": { "kind": "boolean" },
+        "printable": { "kind": "boolean" },
+        "children": {
+          "items": { "type": "Art" },
+          "description": "The layer's contents, bottom first. Left out of a Node's `data`: there they are the node's children in the tree.",
+          "optional": true
+        },
+        "clip": { "kind": "boolean", "description": "The first object clips the rest.", "default": false },
+        "preview": { "kind": "boolean", "description": "Off: the layer shows as outlines.", "default": true },
+        "dimImages": { "unit": "ratio", "description": "Images on the layer are shown at this opacity.", "optional": true }
+      }
+    },
+    "GroupData": {
+      "members": {
+        "children": {
+          "items": { "type": "Art" },
+          "description": "The members, bottom first. Left out of a Node's `data`: there they are the node's children in the tree.",
+          "optional": true
+        },
+        "clip": { "kind": "boolean", "description": "A clip group." }
+      }
+    },
+    "PathNodeData": {
+      "members": {
+        "path": { "type": "PathData" },
+        "rule": { "values": ["nonZero", "evenOdd"], "default": "nonZero" },
+        "live": { "type": "LiveShape", "description": "The live shape the path is drawn from.", "optional": true },
+        "clipping": { "kind": "boolean", "description": "The clipping path of a clip group.", "default": false },
+        "guide": { "kind": "boolean", "description": "A guide made of the path.", "default": false }
+      }
+    },
+    "CompoundData": {
+      "members": {
+        "children": {
+          "items": { "type": "Art" },
+          "description": "The member paths. Left out of a Node's `data`: there they are the node's children in the tree.",
+          "optional": true
+        },
+        "rule": { "values": ["nonZero", "evenOdd"] }
+      }
+    },
+    "TextData": {
+      "members": {
+        "vertical": { "kind": "boolean", "default": false },
+        "textKind": { "type": "TextKind" },
+        "xf": { "type": "Affine", "description": "Text space to the drawing." },
+        "runs": { "items": { "type": "TextRun" }, "description": "The characters. Left out of a Node's `data`: there they are its `text`.", "optional": true },
+        "para": {
+          "type": "ParaAttrs",
+          "description": "The attributes of every paragraph `paras` does not list. Left out of a Node's `data`.",
+          "optional": true
+        },
+        "paras": { "items": { "type": "ParaAttrs" }, "description": "Each paragraph's attributes. Left out of a Node's `data`.", "optional": true },
+        "area": { "type": "AreaOptions", "optional": true },
+        "pathEffect": { "values": ["rainbow", "skew", "3dRibbon", "stairStep", "gravity"], "default": "rainbow" },
+        "pathAlign": { "values": ["ascender", "descender", "center", "baseline"], "default": "baseline" },
+        "pathSpacing": { "unit": "pt", "default": 0 },
+        "wrap": { "items": { "type": "WrapShape" }, "description": "Objects the area type wraps around, as the engine resolved them.", "optional": true }
+      }
+    },
+    "ImageData": {
+      "members": {
+        "key": { "kind": "string", "description": "The `key` of the Image object with the bytes." },
+        "width": { "unit": "px", "description": "The image's width." },
+        "height": { "unit": "px", "description": "The image's height." },
+        "xf": { "type": "Affine", "description": "The image's pixels to the drawing (a pixel is a point at 100%)." },
+        "link": { "type": "LinkInfo", "description": "A linked image's file.", "optional": true },
+        "placement": { "type": "PlacementOptions", "optional": true }
+      }
+    },
+    "SymbolInstanceData": { "members": { "symbol": { "type": "NameRef" }, "xf": { "type": "Affine" } } },
+    "BlendData": {
+      "members": {
+        "children": {
+          "items": { "type": "Art" },
+          "description": "The key objects. Left out of a Node's `data`: there they are the node's children in the tree.",
+          "optional": true
+        },
+        "spec": { "type": "BlendSpec" }
+      }
+    },
+    "EnvelopeData": {
+      "members": {
+        "content": {
+          "items": { "type": "Art" },
+          "description": "The distorted art. Left out of a Node's `data`: there they are the node's children in the tree.",
+          "optional": true
+        },
+        "envelopeKind": { "type": "EnvelopeKind" },
+        "fidelity": { "kind": "number", "description": "0 to 100." },
+        "editing": { "kind": "boolean", "description": "The contents are being edited." },
+        "options": { "type": "EnvelopeOptions", "optional": true },
+        "frame": { "type": "Affine", "optional": true }
+      }
+    },
+    "MeshData": {
+      "members": {
+        "rows": { "kind": "integer" },
+        "cols": { "kind": "integer" },
+        "points": { "items": { "type": "MeshPoint" }, "description": "(rows + 1) × (cols + 1) points, row by row." }
+      }
+    },
+    "RepeatData": {
+      "members": {
+        "repeatKind": { "type": "RepeatKind" },
+        "source": {
+          "items": { "type": "Art" },
+          "description": "The repeated art. Left out of a Node's `data`: there they are the node's children in the tree.",
+          "optional": true
+        }
+      }
+    },
+    "PlacedDocumentData": {
+      "members": {
+        "link": { "type": "LinkInfo", "description": "The file; its `page` is the artboard shown." },
+        "key": { "kind": "string", "description": "The `key` of the Image object with the file's bytes." },
+        "bounding": { "kind": "boolean", "description": "The art's bounds instead of the artboard.", "default": false },
+        "width": { "unit": "pt", "description": "The artboard's (or the art's) width at 100%." },
+        "height": { "unit": "pt" },
+        "xf": { "type": "Affine" },
+        "placement": { "type": "PlacementOptions", "optional": true }
+      }
+    },
+    "LayerColor": {
+      "tag": "kind",
+      "variants": {
+        "preset": { "members": { "index": { "kind": "integer", "description": "One of the preset colours." } } },
+        "custom": { "members": { "color": { "format": "rgb" } } }
+      }
+    },
+    "LiveShape": {
+      "tag": "kind",
+      "variants": {
+        "rectangle": {
+          "members": {
+            "w": { "unit": "pt" },
+            "h": { "unit": "pt" },
+            "radii": { "tuple": [{ "unit": "pt" }, { "unit": "pt" }, { "unit": "pt" }, { "unit": "pt" }], "description": "The corner radii." },
+            "kinds": { "tuple": [{ "type": "CornerKind" }, { "type": "CornerKind" }, { "type": "CornerKind" }, { "type": "CornerKind" }], "optional": true },
+            "xf": { "type": "Affine" }
+          }
+        },
+        "ellipse": {
+          "members": {
+            "w": { "unit": "pt" },
+            "h": { "unit": "pt" },
+            "pie": {
+              "tuple": [{ "unit": "deg", "description": "Start." }, { "unit": "deg", "description": "End." }],
+              "description": "The pie's angles, counter-clockwise."
+            },
+            "xf": { "type": "Affine" }
+          }
+        },
+        "polygon": {
+          "members": {
+            "radius": { "unit": "pt" },
+            "sides": { "kind": "integer" },
+            "xf": { "type": "Affine" },
+            "radii": { "items": { "unit": "pt" }, "optional": true },
+            "kinds": { "items": { "type": "CornerKind" }, "optional": true }
+          }
+        },
+        "line": { "members": { "a": { "type": "Point" }, "b": { "type": "Point" } } },
+        "path": {
+          "members": {
+            "base": { "type": "PathData", "description": "The path before its live corners." },
+            "radii": { "items": { "unit": "pt" }, "optional": true },
+            "kinds": { "items": { "type": "CornerKind" }, "optional": true }
+          }
+        }
+      },
+      "description": "A live shape."
+    },
+    "LinkInfo": {
+      "members": {
+        "path": { "kind": "string", "description": "The file's absolute path." },
+        "relative": { "kind": "string", "description": "The path relative to the drawing's folder.", "optional": true },
+        "modified": { "kind": "integer", "description": "The file's modification time when last read, milliseconds since the Unix epoch.", "optional": true },
+        "size": { "kind": "integer", "description": "The file's size in bytes when last read.", "optional": true },
+        "hash": { "kind": "string", "description": "The hash of the file's bytes when last read.", "optional": true },
+        "page": { "kind": "integer", "description": "The page shown (1-based).", "optional": true }
+      }
+    },
+    "PlacementOptions": {
+      "members": {
+        "preserve": { "values": ["transforms", "bounds", "fileDimensions", "fit", "fill"] },
+        "align": { "values": ["topLeft", "top", "topRight", "left", "center", "right", "bottomLeft", "bottom", "bottomRight"] },
+        "clip": { "kind": "boolean", "default": false }
+      }
+    },
+    "BlendSpec": {
+      "members": {
+        "spacing": { "type": "BlendSpacing" },
+        "orientation": { "values": ["alignToPage", "alignToPath"] },
+        "spine": { "type": "PathData", "optional": true },
+        "keyAnchors": { "items": { "kind": "integer" }, "description": "The spine anchor each key object sits on.", "optional": true },
+        "starts": {
+          "items": { "members": { "key": { "kind": "integer" }, "anchor": { "kind": "integer" } } },
+          "description": "The anchor each key object's blend starts from, for the keys that have one.",
+          "optional": true
+        }
+      }
+    },
+    "BlendSpacing": {
+      "tag": "kind",
+      "variants": {
+        "smoothColor": { "description": "Steps from the colour difference." },
+        "steps": { "members": { "steps": { "kind": "integer" } } },
+        "distance": { "members": { "distance": { "unit": "pt" } } }
+      }
+    },
+    "EnvelopeKind": {
+      "tag": "kind",
+      "variants": {
+        "warp": {
+          "members": {
+            "style": { "kind": "string", "description": "One of the warp styles (`arc`, `arcLower`, ...)." },
+            "bend": { "type": "Percent", "description": "-100 to 100." },
+            "h": { "type": "Percent", "description": "-100 to 100." },
+            "v": { "type": "Percent", "description": "-100 to 100." },
+            "horizontal": { "kind": "boolean" }
+          }
+        },
+        "mesh": {
+          "members": {
+            "rows": { "kind": "integer" },
+            "cols": { "kind": "integer" },
+            "points": { "items": { "type": "Point" }, "description": "Row by row." },
+            "handles": {
+              "items": { "tuple": [{ "type": "Vec2" }, { "type": "Vec2" }, { "type": "Vec2" }, { "type": "Vec2" }] },
+              "description": "Each point's handles as offsets.",
+              "optional": true
+            }
+          }
+        },
+        "topObject": { "members": { "path": { "type": "PathData" } } }
+      }
+    },
+    "EnvelopeOptions": {
+      "members": {
+        "antiAlias": { "kind": "boolean" },
+        "preserveShape": { "values": ["clippingMask", "transparency"] },
+        "distortAppearance": { "kind": "boolean" },
+        "distortLinearGradients": { "kind": "boolean" },
+        "distortPatternFills": { "kind": "boolean" }
+      }
+    },
+    "MeshPoint": {
+      "members": {
+        "p": { "type": "Point" },
+        "color": { "type": "Color" },
+        "opacity": { "unit": "ratio" },
+        "handles": {
+          "tuple": [{ "type": "Vec2" }, { "type": "Vec2" }, { "type": "Vec2" }, { "type": "Vec2" }],
+          "description": "Tangent handles as offsets from `p`."
+        }
+      }
+    },
+    "RepeatKind": {
+      "tag": "kind",
+      "variants": {
+        "radial": {
+          "members": {
+            "instances": { "kind": "integer" },
+            "radius": { "unit": "pt" },
+            "center": { "type": "Point" },
+            "reverseOverlap": { "kind": "boolean" },
+            "startAngle": { "unit": "deg" },
+            "endAngle": { "unit": "deg" }
+          }
+        },
+        "grid": {
+          "members": {
+            "hSpacing": { "unit": "pt" },
+            "vSpacing": { "unit": "pt" },
+            "rows": { "kind": "integer" },
+            "cols": { "kind": "integer" },
+            "gridType": { "type": "TileType" },
+            "flipRows": { "kind": "boolean" },
+            "flipCols": { "kind": "boolean" }
+          }
+        },
+        "mirror": { "members": { "angle": { "unit": "deg", "description": "The axis' angle (90: vertical)." }, "center": { "type": "Point" } } }
+      }
+    },
+    "TileType": {
+      "tag": "kind",
+      "variants": {
+        "grid": { "description": "A grid." },
+        "brickByRow": { "members": { "offset": { "unit": "ratio", "description": "Of the tile width." } } },
+        "brickByColumn": { "members": { "offset": { "unit": "ratio", "description": "Of the tile height." } } },
+        "hexByColumn": { "description": "Hexagonal tiles in columns." },
+        "hexByRow": { "description": "Hexagonal tiles in rows." }
+      }
+    },
+    "NodeProps": {
+      "members": {
+        "opacity": { "unit": "ratio", "default": 1 },
+        "blend": { "type": "BlendMode", "default": "normal" },
+        "isolate": { "kind": "boolean", "description": "Isolate Blending.", "default": false },
+        "knockout": { "values": ["neutral", "off", "on"], "description": "Knockout Group.", "default": "neutral" },
+        "knockoutShape": { "kind": "boolean", "default": false },
+        "mask": { "type": "OpacityMask", "optional": true },
+        "trace": { "type": "Trace", "optional": true },
+        "wrap": { "type": "TextWrap", "description": "Area type below flows around the object.", "optional": true },
+        "graph": { "type": "GraphSpec", "description": "A graph object's data and options.", "optional": true },
+        "seriesIndex": { "kind": "integer", "description": "A graph's series this art draws.", "optional": true },
+        "regionPaint": { "kind": "boolean", "default": false },
+        "shaper": { "type": "ShaperSpec", "optional": true },
+        "graphicStyle": { "type": "ObjectRef", "description": "The graphic style the object is linked to.", "optional": true },
+        "attrs": { "type": "ObjectAttributes", "optional": true },
+        "slice": { "type": "SliceOptions", "description": "An object slice.", "optional": true },
+        "bboxAngle": { "unit": "deg", "description": "The angle of the object's bounding box, counter-clockwise.", "default": 0 },
+        "perspective": { "type": "PerspectiveAttachment", "optional": true }
+      },
+      "description": "Everything of an object besides its name, visibility, lock, appearance and data."
+    },
+    "Art": {
+      "type": "NodeProps",
+      "description": "An object written whole, its children inside its `kind`: the art of an opacity mask, a pattern or a brush.",
+      "members": {
+        "id": { "kind": "integer" },
+        "name": { "kind": "string", "optional": true },
+        "visible": { "kind": "boolean", "default": true },
+        "locked": { "kind": "boolean", "default": false },
+        "appearance": { "type": "Appearance", "optional": true },
+        "kind": { "type": "NodeData", "description": "What the object is, its geometry and its children." }
+      }
+    },
+    "OpacityMask": {
+      "members": {
+        "art": { "type": "Art" },
+        "clip": { "kind": "boolean" },
+        "invert": { "kind": "boolean" },
+        "disabled": { "kind": "boolean" },
+        "linked": { "kind": "boolean" }
+      }
+    },
+    "Trace": {
+      "members": {
+        "preset": { "kind": "string", "description": "The tracing preset.", "optional": true },
+        "params": { "type": "TraceParams", "optional": true },
+        "view": { "values": ["tracingResult", "tracingResultWithOutlines", "outlines", "outlinesWithSourceImage", "sourceImage"], "optional": true }
+      },
+      "description": "An Image Trace object's settings."
+    },
+    "TraceParams": {
+      "members": {
+        "mode": { "values": ["blackAndWhite", "grayscale", "color", "logo"] },
+        "threshold": { "kind": "integer", "description": "0 to 255." },
+        "palette": { "values": ["limited", "fullTone", "automatic", "documentLibrary"] },
+        "colors": { "kind": "integer" },
+        "colorDetail": { "kind": "number", "description": "0 to 100." },
+        "library": { "kind": "string" },
+        "paths": { "kind": "number", "description": "0 to 100." },
+        "corners": { "kind": "number", "description": "0 to 100." },
+        "noise": { "kind": "integer", "description": "In pixels." },
+        "method": { "values": ["abutting", "overlapping"] },
+        "ignoreWhite": { "kind": "boolean" },
+        "snapCurvesToLines": { "kind": "boolean" },
+        "fills": { "kind": "boolean" },
+        "strokes": { "kind": "boolean" },
+        "strokeWidth": { "unit": "px" },
+        "logoColors": { "items": { "format": "rgb" } }
+      }
+    },
+    "GraphSpec": {
+      "members": {
+        "seriesPaints": {
+          "items": {
+            "members": {
+              "fill": { "type": "Paint", "optional": true },
+              "stroke": { "type": "Paint", "optional": true },
+              "strokeWidth": { "unit": "pt", "optional": true }
+            }
+          },
+          "description": "By series."
+        },
+        "kind": { "type": "GraphKind" },
+        "seriesKinds": {
+          "items": { "members": { "series": { "kind": "integer" }, "kind": { "type": "GraphKind" } } },
+          "description": "The series drawn as another kind.",
+          "optional": true
+        },
+        "rect": { "type": "Rect", "description": "The plot rectangle." },
+        "series": { "items": { "kind": "string" } },
+        "categories": { "items": { "kind": "string" } },
+        "rows": { "items": { "items": { "kind": "number" } }, "description": "The data, by category." },
+        "blanks": {
+          "items": { "tuple": [{ "kind": "integer", "description": "Category." }, { "kind": "integer", "description": "Series." }] },
+          "description": "Blank cells.",
+          "optional": true
+        },
+        "columnWidth": { "unit": "ratio" },
+        "clusterWidth": { "unit": "ratio" },
+        "legend": { "kind": "boolean" },
+        "ticks": { "kind": "integer" },
+        "axisMin": { "kind": "number", "optional": true },
+        "axisMax": { "kind": "number", "optional": true },
+        "valueAxis": { "values": ["left", "right", "both"], "default": "left" },
+        "separateScales": { "kind": "boolean", "default": false },
+        "rightSeries": { "items": { "kind": "integer" }, "optional": true },
+        "rightTicks": { "kind": "integer", "default": 0 },
+        "rightAxisMin": { "kind": "number", "optional": true },
+        "rightAxisMax": { "kind": "number", "optional": true },
+        "tickLength": { "type": "TickLength", "default": "short" },
+        "tickMarks": { "kind": "integer", "optional": true },
+        "rightTickLength": { "type": "TickLength", "default": "short" },
+        "rightTickMarks": { "kind": "integer", "optional": true },
+        "categoryTickLength": { "type": "TickLength", "default": "none" },
+        "categoryTickMarks": { "kind": "integer", "optional": true },
+        "ticksBetweenLabels": { "kind": "boolean", "default": false },
+        "prefix": { "kind": "string", "optional": true },
+        "suffix": { "kind": "string", "optional": true },
+        "rightPrefix": { "kind": "string", "optional": true },
+        "rightSuffix": { "kind": "string", "optional": true },
+        "markPoints": { "kind": "boolean" },
+        "connectPoints": { "kind": "boolean" },
+        "edgeToEdge": { "kind": "boolean" },
+        "placed": { "type": "Rect", "description": "The art's bounds when it was last generated.", "optional": true }
+      }
+    },
+    "GraphKind": { "values": ["column", "stackedColumn", "bar", "stackedBar", "line", "area", "scatter", "pie", "radar"] },
+    "TickLength": { "values": ["none", "short", "full"] },
+    "ShaperSpec": {
+      "members": {
+        "faces": {
+          "items": {
+            "members": {
+              "selector": { "members": { "sources": { "items": { "kind": "integer" } }, "anchor": { "type": "Point" } } },
+              "erase": { "kind": "boolean" },
+              "eraseEdges": { "kind": "boolean" },
+              "paintSource": { "kind": "integer", "optional": true },
+              "merge": { "kind": "integer", "optional": true },
+              "paint": { "type": "Appearance", "optional": true }
+            }
+          }
+        },
+        "edges": {
+          "items": {
+            "members": {
+              "source": { "kind": "integer" },
+              "sides": { "tuple": [{ "items": { "kind": "integer" } }, { "items": { "kind": "integer" } }] },
+              "anchor": { "type": "Point" },
+              "erase": { "kind": "boolean" },
+              "paint": { "type": "Appearance", "optional": true }
+            }
+          }
+        }
+      },
+      "description": "A Shaper group's edits over its source paths."
+    },
+    "ObjectAttributes": {
+      "members": {
+        "showCenter": { "kind": "boolean", "optional": true },
+        "imageMap": { "values": ["none", "rectangle", "polygon"], "default": "none" },
+        "url": { "kind": "string", "optional": true },
+        "note": { "kind": "string", "optional": true },
+        "data": { "items": { "members": { "name": { "kind": "string" }, "value": { "kind": "string" } } }, "optional": true }
+      }
+    },
+    "SliceOptions": {
+      "members": {
+        "kind": { "values": ["image", "noImage", "htmlText"], "default": "image" },
+        "name": { "kind": "string", "optional": true },
+        "url": { "kind": "string", "optional": true },
+        "target": { "kind": "string", "optional": true },
+        "message": { "kind": "string", "optional": true },
+        "alt": { "kind": "string", "optional": true },
+        "text": { "kind": "string", "optional": true },
+        "background": { "kind": "string", "description": "`matte` or `#rrggbb`.", "optional": true },
+        "hAlign": { "values": ["default", "left", "center", "right"], "default": "default" },
+        "vAlign": { "values": ["default", "top", "middle", "baseline", "bottom"], "default": "default" }
+      }
+    },
+    "PerspectiveAttachment": {
+      "members": {
+        "plane": { "values": ["left", "right", "ground"], "optional": true },
+        "depth": { "unit": "pt", "default": 0 },
+        "projection": {
+          "tuple": [
+            { "kind": "number" },
+            { "kind": "number" },
+            { "kind": "number" },
+            { "kind": "number" },
+            { "kind": "number" },
+            { "kind": "number" },
+            { "kind": "number" },
+            { "kind": "number" },
+            { "kind": "number" }
+          ],
+          "description": "The projective map, row by row.",
+          "optional": true
+        }
+      }
+    },
+    "DocSetup": {
+      "members": {
+        "bleed": {
+          "tuple": [
+            { "unit": "pt", "description": "Top." },
+            { "unit": "pt", "description": "Bottom." },
+            { "unit": "pt", "description": "Left." },
+            { "unit": "pt", "description": "Right." }
+          ]
+        },
+        "outlineImages": { "kind": "boolean" },
+        "highlightSubstitutedFonts": { "kind": "boolean" },
+        "highlightSubstitutedGlyphs": { "kind": "boolean" },
+        "gridSize": { "values": ["small", "medium", "large"] },
+        "gridColors": { "tuple": [{ "type": "Color" }, { "type": "Color" }], "description": "The transparency grid's colours; the first is also the paper colour." },
+        "simulatePaper": { "kind": "boolean" },
+        "flattenerPreset": { "kind": "string", "optional": true },
+        "discardWhiteOverprint": { "kind": "boolean" },
+        "language": { "kind": "string" },
+        "quotes": {
+          "members": { "double": { "tuple": [{ "format": "char" }, { "format": "char" }] }, "single": { "tuple": [{ "format": "char" }, { "format": "char" }] } }
+        },
+        "typographersQuotes": { "kind": "boolean" },
+        "superscript": { "type": "ScriptMetrics" },
+        "subscript": { "type": "ScriptMetrics" },
+        "smallCapsSize": { "type": "Percent", "description": "Of the type size." },
+        "exportText": { "values": ["editable", "appearance"] },
+        "background": { "values": ["transparent", "white"] }
+      },
+      "description": "Document Setup."
+    },
+    "DocMetadata": {
+      "members": {
+        "author": { "kind": "string" },
+        "authorTitle": { "kind": "string" },
+        "description": { "kind": "string" },
+        "keywords": { "items": { "kind": "string" } },
+        "rating": { "kind": "integer", "description": "0 to 5." },
+        "copyrightStatus": { "values": ["unknown", "copyrighted", "publicDomain"] },
+        "copyrightNotice": { "kind": "string" },
+        "copyrightUrl": { "kind": "string" },
+        "created": { "kind": "string", "description": "An ISO 8601 UTC date.", "optional": true },
+        "modified": { "kind": "string", "description": "An ISO 8601 UTC date.", "optional": true }
+      },
+      "description": "File Info."
+    },
+    "RasterEffects": {
+      "members": {
+        "colorModel": { "values": ["document", "grayscale", "bitmap"] },
+        "background": { "values": ["transparent", "white"] },
+        "antiAlias": { "kind": "boolean" },
+        "clippingMask": { "kind": "boolean" },
+        "addAround": { "unit": "pt" },
+        "preserveSpotColors": { "kind": "boolean" }
+      },
+      "description": "Document Raster Effects Settings besides the resolution."
+    },
+    "Variables": {
+      "members": {
+        "variables": { "items": { "members": { "name": { "kind": "string" }, "kind": { "values": ["text", "visibility"] } } }, "optional": true },
+        "datasets": {
+          "items": {
+            "members": {
+              "name": { "kind": "string" },
+              "values": { "kind": "object", "members": { "*": { "type": "DataValue" } }, "description": "By variable name.", "optional": true }
+            }
+          },
+          "optional": true
+        },
+        "bindings": {
+          "kind": "object",
+          "members": { "*": { "items": { "kind": "string" }, "description": "The variables bound to the object." } },
+          "description": "By object id.",
+          "optional": true
+        }
+      },
+      "description": "Variables, datasets and bindings."
+    },
+    "DataValue": {
+      "tag": "kind",
+      "variants": { "text": { "members": { "text": { "kind": "string" } } }, "visible": { "members": { "visible": { "kind": "boolean" } } } }
+    },
+    "SavedView": { "members": { "name": { "kind": "string" }, "center": { "type": "Point" }, "zoom": { "unit": "ratio" }, "rotation": { "unit": "deg" } } },
+    "Brush": {
+      "members": { "name": { "kind": "string" } },
+      "tag": "kind",
+      "variants": {
+        "calligraphic": {
+          "members": {
+            "angle": { "unit": "deg", "description": "Counter-clockwise from horizontal." },
+            "roundness": { "type": "Percent" },
+            "size": { "unit": "pt" },
+            "variation": {
+              "tuple": [
+                { "unit": "deg", "description": "Angle." },
+                { "type": "Percent", "description": "Roundness." },
+                { "unit": "pt", "description": "Size." }
+              ],
+              "description": "How far each varies either way."
+            },
+            "modes": { "tuple": [{ "type": "Variation" }, { "type": "Variation" }, { "type": "Variation" }], "optional": true }
+          }
+        },
+        "scatter": {
+          "members": {
+            "art": { "type": "Art" },
+            "size": { "tuple": [{ "type": "Percent" }, { "type": "Percent" }] },
+            "spacing": { "tuple": [{ "type": "Percent" }, { "type": "Percent" }] },
+            "scatter": { "tuple": [{ "type": "Percent" }, { "type": "Percent" }] },
+            "rotation": { "tuple": [{ "unit": "deg" }, { "unit": "deg" }] },
+            "rotationRelativeToPath": { "kind": "boolean" },
+            "colorization": { "type": "Colorization" },
+            "modes": { "tuple": [{ "type": "Variation" }, { "type": "Variation" }, { "type": "Variation" }, { "type": "Variation" }], "optional": true }
+          }
+        },
+        "art": {
+          "members": {
+            "art": { "type": "Art" },
+            "direction": { "values": ["leftToRight", "rightToLeft", "topToBottom", "bottomToTop"] },
+            "scale": { "type": "ArtScale" },
+            "width": { "type": "Percent" },
+            "flipAlong": { "kind": "boolean" },
+            "flipAcross": { "kind": "boolean" },
+            "colorization": { "type": "Colorization" }
+          }
+        },
+        "pattern": {
+          "members": {
+            "side": { "type": "Art" },
+            "outerCorner": { "type": "Art", "optional": true },
+            "innerCorner": { "type": "Art", "optional": true },
+            "start": { "type": "Art", "optional": true },
+            "end": { "type": "Art", "optional": true },
+            "scale": { "type": "Percent" },
+            "spacing": { "type": "Percent" },
+            "fit": { "values": ["stretch", "addSpace", "approximate"] },
+            "flipAlong": { "kind": "boolean" },
+            "flipAcross": { "kind": "boolean" },
+            "colorization": { "type": "Colorization" }
+          }
+        },
+        "bristle": {
+          "members": {
+            "shape": {
+              "values": ["roundPoint", "flatPoint", "roundBlunt", "flatBlunt", "roundCurve", "flatCurve", "roundAngle", "flatAngle", "roundFan", "flatFan"]
+            },
+            "size": { "unit": "pt" },
+            "length": { "type": "Percent" },
+            "density": { "type": "Percent" },
+            "thickness": { "type": "Percent" },
+            "opacity": { "type": "Percent" },
+            "stiffness": { "type": "Percent" }
+          }
+        }
+      },
+      "description": "A brush definition."
+    },
+    "Variation": { "values": ["fixed", "random", "pressure"] },
+    "Colorization": {
+      "tag": "kind",
+      "variants": {
+        "none": { "description": "The art's own colours." },
+        "tints": { "description": "Tints of the stroke colour." },
+        "tintsAndShades": { "description": "Tints and shades of the stroke colour." },
+        "hueShift": { "members": { "key": { "type": "Color" } } }
+      }
+    },
+    "ArtScale": {
+      "tag": "kind",
+      "variants": {
+        "proportional": { "description": "Keeps the art's proportions." },
+        "stretch": { "description": "Stretches the art to the path." },
+        "betweenGuides": {
+          "members": { "start": { "unit": "ratio", "description": "Of the art length." }, "end": { "unit": "ratio", "description": "Of the art length." } }
+        }
+      }
+    },
+    "PerspectiveGrid": {
+      "members": {
+        "kind": { "kind": "integer", "description": "1, 2 or 3-point perspective." },
+        "origin": { "tuple": [{ "unit": "pt" }, { "unit": "pt" }], "description": "Where the planes meet at ground level." },
+        "horizon": { "unit": "pt", "description": "The horizon's height (y)." },
+        "vpLeft": { "unit": "pt", "description": "The left vanishing point's x." },
+        "vpRight": { "unit": "pt", "description": "The right vanishing point's x." },
+        "vpVertical": { "tuple": [{ "unit": "pt" }, { "unit": "pt" }], "description": "The third vanishing point." },
+        "distance": { "unit": "pt", "description": "The viewing distance." },
+        "cell": { "unit": "pt", "description": "A gridline every this much." },
+        "extent": { "unit": "pt" },
+        "height": { "unit": "pt" },
+        "visible": { "kind": "boolean" },
+        "plane": { "values": ["left", "right", "ground", "none"], "description": "The active plane." },
+        "attached": {
+          "kind": "object",
+          "members": { "*": { "values": ["left", "right", "ground", "none"] } },
+          "description": "The plane of each attached object, by its number.",
+          "optional": true
+        },
+        "name": { "kind": "string", "description": "The preset the grid came from.", "optional": true },
+        "angle": { "unit": "deg", "description": "The viewing angle.", "optional": true },
+        "units": { "kind": "string", "description": "The unit Define Grid measures in.", "default": "points" },
+        "scale": { "tuple": [{ "kind": "number", "description": "Artboard." }, { "kind": "number", "description": "Real world." }], "default": [1, 1] },
+        "leftColor": { "format": "rgb" },
+        "rightColor": { "format": "rgb" },
+        "groundColor": { "format": "rgb" },
+        "opacity": { "type": "Percent", "description": "Of the gridlines." },
+        "leftOffset": { "unit": "pt", "default": 0 },
+        "rightOffset": { "unit": "pt", "default": 0 },
+        "groundOffset": { "unit": "pt", "default": 0 },
+        "locked": { "kind": "boolean", "default": false },
+        "lockStation": { "kind": "boolean", "default": false },
+        "snap": { "kind": "boolean" },
+        "rulers": { "kind": "boolean", "default": false },
+        "extentRight": { "unit": "pt", "optional": true }
+      },
+      "description": "The perspective grid."
+    },
+    "KitData": {
+      "kind": "object",
+      "members": {
+        "brushes": { "items": { "type": "Brush" }, "description": "The drawing's brushes.", "optional": true },
+        "currentBrush": { "kind": "string", "description": "The brush new strokes take.", "optional": true },
+        "currentSymbol": { "kind": "string", "description": "The symbol the Symbol Sprayer places.", "optional": true },
+        "symbolSizes": {
+          "kind": "object",
+          "members": { "*": { "tuple": [{ "unit": "pt", "description": "Width." }, { "unit": "pt", "description": "Height." }] } },
+          "description": "By symbol name.",
+          "optional": true
+        },
+        "perspectiveGrid": { "type": "PerspectiveGrid", "optional": true },
+        "*": { "description": "Data a file of another program carried, kept as it was read." }
+      },
+      "description": "The kit's data kept beside the drawing, and foreign data kept as read."
+    },
+    "PrintSetup": {
+      "members": {
+        "copies": { "kind": "integer", "optional": true },
+        "collate": { "kind": "boolean", "optional": true },
+        "reverse": { "kind": "boolean", "optional": true },
+        "artboards": { "values": ["all", "range", "ignore"], "optional": true },
+        "range": { "kind": "string", "description": "Artboards, 1-based (`1-3, 5`).", "optional": true },
+        "skipBlank": { "kind": "boolean", "optional": true },
+        "media": { "values": ["letter", "legal", "tabloid", "a3", "a4", "a5", "b4", "b5", "custom"], "optional": true },
+        "width": { "unit": "pt", "description": "A custom paper's width.", "optional": true },
+        "height": { "unit": "pt", "optional": true },
+        "orientation": { "values": ["portrait", "landscape", "portraitFlipped", "landscapeFlipped"], "optional": true },
+        "autoRotate": { "kind": "boolean", "optional": true },
+        "transverse": { "kind": "boolean", "optional": true },
+        "printLayers": { "values": ["visiblePrintable", "visible", "all"], "optional": true },
+        "placement": {
+          "members": {
+            "origin": { "values": ["topLeft", "top", "topRight", "left", "center", "right", "bottomLeft", "bottom", "bottomRight"], "optional": true },
+            "x": { "unit": "pt", "optional": true },
+            "y": { "unit": "pt", "optional": true }
+          },
+          "optional": true
+        },
+        "scaling": { "values": ["none", "fit", "custom", "tileFull", "tileImageable"], "optional": true },
+        "scale": { "members": { "width": { "type": "Percent", "optional": true }, "height": { "type": "Percent", "optional": true } }, "optional": true },
+        "overlap": { "unit": "pt", "optional": true },
+        "tileRange": { "kind": "string", "optional": true },
+        "margin": { "unit": "pt", "optional": true },
+        "marks": {
+          "members": {
+            "trim": { "kind": "boolean", "optional": true },
+            "registration": { "kind": "boolean", "optional": true },
+            "colorBars": { "kind": "boolean", "optional": true },
+            "pageInfo": { "kind": "boolean", "optional": true },
+            "kind": { "values": ["roman", "japanese"], "optional": true },
+            "weight": { "unit": "pt", "optional": true },
+            "offset": { "unit": "pt", "optional": true }
+          },
+          "optional": true
+        },
+        "bleed": {
+          "members": {
+            "useDocument": { "kind": "boolean", "optional": true },
+            "top": { "unit": "pt", "optional": true },
+            "bottom": { "unit": "pt", "optional": true },
+            "left": { "unit": "pt", "optional": true },
+            "right": { "unit": "pt", "optional": true }
+          },
+          "optional": true
+        },
+        "output": {
+          "members": {
+            "mode": { "values": ["composite", "separations"], "optional": true },
+            "emulsion": { "values": ["up", "down"], "optional": true },
+            "image": { "values": ["positive", "negative"], "optional": true },
+            "spotsToProcess": { "kind": "boolean", "optional": true },
+            "inks": {
+              "items": {
+                "members": {
+                  "name": { "kind": "string" },
+                  "print": { "kind": "boolean", "optional": true },
+                  "frequency": { "kind": "number", "description": "Lines per inch.", "optional": true },
+                  "angle": { "unit": "deg", "description": "The screen angle.", "optional": true }
+                }
+              },
+              "optional": true
+            }
+          },
+          "optional": true
+        },
+        "graphics": {
+          "members": {
+            "autoFlatness": { "kind": "boolean", "optional": true },
+            "flatness": { "kind": "number", "description": "Device pixels.", "optional": true },
+            "fonts": { "values": ["none", "subset", "complete"], "optional": true }
+          },
+          "optional": true
+        },
+        "color": {
+          "members": {
+            "intent": { "values": ["perceptual", "relativeColorimetric", "saturation", "absoluteColorimetric"], "optional": true },
+            "preserveNumbers": { "kind": "boolean", "optional": true },
+            "profile": { "kind": "string", "optional": true }
+          },
+          "optional": true
+        },
+        "tileOrigin": {
+          "members": { "placed": { "kind": "boolean", "optional": true }, "x": { "unit": "pt", "optional": true }, "y": { "unit": "pt", "optional": true } },
+          "optional": true
+        },
+        "advanced": {
+          "members": {
+            "printAsBitmap": { "kind": "boolean", "optional": true },
+            "overprints": { "values": ["preserve", "discard", "simulate"], "optional": true },
+            "flattenerPreset": { "kind": "string", "optional": true }
+          },
+          "optional": true
+        }
+      },
+      "description": "The print settings the drawing changed from the defaults."
     }
   }
 }

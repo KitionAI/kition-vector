@@ -524,9 +524,12 @@ pub fn parse_library(v: &serde_json::Value) -> Vec<Brush> {
     v.as_array().map(|a| a.iter().filter_map(parse).collect()).unwrap_or_default()
 }
 
-/// Store `lib` as the document's brush library.
+/// Store `lib` as the document's brush library. Written as text and read back, so the `f32`
+/// values of the brushes' art (colours, opacities) are kept as the shortest decimals that name
+/// them, as the drawing stores every `f32` (`0.15`, not `0.15000000596046448`).
 pub fn store(doc: &mut Document, lib: &[Brush]) {
-    doc.unknown.insert(DOC_KEY.into(), serde_json::to_value(lib).unwrap_or_default());
+    let value = serde_json::to_string(lib).and_then(|text| serde_json::from_str(&text)).or_else(|_| serde_json::to_value(lib));
+    doc.unknown.insert(DOC_KEY.into(), value.unwrap_or_default());
 }
 
 /// Find a brush by name.
