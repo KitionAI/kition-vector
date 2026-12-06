@@ -87,8 +87,8 @@ fn the_mode_round_trips_through_the_native_format_and_old_files_paint_within() {
     assert_eq!(back.node(id).unwrap().appearance.stroke().unwrap().gradient_mode, StrokeGradientMode::Across);
     let (s, id) = setup("within");
     let json = serde_json::to_string(doc(&s).node(id).unwrap().appearance.stroke().unwrap()).unwrap();
-    assert!(!json.contains("gradient_mode"), "the default is not written: {json}");
-    let old: kition_vector_doc::StrokeLayer = serde_json::from_str(r#"{"paint":{"type":"none"},"width":2.0}"#).unwrap();
+    assert!(!json.contains("gradientMode"), "the default is not written: {json}");
+    let old: kition_vector_doc::StrokeLayer = serde_json::from_str(r#"{"paint":{"kind":"none"},"width":2.0}"#).unwrap();
     assert_eq!(old.gradient_mode, StrokeGradientMode::Within);
 }
 

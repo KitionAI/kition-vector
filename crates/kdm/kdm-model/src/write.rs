@@ -44,18 +44,18 @@ pub(crate) const MODELLED: &[&str] = &[
     "artboards",
     "layers",
     "swatches",
-    "swatch_groups",
-    "graphic_styles",
-    "char_styles",
-    "para_styles",
+    "swatchGroups",
+    "graphicStyles",
+    "charStyles",
+    "paraStyles",
     "symbols",
     "patterns",
     "images",
     "slices",
     "assets",
     "guides",
-    "text_threads",
-    "next_id",
+    "textThreads",
+    "nextId",
 ];
 
 /// The register fields of one object, as written (references already object ids).
@@ -161,10 +161,10 @@ pub(crate) fn node_fields(n: &Node, names: &Names) -> KdmResult<Fields> {
     map.remove("visible");
     map.remove("locked");
     let mut appearance = map.remove("appearance").unwrap_or(Value::Null);
-    if let Some(style) = map.remove("graphic_style")
+    if let Some(style) = map.remove("graphicStyle")
         && let Some(object) = style.as_u64().and_then(|s| u32::try_from(s).ok()).and_then(|s| names.styles.get(&s))
     {
-        map.insert("graphic_style".into(), oid(object));
+        map.insert("graphicStyle".into(), oid(object));
     }
     let mut props = if map.is_empty() { Value::Null } else { Value::Object(map) };
     names_out(&mut data, names);
@@ -280,12 +280,12 @@ pub(crate) fn settings(doc: &Document, ids: &Ids) -> KdmResult<Map<String, Value
     // The settings groups are written even when they hold their defaults, so a first change of one
     // setting in them is a change of that setting, not of the whole group (a
     // write that rests on another setting of the group is not refused for it).
-    for (key, group) in [("setup", value(&doc.setup)?), ("metadata", value(&doc.metadata)?), ("raster_effects", value(&doc.raster_effects)?)] {
+    for (key, group) in [("setup", value(&doc.setup)?), ("metadata", value(&doc.metadata)?), ("rasterEffects", value(&doc.raster_effects)?)] {
         map.entry(key).or_insert(group);
     }
     // The print setup holds only the settings changed from the defaults (`print.setup`): none is an
     // empty one, so the first setting given is a change of that setting.
-    map.entry("print_setup").or_insert_with(|| Value::Object(Map::new()));
+    map.entry("printSetup").or_insert_with(|| Value::Object(Map::new()));
     let node = |v: &Value| v.as_u64().and_then(|n| ids.nodes.object(NodeId(n))).map(oid);
     let artboard = |v: &Value| v.as_u64().and_then(|n| u32::try_from(n).ok()).and_then(|n| ids.artboards.object(n)).map(oid);
     let m = Mapper { node: &node, artboard: &artboard };

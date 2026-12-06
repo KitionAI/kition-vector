@@ -191,7 +191,7 @@ fn superscript_and_small_caps_use_and_follow_the_setup_sizes() {
 #[test]
 fn character_styles_follow_the_setup_sizes() {
     let mut s = session();
-    let attrs = json!({"position": {"kind": "subscript", "size": 58.3, "position": 33.3}, "small_caps": 70.0});
+    let attrs = json!({"position": {"kind": "subscript", "size": 58.3, "position": 33.3}, "smallCaps": 70.0});
     Arc::make_mut(&mut s.doc_mut().unwrap().doc).char_styles.push(TextStyleDef {
         uid: Default::default(),
         name: "Note".into(),
@@ -200,7 +200,7 @@ fn character_styles_follow_the_setup_sizes() {
     s.execute("file.setup", &json!({"subscript": {"size": 40}, "smallCapsSize": 80})).unwrap();
     let def = &s.doc().unwrap().doc.char_styles[0];
     assert_eq!(def.attrs["position"], json!({"kind": "subscript", "size": 40.0, "position": 33.3}));
-    assert_eq!(def.attrs["small_caps"], json!(80.0));
+    assert_eq!(def.attrs["smallCaps"], json!(80.0));
 }
 
 #[test]

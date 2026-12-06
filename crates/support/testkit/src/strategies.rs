@@ -332,7 +332,7 @@ impl Op {
                 // Also set the colour through setStroke in a separate step would need two commands;
                 // use the colour index to pick an arrowhead instead to cover more of stroke.set.
                 if i % 2 == 0 {
-                    p["endArrow"] = json!("Triangle");
+                    p["endArrow"] = json!("triangle");
                 }
                 c("stroke.set", p)
             }

@@ -122,6 +122,7 @@ pub struct SliceOptions {
 
 /// A user slice: a rectangle drawn with the Slice tool or made by an Object → Slice command.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Slice {
     /// From the document's id counter (never an object's id).
     pub id: NodeId,
@@ -132,7 +133,7 @@ pub struct Slice {
 
 /// Where a slice comes from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "lowercase")]
+#[serde(rename_all = "camelCase")]
 pub enum SliceSource {
     /// A [`Slice`] of the document.
     User,

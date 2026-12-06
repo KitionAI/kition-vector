@@ -24,7 +24,7 @@ use serde::{Deserialize, Serialize};
 
 /// A colour in its authoring model. Components are 0..=1, except Lab's.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "model", rename_all = "lowercase")]
+#[serde(tag = "model", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum Color {
     Rgb {
         r: f32,
@@ -308,7 +308,7 @@ pub fn keep_model(orig: Color, new: Color) -> Color {
 
 /// What fills or strokes an object.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "lowercase")]
+#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum Paint {
     #[default]
     None,
@@ -496,7 +496,7 @@ mod tests {
     fn tints_serialize_only_below_full_and_read_old_files() {
         let full = serde_json::to_string(&Paint::Solid { color: Color::gray(1.0), swatch: Some("Ink".into()), tint: 1.0 }).unwrap();
         assert!(!full.contains("tint"), "{full}");
-        let old: Paint = serde_json::from_str(r#"{"type":"solid","color":{"model":"gray","k":1.0},"swatch":"Ink"}"#).unwrap();
+        let old: Paint = serde_json::from_str(r#"{"kind":"solid","color":{"model":"gray","k":1.0},"swatch":"Ink"}"#).unwrap();
         assert_eq!(old, Paint::Solid { color: Color::gray(1.0), swatch: Some("Ink".into()), tint: 1.0 });
         let t = Paint::Solid { color: Color::gray(0.4), swatch: Some("Ink".into()), tint: 0.4 };
         let s = serde_json::to_string(&t).unwrap();
@@ -542,7 +542,7 @@ mod tests {
     fn paint_serde() {
         let p = Paint::solid(Color::rgb8(10, 20, 30));
         let s = serde_json::to_string(&p).unwrap();
-        assert!(s.contains("\"type\":\"solid\""));
+        assert!(s.contains("\"kind\":\"solid\""));
         assert_eq!(serde_json::from_str::<Paint>(&s).unwrap(), p);
     }
 }

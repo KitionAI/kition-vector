@@ -35,7 +35,7 @@ fn stroke_options_set_with_nothing_selected_carry_to_the_next_object() {
     let before = rect(&mut s, 20.0);
     run(&mut s, "edit.deselectAll", json!({}));
     let undo = undo_len(&s);
-    run(&mut s, "stroke.set", json!({"cap": "round", "dash": [4, 2], "weight": 3, "endArrow": "Arrow"}));
+    run(&mut s, "stroke.set", json!({"cap": "round", "dash": [4, 2], "weight": 3, "endArrow": "arrow"}));
     assert_eq!(undo_len(&s), undo, "no document change, no undo step");
     // The Stroke panel shows them with nothing selected.
     let shown = s.shown_stroke().unwrap();

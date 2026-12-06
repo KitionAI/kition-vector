@@ -89,7 +89,7 @@ impl Intent {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
+#[serde(rename_all = "camelCase")]
 pub enum ProfileKind {
     Rgb,
     Cmyk,
@@ -98,6 +98,7 @@ pub enum ProfileKind {
 
 /// A profile the user can pick.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ProfileInfo {
     pub name: String,
     pub kind: ProfileKind,

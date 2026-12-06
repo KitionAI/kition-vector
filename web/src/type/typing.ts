@@ -171,11 +171,11 @@ export function paragraphStep(typing: Typing, values: Record<string, unknown>): 
 /** A paint as the engine labels it, as the paint chips read paints (null: mixed). */
 export function labelPaint(label: string | null): EnginePaint | null {
   if (label === null) return null
-  if (label === 'None') return { type: 'none' }
+  if (label === 'None') return { kind: 'none' }
   const hex = /#[0-9a-f]{6}/i.exec(label)?.[0]
-  if (/gradient$/i.test(label)) return { type: 'gradient', gradient: { kind: /radial/i.test(label) ? 'radial' : 'linear', stops: [] } }
-  if (label.startsWith('pattern ')) return { type: 'pattern', pattern: label.slice('pattern '.length) }
-  return hex ? { type: 'solid', color: hex as never } : null
+  if (/gradient$/i.test(label)) return { kind: 'gradient', gradient: { kind: /radial/i.test(label) ? 'radial' : 'linear', stops: [] } }
+  if (label.startsWith('pattern ')) return { kind: 'pattern', pattern: label.slice('pattern '.length) }
+  return hex ? { kind: 'solid', color: hex as never } : null
 }
 
 const encoder = new TextEncoder()

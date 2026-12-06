@@ -114,7 +114,7 @@ fn knockout_settings_round_trip_and_old_bools_load() {
     assert_eq!((bg.knockout, bc.knockout, bc.knockout_shape, back.page_isolate, back.page_knockout), (Knockout::Off, Knockout::On, true, true, true));
     // Defaults are not written.
     let text = String::from_utf8(kition_vector_format::save(&session().doc().unwrap().doc, false)).unwrap();
-    assert!(!text.contains("knockout") && !text.contains("page_isolate"), "{text}");
+    assert!(!text.contains("knockout") && !text.contains("pageIsolate"), "{text}");
     // Files from before the three states stored a bool: true is On, false is Neutral.
     let mut v: Value = serde_json::from_slice(&bytes).unwrap();
     let mut patched = 0;

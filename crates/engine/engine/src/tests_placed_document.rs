@@ -179,7 +179,7 @@ fn the_preview_is_saved_so_the_document_shows_it_without_its_file() {
     save(&mut s, &doc_path);
     let saved: Value = serde_json::from_slice(&std::fs::read(&doc_path).unwrap()).unwrap();
     let kind = &saved["document"]["layers"][0]["kind"]["children"][0]["kind"];
-    assert_eq!(kind["type"], "placeddocument");
+    assert_eq!(kind["kind"], "placedDocument");
     assert_eq!(kind["link"]["relative"], "../logo.kvector");
     let key = kind["key"].as_str().unwrap();
     let entry = &saved["images"][key];

@@ -10,7 +10,7 @@ use super::{Document, NodeId, NodeKind};
 
 /// What a variable drives.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
+#[serde(rename_all = "camelCase")]
 pub enum VariableKind {
     /// A type object's characters.
     #[default]
@@ -41,17 +41,45 @@ impl VariableKind {
 
 /// One named variable.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Variable {
     pub name: String,
     pub kind: VariableKind,
 }
 
-/// One value a dataset gives a variable.
+/// One value a dataset gives a variable. Stored as `{"kind": "text", "text": "…"}` or
+/// `{"kind": "visible", "visible": true}`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
+#[serde(from = "DataValueForm", into = "DataValueForm")]
 pub enum DataValue {
     Text(String),
     Visible(bool),
+}
+
+/// [`DataValue`] as stored.
+#[derive(Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+enum DataValueForm {
+    Text { text: String },
+    Visible { visible: bool },
+}
+
+impl From<DataValue> for DataValueForm {
+    fn from(v: DataValue) -> Self {
+        match v {
+            DataValue::Text(text) => Self::Text { text },
+            DataValue::Visible(visible) => Self::Visible { visible },
+        }
+    }
+}
+
+impl From<DataValueForm> for DataValue {
+    fn from(f: DataValueForm) -> Self {
+        match f {
+            DataValueForm::Text { text } => Self::Text(text),
+            DataValueForm::Visible { visible } => Self::Visible(visible),
+        }
+    }
 }
 
 impl DataValue {
@@ -64,6 +92,7 @@ impl DataValue {
 
 /// One named row of values, applied with `dataset.select`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct DataSet {
     pub name: String,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -88,6 +117,7 @@ impl DataSet {
 /// defined, which is what makes two text variables on one object deterministic: the last one
 /// wins, and `applied` counts both.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Variables {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub variables: Vec<Variable>,

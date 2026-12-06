@@ -613,6 +613,6 @@ fn paste_remembers_layers_survives_save_and_old_files_load_without_it() {
     let bytes = kition_vector_format::save(doc(&s), false);
     assert!(kition_vector_format::load(&bytes).unwrap().paste_remembers_layers);
     let v: Value = serde_json::from_slice(&kition_vector_format::save(&Document::new(10.0, 10.0), false)).unwrap();
-    assert!(v.get("paste_remembers_layers").is_none(), "off is not written");
+    assert!(v.get("pasteRemembersLayers").is_none(), "off is not written");
     assert!(!kition_vector_format::load(v.to_string().as_bytes()).unwrap().paste_remembers_layers);
 }

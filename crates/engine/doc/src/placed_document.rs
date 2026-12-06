@@ -27,6 +27,7 @@ use crate::{AppearanceItem, Document, ImageBlob, ImageObject, LinkInfo, Node, No
 
 /// A placed document: an artboard of another Kition Vector file, shown as one locked object.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct PlacedDocument {
     /// The file (its `page` is the artboard shown, 1-based).
     pub link: LinkInfo,
@@ -596,7 +597,7 @@ mod tests {
     fn round_trips_through_json() {
         let n = Node::new(NodeId(3), NodeKind::PlacedDocument(Box::new(placed("doc1-1"))));
         let v = serde_json::to_value(&n).unwrap();
-        assert_eq!(v["kind"]["type"], "placeddocument");
+        assert_eq!(v["kind"]["kind"], "placedDocument");
         assert_eq!(v["kind"]["link"]["path"], "/art/logo.kvector");
         let back: Node = serde_json::from_value(v).unwrap();
         assert_eq!(back, n);

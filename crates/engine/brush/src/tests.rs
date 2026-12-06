@@ -302,7 +302,7 @@ fn brushes_serde_round_trip() {
     let back: Vec<Brush> = serde_json::from_str(&s).unwrap();
     assert_eq!(back, lib);
     // Partial definitions fill in defaults.
-    let b: Brush = serde_json::from_value(serde_json::json!({"name": "x", "type": "calligraphic", "angle": 30})).unwrap();
+    let b: Brush = serde_json::from_value(serde_json::json!({"name": "x", "kind": "calligraphic", "angle": 30})).unwrap();
     assert_eq!(b.kind, BrushKind::Calligraphic(Calligraphic { angle: 30.0, ..Default::default() }));
 }
 
@@ -409,7 +409,7 @@ fn pressure_varies_angle_and_roundness() {
 /// means Fixed, and they are written back without modes.
 #[test]
 fn brushes_without_modes_vary_randomly_as_before() {
-    let old: Brush = serde_json::from_value(serde_json::json!({"name": "x", "type": "calligraphic", "size": 8, "variation": [0, 0, 3]})).unwrap();
+    let old: Brush = serde_json::from_value(serde_json::json!({"name": "x", "kind": "calligraphic", "size": 8, "variation": [0, 0, 3]})).unwrap();
     let BrushKind::Calligraphic(c) = &old.kind else { panic!() };
     assert_eq!(c.modes, None);
     assert_eq!(c.modes(), [Variation::Fixed, Variation::Fixed, Variation::Random]);
@@ -490,10 +490,10 @@ fn sanitize_keeps_values_within_their_ranges() {
     v["scatter"] = serde_json::json!([5000.0, 0.0]);
     let lib = parse_library(&serde_json::json!([
         v,
-        {"name": "a", "type": "art", "art": rect_art(10.0, 4.0), "width": 1e308, "scale": {"mode": "betweenGuides", "start": -3.0, "end": 9.0}},
-        {"name": "p", "type": "pattern", "side": rect_art(10.0, 4.0), "scale": 0.0, "spacing": -5.0},
-        {"name": "c", "type": "calligraphic", "angle": 400.0, "roundness": -1.0, "size": 1e9, "variation": [1e9, -1.0, 2.0]},
-        {"name": "b", "type": "bristle", "size": 0.0, "length": 1000.0, "density": 0.0},
+        {"name": "a", "kind": "art", "art": rect_art(10.0, 4.0), "width": 1e308, "scale": {"kind": "betweenGuides", "start": -3.0, "end": 9.0}},
+        {"name": "p", "kind": "pattern", "side": rect_art(10.0, 4.0), "scale": 0.0, "spacing": -5.0},
+        {"name": "c", "kind": "calligraphic", "angle": 400.0, "roundness": -1.0, "size": 1e9, "variation": [1e9, -1.0, 2.0]},
+        {"name": "b", "kind": "bristle", "size": 0.0, "length": 1000.0, "density": 0.0},
     ]));
     let [s, a, p, c, b] = lib.as_slice() else { panic!("{lib:?}") };
     let BrushKind::Scatter(s) = &s.kind else { panic!() };

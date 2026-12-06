@@ -55,9 +55,11 @@ pub struct DocMetadata {
     pub copyright_notice: String,
     /// Where to read more about the copyright.
     pub copyright_url: String,
-    /// When the document was created, as Unix seconds (UTC).
+    /// When the document was created, as Unix seconds (UTC); stored as an ISO 8601 UTC date.
+    #[serde(with = "crate::stored::unix_date", skip_serializing_if = "Option::is_none")]
     pub created: Option<i64>,
-    /// When the document was last saved, as Unix seconds (UTC).
+    /// When the document was last saved, as Unix seconds (UTC); stored as an ISO 8601 UTC date.
+    #[serde(with = "crate::stored::unix_date", skip_serializing_if = "Option::is_none")]
     pub modified: Option<i64>,
 }
 

@@ -308,11 +308,11 @@ pub fn assert_replica_clean(replica: &Replica) {
     }
     for node in replica.objects_of_type("Node") {
         let data = replica.get(&node, "data").unwrap_or_default();
-        if data.get("type").and_then(|t| t.as_str()) == Some("symbolinstance") {
+        if data.get("kind").and_then(|t| t.as_str()) == Some("symbolInstance") {
             assert!(!gone(data.get("symbol").and_then(|s| s.get("ref"))), "instance {node} names a deleted symbol");
         }
         let props = replica.get(&node, "props").unwrap_or_default();
-        assert!(!gone(props.get("graphic_style")), "node {node} links a deleted graphic style");
+        assert!(!gone(props.get("graphicStyle")), "node {node} links a deleted graphic style");
     }
     for asset in replica.objects_of_type("Asset") {
         let props = replica.get(&asset, "props").unwrap_or_default();
@@ -332,7 +332,7 @@ pub fn assert_replica_clean(replica: &Replica) {
             assert!(!gone(Some(&replica.get(&guide, field).unwrap_or_default())), "guide {guide} is on a deleted {field}");
         }
     }
-    let saved = replica.map_get(&root, "settings", "saved_selections").unwrap_or_default();
+    let saved = replica.map_get(&root, "settings", "savedSelections").unwrap_or_default();
     for o in saved.as_array().into_iter().flatten().flat_map(|s| s.get("objects").and_then(|o| o.as_array()).into_iter().flatten()) {
         assert!(!gone(Some(o)), "a saved selection names a deleted object");
     }

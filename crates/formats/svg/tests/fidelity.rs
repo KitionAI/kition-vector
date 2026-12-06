@@ -92,7 +92,7 @@ fn model_value(doc: &Model) -> Value {
             if let Some(Value::Array(c)) = k.remove("children") {
                 children = c;
             }
-            kind = k.get("type").and_then(Value::as_str).unwrap_or("node").to_owned();
+            kind = k.get("kind").and_then(Value::as_str).unwrap_or("node").to_owned();
         }
         if let Some(map) = node.as_object_mut() {
             map.insert("in".into(), json!(parent));
@@ -140,7 +140,7 @@ fn model_value(doc: &Model) -> Value {
 
 /// Keys whose values are ids or caches a re-import may renumber without losing anything.
 fn ignored(key: &str) -> bool {
-    matches!(key, "id" | "next_id")
+    matches!(key, "id" | "nextId")
 }
 
 /// Whether two numbers of `class` are the same after a round trip: the SVG writer rounds to three

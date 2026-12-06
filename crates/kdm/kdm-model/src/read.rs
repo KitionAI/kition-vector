@@ -189,8 +189,8 @@ pub(crate) fn read_with(
 
     let mut doc: Map<String, Value> = replica.map_entries(&root, "settings")?.into_iter().filter(|(_, v)| !v.is_null()).collect();
     // No print setup is written as an empty one ([`crate::write::settings`]).
-    if doc.get("print_setup").is_some_and(|v| v.as_object().is_some_and(Map::is_empty)) {
-        doc.remove("print_setup");
+    if doc.get("printSetup").is_some_and(|v| v.as_object().is_some_and(Map::is_empty)) {
+        doc.remove("printSetup");
     }
     for key in SETTINGS_WITH_IDS {
         if let Some(v) = doc.get_mut(*key) {
@@ -261,16 +261,16 @@ pub(crate) fn read_with(
     doc.insert("artboards".into(), Value::Array(boards));
     doc.insert("layers".into(), Value::Array(Vec::new()));
     doc.insert("swatches".into(), Value::Array(swatches));
-    doc.insert("swatch_groups".into(), Value::Array(groups));
-    doc.insert("graphic_styles".into(), Value::Array(styles));
-    doc.insert("char_styles".into(), Value::Array(chars));
-    doc.insert("para_styles".into(), Value::Array(paras));
+    doc.insert("swatchGroups".into(), Value::Array(groups));
+    doc.insert("graphicStyles".into(), Value::Array(styles));
+    doc.insert("charStyles".into(), Value::Array(chars));
+    doc.insert("paraStyles".into(), Value::Array(paras));
     doc.insert("symbols".into(), Value::Array(symbols));
     doc.insert("patterns".into(), Value::Array(patterns));
     doc.insert("slices".into(), Value::Array(slice_values));
     doc.insert("assets".into(), Value::Array(asset_values));
     doc.insert("images".into(), Value::Object(Map::new()));
-    doc.insert("next_id".into(), Value::from(next_id));
+    doc.insert("nextId".into(), Value::from(next_id));
     let mut document: Document = serde_json::from_value(Value::Object(doc)).map_err(kdm_err)?;
 
     // Nodes, reusing the view's where nothing they depend on changed.
@@ -499,10 +499,10 @@ impl Builder<'_> {
     fn node(&self, object: &ObjectId, id: NodeId) -> KdmResult<Node> {
         let get = |field: &str| self.replica.get(object, field);
         let mut map = object_of(get("props")?);
-        if let Some(Value::String(style)) = map.remove("graphic_style")
+        if let Some(Value::String(style)) = map.remove("graphicStyle")
             && let Some(local) = self.locals.styles.get(&ObjectId::from_string(style))
         {
-            map.insert("graphic_style".into(), Value::from(*local));
+            map.insert("graphicStyle".into(), Value::from(*local));
         }
         let name = get("name")?;
         if !name.is_null() {
@@ -518,10 +518,10 @@ impl Builder<'_> {
             map.insert("appearance".into(), appearance);
         }
         let mut data = object_of(get("data")?);
-        if let Some(key) = data.get("type").and_then(Value::as_str).and_then(children_key_of) {
+        if let Some(key) = data.get("kind").and_then(Value::as_str).and_then(children_key_of) {
             data.insert(key.into(), Value::Array(Vec::new()));
         }
-        let text = data.get("type").and_then(Value::as_str) == Some("text");
+        let text = data.get("kind").and_then(Value::as_str) == Some("text");
         if text {
             // The characters and paragraphs are the `text` field's.
             for key in TEXT_KEYS {

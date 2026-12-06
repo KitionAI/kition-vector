@@ -225,10 +225,10 @@ try {
   await shot('swatches')
   before = await steps()
   await kit.getByTestId('vector-swatch-Sunset').click()
-  await until(async () => (await proxies())?.fill?.type === 'gradient')
+  await until(async () => (await proxies())?.fill?.kind === 'gradient')
   await page.waitForTimeout(400)
   const sunsetStops = (await proxies())?.fill?.gradient?.stops?.length
-  step('a click on the Sunset swatch fills with its gradient, one step', (await proxies())?.fill?.type === 'gradient' && (await steps()) === before + 1 && (await kit.getByTestId('vector-fill-chip').getAttribute('data-kind')) === 'gradient' && (await kit.getByTestId('vector-gradient-stop-0').count()) === 1, JSON.stringify({ sunsetStops, steps: await steps(), before }))
+  step('a click on the Sunset swatch fills with its gradient, one step', (await proxies())?.fill?.kind === 'gradient' && (await steps()) === before + 1 && (await kit.getByTestId('vector-fill-chip').getAttribute('data-kind')) === 'gradient' && (await kit.getByTestId('vector-gradient-stop-0').count()) === 1, JSON.stringify({ sunsetStops, steps: await steps(), before }))
 
   // Gradient panel: a press under the ramp adds a stop (one step); dragging a stop is one step.
   before = await steps()
@@ -261,7 +261,7 @@ try {
   await page.waitForTimeout(500)
   const recoloured = await proxies()
   const blue = recoloured?.fill?.gradient?.stops?.[1]?.color
-  step('a stop recoloured in the picker keeps the gradient, one step', recoloured?.fill?.type === 'gradient' && blue && Math.round(blue.b * 255) === 255 && Math.round(blue.r * 255) === 0x22 && (await steps()) === before + 1, JSON.stringify({ type: recoloured?.fill?.type, blue, steps: await steps(), before }))
+  step('a stop recoloured in the picker keeps the gradient, one step', recoloured?.fill?.kind === 'gradient' && blue && Math.round(blue.b * 255) === 255 && Math.round(blue.r * 255) === 0x22 && (await steps()) === before + 1, JSON.stringify({ type: recoloured?.fill?.kind, blue, steps: await steps(), before }))
   await shot('gradient-panel')
 
   // Reverse and Radial.
@@ -270,10 +270,10 @@ try {
   await kit.getByTestId('vector-gradient-reverse').click()
   await until(async () => JSON.stringify((await proxies())?.fill?.gradient?.stops?.at(-1)?.color) === JSON.stringify(first))
   await kit.getByTestId('vector-gradient-kind-radial').click()
-  await until(async () => (await proxies())?.fill?.gradient?.kind === 'Radial')
-  step('Reverse and Radial: the stops turn round, the gradient becomes radial, a step each', JSON.stringify((await proxies())?.fill?.gradient?.stops?.at(-1)?.color) === JSON.stringify(first) && (await proxies())?.fill?.gradient?.kind === 'Radial' && (await steps()) === before + 2)
+  await until(async () => (await proxies())?.fill?.gradient?.kind === 'radial')
+  step('Reverse and Radial: the stops turn round, the gradient becomes radial, a step each', JSON.stringify((await proxies())?.fill?.gradient?.stops?.at(-1)?.color) === JSON.stringify(first) && (await proxies())?.fill?.gradient?.kind === 'radial' && (await steps()) === before + 2)
   await kit.getByTestId('vector-gradient-kind-linear').click()
-  await until(async () => (await proxies())?.fill?.gradient?.kind === 'Linear')
+  await until(async () => (await proxies())?.fill?.gradient?.kind === 'linear')
 
   // The canvas's gradient annotator: a double-click on a stop opens the Color Picker on it.
   await page.keyboard.press('g')
@@ -294,7 +294,7 @@ try {
   }
   const annotated = await proxies()
   const green = annotated?.fill?.gradient?.stops?.at(-1)?.color
-  step('a stop double-clicked on the canvas opens the Color Picker, and recolours that stop as one step', asked && annotated?.fill?.type === 'gradient' && green && Math.round(green.g * 255) === 0xaa && (await steps()) === before + 1, JSON.stringify({ asked, green, steps: await steps(), before }))
+  step('a stop double-clicked on the canvas opens the Color Picker, and recolours that stop as one step', asked && annotated?.fill?.kind === 'gradient' && green && Math.round(green.g * 255) === 0xaa && (await steps()) === before + 1, JSON.stringify({ asked, green, steps: await steps(), before }))
   await page.keyboard.press('Escape')
   await page.keyboard.press('v')
   await until(() => pressed('selection'), 30)
@@ -319,8 +319,8 @@ try {
   // Shift+X swaps the fill and the stroke.
   const swapBefore = await proxies()
   await page.keyboard.press('Shift+X')
-  await until(async () => (await proxies())?.stroke?.type === swapBefore?.fill?.type && (await proxies())?.fill?.type === swapBefore?.stroke?.type)
-  step('Shift+X swaps the fill and the stroke', (await proxies())?.stroke?.type === 'gradient' && (await proxies())?.fill?.type === swapBefore?.stroke?.type)
+  await until(async () => (await proxies())?.stroke?.kind === swapBefore?.fill?.kind && (await proxies())?.fill?.kind === swapBefore?.stroke?.kind)
+  step('Shift+X swaps the fill and the stroke', (await proxies())?.stroke?.kind === 'gradient' && (await proxies())?.fill?.kind === swapBefore?.stroke?.kind)
   await page.keyboard.press(`${primary}+z`)
 
   // A swatch with the Stroke proxy in front paints the stroke.

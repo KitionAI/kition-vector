@@ -45,7 +45,7 @@ fn full_turn() -> f64 {
 
 /// Pattern Options → Tile Type.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "camelCase")]
+#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum TileType {
     #[default]
     Grid,
@@ -180,8 +180,8 @@ pub struct PatternDef {
     /// Pattern editing preview: copies per side (3, 5, 7, 9).
     #[serde(default = "five")]
     pub copies: u32,
-    /// Dim Copies to (percent opacity of the preview copies).
-    #[serde(default = "seventy")]
+    /// Dim Copies to (percent opacity of the preview copies; stored as its fraction).
+    #[serde(default = "seventy", with = "crate::stored::percent_f32")]
     pub dim_copies: f32,
     #[serde(default = "yes")]
     pub show_tile_edge: bool,
@@ -364,7 +364,7 @@ pub fn transform_pattern_paints(n: &mut Node, m: Affine) {
 
 /// The arrangement of a Repeat object.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "camelCase")]
+#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum RepeatKind {
     /// Copies rotated around `center`; the source's centre is kept `radius` from it.
     #[serde(rename_all = "camelCase")]
@@ -414,7 +414,10 @@ impl RepeatKind {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct RepeatSpec {
+    /// Stored as `repeatKind` (`kind` names the node's own kind, [`crate::NodeKind`]).
+    #[serde(rename = "repeatKind")]
     pub kind: RepeatKind,
     pub source: Vec<Arc<Node>>,
 }
@@ -749,7 +752,7 @@ mod tests {
         let s = serde_json::to_string(&n).unwrap();
         assert_eq!(serde_json::from_str::<Node>(&s).unwrap(), n);
         // Old pattern paints (no xf) still load.
-        let p: Paint = serde_json::from_str(r#"{"type":"pattern","pattern":"Dots"}"#).unwrap();
+        let p: Paint = serde_json::from_str(r#"{"kind":"pattern","pattern":"Dots"}"#).unwrap();
         assert_eq!(p, pattern_paint("Dots"));
     }
 }

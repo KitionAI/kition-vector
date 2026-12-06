@@ -11,9 +11,9 @@ export const BLEND_MODES = ['Normal', 'Darken', 'Multiply', 'Color Burn', 'Light
 
 /** The arrowheads `stroke.set` knows, in the Stroke panel's order. */
 export const ARROWHEADS = [
-  'Arrow', 'ArrowOpen', 'Barbed', 'Concave', 'DoubleArrow', 'HalfArrowLeft', 'HalfArrowRight', 'Chevron', 'Feather', 'Swallowtail', 'Triangle', 'TriangleOpen', 'TriangleReverse', 'TriangleBar',
-  'Kite', 'Leaf', 'Drop', 'Circle', 'CircleOpen', 'HalfCircle', 'Oval', 'Target', 'Square', 'SquareOpen', 'Tag', 'TagOpen', 'Diamond', 'DiamondOpen', 'Hexagon', 'HexagonOpen', 'Star',
-  'Cross', 'Plus', 'Bar', 'DoubleBar', 'DotOnBar', 'Slash', 'DoubleSlash', 'Bracket', 'Fork',
+  'arrow', 'arrowOpen', 'barbed', 'concave', 'doubleArrow', 'halfArrowLeft', 'halfArrowRight', 'chevron', 'feather', 'swallowtail', 'triangle', 'triangleOpen', 'triangleReverse', 'triangleBar',
+  'kite', 'leaf', 'drop', 'circle', 'circleOpen', 'halfCircle', 'oval', 'target', 'square', 'squareOpen', 'tag', 'tagOpen', 'diamond', 'diamondOpen', 'hexagon', 'hexagonOpen', 'star',
+  'cross', 'plus', 'bar', 'doubleBar', 'dotOnBar', 'slash', 'doubleSlash', 'bracket', 'fork',
 ] as const
 
 /** The dash pattern's six fields (dash, gap, dash, gap, dash, gap) from a pattern; empty past its end. */

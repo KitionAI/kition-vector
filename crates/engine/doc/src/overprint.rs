@@ -257,7 +257,7 @@ mod tests {
         f.overprint = true;
         let back: crate::FillLayer = serde_json::from_str(&serde_json::to_string(&f).unwrap()).unwrap();
         assert!(back.overprint);
-        let old: crate::StrokeLayer = serde_json::from_str(r#"{"paint":{"type":"none"},"width":2.0}"#).unwrap();
+        let old: crate::StrokeLayer = serde_json::from_str(r#"{"paint":{"kind":"none"},"width":2.0}"#).unwrap();
         assert!(!old.overprint);
         let st = CharStyle { overprint_stroke: true, ..CharStyle::default() };
         let back: CharStyle = serde_json::from_str(&serde_json::to_string(&st).unwrap()).unwrap();

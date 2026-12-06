@@ -74,6 +74,64 @@ refused, and there is no saving for older versions. The `FORMATS` table in `crat
 lists every format read or written; importers are fuzzed (`crates/engine/engine/tests/import_fuzz.rs`). See
 [file-format-parity.md](parity/file-format-parity.md).
 
+### Stored values
+
+What a drawing's replica holds (and a native file's `content.json` with it) follows kition-sdk's
+`KitModel` M28 to M30, and it is the same JSON that commands take and answer, `file.json` and
+`file.node` report, plug-ins receive and the editor reads (one value, one JSON form). The engine's
+Rust types carry it in their serde attributes; `kition_vector_doc::stored` holds the values whose
+JSON differs from their Rust shape. The interchange formats (SVG, PDF, `.ai`, EPS, EMF/WMF,
+Affinity, DXF) are written from the Rust values, so their output does not follow from this JSON.
+
+- **Form.** Member names are lower camelCase (`fontFamily`, `strokeWidth`, `knockoutShape`,
+  `graphicStyle`, `swatchGroups`, `rasterEffectsPpi`); so are the keys of the `Drawing.settings`
+  map (`colorMode`, `savedSelections`, `rasterEffects`, `printSetup`) and the marks of a story's
+  text (`fontFamily`, `hScale`, …; a paragraph's attribute `leftIndent` is the mark
+  `paraLeftIndent`). Words are lower camelCase (`"nonZero"`, `"triangleOpen"`, `"colorBurn"`,
+  `"feetInches"`, `"onPath"`, `"symbolInstance"`). A value of several shapes names its shape by
+  `kind`: a node's data (`{"kind":"path",…}`), a paint (`{"kind":"solid","color":{…}}`,
+  `{"kind":"gradient",…}`, `{"kind":"pattern","pattern":"Dots"}`, `{"kind":"none"}`), an
+  appearance item, a live shape, an envelope (`envelopeKind`), a repeat (`repeatKind`), a pattern
+  tiling, a text's layout (`textKind`), an area fit, a blend's spacing
+  (`{"kind":"steps","steps":4}`), a layer's colour (`{"kind":"preset","index":3}`,
+  `{"kind":"custom","color":"#4F80FF"}`), a dataset value (`{"kind":"text","text":"…"}`), a brush
+  and its colorization and scale. No `null` is written: an unset member is left out, an unset
+  register is not in the content, and a reader takes a missing member as unset; an image whose
+  preview goes away loses its `proxy` register. Lists whose entries may be unset are written as
+  the entries that are set: a graph's `seriesKinds` (`[{"series":1,"kind":"line"}]`), a blend's
+  `starts` (`[{"key":0,"anchor":3}]`); a width profile's points are `{"at","left","right"}`, a
+  recorded pressure's `{"at","pressure"}`, an object's data attributes `{"name","value"}`.
+- **Shared print forms.** A colour is `{"model":"rgb"|"cmyk"|"gray"|"lab", …}`, a gradient
+  `{"kind","stops":[{"offset","color","opacity","midpoint"}]}` and a path
+  `{"subpaths":[{"anchors":[{"p":[x,y],"in"?,"out"?,"kind"?}],"closed"}]}`, the forms kition-layout
+  stores too; only their names and words follow the rules above.
+- **Assets.** An image's bytes and a linked image's preview are asset references (an `Image`'s
+  `blob` and `proxy`, `{"asset":"kition-asset:<sha256>","mime","size"}`, `KitModel` M30).
+
+Units:
+
+| Value | Unit |
+| --- | --- |
+| A position, a size, a stroke weight, a dash, a font size, leading, an indent, a spacing, a baseline shift, a guide's position, an inset or offset | points (1/72 inch), in the drawing's space, whose y axis points down |
+| A transform (`xf`, `frame`) | an affine matrix `[a, b, c, d, e, f]`, `e` and `f` in points |
+| An angle (a gradient's `angle`, a character's `rotation`, `bboxAngle`, a repeat's angles, a live ellipse's `pie`, a brush's angle) | degrees, counter-clockwise, as the kit's commands and panels give them (a departure from M29's clockwise degrees: see below) |
+| Opacity, a tint, a gradient stop's `offset`, `opacity` and `midpoint`, a position along a path (`start`, `end`), a width profile's points, a pen pressure, a layer's `dimImages`, a pattern's `dimCopies`, a graph's `columnWidth` and `clusterWidth` | a fraction, 1 being 100% |
+| A character's `hScale` and `vScale`, `smallCaps`, superscript and subscript `size` and `position`, Shrink Text to Fit's `minPercent` | percent of the type size, the unit of type's own conventions (PDF's horizontal scaling `Tz` is a percentage) and of the Character panel and Document Setup |
+| A stroke's `arrowScale` (`[start, end]`), a warp's `bend`, `h` and `v` (−100 … 100), a brush's percentages (a scatter brush's `size` and `spacing`, an art brush's `width`, a pattern brush's `scale`, a calligraphic brush's `roundness`, a bristle brush's `density`, `thickness`, `opacity` and `stiffness`) | percent, as the Stroke panel, the Warp Options and the brush options give them |
+| Tracking and kerning | 1/1000 em |
+| A colour's components | fractions 0 … 1 (RGB, CMYK, gray ink); Lab `l` 0 … 100, `a` and `b` about −128 … 127 (CIE L\*a\*b\*, D50) |
+| A layer's custom highlight colour | `#RRGGBB` |
+| An image object's `width` and `height` | pixels of the image |
+| The resolution of raster effects (`rasterEffectsPpi`) | pixels per inch |
+| A date (File Info's `created`, `modified`) | ISO 8601 UTC (`2026-12-05T09:30:00Z`) |
+
+Departures, for the owner to decide: angles are counter-clockwise degrees (M29 asks for clockwise
+in a y-down space); the percentages above are kept as the kit's panels and commands give them; a
+calligraphic brush's `variation` (`[angle, roundness, size]`) and a brush's `modes` are arrays of
+values of different meaning; `layer.setProps`, `pattern.options` and `graph.setType` take and
+answer `dimImages`, `dimCopies`, `columnWidth` and `clusterWidth` in percent, the stored value is
+their fraction.
+
 ## Agent control
 
 Kition's agent drives the same engine as the editor through `bindings/headless`, the headless kit executable,

@@ -10,6 +10,7 @@ use crate::{Document, NodeId};
 pub type AnchorRef = (usize, usize);
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Selection {
     /// Selected objects in selection order.
     pub objects: Vec<NodeId>,

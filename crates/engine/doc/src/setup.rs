@@ -89,6 +89,7 @@ impl ExportText {
 
 /// Quote characters (Document Setup → Type): opening and closing double and single quotes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Quotes {
     pub double: [char; 2],
     pub single: [char; 2],
@@ -213,6 +214,7 @@ pub struct DocSetup {
     pub simulate_paper: bool,
     /// Transparency flattener preset for output that can't keep transparency (None =
     /// [`DEFAULT_FLATTENER`]).
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub flattener_preset: Option<String>,
     /// Discard White Overprint in Output.
     pub discard_white_overprint: bool,

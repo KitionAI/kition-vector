@@ -6,11 +6,11 @@
 //! one final `\n`, so every paragraph, the last included, ends with a break that carries its
 //! attributes:
 //! - every character carries its run's character attributes, one mark per attribute as
-//!   [`CharStyle`] serializes it (`font_family`, `size`, `fill`, …), all `expand: "after"`: text
+//!   [`CharStyle`] serializes it (`fontFamily`, `size`, `fill`, …), all `expand: "after"`: text
 //!   typed after a character takes its look, and two people formatting overlapping ranges with
 //!   different attributes both keep theirs;
 //! - each break carries its paragraph's attributes, one mark per attribute as [`ParaStyle`]
-//!   serializes it, prefixed `para_` (`para_justify`, …), `expand: "none"`;
+//!   serializes it, prefixed `para` (`paraJustify`, `paraLeftIndent`, …), `expand: "none"`;
 //! - an inline graphic is its object replacement character ([`INLINE_CHAR`]) with the `inline`
 //!   mark holding its [`InlineArt`] (`expand: "none"`).
 //!
@@ -31,38 +31,57 @@ use crate::{KdmResult, kdm_err};
 
 /// The inline graphic mark.
 pub(crate) const INLINE: &str = "inline";
-/// What paragraph marks' keys start with.
-pub(crate) const PARA: &str = "para_";
+/// What paragraph marks' keys start with: a paragraph attribute `leftIndent` is the mark
+/// `paraLeftIndent`.
+pub(crate) const PARA: &str = "para";
+
+/// The mark of paragraph attribute `key` ([`PARA`] and the key, capitalised).
+pub(crate) fn para_mark(key: &str) -> String {
+    let mut chars = key.chars();
+    match chars.next() {
+        Some(first) => format!("{PARA}{}{}", first.to_ascii_uppercase(), chars.as_str()),
+        None => PARA.to_owned(),
+    }
+}
+
+/// The paragraph attribute a mark names, if it is one ([`para_mark`] reversed).
+pub(crate) fn para_key(mark: &str) -> Option<String> {
+    let rest = mark.strip_prefix(PARA)?;
+    let mut chars = rest.chars();
+    let first = chars.next().filter(char::is_ascii_uppercase)?;
+    let key = format!("{}{}", first.to_ascii_lowercase(), chars.as_str());
+    PARA_KEYS.contains(&key.as_str()).then_some(key)
+}
 
 /// The character marks: [`CharStyle`]'s fields as it serializes them.
 pub(crate) const CHAR_KEYS: &[&str] = &[
-    "font_family",
-    "font_style",
-    "font_version",
+    "fontFamily",
+    "fontStyle",
+    "fontVersion",
     "size",
     "leading",
     "tracking",
     "kerning",
-    "baseline_shift",
-    "h_scale",
-    "v_scale",
+    "baselineShift",
+    "hScale",
+    "vScale",
     "rotation",
     "fill",
     "stroke",
-    "stroke_width",
+    "strokeWidth",
     "underline",
     "strikethrough",
-    "all_caps",
+    "allCaps",
     "features",
-    "style_name",
-    "overprint_fill",
-    "overprint_stroke",
-    "stroke_cap",
-    "stroke_join",
-    "stroke_miter_limit",
-    "stroke_dash",
+    "styleName",
+    "overprintFill",
+    "overprintStroke",
+    "strokeCap",
+    "strokeJoin",
+    "strokeMiterLimit",
+    "strokeDash",
     "position",
-    "small_caps",
+    "smallCaps",
     "charAlign",
 ];
 
@@ -70,19 +89,19 @@ pub(crate) const CHAR_KEYS: &[&str] = &[
 /// [`PARA`]` + key`.
 pub(crate) const PARA_KEYS: &[&str] = &[
     "justify",
-    "justify_auto",
-    "left_indent",
-    "right_indent",
-    "first_line_indent",
-    "space_before",
-    "space_after",
+    "justifyAuto",
+    "leftIndent",
+    "rightIndent",
+    "firstLineIndent",
+    "spaceBefore",
+    "spaceAfter",
     "hyphenate",
     "composer",
     "tabs",
-    "style_name",
+    "styleName",
     "mojikumi",
     "direction",
-    "leading_model",
+    "leadingModel",
     "burasagari",
     "kinsoku",
 ];
@@ -107,7 +126,7 @@ fn char_marks(style: &CharStyle, names: &Names) -> KdmResult<Marks> {
 fn para_marks(para: &ParaStyle, names: &Names) -> KdmResult<Marks> {
     let mut v = serde_json::to_value(para).map_err(kdm_err)?;
     names_out(&mut v, names);
-    Ok(object_of(v).into_iter().filter(|(_, v)| !v.is_null()).map(|(k, v)| (format!("{PARA}{k}"), v)).collect())
+    Ok(object_of(v).into_iter().filter(|(_, v)| !v.is_null()).map(|(k, v)| (para_mark(&k), v)).collect())
 }
 
 /// Builds runs, merging neighbours with the same marks.
@@ -207,8 +226,8 @@ pub(crate) fn decode(delta: &[Delta], locals: &Locals) -> KdmResult<Story> {
             names_in(&mut value, locals);
             if key == INLINE {
                 inline = serde_json::from_value::<InlineArt>(value).ok();
-            } else if let Some(field) = key.strip_prefix(PARA).filter(|field| PARA_KEYS.contains(field)) {
-                para.insert(field.to_owned(), value);
+            } else if let Some(field) = para_key(key) {
+                para.insert(field, value);
             } else if CHAR_KEYS.contains(&key.as_str()) {
                 chars.insert(key.clone(), value);
             }
@@ -368,7 +387,7 @@ mod tests {
         let runs = vec![TextRun::new("ab\ncd", CharStyle::default())];
         let delta = encode(&runs, &[], &Names::default()).unwrap();
         for d in &delta {
-            let para = d.attributes.keys().any(|k| k.starts_with(PARA));
+            let para = d.attributes.keys().any(|k| para_key(k).is_some());
             assert_eq!(para, d.insert.chars().all(|c| c == '\n'), "{d:?}");
         }
     }
@@ -402,7 +421,7 @@ mod tests {
                 assert_eq!(marks.get(*key).and_then(|m| m["expand"].as_str()), Some("after"), "{ty}.{field} {key}");
             }
             for key in PARA_KEYS {
-                assert_eq!(marks.get(&format!("{PARA}{key}")).and_then(|m| m["expand"].as_str()), Some("none"), "{ty}.{field} {key}");
+                assert_eq!(marks.get(&para_mark(key)).and_then(|m| m["expand"].as_str()), Some("none"), "{ty}.{field} {key}");
             }
             assert_eq!(marks.get(INLINE).and_then(|m| m["expand"].as_str()), Some("none"));
             assert_eq!(marks.len(), CHAR_KEYS.len() + PARA_KEYS.len() + 1, "{ty}.{field}");

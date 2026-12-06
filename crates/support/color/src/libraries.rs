@@ -13,6 +13,7 @@ use crate::{Color, Gradient, GradientKind, GradientPaint, GradientStop, Paint, S
 
 /// A library: its name, its ungrouped swatches and its colour groups.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct SwatchLibrary {
     pub name: String,
     #[serde(default)]

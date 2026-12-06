@@ -299,8 +299,8 @@ fn capturing_records_what_the_art_holds_now() {
     let v = s.execute("dataset.capture", &json!({})).unwrap();
     assert_eq!((v["name"].clone(), v["values"].clone()), (json!("Data Set 1"), json!(2)));
     let sets = s.execute("dataset.list", &json!({})).unwrap();
-    assert_eq!(sets["datasets"][0]["values"]["Name"], json!({"text": "Alice"}));
-    assert_eq!(sets["datasets"][0]["values"]["Show"], json!({"visible": true}));
+    assert_eq!(sets["datasets"][0]["values"]["Name"], json!({"kind": "text", "text": "Alice"}));
+    assert_eq!(sets["datasets"][0]["values"]["Show"], json!({"kind": "visible", "visible": true}));
     assert_eq!(sets["active"], "Data Set 1");
 
     // Change the art, capture again: a second row, and the first still matches its own text.
@@ -309,7 +309,7 @@ fn capturing_records_what_the_art_holds_now() {
     s.execute("dataset.capture", &json!({})).unwrap();
     let sets = s.execute("dataset.list", &json!({})).unwrap();
     assert_eq!(sets["datasets"][1]["name"], "Data Set 2");
-    assert_eq!(sets["datasets"][1]["values"]["Name"], json!({"text": "Bob"}));
+    assert_eq!(sets["datasets"][1]["values"]["Name"], json!({"kind": "text", "text": "Bob"}));
     assert_eq!(sets["datasets"][0]["matches"], json!(false), "row 1 still describes the old text");
 
     // A named capture, and a name that is taken is an error rather than a second row.
@@ -357,7 +357,7 @@ fn renaming_carries_the_bindings_and_values_with_it() {
 
     s.execute("variable.rename", &json!({"name": "Name", "newName": "Title"})).unwrap();
     assert_eq!(plain(&s, t), "Bob", "the row still applied");
-    assert_eq!(s.execute("dataset.list", &json!({})).unwrap()["datasets"][0]["values"]["Title"], json!({"text": "Bob"}));
+    assert_eq!(s.execute("dataset.list", &json!({})).unwrap()["datasets"][0]["values"]["Title"], json!({"kind": "text", "text": "Bob"}));
     let vars = s.execute("variable.list", &json!({})).unwrap();
     assert_eq!((vars["variables"][0]["name"].clone(), vars["variables"][0]["bindings"].clone()), (json!("Title"), json!(1)));
 
@@ -397,7 +397,7 @@ fn dataset_set_replaces_the_row_and_reports_what_it_dropped() {
     assert_eq!((v["values"].clone(), v["removed"].clone()), (json!(1), json!(["Show"])));
     let sets = s.execute("dataset.list", &json!({})).unwrap();
     assert_eq!(sets["datasets"].as_array().map(Vec::len), Some(1));
-    assert_eq!(sets["datasets"][0]["values"], json!({"Name": {"text": "z"}}));
+    assert_eq!(sets["datasets"][0]["values"], json!({"Name": {"kind": "text", "text": "z"}}));
 
     s.execute("dataset.select", &json!({"name": "D"})).unwrap();
     assert_eq!(plain(&s, t), "z");
@@ -518,7 +518,7 @@ fn a_hidden_object_comes_back_and_is_captured_hidden() {
     s.execute("dataset.capture", &json!({"name": "Captured"})).unwrap();
     let sets = s.execute("dataset.list", &json!({})).unwrap();
     let captured = sets["datasets"].as_array().unwrap().iter().find(|d| d["name"] == "Captured").unwrap().clone();
-    assert_eq!(captured["values"]["Show"], json!({"visible": false}), "{captured}");
+    assert_eq!(captured["values"]["Show"], json!({"kind": "visible", "visible": false}), "{captured}");
     assert_eq!(captured["matches"], json!(true));
 
     // A hidden object can still be bound by id.

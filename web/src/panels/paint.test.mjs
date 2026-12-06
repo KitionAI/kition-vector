@@ -36,11 +36,11 @@ test('engine colours show as hex in every model', () => {
 })
 
 test('a paint shows as what it is: None, a gradient, a pattern, mixed, never black (issue-paint-black)', () => {
-  assert.deepEqual(paintView({ type: 'none' }), { kind: 'none' })
+  assert.deepEqual(paintView({ kind: 'none' }), { kind: 'none' })
   assert.deepEqual(paintView(null), { kind: 'none' })
-  assert.deepEqual(paintView({ type: 'solid', color: { model: 'rgb', r: 0, g: 0, b: 0 } }, true), { kind: 'mixed' })
-  assert.deepEqual(paintView({ type: 'pattern', pattern: 'Dots' }), { kind: 'pattern', name: 'Dots' })
-  const gradient = paintView({ type: 'gradient', gradient: { kind: 'Radial', stops: [{ offset: 0, color: { model: 'rgb', r: 1, g: 0, b: 0 } }, { offset: 1, color: { model: 'rgb', r: 0, g: 0, b: 1 } }] } })
+  assert.deepEqual(paintView({ kind: 'solid', color: { model: 'rgb', r: 0, g: 0, b: 0 } }, true), { kind: 'mixed' })
+  assert.deepEqual(paintView({ kind: 'pattern', pattern: 'Dots' }), { kind: 'pattern', name: 'Dots' })
+  const gradient = paintView({ kind: 'gradient', gradient: { kind: 'radial', stops: [{ offset: 0, color: { model: 'rgb', r: 1, g: 0, b: 0 } }, { offset: 1, color: { model: 'rgb', r: 0, g: 0, b: 1 } }] } })
   assert.equal(gradient.kind, 'gradient')
   assert.equal(gradient.radial, true)
   assert.match(gradient.css, /^radial-gradient\(circle, rgba\(255, 0, 0, 1\) 0%, rgba\(0, 0, 255, 1\) 100%\)$/)
@@ -52,11 +52,11 @@ test('a picked colour is sent as hex, as its CMYK numbers, or as None', () => {
   assert.deepEqual(pickedParams({ kind: 'none' }), { none: true })
   assert.deepEqual(pickedParams({ kind: 'color', hex: '#336699' }), { color: '#336699' })
   assert.deepEqual(pickedParams({ kind: 'color', hex: '#336699', cmyk: { c: 50, m: 20, y: 0, k: 40 } }), { color: { c: 0.5, m: 0.2, y: 0, k: 0.4 } })
-  assert.deepEqual(pickedOf({ type: 'solid', color: { model: 'cmyk', c: 0.5, m: 0, y: 0, k: 0 } }), { kind: 'color', hex: '#80ffff', cmyk: { c: 50, m: 0, y: 0, k: 0 } })
-  assert.deepEqual(pickedOf({ type: 'none' }), { kind: 'none' })
+  assert.deepEqual(pickedOf({ kind: 'solid', color: { model: 'cmyk', c: 0.5, m: 0, y: 0, k: 0 } }), { kind: 'color', hex: '#80ffff', cmyk: { c: 50, m: 0, y: 0, k: 0 } })
+  assert.deepEqual(pickedOf({ kind: 'none' }), { kind: 'none' })
 })
 
-const sunset = { type: 'gradient', angle: 30, gradient: { kind: 'Linear', stops: [{ offset: 1, color: { model: 'rgb', r: 0, g: 0, b: 1 }, opacity: 1, midpoint: 0.5 }, { offset: 0, color: { model: 'cmyk', c: 0, m: 1, y: 1, k: 0 }, opacity: 0.5, midpoint: 0.3 }] } }
+const sunset = { kind: 'gradient', angle: 30, gradient: { kind: 'linear', stops: [{ offset: 1, color: { model: 'rgb', r: 0, g: 0, b: 1 }, opacity: 1, midpoint: 0.5 }, { offset: 0, color: { model: 'cmyk', c: 0, m: 1, y: 1, k: 0 }, opacity: 0.5, midpoint: 0.3 }] } }
 
 test('the gradient draft: sorted stops, added, moved, removed, recoloured and reversed', () => {
   const draft = fromPaint(sunset)
@@ -87,7 +87,7 @@ test('the gradient draft: sorted stops, added, moved, removed, recoloured and re
   assert.equal(back.stops[0].hex, '#0000ff')
   assert.equal(back.stops[0].midpoint, 0.7, 'the midpoint after the first stop is mirrored')
   assert.deepEqual(midpointPlaces(draft), [0.3])
-  assert.equal(fromPaint({ type: 'solid', color: { model: 'rgb', r: 1, g: 1, b: 1 } }), null)
+  assert.equal(fromPaint({ kind: 'solid', color: { model: 'rgb', r: 1, g: 1, b: 1 } }), null)
 })
 
 test('number fields read arithmetic and lengths with units (issue-field-arithmetic)', () => {

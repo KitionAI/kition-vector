@@ -39,11 +39,11 @@ fn a_file_with_a_name_twice_in_a_table_opens_with_each_name_once() {
     let d = &mut file["document"];
     // A second `Brand`, red, in the first colour group (swatches and groups share one namespace).
     let mut brand = named(&d["swatches"], "Brand").clone();
-    brand["paint"] = json!({"type":"solid","color":{"model":"rgb","r":1.0,"g":0.0,"b":0.0}});
-    d["swatch_groups"][0]["swatches"].as_array_mut().unwrap().push(brand);
+    brand["paint"] = json!({"kind":"solid","color":{"model":"rgb","r":1.0,"g":0.0,"b":0.0}});
+    d["swatchGroups"][0]["swatches"].as_array_mut().unwrap().push(brand);
     // A colour group named `Brand` too.
-    d["swatch_groups"].as_array_mut().unwrap().push(json!({"name":"Brand","swatches":[]}));
-    for (table, name) in [("graphic_styles", "Style"), ("char_styles", "Quiet"), ("para_styles", "Emphasis"), ("symbols", "Mark")] {
+    d["swatchGroups"].as_array_mut().unwrap().push(json!({"name":"Brand","swatches":[]}));
+    for (table, name) in [("graphicStyles", "Style"), ("charStyles", "Quiet"), ("paraStyles", "Emphasis"), ("symbols", "Mark")] {
         let copy = named(&d[table], name).clone();
         d[table].as_array_mut().unwrap().push(copy);
     }
@@ -51,21 +51,21 @@ fn a_file_with_a_name_twice_in_a_table_opens_with_each_name_once() {
     let again: Value = serde_json::from_slice(&doc.save(None).unwrap()).unwrap();
     let d = &again["document"];
     let mut swatch_names = names(&d["swatches"]);
-    for group in d["swatch_groups"].as_array().unwrap() {
+    for group in d["swatchGroups"].as_array().unwrap() {
         swatch_names.push(group["name"].as_str().unwrap().to_owned());
         swatch_names.extend(names(&group["swatches"]));
     }
     let count = |all: &[String], name: &str| all.iter().filter(|n| *n == name).count();
     assert_eq!(count(&swatch_names, "Brand"), 1, "{swatch_names:?}");
     assert!(swatch_names.contains(&"Brand 2".to_owned()) && swatch_names.contains(&"Brand 3".to_owned()), "{swatch_names:?}");
-    for (table, name) in [("graphic_styles", "Style"), ("char_styles", "Quiet"), ("para_styles", "Emphasis"), ("symbols", "Mark")] {
+    for (table, name) in [("graphicStyles", "Style"), ("charStyles", "Quiet"), ("paraStyles", "Emphasis"), ("symbols", "Mark")] {
         let all = names(&d[table]);
         assert_eq!(count(&all, name), 1, "{table}: {all:?}");
         assert!(all.contains(&format!("{name} 2")), "{table}: {all:?}");
     }
     // A character style and a paragraph style may share a name: they are different tables.
-    assert_eq!(count(&names(&d["char_styles"]), "Emphasis"), 1);
-    assert_eq!(count(&names(&d["para_styles"]), "Emphasis"), 1);
+    assert_eq!(count(&names(&d["charStyles"]), "Emphasis"), 1);
+    assert_eq!(count(&names(&d["paraStyles"]), "Emphasis"), 1);
     // The first keeps the name: art filled by `Brand` takes the first one's colour.
     let r = doc.execute("shape.rectangle", json!({"x":1,"y":1,"width":5,"height":5})).unwrap()["id"].clone();
     doc.execute("paint.setFill", json!({"ids":[r],"swatch":"Brand"})).unwrap();
@@ -85,8 +85,8 @@ fn a_text_style_write_rests_on_that_style_not_on_the_table() {
     let doc = VectorDocument::open("Names.kvector", &serde_json::to_vec(&file).unwrap()).unwrap();
     let under = doc.under("charStyle.setAttrs", &json!({"name":"Emphasis","attrs":{"size":18}})).unwrap().unwrap();
     let ids = premise_ids(&under.premises);
-    assert!(ids.contains(&format!("charStyle:{}", uid("char_styles"))), "{ids:?}");
+    assert!(ids.contains(&format!("charStyle:{}", uid("charStyles"))), "{ids:?}");
     assert!(!ids.contains(&"drawing".to_owned()), "no table digest: {:?}", under.premises);
     let under = doc.under("paraStyle.setAttrs", &json!({"name":"Emphasis","attrs":{"leading":18}})).unwrap().unwrap();
-    assert!(premise_ids(&under.premises).contains(&format!("paraStyle:{}", uid("para_styles"))), "{:?}", under.premises);
+    assert!(premise_ids(&under.premises).contains(&format!("paraStyle:{}", uid("paraStyles"))), "{:?}", under.premises);
 }

@@ -43,7 +43,7 @@ fn setup_is_saved_with_the_document_as_one_undo_step() {
     assert!(s.doc().unwrap().doc.print_setup.is_none());
     // Files from before print settings load without them.
     let mut v: Value = serde_json::from_slice(&kition_vector_format::save(&s.doc().unwrap().doc, false)).unwrap();
-    v.as_object_mut().unwrap().remove("print_setup");
+    v.as_object_mut().unwrap().remove("printSetup");
     assert!(kition_vector_format::load(v.to_string().as_bytes()).unwrap().print_setup.is_none());
 }
 

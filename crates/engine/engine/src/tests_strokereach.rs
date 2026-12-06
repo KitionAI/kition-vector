@@ -36,7 +36,7 @@ fn fitted(s: &mut Session) -> kition_vector_geom::Rect {
 fn a_300_percent_arrowhead_grows_the_visual_bounds() {
     let mut s = session();
     s.execute("shape.line", &json!({"x1": 100, "y1": 200, "x2": 300, "y2": 200})).unwrap();
-    s.execute("stroke.set", &json!({"weight": 2, "join": "round", "endArrow": "Triangle"})).unwrap();
+    s.execute("stroke.set", &json!({"weight": 2, "join": "round", "endArrow": "triangle"})).unwrap();
     let plain = fitted(&mut s);
     s.execute("stroke.setAdvanced", &json!({"arrowScale": [100, 300]})).unwrap();
     let big = fitted(&mut s);

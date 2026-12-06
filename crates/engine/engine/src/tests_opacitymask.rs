@@ -215,7 +215,7 @@ fn saving_while_editing_writes_no_editing_layer() {
     let mut v: Value = serde_json::from_slice(&kition_vector_format::save(doc(&s), false)).unwrap();
     let full = serde_json::to_value(doc(&s)).unwrap();
     v["document"]["layers"] = full["layers"].clone();
-    v["document"]["mask_edit"] = json!({"object": obj.0, "layer": doc(&s).mask_edit.unwrap().layer.0});
+    v["document"]["maskEdit"] = json!({"object": obj.0, "layer": doc(&s).mask_edit.unwrap().layer.0});
     let old = kition_vector_format::load(&serde_json::to_vec(&v).unwrap()).unwrap();
     assert!(old.mask_edit.is_none() && !has_edit_layer(&old) && old.layers.len() == 1);
 }

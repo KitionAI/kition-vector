@@ -25,10 +25,40 @@ impl std::fmt::Display for NodeId {
 }
 
 /// Layer colours used for selection highlighting (index into [`LAYER_COLORS`]) or a custom RGB.
+///
+/// Stored as `{"kind": "preset", "index": 3}` or `{"kind": "custom", "color": "#4F80FF"}`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "LayerColorForm", into = "LayerColorForm")]
 pub enum LayerColor {
     Preset(u8),
     Custom([u8; 3]),
+}
+
+/// [`LayerColor`] as stored.
+#[derive(Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+enum LayerColorForm {
+    Preset { index: u8 },
+    Custom { color: String },
+}
+
+impl From<LayerColor> for LayerColorForm {
+    fn from(c: LayerColor) -> Self {
+        match c {
+            LayerColor::Preset(index) => Self::Preset { index },
+            LayerColor::Custom(rgb) => Self::Custom { color: crate::stored::hex(rgb) },
+        }
+    }
+}
+
+impl TryFrom<LayerColorForm> for LayerColor {
+    type Error = String;
+    fn try_from(f: LayerColorForm) -> Result<Self, String> {
+        match f {
+            LayerColorForm::Preset { index } => Ok(Self::Preset(index)),
+            LayerColorForm::Custom { color } => crate::stored::parse_hex(&color).map(Self::Custom).ok_or_else(|| format!("not a colour: {color}")),
+        }
+    }
 }
 
 /// Layer highlight colours, assigned in sequence to new layers. First is light blue.
@@ -74,7 +104,7 @@ impl LayerColor {
 /// Live shape parameters (Live Shapes). The node's path is regenerated from these
 /// while the shape stays live; editing anchors directly converts it to a plain path.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "shape", rename_all = "lowercase")]
+#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum LiveShape {
     Rectangle {
         /// Untransformed width/height. Transforms fold their scale into these (see
@@ -378,6 +408,7 @@ impl From<bool> for Scaling {
 
 /// Embedded or linked raster image.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ImageObject {
     /// Key into [`crate::Document::images`].
     pub key: String,
@@ -395,7 +426,7 @@ pub struct ImageObject {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "lowercase")]
+#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum NodeKind {
     /// A top-level layer or sublayer.
     Layer {
@@ -413,8 +444,8 @@ pub enum NodeKind {
         #[serde(default = "yes", skip_serializing_if = "crate::skip::is_true")]
         preview: bool,
         /// Layer Options → Dim Images to: on screen, images on the layer show faded to this
-        /// percentage (0–100); `None`: not dimmed.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
+        /// percentage (0–100; stored as its fraction); `None`: not dimmed.
+        #[serde(default, with = "crate::stored::whole_percent", skip_serializing_if = "Option::is_none")]
         dim_images: Option<u8>,
     },
     /// A group. With `clip`, the first (bottom-most) child is the clipping path.
@@ -458,6 +489,8 @@ pub enum NodeKind {
     /// Live envelope distortion of `content`.
     Envelope {
         content: Vec<Arc<Node>>,
+        /// Stored as `envelopeKind` (`kind` names the node's own kind).
+        #[serde(rename = "envelopeKind")]
         kind: EnvelopeKind,
         /// Envelope Options → Fidelity (0–100).
         #[serde(default = "crate::live::default_fidelity")]
@@ -492,6 +525,7 @@ fn one() -> f32 {
 
 /// One object in the tree. Children are `Arc`s so documents share structure between undo states.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Node {
     pub id: NodeId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -563,6 +597,7 @@ pub struct Node {
 
 /// Opacity mask: the luminance of the mask art sets the object's opacity (white = opaque).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct OpacityMask {
     /// Mask art in document coordinates.
     pub art: Arc<Node>,
@@ -1294,14 +1329,15 @@ pub struct ObjectAttributes {
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub note: String,
     /// The object's own data, in order: SVG's `data-*` attributes (`data-pivot="100,180"` is
-    /// `("pivot", "100,180")`), kept from import to export (`object.setProps {data}`).
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    /// `("pivot", "100,180")`), kept from import to export (`object.setProps {data}`). Stored as
+    /// `{"name", "value"}` objects.
+    #[serde(default, with = "crate::stored::name_values", skip_serializing_if = "Vec::is_empty")]
     pub data: Vec<(String, String)>,
 }
 
 /// The Attributes panel's Image Map shapes.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
+#[serde(rename_all = "camelCase")]
 pub enum ImageMap {
     #[default]
     None,
@@ -1416,12 +1452,12 @@ mod tests {
         assert_eq!(serde_json::from_value::<LiveShape>(json).unwrap(), l);
         // Polygons saved before corner widgets cut theirs read as sharp; a live path round-trips.
         let p: LiveShape =
-            serde_json::from_value(serde_json::json!({"shape": "polygon", "radius": 10.0, "sides": 5, "xf": [1, 0, 0, 1, 0, 0]})).unwrap();
+            serde_json::from_value(serde_json::json!({"kind": "polygon", "radius": 10.0, "sides": 5, "xf": [1, 0, 0, 1, 0, 0]})).unwrap();
         assert_eq!(p, LiveShape::Polygon { radius: 10.0, sides: 5, xf: Affine::IDENTITY, radii: vec![], kinds: vec![] });
         let star = shapes::star(Point::new(0.0, 0.0), 20.0, 10.0, 5, 0.0);
         let path = LiveShape::Path { base: star, radii: vec![2.0; 10], kinds: vec![] };
         let json = serde_json::to_value(&path).unwrap();
-        assert_eq!((json["shape"].as_str(), json.get("kinds")), (Some("path"), None));
+        assert_eq!((json["kind"].as_str(), json.get("kinds")), (Some("path"), None));
         assert_eq!(serde_json::from_value::<LiveShape>(json).unwrap(), path);
         assert_eq!(path.label(), "Path");
     }

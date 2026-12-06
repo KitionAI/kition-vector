@@ -9,6 +9,7 @@ use crate::EPS;
 
 /// Fill rule for paths and compound paths.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub enum FillRule {
     /// The default for compound paths created from overlapping shapes.
     #[default]
@@ -18,6 +19,7 @@ pub enum FillRule {
 
 /// How an anchor's handles behave when edited.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub enum AnchorKind {
     /// Handles move independently (or there are none).
     #[default]
@@ -43,6 +45,7 @@ pub struct Anchor {
 /// Wire form of [`Anchor`]: points as `[x, y]` (format v2; `{"x", "y"}` maps from v1 files are
 /// still read), and absent handles mean "no handle" (equal to `p`).
 #[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct AnchorRepr {
     p: WirePoint,
     #[serde(rename = "in", default, skip_serializing_if = "Option::is_none")]
@@ -182,6 +185,7 @@ fn is_collinear(p: Point, a: Point, b: Point) -> bool {
 
 /// An open or closed run of anchors.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct SubPath {
     pub anchors: Vec<Anchor>,
     #[serde(default)]
@@ -351,6 +355,7 @@ impl SubPath {
 
 /// A (possibly multi-subpath) path.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct PathData {
     pub subpaths: Vec<SubPath>,
 }
@@ -528,9 +533,9 @@ mod tests {
         let smooth = Anchor { p: Point::new(1.0, 2.0), h_in: Point::new(0.0, 2.0), h_out: Point::new(2.0, 2.0), kind: AnchorKind::Smooth };
         let back: Anchor = serde_json::from_str(&serde_json::to_string(&smooth).unwrap()).unwrap();
         assert_eq!(back, smooth);
-        let v1 = r#"{"p":{"x":1.0,"y":2.0},"in":{"x":0.0,"y":2.0},"out":{"x":2.0,"y":2.0},"kind":"Smooth"}"#;
+        let v1 = r#"{"p":{"x":1.0,"y":2.0},"in":{"x":0.0,"y":2.0},"out":{"x":2.0,"y":2.0},"kind":"smooth"}"#;
         assert_eq!(serde_json::from_str::<Anchor>(v1).unwrap(), smooth);
-        let v1_corner = r#"{"p":{"x":1.0,"y":2.0},"in":{"x":1.0,"y":2.0},"out":{"x":1.0,"y":2.0},"kind":"Corner"}"#;
+        let v1_corner = r#"{"p":{"x":1.0,"y":2.0},"in":{"x":1.0,"y":2.0},"out":{"x":1.0,"y":2.0},"kind":"corner"}"#;
         assert_eq!(serde_json::from_str::<Anchor>(v1_corner).unwrap(), corner);
     }
 

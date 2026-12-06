@@ -58,7 +58,7 @@ pub fn normalize(d: &Document) -> Value {
         }
     }
     let mut styles: HashMap<u64, u64> = HashMap::new();
-    if let Some(Value::Array(list)) = v.get_mut("graphic_styles") {
+    if let Some(Value::Array(list)) = v.get_mut("graphicStyles") {
         for (i, g) in list.iter_mut().enumerate() {
             let new = i as u64 + 1;
             if let Some(id) = g.get("id").and_then(Value::as_u64).filter(|id| *id != 0) {
@@ -111,7 +111,7 @@ pub fn normalize(d: &Document) -> Value {
             }
         }
     }
-    v.remove("next_id");
+    v.remove("nextId");
     let mut images = Map::new();
     for (key, img) in &d.images {
         let mut entry = Map::new();
@@ -136,7 +136,7 @@ fn text_runs(v: &mut Value, depth: usize) {
     }
     match v {
         Value::Object(map) => {
-            if map.get("type").and_then(Value::as_str) == Some("text")
+            if map.get("kind").and_then(Value::as_str) == Some("text")
                 && let Some(Value::Array(runs)) = map.get_mut("runs")
             {
                 crate::text::canonical_runs(runs);
@@ -172,7 +172,7 @@ fn number_nodes(list: &mut Value, map: &mut HashMap<u64, u64>, next: &mut u64, d
 
 fn children_of(n: &mut Value) -> Option<&mut Value> {
     let kind = n.get_mut("kind")?;
-    let key = children_key_of(kind.get("type")?.as_str()?)?;
+    let key = children_key_of(kind.get("kind")?.as_str()?)?;
     kind.get_mut(key)
 }
 
@@ -184,10 +184,10 @@ fn restyle(list: &mut Value, styles: &HashMap<u64, u64>, depth: usize) {
     }
     for n in items {
         if let Some(obj) = n.as_object_mut()
-            && let Some(style) = obj.remove("graphic_style")
+            && let Some(style) = obj.remove("graphicStyle")
             && let Some(new) = style.as_u64().and_then(|s| styles.get(&s))
         {
-            obj.insert("graphic_style".into(), Value::from(*new));
+            obj.insert("graphicStyle".into(), Value::from(*new));
         }
         if let Some(children) = children_of(n) {
             restyle(children, styles, depth + 1);
@@ -238,7 +238,7 @@ pub(crate) fn same_content(a: &Document, b: &Document) -> bool {
         whole_numbers(&mut whole, 0);
         safe_ids(&mut whole, 0);
         let Value::Object(mut v) = whole else { return None };
-        v.remove("next_id");
+        v.remove("nextId");
         Some(Value::Object(v))
     };
     let images_same = a.images.len() == b.images.len()

@@ -124,12 +124,12 @@ fn an_entry_a_batch_creates_has_its_identity_in_the_receipt_and_the_file() {
 fn a_file_without_identities_reads_the_same_ones_every_time_and_its_first_save_keeps_them() {
     let mut file: Value = serde_json::from_slice(&saved()).unwrap();
     // As a file written before identities: no `uid`.
-    for table in ["swatches", "graphic_styles", "char_styles", "para_styles", "symbols", "patterns"] {
+    for table in ["swatches", "graphicStyles", "charStyles", "paraStyles", "symbols", "patterns"] {
         for entry in file["document"][table].as_array_mut().unwrap() {
             entry.as_object_mut().unwrap().remove("uid");
         }
     }
-    for group in file["document"]["swatch_groups"].as_array_mut().unwrap() {
+    for group in file["document"]["swatchGroups"].as_array_mut().unwrap() {
         for entry in group["swatches"].as_array_mut().unwrap() {
             entry.as_object_mut().unwrap().remove("uid");
         }

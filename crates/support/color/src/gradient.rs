@@ -9,6 +9,7 @@ use crate::Color;
 use crate::freeform::Freeform;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub enum GradientKind {
     #[default]
     Linear,
@@ -32,6 +33,7 @@ impl GradientKind {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct GradientStop {
     /// 0..=1 along the gradient.
     pub offset: f32,
@@ -72,6 +74,7 @@ fn half() -> f32 {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Gradient {
     pub kind: GradientKind,
     pub stops: Vec<GradientStop>,
@@ -267,6 +270,7 @@ pub fn midpoint_from_pos(stops: &[GradientStop], i: usize, pos: f32) -> Option<f
 
 /// Where the gradient sits on an object, in document coordinates.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct GradientGeom {
     pub start: Point,
     pub end: Point,
@@ -450,6 +454,7 @@ fn rebase_point(p: Point, from: Rect, to: Rect) -> Point {
 
 /// A gradient applied to a fill or stroke.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct GradientPaint {
     pub gradient: Gradient,
     /// None = fit to the object's bounds at `angle` each render (fresh gradients behave like this).

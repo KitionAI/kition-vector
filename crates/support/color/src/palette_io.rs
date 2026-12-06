@@ -61,6 +61,7 @@ impl PaletteFormat {
 
 /// The native file: a header around the library.
 #[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct NativeFile {
     format: String,
     version: u32,

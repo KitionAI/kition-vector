@@ -285,6 +285,6 @@ fn the_document_remembers_its_export_settings() {
     let doc = kition_vector_format::load(&kition_vector_format::save(&s.doc().unwrap().doc, false)).unwrap();
     assert_eq!(doc.export_settings, s.doc().unwrap().doc.export_settings);
     let plain = String::from_utf8(kition_vector_format::save(&kition_vector_doc::Document::new(5.0, 5.0), false)).unwrap();
-    assert!(!plain.contains("export_settings") && !plain.contains("exportSettings"), "not written when empty");
+    assert!(!plain.contains("exportSettings") && !plain.contains("exportSettings"), "not written when empty");
     assert!(kition_vector_format::load(plain.as_bytes()).unwrap().export_settings.is_empty());
 }

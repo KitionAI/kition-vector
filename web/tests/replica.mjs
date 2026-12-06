@@ -78,7 +78,7 @@ try {
           if (node.id === id && node.appearance) {
             for (const item of node.appearance.items) {
               if (item.kind === 'fill') {
-                item.paint = { type: 'solid', color: { model: 'rgb', r: 1, g: 0, b: 0 } }
+                item.paint = { kind: 'solid', color: { model: 'rgb', r: 1, g: 0, b: 0 } }
                 hit = true
               }
             }

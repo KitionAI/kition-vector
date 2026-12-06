@@ -7,6 +7,7 @@ pub const D50: [f32; 3] = [0.964_22, 1.0, 0.825_21];
 
 /// A CIE L*a*b* colour (D50). L is 0..100, a/b roughly -128..127.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Lab {
     pub l: f32,
     pub a: f32,

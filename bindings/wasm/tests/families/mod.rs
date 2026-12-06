@@ -98,7 +98,7 @@ pub fn writes(doc: &mut VectorDocument) -> Vec<Write> {
         ("text.convertToOutlines", json!({}), sel(&[&text])),
         ("charStyle.setAttrs", json!({"name":"Saved char","attrs":{"size":13.25}}), None),
         ("charStyle.apply", json!({"name":"Saved char","ids":[text]}), None),
-        ("paraStyle.setAttrs", json!({"name":"Saved para","attrs":{"space_before":3.25}}), None),
+        ("paraStyle.setAttrs", json!({"name":"Saved para","attrs":{"spaceBefore":3.25}}), None),
         ("symbol.place", json!({"name":"Saved symbol","x":50,"y":300}), None),
         ("artboard.new", json!({"x":600,"y":0,"width":200,"height":100,"name":"Saved board"}), None),
         ("artboard.setProps", json!({"index":board,"name":"Renamed board","width":333.3}), None),

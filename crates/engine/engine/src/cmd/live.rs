@@ -1103,10 +1103,10 @@ fn env_info(s: &mut Session, _: &Value) -> Result<Value> {
     };
     let v = match kind {
         EnvelopeKind::Warp { style, bend, h, v, horizontal } => {
-            json!({"type": "warp", "style": style, "bend": bend, "h": h, "v": v, "horizontal": horizontal})
+            json!({"kind": "warp", "style": style, "bend": bend, "h": h, "v": v, "horizontal": horizontal})
         }
-        EnvelopeKind::Mesh { rows, cols, .. } => json!({"type": "mesh", "rows": rows, "cols": cols}),
-        EnvelopeKind::TopObject { .. } => json!({"type": "topObject"}),
+        EnvelopeKind::Mesh { rows, cols, .. } => json!({"kind": "mesh", "rows": rows, "cols": cols}),
+        EnvelopeKind::TopObject { .. } => json!({"kind": "topObject"}),
     };
     let mut v = envelope_options_json(v, options, *fidelity);
     v["id"] = json!(id.0);

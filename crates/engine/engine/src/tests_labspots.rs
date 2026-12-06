@@ -135,7 +135,7 @@ fn spot_options_and_lab_colours_round_trip() {
     let _g = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
     let (mut s, id) = lab_ink();
     let saved = kition_vector_format::save(doc(&s), false);
-    assert!(!String::from_utf8_lossy(&saved).contains("spot_use_lab"), "the default isn't written");
+    assert!(!String::from_utf8_lossy(&saved).contains("spotUseLab"), "the default isn't written");
     run(&mut s, "swatch.spotOptions", json!({"useLab": false}));
     let d = doc(&s).clone();
     let back = kition_vector_format::load(&kition_vector_format::save(&d, false)).unwrap();
@@ -144,7 +144,7 @@ fn spot_options_and_lab_colours_round_trip() {
     assert_eq!(back.node(id).unwrap().appearance.fill_paint(), d.node(id).unwrap().appearance.fill_paint());
     // Files from before the option use Lab values.
     let mut v: Value = serde_json::to_value(&d).unwrap();
-    v.as_object_mut().unwrap().remove("spot_use_lab");
+    v.as_object_mut().unwrap().remove("spotUseLab");
     assert!(serde_json::from_value::<kition_vector_doc::Document>(v).unwrap().spot_use_lab);
 }
 

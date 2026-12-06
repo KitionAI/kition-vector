@@ -41,17 +41,17 @@ pub(crate) fn validate(tx: &mut Tx<'_>, _changed: &BTreeSet<ObjectId>) -> KdmRes
     // Nodes: instances of deleted symbols, links to deleted graphic styles.
     for node in tx.objects_of_type("Node") {
         let data = tx.get(&node, "data")?;
-        let instance = data.get("type").and_then(Value::as_str) == Some("symbolinstance");
+        let instance = data.get("kind").and_then(Value::as_str) == Some("symbolInstance");
         if instance && gone(tx, data.get("symbol").and_then(|s| s.get("ref"))) {
             tx.delete(&node)?;
             wrote = true;
             continue;
         }
         let mut props = tx.get(&node, "props")?;
-        if gone(tx, props.get("graphic_style"))
+        if gone(tx, props.get("graphicStyle"))
             && let Some(map) = props.as_object_mut()
         {
-            map.remove("graphic_style");
+            map.remove("graphicStyle");
             tx.set(&node, "props", props)?;
             wrote = true;
         }
@@ -468,7 +468,7 @@ pub(crate) fn complete_objects(tx: &mut Tx<'_>) -> KdmResult<bool> {
             let Some(parent) = &entry.parent else { continue };
             let Some(holder) = entries.iter().find(|e| &e.node == parent) else { continue };
             let data = tx.get(&holder.object, "data")?;
-            let kind = data.get("type").and_then(Value::as_str).unwrap_or_default();
+            let kind = data.get("kind").and_then(Value::as_str).unwrap_or_default();
             if crate::write::children_key_of(kind).is_none() {
                 return Err(kdm_err(format!(
                     "object {} is a {kind} and holds no objects: put the new object into a layer or a group",

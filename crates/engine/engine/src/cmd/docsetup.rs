@@ -293,7 +293,7 @@ fn restamp_scripts(d: &mut Document) {
         {
             *v = serde_json::to_value(position_in(&setup, p)).unwrap_or(Value::Null);
         }
-        if let Some(v) = def.attrs.get_mut("small_caps").filter(|v| v.is_number()) {
+        if let Some(v) = def.attrs.get_mut("smallCaps").filter(|v| v.is_number()) {
             *v = json!(setup.small_caps_size);
         }
     }

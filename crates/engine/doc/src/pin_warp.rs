@@ -78,7 +78,7 @@ mod tests {
         assert!(!pins.holds(&d, &[id, l]), "other objects");
         // Saved and read back without them (editing state).
         let json = serde_json::to_string(&d).unwrap();
-        assert!(!json.contains("pin_warp"));
+        assert!(!json.contains("pinWarp"));
         let back: Document = serde_json::from_str(&json).unwrap();
         assert!(back.pin_warp.is_none());
         assert_eq!(back.node(id), d.node(id));

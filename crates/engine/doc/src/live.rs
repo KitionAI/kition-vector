@@ -38,9 +38,10 @@ fn fifty() -> f64 {
 // Data
 // =====================================================================================
 
-/// Blend Options → Spacing.
+/// Blend Options → Spacing. Stored as `{"kind": "smoothColor"}`, `{"kind": "steps", "steps": 4}`
+/// or `{"kind": "distance", "distance": 12}`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(from = "BlendSpacingForm", into = "BlendSpacingForm")]
 pub enum BlendSpacing {
     /// Step count chosen from the colour difference (or the distance when colours match).
     #[default]
@@ -49,6 +50,35 @@ pub enum BlendSpacing {
     Steps(u32),
     /// Specified distance (pt) between the steps.
     Distance(f64),
+}
+
+/// [`BlendSpacing`] as stored.
+#[derive(Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+enum BlendSpacingForm {
+    SmoothColor,
+    Steps { steps: u32 },
+    Distance { distance: f64 },
+}
+
+impl From<BlendSpacing> for BlendSpacingForm {
+    fn from(s: BlendSpacing) -> Self {
+        match s {
+            BlendSpacing::SmoothColor => Self::SmoothColor,
+            BlendSpacing::Steps(steps) => Self::Steps { steps },
+            BlendSpacing::Distance(distance) => Self::Distance { distance },
+        }
+    }
+}
+
+impl From<BlendSpacingForm> for BlendSpacing {
+    fn from(f: BlendSpacingForm) -> Self {
+        match f {
+            BlendSpacingForm::SmoothColor => Self::SmoothColor,
+            BlendSpacingForm::Steps { steps } => Self::Steps(steps),
+            BlendSpacingForm::Distance { distance } => Self::Distance(distance),
+        }
+    }
 }
 
 /// Blend Options → Orientation.
@@ -61,6 +91,7 @@ pub enum BlendOrientation {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct BlendSpec {
     #[serde(default)]
     pub spacing: BlendSpacing,
@@ -76,7 +107,8 @@ pub struct BlendSpec {
     pub key_anchors: Vec<u32>,
     /// Per key object, the anchor of its first subpath the blend starts from (Blend tool clicks
     /// on anchor points); `None`: chosen so closed shapes don't twist.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    /// Stored as `[{"key": 0, "anchor": 3}]`, the keys that have one.
+    #[serde(default, with = "crate::stored::key_anchors", skip_serializing_if = "Vec::is_empty")]
     pub starts: Vec<Option<u32>>,
 }
 
@@ -89,6 +121,7 @@ impl BlendSpec {
 
 /// Blend Options set with no blend selected: what new blends start with.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct BlendDefaults {
     #[serde(default)]
     pub spacing: BlendSpacing,
@@ -98,7 +131,7 @@ pub struct BlendDefaults {
 
 /// How an envelope distorts its content.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "camelCase")]
+#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum EnvelopeKind {
     /// One of the 15 warp styles (`arc`, `arcLower`, … — see [`WarpStyle::from_id`]); bend and
     /// distortions in percent (-100..100).
@@ -210,6 +243,7 @@ pub const H_DOWN: usize = 2;
 pub const H_UP: usize = 3;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct MeshPoint {
     pub p: Point,
     pub color: Color,
@@ -222,6 +256,7 @@ pub struct MeshPoint {
 
 /// A gradient mesh: `(rows+1)×(cols+1)` points, row-major.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct GradientMesh {
     pub rows: u32,
     pub cols: u32,

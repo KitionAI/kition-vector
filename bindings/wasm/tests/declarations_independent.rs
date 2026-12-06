@@ -236,10 +236,10 @@ impl Names {
         let mut tool_ids = BTreeMap::new();
         for (list, prefix) in [
             ("swatches", "swatch"),
-            ("swatch_groups", "swatchGroup"),
-            ("graphic_styles", "graphicStyle"),
-            ("char_styles", "charStyle"),
-            ("para_styles", "paraStyle"),
+            ("swatchGroups", "swatchGroup"),
+            ("graphicStyles", "graphicStyle"),
+            ("charStyles", "charStyle"),
+            ("paraStyles", "paraStyle"),
             ("symbols", "symbol"),
             ("patterns", "pattern"),
         ] {
@@ -601,7 +601,7 @@ const HELD_MORE: &[(&str, &str, &str, &str)] = &[
         "arrange.ungroup",
         r#"{}"#,
         "$B",
-        r#"$B: holds every field, reads data.type; $B: where it is held, not read; $B1 held (*), not read; $B2 held (*), not read"#,
+        r#"$B: holds every field, reads data.kind; $B: where it is held, not read; $B1 held (*), not read; $B2 held (*), not read"#,
     ),
     (
         "path.freehand",
@@ -661,7 +661,7 @@ const HELD_MORE: &[(&str, &str, &str, &str)] = &[
     ("file.setup", r#"{"flattenerPreset":"Low Resolution"}"#, "", r#"$T held (data,text), not read; $TA held (data,text), not read"#),
     ("file.place", r#"{"path":"/tmp/a.png"}"#, "", r#"$L1: where it is held, not read"#),
     ("file.place", r#"{"path":"/tmp/a.svg","at":[100,100]}"#, "", r#"$L1: where it is held, not read"#),
-    ("transparency.set", r#"{"ids":["$R"],"opacity":50}"#, "", r#"drawing held (settings.mask_edit), not read"#),
+    ("transparency.set", r#"{"ids":["$R"],"opacity":50}"#, "", r#"drawing held (settings.maskEdit), not read"#),
     ("transparency.makeOpacityMask", r#"{"ids":["$R","$E"]}"#, "", r#"$R: holds every field, reads props.mask"#),
     (
         "transparency.makeOpacityMask",
@@ -671,11 +671,11 @@ const HELD_MORE: &[(&str, &str, &str, &str)] = &[
     ),
     ("transparency.makeOpacityMask", r#"{}"#, "$R,$E", r#"$R: holds every field, reads props.mask"#),
     ("transparency.makeOpacityMask", r#"{"ids":["$E"]}"#, "", r#"$E: holds every field, reads props.mask; $E: where it is held, not read"#),
-    ("transparency.releaseOpacityMask", r#"{"ids":["$E"]}"#, "", r#"drawing held (settings.mask_edit), not read"#),
-    ("transparency.disableOpacityMask", r#"{"ids":["$E"]}"#, "", r#"drawing held (settings.mask_edit), not read"#),
-    ("transparency.enableOpacityMask", r#"{"ids":["$E"]}"#, "", r#"drawing held (settings.mask_edit), not read"#),
-    ("transparency.unlinkOpacityMask", r#"{"ids":["$E"]}"#, "", r#"drawing held (settings.mask_edit), not read"#),
-    ("transparency.linkOpacityMask", r#"{"ids":["$E"]}"#, "", r#"drawing held (settings.mask_edit), not read"#),
+    ("transparency.releaseOpacityMask", r#"{"ids":["$E"]}"#, "", r#"drawing held (settings.maskEdit), not read"#),
+    ("transparency.disableOpacityMask", r#"{"ids":["$E"]}"#, "", r#"drawing held (settings.maskEdit), not read"#),
+    ("transparency.enableOpacityMask", r#"{"ids":["$E"]}"#, "", r#"drawing held (settings.maskEdit), not read"#),
+    ("transparency.unlinkOpacityMask", r#"{"ids":["$E"]}"#, "", r#"drawing held (settings.maskEdit), not read"#),
+    ("transparency.linkOpacityMask", r#"{"ids":["$E"]}"#, "", r#"drawing held (settings.maskEdit), not read"#),
     (
         "text.orientation.vertical",
         r#"{"ids":["$L1"]}"#,
@@ -726,7 +726,7 @@ const HELD_MORE: &[(&str, &str, &str, &str)] = &[
         r#"$L2 held (locked,visible), not read; picks held (data,locked,visible), not read"#,
     ),
     ("library.use", r#"{"kind":"fillColor","item":"Red"}"#, "$R", r#"swatch:Red held (*), not read"#),
-    ("imageTrace.setView", r#"{"id":"$G","view":"outlines"}"#, "", r#"$C2 held (data.type), not read"#),
+    ("imageTrace.setView", r#"{"id":"$G","view":"outlines"}"#, "", r#"$C2 held (data.kind), not read"#),
     ("asset.add", r#"{"ids":["$E"]}"#, "", r#"$E.name held, not read"#),
     ("appearance.addEffect", r#"(editor state)"#, "", r#"declares mode, not read"#),
     ("appearance.setItem", r#"(editor state)"#, "", r#"declares mode, not read"#),
@@ -778,7 +778,7 @@ const ROWS: &[Row] = &[
     // arrange.sendToBack: selected roots to the bottom of their parent.
     r("arrange.sendToBack", r#"{}"#, &["$B"], "selection", &[("$B", "-", true), ("children:$L1", "-", false)]),
     // arrange.sendToCurrentLayer: selected roots appended on top of the current layer (active_layer if still a layer, else default layer); no lock check.
-    r("arrange.sendToCurrentLayer", r#"{}"#, &["$R2"], "active,selection", &[("$R2", "-", false), ("$L1", "data.type", false)]),
+    r("arrange.sendToCurrentLayer", r#"{}"#, &["$R2"], "active,selection", &[("$R2", "-", false), ("$L1", "data.kind", false)]),
     // object.blend.expand: selected blends (or their contents' blend) replaced in place by a group of steps keeping every own field.
     r(
         "object.blend.expand",
@@ -891,7 +891,7 @@ const ROWS: &[Row] = &[
         "selection",
         &[("$CG", "data.clip", false), ("children:$CG", "-", false), ("$CK", "data", false)],
     ),
-    r("object.clippingMask.release", r#"{}"#, &["$R"], "selection", &[("$R", "data.type", false)]),
+    r("object.clippingMask.release", r#"{}"#, &["$R"], "selection", &[("$R", "data.kind", false)]),
     // object.compoundPath.make: selected roots; new compound where the topmost was, with the topmost's appearance; members cloned with appearance reset and live shape dropped; group roots give their paths.
     r("object.compoundPath.make", r#"{}"#, &["$R", "$E"], "selection", &[("$R", "data,appearance", true), ("$E", "data,appearance", true)]),
     r(
@@ -925,7 +925,7 @@ const ROWS: &[Row] = &[
     // object.addObjectMosaic: first selected image (selection order); reads its pixels and bounds; tiles group above it.
     // UNSURE: the fixture has no image; the command is disabled (select an image). Holds = the kind check.
     // Pinned after review: `mode` from the preferences this command reads on a path the reading's rows do not take (tests/preferences.rs, READERS).
-    p("object.addObjectMosaic", r#"{"columns":4,"rows":4}"#, &["$R"], "mode,selection", &[("$R", "data.type", false)]),
+    p("object.addObjectMosaic", r#"{"columns":4,"rows":4}"#, &["$R"], "mode,selection", &[("$R", "data.kind", false)]),
     // object.addTrimMarks: nothing selected -> every artboard's rect, else the selection's visual bounds; style from prefs unless given; groups appended to the current/insertion layer.
     r(
         "object.addTrimMarks",
@@ -943,7 +943,7 @@ const ROWS: &[Row] = &[
     ),
     // object.cropImage: first selected image; rect given or the artboard under its centre; replaces its image data.
     // UNSURE: the fixture has no image; the command is disabled. Holds = the kind check.
-    r("object.cropImage", r#"{"rect":[0,0,50,50]}"#, &["$R"], "selection", &[("$R", "data.type", false)]),
+    r("object.cropImage", r#"{"rect":[0,0,50,50]}"#, &["$R"], "selection", &[("$R", "data.kind", false)]),
     // object.distort: ids (checked, not root-filtered) or selected roots; source box = their geometric bounds unless `from`; anchors projected, live shapes dropped, gradients warped.
     r("object.distort", r#"{"ids":["$R"],"corners":[[0,0],[100,0],[110,100],[-10,100]]}"#, &[], "", &[("$R", "data,appearance", false)]),
     r(
@@ -958,7 +958,7 @@ const ROWS: &[Row] = &[
         r#"{"ids":["$T"],"corners":[[0,0],[100,0],[110,100],[-10,100]],"from":[0,0,100,100]}"#,
         &[],
         "",
-        &[("$T", "data,appearance,props.bbox_angle", false)],
+        &[("$T", "data,appearance,props.bboxAngle", false)],
     ),
     // object.distribute: selected roots (>=3), sorted by the chosen edge/centre of their bounds; evenly spaced translations; prefs Use Preview Bounds unless `bounds`.
     r(
@@ -985,10 +985,10 @@ const ROWS: &[Row] = &[
     ),
     // object.envelope.editContents: selected envelopes' editing flag toggled.
     // UNSURE: no envelope in the fixture; disabled (select an envelope). Holds = the kind check.
-    r("object.envelope.editContents", r#"{}"#, &["$E"], "selection", &[("$E", "data.type", false)]),
+    r("object.envelope.editContents", r#"{}"#, &["$E"], "selection", &[("$E", "data.kind", false)]),
     // object.envelope.expand: selected envelopes replaced by groups of distorted content.
     // UNSURE: no envelope in the fixture; disabled. Holds = the kind check.
-    r("object.envelope.expand", r#"{}"#, &["$E"], "selection", &[("$E", "data.type", false)]),
+    r("object.envelope.expand", r#"{}"#, &["$E"], "selection", &[("$E", "data.kind", false)]),
     // object.envelope.makeWithMesh: ids or selected roots; mesh grid over their geometric bounds; envelope options from the session defaults; placed above the topmost.
     r("object.envelope.makeWithMesh", r#"{"ids":["$R","$E"],"rows":2,"cols":2}"#, &[], "mode", &[("$R", "data", true), ("$E", "data", true)]),
     r(
@@ -1009,16 +1009,16 @@ const ROWS: &[Row] = &[
     r("object.envelope.options", r#"{"antiAlias":false}"#, &["$R"], "mode,selection", &[]),
     // object.envelope.release: selected envelopes replaced by content plus a shape.
     // UNSURE: no envelope in the fixture; disabled. Holds = the kind check.
-    r("object.envelope.release", r#"{}"#, &["$E"], "selection", &[("$E", "data.type", false)]),
+    r("object.envelope.release", r#"{}"#, &["$E"], "selection", &[("$E", "data.kind", false)]),
     // object.envelope.resetWithMesh: selected envelopes' kind rebuilt as a mesh from their current map.
     // UNSURE: no envelope in the fixture; disabled. Holds = the kind check.
-    r("object.envelope.resetWithMesh", r#"{"rows":2,"cols":2}"#, &["$E"], "selection", &[("$E", "data.type", false)]),
+    r("object.envelope.resetWithMesh", r#"{"rows":2,"cols":2}"#, &["$E"], "selection", &[("$E", "data.kind", false)]),
     // object.envelope.resetWithWarp: selected envelopes' kind set to a warp (current warp params as defaults).
     // UNSURE: no envelope in the fixture; disabled. Holds = the kind check.
-    r("object.envelope.resetWithWarp", r#"{"style":"arc"}"#, &["$E"], "selection", &[("$E", "data.type", false)]),
+    r("object.envelope.resetWithWarp", r#"{"style":"arc"}"#, &["$E"], "selection", &[("$E", "data.kind", false)]),
     // object.envelope.setMeshPoint: envelope by id; a mesh point or handle set.
     // UNSURE: $E is not a mesh envelope (none in the fixture): error. Holds = the kind check.
-    r("object.envelope.setMeshPoint", r#"{"id":"$E","index":0,"x":10,"y":10}"#, &[], "", &[("$E", "data.type", false)]),
+    r("object.envelope.setMeshPoint", r#"{"id":"$E","index":0,"x":10,"y":10}"#, &[], "", &[("$E", "data.kind", false)]),
     // object.expand: selected roots; composite of blend/envelope/effect/live-shape/type/stroke/gradient expansions decided by each descendant's kind and appearance.
     // UNSURE: assumes $R has no stroke (only the live shape drops); with a stroke it would be replaced whole by outline art.
     r("object.expand", r#"{}"#, &["$R"], "selection", &[("$R", "data,appearance", false)]),
@@ -1029,7 +1029,7 @@ const ROWS: &[Row] = &[
     r("object.expandBrush", r#"{"ids":["$P"]}"#, &[], "", &[("$P", "appearance", false)]),
     // object.expandShape: selected roots that are paths lose their live shape; anything else (groups too) silently untouched.
     r("object.expandShape", r#"{}"#, &["$R"], "selection", &[("$R", "data", false)]),
-    r("object.expandShape", r#"{}"#, &["$G"], "selection", &[("$G", "data.type", false)]),
+    r("object.expandShape", r#"{}"#, &["$G"], "selection", &[("$G", "data.kind", false)]),
     // object.flattenTransparency: ids/id or the selection (layers -> their children; hidden/locked and clipping paths skipped); reads each root's whole look; opaque art with default options -> no change.
     r(
         "object.flattenTransparency",
@@ -1135,10 +1135,10 @@ const ROWS: &[Row] = &[
     ),
     // object.maskImage: first selected image clipped by a rectangle on its outline.
     // UNSURE: no image in the fixture; disabled. Holds = the kind check.
-    r("object.maskImage", r#"{}"#, &["$R"], "selection", &[("$R", "data.type", false)]),
+    r("object.maskImage", r#"{}"#, &["$R"], "selection", &[("$R", "data.kind", false)]),
     // object.mesh.addLine: gradient mesh (or mesh envelope) by id; a row and column added.
     // UNSURE: no mesh in the fixture: error "not a gradient mesh". Holds = the kind check.
-    r("object.mesh.addLine", r#"{"id":"$E","x":10,"y":10}"#, &[], "", &[("$E", "data.type", false)]),
+    r("object.mesh.addLine", r#"{"id":"$E","x":10,"y":10}"#, &[], "", &[("$E", "data.kind", false)]),
     // object.mesh.add: ids or selected roots that are paths/compounds replaced in place by a mesh in their fill colour (keeps id, name, opacity, blend, locked, visible).
     r("object.mesh.add", r#"{"ids":["$E"]}"#, &[], "", &[("$E", "*", false)]),
     r(
@@ -1150,16 +1150,16 @@ const ROWS: &[Row] = &[
     ),
     // object.mesh.deletePoint: mesh by id; lines through a point deleted.
     // UNSURE: no mesh in the fixture: error. Holds = the kind check.
-    r("object.mesh.deletePoint", r#"{"id":"$E","index":5}"#, &[], "", &[("$E", "data.type", false)]),
+    r("object.mesh.deletePoint", r#"{"id":"$E","index":5}"#, &[], "", &[("$E", "data.kind", false)]),
     // object.mesh.expand: selected meshes replaced by groups of flat pieces.
     // UNSURE: no mesh in the fixture; disabled. Holds = the kind check.
-    r("object.mesh.expand", r#"{}"#, &["$E"], "selection", &[("$E", "data.type", false)]),
+    r("object.mesh.expand", r#"{}"#, &["$E"], "selection", &[("$E", "data.kind", false)]),
     // object.mesh.movePoint: mesh by id; a point or handle moved.
     // UNSURE: no mesh in the fixture: error. Holds = the kind check.
-    r("object.mesh.movePoint", r#"{"id":"$E","index":0,"x":10,"y":10}"#, &[], "", &[("$E", "data.type", false)]),
+    r("object.mesh.movePoint", r#"{"id":"$E","index":0,"x":10,"y":10}"#, &[], "", &[("$E", "data.kind", false)]),
     // object.mesh.setPointColor: mesh by id; a point's colour/opacity.
     // UNSURE: no mesh in the fixture: error. Holds = the kind check.
-    r("object.mesh.setPointColor", r##"{"id":"$E","index":0,"color":"#ff0000"}"##, &[], "", &[("$E", "data.type", false)]),
+    r("object.mesh.setPointColor", r##"{"id":"$E","index":0,"color":"#ff0000"}"##, &[], "", &[("$E", "data.kind", false)]),
     // object.move: selected roots translated by dx,dy (containers with their children); prefs Scale Strokes/Corners and Transform Patterns; copy duplicates each above itself first.
     r("object.move", r#"{"dx":10,"dy":0}"#, &["$R"], "mode,selection", &[("$R", "data,appearance", false)]),
     r(
@@ -1284,7 +1284,7 @@ const ROWS: &[Row] = &[
     ),
     // object.path.splitIntoGrid: selected_roots, path/compound roots only (others skipped); reads bounds + style, removes the root, inserts cells at its place.
     r("object.path.splitIntoGrid", r#"{"rows":2,"columns":2}"#, &["$R"], "selection", &[("$R", "*", true)]),
-    r("object.path.splitIntoGrid", r#"{"rows":2,"columns":2}"#, &["$R", "$G"], "selection", &[("$R", "*", true), ("$G", "data.type", false)]),
+    r("object.path.splitIntoGrid", r#"{"rows":2,"columns":2}"#, &["$R", "$G"], "selection", &[("$R", "*", true), ("$G", "data.kind", false)]),
     // object.pathfinder.crop: selected_roots (≥2); each leaf with its own style; result group where the topmost root was; all roots removed.
     r("object.pathfinder.crop", r#"{}"#, &["$R", "$E"], "selection", &[("$E", "*", true), ("$R", "*", false)]),
     r(
@@ -1353,17 +1353,17 @@ const ROWS: &[Row] = &[
     // object.pattern.cancel: only in pattern edit mode (fixture is not); restores the pattern whole from the saved original, removes the edit layer.
     // UNSURE: disabled on the fixture (not editing a pattern); row as if editing "Pat" via object.pattern.edit.
     // Pinned after review: the fixture is not in pattern editing mode, so there is no pattern being edited to hold; with one, `refs: pattern` holds it.
-    p("object.pattern.cancel", r#"{}"#, &[], "", &[("drawing", "settings.pattern_edit", false)]),
+    p("object.pattern.cancel", r#"{}"#, &[], "", &[("drawing", "settings.patternEdit", false)]),
     // object.pattern.done: only in pattern edit mode; reads the edit record and the edit layer's art, writes the pattern's art (and tile if size-to-art).
     // UNSURE: disabled on the fixture (not editing a pattern); the edit layer's art is not nameable in the fixture.
     // Pinned after review: the fixture is not in pattern editing mode, so there is no pattern being edited to hold; with one, `refs: pattern` holds it.
-    p("object.pattern.done", r#"{}"#, &[], "", &[("drawing", "settings.pattern_edit", false)]),
+    p("object.pattern.done", r#"{}"#, &[], "", &[("drawing", "settings.patternEdit", false)]),
     // object.pattern.edit: pattern by name (else the first selected object's pattern paint); copies its art into a new edit layer, sets pattern_edit, isolation, current layer.
-    r("object.pattern.edit", r#"{"name":"Pat"}"#, &[], "", &[("pattern:Pat", "*", false), ("drawing", "settings.pattern_edit", false)]),
+    r("object.pattern.edit", r#"{"name":"Pat"}"#, &[], "", &[("pattern:Pat", "*", false), ("drawing", "settings.patternEdit", false)]),
     // UNSURE: no name: $E is filled with Brand (not a pattern) in the fixture, so this fails; it reads $E's appearance to find a pattern.
-    r("object.pattern.edit", r#"{}"#, &["$E"], "selection", &[("$E", "appearance", false), ("drawing", "settings.pattern_edit", false)]),
+    r("object.pattern.edit", r#"{}"#, &["$E"], "selection", &[("$E", "appearance", false), ("drawing", "settings.patternEdit", false)]),
     // object.pattern.make: ids (existing non-layers, no root normalisation) else selected_roots; deep copies of the art (originals stay); edit=true enters pattern edit mode.
-    r("object.pattern.make", r#"{"name":"P2"}"#, &["$R"], "selection", &[("$R", "*", false), ("drawing", "settings.pattern_edit", false)]),
+    r("object.pattern.make", r#"{"name":"P2"}"#, &["$R"], "selection", &[("$R", "*", false), ("drawing", "settings.patternEdit", false)]),
     r(
         "object.pattern.make",
         r#"{"edit":false}"#,
@@ -1376,7 +1376,7 @@ const ROWS: &[Row] = &[
     // object.pattern.saveCopy: only in pattern edit mode; reads the edited pattern whole and the edit layer's art, adds a copy.
     // UNSURE: disabled on the fixture (not editing a pattern).
     // Pinned after review: the fixture is not in pattern editing mode, so there is no pattern being edited to hold; with one, `refs: pattern` holds it.
-    p("object.pattern.saveCopy", r#"{"name":"Pat copy"}"#, &[], "", &[("drawing", "settings.pattern_edit", false)]),
+    p("object.pattern.saveCopy", r#"{"name":"Pat copy"}"#, &[], "", &[("drawing", "settings.patternEdit", false)]),
     // object.pinWarp: rest=false: ids as given else selected_roots, mesh from their anchors, warps data (+gradients); rest=true: ids else raw selection, reads stored pins, replaces nodes whole, sets doc.pin_warp.
     r("object.pinWarp", r#"{"pins":[[0,0]],"moved":[[5,5]]}"#, &["$P"], "selection", &[("$P", "data,appearance", false)]),
     r(
@@ -1386,40 +1386,34 @@ const ROWS: &[Row] = &[
         "",
         &[("$G", "appearance", false), ("children:$G", "-", false), ("$C1", "data,appearance", false), ("$C2", "data,appearance", false)],
     ),
-    r(
-        "object.pinWarp",
-        r#"{"ids":["$P"],"pins":[],"moved":[],"rest":true}"#,
-        &[],
-        "",
-        &[("$P", "*", false), ("drawing", "settings.pin_warp", false)],
-    ),
+    r("object.pinWarp", r#"{"ids":["$P"],"pins":[],"moved":[],"rest":true}"#, &[], "", &[("$P", "*", false), ("drawing", "settings.pinWarp", false)]),
     // UNSURE: the pin must lie on $P's mesh (fixture coordinates unknown); rest=true replaces $P whole by a warped copy of its rest shape.
     r(
         "object.pinWarp",
         r#"{"ids":["$P"],"pins":[[0,0]],"moved":[[5,5]],"rest":true}"#,
         &[],
         "",
-        &[("$P", "*", false), ("drawing", "settings.pin_warp", false)],
+        &[("$P", "*", false), ("drawing", "settings.pinWarp", false)],
     ),
     // object.pinWarp.pins: ids else raw selection; read-only (stored pins or automatic ones over the mesh); writes nothing.
-    r("object.pinWarp.pins", r#"{"ids":["$P"]}"#, &[], "", &[("$P", "data", false), ("drawing", "settings.pin_warp", false)]),
+    r("object.pinWarp.pins", r#"{"ids":["$P"]}"#, &[], "", &[("$P", "data", false), ("drawing", "settings.pinWarp", false)]),
     // object.rasterize: selected_roots; renders them whole with the document raster settings; image inserted where the topmost was; roots removed.
     r(
         "object.rasterize",
         r#"{}"#,
         &["$R"],
         "selection",
-        &[("$R", "*", true), ("drawing", "settings.raster_effects_ppi,settings.raster_effects", false)],
+        &[("$R", "*", true), ("drawing", "settings.rasterEffectsPpi,settings.rasterEffects", false)],
     ),
     r(
         "object.rasterize",
         r#"{"ppi":72}"#,
         &["$S", "$R"],
         "selection",
-        &[("$S", "*", true), ("symbol:Sym", "*", false), ("$R", "*", false), ("drawing", "settings.raster_effects", false)],
+        &[("$S", "*", true), ("symbol:Sym", "*", false), ("$R", "*", false), ("drawing", "settings.rasterEffects", false)],
     ),
     // object.reflect: selected_roots; origin = centre of their oriented bounds (prefs preview bounds) unless given; transforms geometry, appearance, bbox angle; copy duplicates.
-    r("object.reflect", r#"{"axis":"vertical"}"#, &["$R"], "mode,selection", &[("$R", "data,appearance,props.bbox_angle", false)]),
+    r("object.reflect", r#"{"axis":"vertical"}"#, &["$R"], "mode,selection", &[("$R", "data,appearance,props.bboxAngle", false)]),
     r("object.reflect", r#"{"axis":"horizontal","copy":true}"#, &["$R"], "mode,selection", &[("$R", "*", true)]),
     r(
         "object.reflect",
@@ -1427,10 +1421,10 @@ const ROWS: &[Row] = &[
         &["$G"],
         "mode,selection",
         &[
-            ("$G", "data,appearance,props.bbox_angle", false),
+            ("$G", "data,appearance,props.bboxAngle", false),
             ("children:$G", "-", false),
-            ("$C1", "data,appearance,props.bbox_angle", false),
-            ("$C2", "data,appearance,props.bbox_angle", false),
+            ("$C1", "data,appearance,props.bboxAngle", false),
+            ("$C2", "data,appearance,props.bboxAngle", false),
         ],
     ),
     // object.repeat.expand: only with a repeat selected (fixture has none); replaces each by a group of its instances.
@@ -1459,10 +1453,10 @@ const ROWS: &[Row] = &[
     // UNSURE: disabled on the fixture (no repeat object).
     r("object.repeat.release", r#"{}"#, &["$R"], "selection", &[]),
     // object.resetBoundingBox: selected_roots with a rotated bounding box (others skipped); sets the angle to 0.
-    r("object.resetBoundingBox", r#"{}"#, &["$R"], "selection", &[("$R", "props.bbox_angle", false)]),
+    r("object.resetBoundingBox", r#"{}"#, &["$R"], "selection", &[("$R", "props.bboxAngle", false)]),
     // object.rotate: selected_roots; origin from oriented bounds unless given; absolute reads the current angle; transforms like reflect.
-    r("object.rotate", r#"{"angle":30}"#, &["$R"], "mode,selection", &[("$R", "data,appearance,props.bbox_angle", false)]),
-    r("object.rotate", r#"{"angle":30,"absolute":true}"#, &["$R"], "mode,selection", &[("$R", "data,appearance,props.bbox_angle", false)]),
+    r("object.rotate", r#"{"angle":30}"#, &["$R"], "mode,selection", &[("$R", "data,appearance,props.bboxAngle", false)]),
+    r("object.rotate", r#"{"angle":30,"absolute":true}"#, &["$R"], "mode,selection", &[("$R", "data,appearance,props.bboxAngle", false)]),
     r("object.rotate", r#"{"angle":30,"copy":true}"#, &["$R"], "mode,selection", &[("$R", "*", true)]),
     r(
         "object.rotate",
@@ -1470,33 +1464,33 @@ const ROWS: &[Row] = &[
         &["$B"],
         "mode,selection",
         &[
-            ("$B", "data,appearance,props.bbox_angle", false),
+            ("$B", "data,appearance,props.bboxAngle", false),
             ("children:$B", "-", false),
-            ("$B1", "data,appearance,props.bbox_angle", false),
-            ("$B2", "data,appearance,props.bbox_angle", false),
+            ("$B1", "data,appearance,props.bboxAngle", false),
+            ("$B2", "data,appearance,props.bboxAngle", false),
         ],
     ),
     // object.scale: selected_roots; origin from oriented bounds unless given; strokes/corners from params else prefs.
-    r("object.scale", r#"{"sx":50}"#, &["$R"], "mode,selection", &[("$R", "data,appearance,props.bbox_angle", false)]),
+    r("object.scale", r#"{"sx":50}"#, &["$R"], "mode,selection", &[("$R", "data,appearance,props.bboxAngle", false)]),
     r(
         "object.scale",
         r#"{"sx":50,"sy":80,"strokes":true,"corners":true,"patterns":false,"origin":[0,0]}"#,
         &["$T"],
         "selection",
-        &[("$T", "data,appearance,props.bbox_angle", false)],
+        &[("$T", "data,appearance,props.bboxAngle", false)],
     ),
     // object.setBounds: selected_roots; oriented geometric (and with prefs preview) bounds give the scale and move; transform as object.transform.
-    r("object.setBounds", r#"{"width":200}"#, &["$R"], "mode,selection", &[("$R", "data,appearance,props.bbox_angle", false)]),
+    r("object.setBounds", r#"{"width":200}"#, &["$R"], "mode,selection", &[("$R", "data,appearance,props.bboxAngle", false)]),
     r(
         "object.setBounds",
         r#"{"x":10,"y":10}"#,
         &["$G"],
         "mode,selection",
         &[
-            ("$G", "data,appearance,props.bbox_angle", false),
+            ("$G", "data,appearance,props.bboxAngle", false),
             ("children:$G", "-", false),
-            ("$C1", "data,appearance,props.bbox_angle", false),
-            ("$C2", "data,appearance,props.bbox_angle", false),
+            ("$C1", "data,appearance,props.bboxAngle", false),
+            ("$C2", "data,appearance,props.bboxAngle", false),
         ],
     ),
     // object.setLiveShape: items / ids / raw selection; path targets only (groups skipped); corners param, else Direct-Selected anchors, else every corner; writes the path + live shape.
@@ -1506,7 +1500,7 @@ const ROWS: &[Row] = &[
     // Pinned after review: the reading gave `ids` and `on` together (the engine refuses `ids` with nothing selected, a defect); a host refuses a step with both, so the row gives `ids` alone.
     p("object.setLiveShape", r#"{"ids":["$R"],"radius":5,"corners":[0]}"#, &[], "", &[("$R", "data", false)]),
     r("object.setLiveShape", r#"{"items":[{"id":"$R","corners":[0]}],"radius":5}"#, &["$E"], "", &[("$R", "data", false)]),
-    r("object.setLiveShape", r#"{"radius":5}"#, &["$G"], "selection", &[("$G", "data.type", false)]),
+    r("object.setLiveShape", r#"{"radius":5}"#, &["$G"], "selection", &[("$G", "data.kind", false)]),
     // object.setOverprint: item/ids absent → Appearance panel active item if it fits, else every fill/stroke of the painted leaves (groups expanded; type runs too).
     r("object.setOverprint", r#"{"fill":true}"#, &["$R"], "selection", &[("$R", "appearance", false)]),
     r("object.setOverprint", r#"{"fill":true,"ids":["$R"]}"#, &[], "", &[("$R", "appearance", false)]),
@@ -1515,7 +1509,7 @@ const ROWS: &[Row] = &[
         r#"{"stroke":true}"#,
         &["$G"],
         "selection",
-        &[("$G", "data.type", false), ("children:$G", "-", false), ("$C1", "appearance", false), ("$C2", "appearance", false)],
+        &[("$G", "data.kind", false), ("children:$G", "-", false), ("$C1", "appearance", false), ("$C2", "appearance", false)],
     ),
     r("object.setOverprint", r#"{"fill":true,"ids":["$T"]}"#, &[], "", &[("$T", "appearance,data", false)]),
     r("object.setOverprint", r#"{"fill":true,"item":0,"ids":["$R"]}"#, &[], "", &[("$R", "appearance", false)]),
@@ -1527,19 +1521,19 @@ const ROWS: &[Row] = &[
         r#"{"ids":["$R"],"locked":true,"blend":"Multiply","isolate":true,"knockout":"on","knockoutShape":true}"#,
         &[],
         "",
-        &[("$R", "locked,props.blend,props.isolate,props.knockout,props.knockout_shape", false)],
+        &[("$R", "locked,props.blend,props.isolate,props.knockout,props.knockoutShape", false)],
     ),
     r("object.setProps", r#"{"id":"$R","data":{"pivot":"1,2"}}"#, &[], "", &[("$R", "props.attrs", false)]),
     // object.shape.convertToShape: selected_roots that are plain paths without a live shape; recognises rectangle/ellipse from the anchors.
     // UNSURE: fixture rectangles/ellipses are probably already live shapes (skipped → error); with a plain 4-anchor path it writes its data.
     r("object.shape.convertToShape", r#"{}"#, &["$R"], "selection", &[("$R", "data", false)]),
     // object.shear: selected_roots; origin from oriented bounds unless given; axis vertical or (anything else) horizontal.
-    r("object.shear", r#"{"angle":20}"#, &["$R"], "mode,selection", &[("$R", "data,appearance,props.bbox_angle", false)]),
+    r("object.shear", r#"{"angle":20}"#, &["$R"], "mode,selection", &[("$R", "data,appearance,props.bboxAngle", false)]),
     // object.showAll: every non-layer node; hidden ones shown and selected.
     r("object.showAll", r#"{}"#, &[], "", &[("$ALL", "visible", false)]),
     // object.slice.clipToArtboard: toggles (or sets) the document's Clip to Artboard flag.
-    r("object.slice.clipToArtboard", r#"{}"#, &[], "", &[("drawing", "settings.slices_clip_to_artboard", false)]),
-    r("object.slice.clipToArtboard", r#"{"on":true}"#, &[], "", &[("drawing", "settings.slices_clip_to_artboard", false)]),
+    r("object.slice.clipToArtboard", r#"{}"#, &[], "", &[("drawing", "settings.slicesClipToArtboard", false)]),
+    r("object.slice.clipToArtboard", r#"{"on":true}"#, &[], "", &[("drawing", "settings.slicesClipToArtboard", false)]),
     // object.slice.combine: the selected slices (≥2): union of their bounds, the first one's options; all removed.
     // UNSURE: the fixture has one slice only (fails); `on` assumed to select slices.
     // Pinned after review: `on` takes objects, not slices (the host refuses `$SL` there); the row acts on the slice selection, empty in the fixture.
@@ -1609,8 +1603,8 @@ const ROWS: &[Row] = &[
     // UNSURE: the fixture has no wrap object (fails).
     r("object.textWrap.release", r#"{}"#, &["$E"], "selection", &[("$E", "props.wrap", true)]),
     // object.transform: ids AS GIVEN (no validation/normalisation) else selected_roots; matrix applied; copy duplicates; prefs give strokes/corners/patterns.
-    r("object.transform", r#"{"matrix":[1,0,0,1,10,0],"ids":["$R"]}"#, &[], "mode", &[("$R", "data,appearance,props.bbox_angle", false)]),
-    r("object.transform", r#"{"matrix":[2,0,0,2,0,0]}"#, &["$R"], "mode,selection", &[("$R", "data,appearance,props.bbox_angle", false)]),
+    r("object.transform", r#"{"matrix":[1,0,0,1,10,0],"ids":["$R"]}"#, &[], "mode", &[("$R", "data,appearance,props.bboxAngle", false)]),
+    r("object.transform", r#"{"matrix":[2,0,0,2,0,0]}"#, &["$R"], "mode,selection", &[("$R", "data,appearance,props.bboxAngle", false)]),
     r("object.transform", r#"{"matrix":[1,0,0,1,10,0],"copy":true}"#, &["$R"], "mode,selection", &[("$R", "*", true)]),
     r(
         "object.transform",
@@ -1618,10 +1612,10 @@ const ROWS: &[Row] = &[
         &[],
         "mode",
         &[
-            ("$G", "data,appearance,props.bbox_angle", false),
+            ("$G", "data,appearance,props.bboxAngle", false),
             ("children:$G", "-", false),
-            ("$C1", "data,appearance,props.bbox_angle", false),
-            ("$C2", "data,appearance,props.bbox_angle", false),
+            ("$C1", "data,appearance,props.bboxAngle", false),
+            ("$C2", "data,appearance,props.bboxAngle", false),
         ],
     ),
     r(
@@ -1629,25 +1623,25 @@ const ROWS: &[Row] = &[
         r#"{"matrix":[1,0,0,1,0,0],"typeAreas":true,"ids":["$TA"]}"#,
         &[],
         "mode",
-        &[("$TA", "data,appearance,props.bbox_angle", false)],
+        &[("$TA", "data,appearance,props.bboxAngle", false)],
     ),
     // object.transformAgain: the session's last transform (matrix, copy) or last perspective move, on selected_roots; strokes/corners/patterns from current prefs.
     // UNSURE: the fixture session has no previous transform (fails).
-    r("object.transformAgain", r#"{}"#, &["$R"], "mode,selection", &[("$R", "data,appearance,props.bbox_angle", false)]),
+    r("object.transformAgain", r#"{}"#, &["$R"], "mode,selection", &[("$R", "data,appearance,props.bboxAngle", false)]),
     // object.transformEach: selected_roots; each about its own bounds' reference point; random consumes one RNG stream in paint order.
     r(
         "object.transformEach",
         r#"{"rotate":30}"#,
         &["$R", "$E"],
         "mode,selection",
-        &[("$R", "data,appearance,props.bbox_angle", false), ("$E", "data,appearance,props.bbox_angle", false)],
+        &[("$R", "data,appearance,props.bboxAngle", false), ("$E", "data,appearance,props.bboxAngle", false)],
     ),
     r(
         "object.transformEach",
         r#"{"moveH":10,"random":true,"seed":1}"#,
         &["$R", "$E"],
         "mode,selection",
-        &[("$R", "data,appearance,props.bbox_angle", true), ("$E", "data,appearance,props.bbox_angle", true)],
+        &[("$R", "data,appearance,props.bboxAngle", true), ("$E", "data,appearance,props.bboxAngle", true)],
     ),
     r("object.transformEach", r#"{"scaleH":50,"copy":true}"#, &["$R"], "mode,selection", &[("$R", "*", true)]),
     // arrange.ungroup: selected_roots; plain/clip groups removed and their children put in their place (opacity multiplied); other objects kept.
@@ -1659,7 +1653,7 @@ const ROWS: &[Row] = &[
         "selection",
         &[("$CG", "*", true), ("children:$CG", "-", false), ("$CK", "*", false), ("$CA", "*", false)],
     ),
-    r("arrange.ungroup", r#"{}"#, &["$B"], "selection", &[("$B", "data.type", false)]),
+    r("arrange.ungroup", r#"{}"#, &["$B"], "selection", &[("$B", "data.kind", false)]),
     // object.unlockAll: every non-layer node; locked ones unlocked and selected.
     r("object.unlockAll", r#"{}"#, &[], "", &[("$ALL", "locked", false)]),
     // object.vectorHalftone: selected_roots rendered whole and sampled; dots group where the topmost was; roots removed unless keepOriginal.
@@ -1818,8 +1812,8 @@ const ROWS: &[Row] = &[
     p("livePaint.release", r#"{"id":"$G"}"#, &[], "selection", &[("$G", "*", true), ("children:$G", "-", false)]),
     // livePaint.expand: Region Paint groups (by name): name/trace cleared, sources and unpainted faces/edges dropped.
     // UNSURE: no Region Paint group in the fixture; fails.
-    // Pinned after review: the reading's rows give the target; without it the handler takes the selection (the reading's own defect note: a missing or non-integer id falls back to it; the earlier table check, tests/table_check.rs), so `selection` is read. Expand also clears the group's Region Paint mark (`props.region_paint`), a field it writes.
-    p("livePaint.expand", r#"{"id":"$G"}"#, &[], "selection", &[("$G", "name,props.region_paint,props.trace", false), ("children:$G", "-", false)]),
+    // Pinned after review: the reading's rows give the target; without it the handler takes the selection (the reading's own defect note: a missing or non-integer id falls back to it; the earlier table check, tests/table_check.rs), so `selection` is read. Expand also clears the group's Region Paint mark (`props.regionPaint`), a field it writes.
+    p("livePaint.expand", r#"{"id":"$G"}"#, &[], "selection", &[("$G", "name,props.regionPaint,props.trace", false), ("children:$G", "-", false)]),
     // livePaint.fill: group by id, else ids/selection made live first; fills the face at the point (session fill by default).
     // UNSURE: fixture coordinates unknown; the point is meant to lie inside $R.
     r("livePaint.fill", r#"{"ids":["$R","$E"],"point":[20,20]}"#, &[], "mode", &[("$R", "*", true), ("$E", "*", true)]),
@@ -2071,14 +2065,14 @@ const ROWS: &[Row] = &[
         r#"{}"#,
         &[],
         "active,mode",
-        &[("$L1", "visible,locked", false), ("drawing", "settings.paste_remembers_layers", false), ("swatch:Brand", "*", false)],
+        &[("$L1", "visible,locked", false), ("drawing", "settings.pasteRemembersLayers", false), ("swatch:Brand", "*", false)],
     ),
     r(
         "edit.paste",
         r#"{"center":[300,200]}"#,
         &[],
         "active",
-        &[("$L1", "visible,locked", false), ("drawing", "settings.paste_remembers_layers", false), ("swatch:Brand", "*", false)],
+        &[("$L1", "visible,locked", false), ("drawing", "settings.pasteRemembersLayers", false), ("swatch:Brand", "*", false)],
     ),
     // edit.pasteInFront: just above the topmost selected object (its parent and index), else the top of the current layer; `artboard` index moves it by that artboard's offset.
     r(
@@ -2086,14 +2080,14 @@ const ROWS: &[Row] = &[
         r#"{}"#,
         &["$R"],
         "active,selection",
-        &[("$R", "-", true), ("$L1", "visible,locked", false), ("drawing", "settings.paste_remembers_layers", false), ("swatch:Brand", "*", false)],
+        &[("$R", "-", true), ("$L1", "visible,locked", false), ("drawing", "settings.pasteRemembersLayers", false), ("swatch:Brand", "*", false)],
     ),
     r(
         "edit.pasteInFront",
         r#"{}"#,
         &[],
         "active,selection",
-        &[("$L1", "visible,locked", false), ("drawing", "settings.paste_remembers_layers", false), ("swatch:Brand", "*", false)],
+        &[("$L1", "visible,locked", false), ("drawing", "settings.pasteRemembersLayers", false), ("swatch:Brand", "*", false)],
     ),
     r(
         "edit.pasteInFront",
@@ -2103,7 +2097,7 @@ const ROWS: &[Row] = &[
         &[
             ("artboard:1", "rect", true),
             ("$L1", "visible,locked", false),
-            ("drawing", "settings.paste_remembers_layers", false),
+            ("drawing", "settings.pasteRemembersLayers", false),
             ("swatch:Brand", "*", false),
         ],
     ),
@@ -2113,14 +2107,14 @@ const ROWS: &[Row] = &[
         r#"{}"#,
         &["$R"],
         "active,selection",
-        &[("$R", "-", true), ("$L1", "visible,locked", false), ("drawing", "settings.paste_remembers_layers", false), ("swatch:Brand", "*", false)],
+        &[("$R", "-", true), ("$L1", "visible,locked", false), ("drawing", "settings.pasteRemembersLayers", false), ("swatch:Brand", "*", false)],
     ),
     r(
         "edit.pasteInBack",
         r#"{}"#,
         &[],
         "active,selection",
-        &[("$L1", "visible,locked", false), ("drawing", "settings.paste_remembers_layers", false), ("swatch:Brand", "*", false)],
+        &[("$L1", "visible,locked", false), ("drawing", "settings.pasteRemembersLayers", false), ("swatch:Brand", "*", false)],
     ),
     // edit.pasteInPlace: where copied, on top of the current layer; `artboard` index shifts by that artboard's origin.
     r(
@@ -2128,7 +2122,7 @@ const ROWS: &[Row] = &[
         r#"{}"#,
         &[],
         "active",
-        &[("$L1", "visible,locked", false), ("drawing", "settings.paste_remembers_layers", false), ("swatch:Brand", "*", false)],
+        &[("$L1", "visible,locked", false), ("drawing", "settings.pasteRemembersLayers", false), ("swatch:Brand", "*", false)],
     ),
     r(
         "edit.pasteInPlace",
@@ -2138,7 +2132,7 @@ const ROWS: &[Row] = &[
         &[
             ("artboard:1", "rect", true),
             ("$L1", "visible,locked", false),
-            ("drawing", "settings.paste_remembers_layers", false),
+            ("drawing", "settings.pasteRemembersLayers", false),
             ("swatch:Brand", "*", false),
         ],
     ),
@@ -2151,7 +2145,7 @@ const ROWS: &[Row] = &[
         &[
             ("drawing", "~artboards", false),
             ("$L1", "visible,locked", false),
-            ("drawing", "settings.paste_remembers_layers", false),
+            ("drawing", "settings.pasteRemembersLayers", false),
             ("swatch:Brand", "*", false),
         ],
     ),
@@ -2179,20 +2173,20 @@ const ROWS: &[Row] = &[
         &[("$R", "appearance", false), ("drawing", "~swatches", false)],
     ),
     // paint.setFill: ids → paint leaves of ids (top fill); else the Appearance panel's active item or the paint leaves of the selection; a colour converts to the document colour mode; a swatch's definition is read; text sets every run.
-    r("paint.setFill", r##"{"color":"#ff0000"}"##, &["$R"], "selection", &[("$R", "appearance", false), ("drawing", "settings.color_mode", false)]),
-    r("paint.setFill", r##"{"ids":["$R"],"color":"#ff0000"}"##, &[], "", &[("$R", "appearance", false), ("drawing", "settings.color_mode", false)]),
+    r("paint.setFill", r##"{"color":"#ff0000"}"##, &["$R"], "selection", &[("$R", "appearance", false), ("drawing", "settings.colorMode", false)]),
+    r("paint.setFill", r##"{"ids":["$R"],"color":"#ff0000"}"##, &[], "", &[("$R", "appearance", false), ("drawing", "settings.colorMode", false)]),
     r("paint.setFill", r#"{"swatch":"Brand"}"#, &["$R"], "selection", &[("$R", "appearance", false), ("swatch:Brand", "*", false)]),
     r(
         "paint.setFill",
         r##"{"color":"#ff0000"}"##,
         &["$G"],
         "selection",
-        &[("children:$G", "-", false), ("$C1", "appearance", false), ("$C2", "appearance", false), ("drawing", "settings.color_mode", false)],
+        &[("children:$G", "-", false), ("$C1", "appearance", false), ("$C2", "appearance", false), ("drawing", "settings.colorMode", false)],
     ),
-    r("paint.setFill", r##"{"color":"#ff0000"}"##, &["$T"], "selection", &[("$T", "data", false), ("drawing", "settings.color_mode", false)]),
-    r("paint.setFill", r##"{"color":"#ff0000"}"##, &[], "selection", &[("drawing", "settings.color_mode", false)]),
+    r("paint.setFill", r##"{"color":"#ff0000"}"##, &["$T"], "selection", &[("$T", "data", false), ("drawing", "settings.colorMode", false)]),
+    r("paint.setFill", r##"{"color":"#ff0000"}"##, &[], "selection", &[("drawing", "settings.colorMode", false)]),
     // paint.setStroke: as paint.setFill on the top stroke.
-    r("paint.setStroke", r##"{"color":"#ff0000"}"##, &["$R"], "selection", &[("$R", "appearance", false), ("drawing", "settings.color_mode", false)]),
+    r("paint.setStroke", r##"{"color":"#ff0000"}"##, &["$R"], "selection", &[("$R", "appearance", false), ("drawing", "settings.colorMode", false)]),
     r("paint.setStroke", r#"{"ids":["$R"],"none":true}"#, &[], "", &[("$R", "appearance", false)]),
     r(
         "paint.setStroke",
@@ -2211,18 +2205,18 @@ const ROWS: &[Row] = &[
     // paint.none: the active proxy (fill_active) set to None on the selection as paint.setFill/Stroke.
     r("paint.none", r#"{}"#, &["$R"], "mode,selection", &[("$R", "appearance", false)]),
     // stroke.set: item (active item) or paint leaves of ids/selection minus images and symbol instances (by kind); creates a missing top stroke, sets the given fields; text: run strokes; nothing selected: new-art template; profile names from prefs.
-    r("stroke.set", r#"{"weight":2}"#, &["$R"], "selection", &[("$R", "appearance,data.type", false)]),
-    r("stroke.set", r#"{"ids":["$R"],"weight":2,"join":"round"}"#, &[], "", &[("$R", "appearance,data.type", false)]),
+    r("stroke.set", r#"{"weight":2}"#, &["$R"], "selection", &[("$R", "appearance,data.kind", false)]),
+    r("stroke.set", r#"{"ids":["$R"],"weight":2,"join":"round"}"#, &[], "", &[("$R", "appearance,data.kind", false)]),
     r(
         "stroke.set",
         r#"{"weight":2}"#,
         &["$G"],
         "selection",
-        &[("children:$G", "-", false), ("$C1", "appearance,data.type", false), ("$C2", "appearance,data.type", false)],
+        &[("children:$G", "-", false), ("$C1", "appearance,data.kind", false), ("$C2", "appearance,data.kind", false)],
     ),
     r("stroke.set", r#"{"weight":2}"#, &["$T"], "selection", &[("$T", "data", false)]),
-    r("stroke.set", r#"{"weight":2}"#, &["$S"], "selection", &[("$S", "data.type", false)]),
-    r("stroke.set", r#"{"profile":"lens"}"#, &["$R"], "mode,selection", &[("$R", "appearance,data.type", false)]),
+    r("stroke.set", r#"{"weight":2}"#, &["$S"], "selection", &[("$S", "data.kind", false)]),
+    r("stroke.set", r#"{"profile":"lens"}"#, &["$R"], "mode,selection", &[("$R", "appearance,data.kind", false)]),
     r("stroke.set", r#"{"weight":2}"#, &[], "mode,selection", &[]),
     // stroke.setAdvanced: as stroke.set's targets (no kind filter); arrows, arrow scale, profile flip, brush name on the existing top stroke; nothing selected: new-art template.
     r("stroke.setAdvanced", r#"{"swapArrows":true}"#, &["$R"], "selection", &[("$R", "appearance", false)]),
@@ -2269,7 +2263,7 @@ const ROWS: &[Row] = &[
         r##"{"ids":["$R"],"index":0,"color":"#ff0000"}"##,
         &[],
         "",
-        &[("$R", "appearance", false), ("drawing", "settings.color_mode", false)],
+        &[("$R", "appearance", false), ("drawing", "settings.colorMode", false)],
     ),
     // appearance.removeItem: appearance targets; removes items by index.
     r("appearance.removeItem", r#"{"index":0}"#, &["$R"], "selection", &[("$R", "appearance", false)]),
@@ -2277,12 +2271,12 @@ const ROWS: &[Row] = &[
     // appearance.addEffect: effect.apply: appearance targets, the active item's effect list or the object's; a Pathfinder effect on several loose selected objects groups them (above the topmost) first.
     r("appearance.addEffect", r#"{"effect":"stylize.roundCorners"}"#, &["$R"], "selection", &[("$R", "appearance", false)]),
     r("appearance.addEffect", r#"{"ids":["$G"],"effect":"stylize.roundCorners"}"#, &[], "", &[("$G", "appearance", false)]),
-    r("appearance.addEffect", r#"{"effect":"pathfinder.add"}"#, &["$R", "$E"], "selection", &[("$R", "data.type", true), ("$E", "data.type", true)]),
+    r("appearance.addEffect", r#"{"effect":"pathfinder.add"}"#, &["$R", "$E"], "selection", &[("$R", "data.kind", true), ("$E", "data.kind", true)]),
     // appearance.duplicateItem: appearance targets; copies item(s) within each stack.
     r("appearance.duplicateItem", r#"{"index":0}"#, &["$R"], "selection", &[("$R", "appearance", false)]),
     // appearance.moveItem: appearance targets; reorders items; from "contents" moves a group/layer/type contents slot.
     r("appearance.moveItem", r#"{"from":0,"to":1}"#, &["$R"], "selection", &[("$R", "appearance", false)]),
-    r("appearance.moveItem", r#"{"ids":["$G"],"from":"contents","to":0}"#, &[], "", &[("$G", "appearance,data.type", false)]),
+    r("appearance.moveItem", r#"{"ids":["$G"],"from":"contents","to":0}"#, &[], "", &[("$G", "appearance,data.kind", false)]),
     // appearance.copyFrom: source by id; targets = paint leaves of ids or the selection roots; source appearance, opacity and blend (Eyedropper prefs) onto each target, and onto the session defaults.
     r(
         "appearance.copyFrom",
@@ -2326,8 +2320,8 @@ const ROWS: &[Row] = &[
         &[],
         "",
         &[
-            ("$E", "appearance,props.opacity,props.blend,props.isolate,props.knockout,props.knockout_shape", false),
-            ("$R", "appearance,props.opacity,props.blend,props.isolate,props.knockout,props.knockout_shape,data.type", false),
+            ("$E", "appearance,props.opacity,props.blend,props.isolate,props.knockout,props.knockoutShape", false),
+            ("$R", "appearance,props.opacity,props.blend,props.isolate,props.knockout,props.knockoutShape,data.kind", false),
         ],
     ),
     r(
@@ -2336,8 +2330,8 @@ const ROWS: &[Row] = &[
         &[],
         "",
         &[
-            ("$E", "appearance,props.opacity,props.blend,props.isolate,props.knockout,props.knockout_shape", false),
-            ("$R", "appearance,props.opacity,props.blend,props.isolate,props.knockout,props.knockout_shape,data.type", false),
+            ("$E", "appearance,props.opacity,props.blend,props.isolate,props.knockout,props.knockoutShape", false),
+            ("$R", "appearance,props.opacity,props.blend,props.isolate,props.knockout,props.knockoutShape,data.kind", false),
         ],
     ),
     // paint.editGradient: fill or stroke (stroke param / item kind / fill_active); item targets or paint leaves; edits the current paint in place (a solid becomes the default gradient); session default gradient replaced; stop swatches read.
@@ -2359,14 +2353,14 @@ const ROWS: &[Row] = &[
         r##"{"color":"#ff0000"}"##,
         &["$R"],
         "mode,selection",
-        &[("$R", "appearance", false), ("drawing", "settings.color_mode", false)],
+        &[("$R", "appearance", false), ("drawing", "settings.colorMode", false)],
     ),
     r(
         "paint.sampleColor",
         r##"{"color":"#ff0000","ids":["$R"],"stroke":false}"##,
         &[],
         "",
-        &[("$R", "appearance", false), ("drawing", "settings.color_mode", false)],
+        &[("$R", "appearance", false), ("drawing", "settings.colorMode", false)],
     ),
     r("paint.sampleColor", r##"{"color":"#ff0000","stop":0}"##, &["$R"], "mode,selection", &[("$R", "appearance", false)]),
     // edit.colors.invert: ids (non-integers dropped) else selection roots; every colour of each subtree inverted (fills, strokes, text runs, meshes, images, pattern tiles).
@@ -2431,7 +2425,7 @@ const ROWS: &[Row] = &[
     // color.loadProfile: registers an ICC file (file system, process-wide CMS); nothing of the document.
     r("color.loadProfile", r#"{"path":"/tmp/x.icc"}"#, &[], "", &[]),
     // edit.assignProfile: the document's assigned profiles read and set whole.
-    r("edit.assignProfile", r#"{"cmyk":"Generic CMYK"}"#, &[], "", &[("drawing", "settings.color_profiles", false)]),
+    r("edit.assignProfile", r#"{"cmyk":"Generic CMYK"}"#, &[], "", &[("drawing", "settings.colorProfiles", false)]),
     // edit.colors.overprintBlack: ids else selection roots, whole subtrees; black fills/strokes (colour and spot-swatch link) get the overprint flag.
     r("edit.colors.overprintBlack", r#"{}"#, &["$R"], "selection", &[("$R", "appearance", false), ("swatch:Brand", "*", false)]),
     r("edit.colors.overprintBlack", r#"{"ids":["$T"]}"#, &[], "", &[("$T", "appearance,data", false), ("swatch:Brand", "*", false)]),
@@ -2451,7 +2445,7 @@ const ROWS: &[Row] = &[
             ("children:$CP", "-", false),
             ("children:$CG", "-", false),
             ("children:$G", "-", false),
-            ("$ALL", "data.type", false),
+            ("$ALL", "data.kind", false),
             ("$T", "data,visible,locked", false),
             ("$TA", "data,visible,locked", false),
         ],
@@ -2471,7 +2465,7 @@ const ROWS: &[Row] = &[
             ("children:$CP", "-", false),
             ("children:$CG", "-", false),
             ("children:$G", "-", false),
-            ("$ALL", "data.type", false),
+            ("$ALL", "data.kind", false),
             ("$T", "data,visible,locked", false),
             ("$TA", "data,visible,locked", false),
         ],
@@ -2482,7 +2476,7 @@ const ROWS: &[Row] = &[
         r#"{}"#,
         &[],
         "active,mode",
-        &[("$L1", "visible,locked", false), ("drawing", "settings.paste_remembers_layers", false), ("swatch:Brand", "*", false)],
+        &[("$L1", "visible,locked", false), ("drawing", "settings.pasteRemembersLayers", false), ("swatch:Brand", "*", false)],
     ),
     // stroke.widthPoint.set: `id` (its compound when a member); the top stroke's weight and profile; a width point placed/edited.
     // Pinned after review: `mode` from the preferences this command reads on a path the reading's rows do not take (tests/preferences.rs, READERS).
@@ -2530,7 +2524,7 @@ const ROWS: &[Row] = &[
     // attribute.set: url/note/imageMap/showCenter on targets() (ids/id/selection.objects), attrs read and set whole (show-centre default by kind); overprint flags on the item / paint leaves.
     r("attribute.set", r#"{"note":"n"}"#, &["$R"], "selection", &[("$R", "props.attrs", false)]),
     r("attribute.set", r#"{"ids":["$R"],"url":"u"}"#, &[], "", &[("$R", "props.attrs", false)]),
-    r("attribute.set", r#"{"showCenter":true}"#, &["$R"], "selection", &[("$R", "props.attrs,data.type", false)]),
+    r("attribute.set", r#"{"showCenter":true}"#, &["$R"], "selection", &[("$R", "props.attrs,data.kind", false)]),
     r(
         "attribute.set",
         r#"{"overprintFill":true}"#,
@@ -2638,7 +2632,7 @@ const ROWS: &[Row] = &[
         r#"{"assets":["$AS"]}"#,
         &[],
         "",
-        &[("$AS", "*", false), ("$E", "*", false), ("drawing", "settings.export_settings,settings.setup", false)],
+        &[("$AS", "*", false), ("$E", "*", false), ("drawing", "settings.exportSettings,settings.setup", false)],
     ),
     r(
         "file.exportForScreens",
@@ -2656,7 +2650,7 @@ const ROWS: &[Row] = &[
             ("children:$CP", "-", false),
             ("children:$CG", "-", false),
             ("children:$G", "-", false),
-            ("drawing", "settings.export_settings,settings.title", false),
+            ("drawing", "settings.exportSettings,settings.title", false),
             ("~swatches", "*", false),
             ("~symbols", "*", false),
             ("~patterns", "*", false),
@@ -2879,7 +2873,7 @@ const ROWS: &[Row] = &[
     ),
     // layer.setProps: rows as layer.delete; sets the given fields; template compares data.template and then also sets locked and dimImages; deselects what became hidden/locked.
     r("layer.setProps", r#"{"ids":["$R"],"name":"Box"}"#, &[], "selection", &[("$R", "name", false)]),
-    r("layer.setProps", r#"{"ids":["$L2"],"template":true}"#, &[], "selection", &[("$L2", "data.template,locked,data.dim_images", false)]),
+    r("layer.setProps", r#"{"ids":["$L2"],"template":true}"#, &[], "selection", &[("$L2", "data.template,locked,data.dimImages", false)]),
     r("layer.setProps", r#"{"visible":false}"#, &[], "active,selection", &[("$L1", "visible", false)]),
     // layer.collectInNew: ids, else highlighted rows, else the selected roots; a new layer where the topmost was (index+1 in its layer); the rows move into it in paint order; name/colour from all layers.
     r(
@@ -3018,8 +3012,8 @@ const ROWS: &[Row] = &[
     ),
     r("layer.clippingMask.toggle", r#"{"id":"$CG"}"#, &[], "", &[("$CG", "data.clip", false), ("children:$CG", "-", false), ("$CK", "data", false)]),
     // layer.pasteRemembersLayers: toggles (or sets) the document option, comparing with its current value.
-    r("layer.pasteRemembersLayers", r#"{}"#, &[], "", &[("drawing", "settings.paste_remembers_layers", false)]),
-    r("layer.pasteRemembersLayers", r#"{"on":true}"#, &[], "", &[("drawing", "settings.paste_remembers_layers", false)]),
+    r("layer.pasteRemembersLayers", r#"{}"#, &[], "", &[("drawing", "settings.pasteRemembersLayers", false)]),
+    r("layer.pasteRemembersLayers", r#"{"on":true}"#, &[], "", &[("drawing", "settings.pasteRemembersLayers", false)]),
     // layer.merge: rows (ids, else highlighted); into = last layer listed; the other layers' children and other rows move into it sorted by document stacking order; emptied layers deleted; lost guides rehomed to it.
     r(
         "layer.merge",
@@ -3123,8 +3117,8 @@ const ROWS: &[Row] = &[
     r("layer.reverse", r#"{"ids":["$R","$E"]}"#, &[], "", &[("$R", "-", true), ("$E", "-", true)]),
     r("layer.reverse", r#"{"ids":["$L1","$L2"]}"#, &[], "", &[("$L1", "-", true), ("$L2", "-", true)]),
     // layer.template: rows (ids, else highlighted, else current layer) that are layers; on = given, else toggle of the first's template; then layer.setProps template (locks, dims).
-    r("layer.template", r#"{"ids":["$L2"]}"#, &[], "selection", &[("$L2", "data.template,locked,data.dim_images", false)]),
-    r("layer.template", r#"{"on":true}"#, &[], "active,selection", &[("$L1", "data.template,locked,data.dim_images", false)]),
+    r("layer.template", r#"{"ids":["$L2"]}"#, &[], "selection", &[("$L2", "data.template,locked,data.dimImages", false)]),
+    r("layer.template", r#"{"on":true}"#, &[], "active,selection", &[("$L1", "data.template,locked,data.dimImages", false)]),
     // layer.hideOthers: hides every top-level layer but those holding the rows (ids, else highlighted, else current layer); compares visible first; deselects hidden art.
     r("layer.hideOthers", r#"{}"#, &[], "active,selection", &[("$L1", "-", false), ("$L2", "visible", false)]),
     r("layer.hideOthers", r#"{"ids":["$R2"]}"#, &[], "selection", &[("$R2", "-", true), ("$L1", "visible", false), ("$L2", "-", false)]),
@@ -3237,15 +3231,15 @@ const ROWS: &[Row] = &[
     ),
     r("artboard.rearrange", r#"{"moveArtwork":false}"#, &[], "", &[("~artboards", "*", false), ("drawing", "guides", false)]),
     // file.rasterEffectsSettings: copies ppi and the raster settings, applies the given keys, writes both back whole when they differ; colorModel reads the colour mode. No params: query.
-    // Pinned after review: rasterfx.rs:114-125 now writes only the keys given (resolution: settings.raster_effects_ppi).
-    p("file.rasterEffectsSettings", r#"{"resolution":"high"}"#, &[], "", &[("drawing", "settings.raster_effects_ppi", false)]),
+    // Pinned after review: rasterfx.rs:114-125 now writes only the keys given (resolution: settings.rasterEffectsPpi).
+    p("file.rasterEffectsSettings", r#"{"resolution":"high"}"#, &[], "", &[("drawing", "settings.rasterEffectsPpi", false)]),
     // Pinned after review: rasterfx.rs:114-126 now writes only the keys given (colorModel, checked against the colour mode).
     p(
         "file.rasterEffectsSettings",
         r#"{"colorModel":"grayscale"}"#,
         &[],
         "",
-        &[("drawing", "settings.raster_effects.colorModel,settings.color_mode", false)],
+        &[("drawing", "settings.rasterEffects.colorModel,settings.colorMode", false)],
     ),
     // view.saved.new: appends a view; default name 'View N' from the existing names; at most 25.
     r("view.saved.new", r#"{"center":[100,200],"zoom":2.0}"#, &[], "", &[("drawing", "settings.views", false)]),
@@ -3259,12 +3253,12 @@ const ROWS: &[Row] = &[
         r#"{"name":"Pair"}"#,
         &["$R", "$E"],
         "selection",
-        &[("drawing", "settings.saved_selections", false), ("$R", "-", false), ("$E", "-", false)],
+        &[("drawing", "settings.savedSelections", false), ("$R", "-", false), ("$E", "-", false)],
     ),
     // select.editSaved: renames or deletes saved selections by their names before the edit (one edit or `edits`); the names after must stay unique.
     // UNSURE: the fixture has no saved selections: run on it this row fails with 'no saved selection'.
-    r("select.editSaved", r#"{"name":"Pair","delete":true}"#, &[], "", &[("drawing", "settings.saved_selections", false)]),
-    r("select.editSaved", r#"{"edits":[{"name":"Pair","newName":"Both"}]}"#, &[], "", &[("drawing", "settings.saved_selections", false)]),
+    r("select.editSaved", r#"{"name":"Pair","delete":true}"#, &[], "", &[("drawing", "settings.savedSelections", false)]),
+    r("select.editSaved", r#"{"edits":[{"name":"Pair","newName":"Both"}]}"#, &[], "", &[("drawing", "settings.savedSelections", false)]),
     // view.guides.make: selected roots; every non-clipping path in them (groups recursed) gets the guide flag; selection cleared.
     r("view.guides.make", r#"{}"#, &["$P"], "selection", &[("$P", "data", false)]),
     r(
@@ -3356,7 +3350,7 @@ const ROWS: &[Row] = &[
         &[],
         "mode",
         &[
-            ("drawing", "settings.color_mode", false),
+            ("drawing", "settings.colorMode", false),
             ("$ALL", "appearance,data", false),
             ("$L1", "appearance", false),
             ("$L2", "appearance", false),
@@ -3365,7 +3359,7 @@ const ROWS: &[Row] = &[
             ("~patterns", "*", false),
         ],
     ),
-    r("file.documentColorMode", r#"{"mode":"cmyk","convert":false}"#, &[], "", &[("drawing", "settings.color_mode", false)]),
+    r("file.documentColorMode", r#"{"mode":"cmyk","convert":false}"#, &[], "", &[("drawing", "settings.colorMode", false)]),
     // file.properties: copies title and metadata, applies the fields of `set`, writes both back whole when they differ. No set: query.
     // Pinned after review: fileinfo.rs now writes only the keys given (author: settings.metadata.author).
     p("file.properties", r#"{"set":{"author":"Ann"}}"#, &[], "", &[("drawing", "settings.metadata.author", false)]),
@@ -3489,8 +3483,8 @@ const ROWS: &[Row] = &[
         ],
     ),
     // print.setup: the stored print settings with `settings` over them, stored whole when they differ. No settings: query.
-    // Pinned after review: print.rs:92-98 now stores only the settings given over the stored ones (settings.print_setup.copies).
-    p("print.setup", r#"{"settings":{"copies":2}}"#, &[], "", &[("drawing", "settings.print_setup.copies", false)]),
+    // Pinned after review: print.rs:92-98 now stores only the settings given over the stored ones (settings.printSetup.copies).
+    p("print.setup", r#"{"settings":{"copies":2}}"#, &[], "", &[("drawing", "settings.printSetup.copies", false)]),
     // file.print: prints the whole document with the stored print settings and `settings` over them; prefs flattener presets.
     r(
         "file.print",
@@ -3578,7 +3572,7 @@ const ROWS: &[Row] = &[
         &[
             (
                 "drawing",
-                "settings.print_setup.tileOrigin,settings.print_setup.artboards,settings.print_setup.range,settings.print_setup.skipBlank,settings.print_setup.media,settings.print_setup.width,settings.print_setup.height,settings.print_setup.orientation,settings.print_setup.autoRotate,settings.print_setup.transverse,settings.print_setup.printLayers,settings.print_setup.placement,settings.print_setup.scaling,settings.print_setup.scale,settings.print_setup.overlap,settings.print_setup.tileRange,settings.print_setup.margin,settings.print_setup.marks,settings.print_setup.bleed,settings.setup",
+                "settings.printSetup.tileOrigin,settings.printSetup.artboards,settings.printSetup.range,settings.printSetup.skipBlank,settings.printSetup.media,settings.printSetup.width,settings.printSetup.height,settings.printSetup.orientation,settings.printSetup.autoRotate,settings.printSetup.transverse,settings.printSetup.printLayers,settings.printSetup.placement,settings.printSetup.scaling,settings.printSetup.scale,settings.printSetup.overlap,settings.printSetup.tileRange,settings.printSetup.margin,settings.printSetup.marks,settings.printSetup.bleed,settings.setup",
                 false,
             ),
             ("~artboards", "*", false),
@@ -3594,13 +3588,13 @@ const ROWS: &[Row] = &[
             ("artboard:1", "rect", true),
             (
                 "drawing",
-                "settings.print_setup.tileOrigin,settings.print_setup.artboards,settings.print_setup.range,settings.print_setup.skipBlank,settings.print_setup.media,settings.print_setup.width,settings.print_setup.height,settings.print_setup.orientation,settings.print_setup.autoRotate,settings.print_setup.transverse,settings.print_setup.printLayers,settings.print_setup.placement,settings.print_setup.scaling,settings.print_setup.scale,settings.print_setup.overlap,settings.print_setup.tileRange,settings.print_setup.margin,settings.print_setup.marks,settings.print_setup.bleed,settings.setup",
+                "settings.printSetup.tileOrigin,settings.printSetup.artboards,settings.printSetup.range,settings.printSetup.skipBlank,settings.printSetup.media,settings.printSetup.width,settings.printSetup.height,settings.printSetup.orientation,settings.printSetup.autoRotate,settings.printSetup.transverse,settings.printSetup.printLayers,settings.printSetup.placement,settings.printSetup.scaling,settings.printSetup.scale,settings.printSetup.overlap,settings.printSetup.tileRange,settings.printSetup.margin,settings.printSetup.marks,settings.printSetup.bleed,settings.setup",
                 false,
             ),
         ],
     ),
     // Pinned after review: printtiling.rs:104-108 writes only tileOrigin.
-    p("print.tiling.set", r#"{"reset":true}"#, &[], "", &[("drawing", "settings.print_setup.tileOrigin", false)]),
+    p("print.tiling.set", r#"{"reset":true}"#, &[], "", &[("drawing", "settings.printSetup.tileOrigin", false)]),
     // plugin.run: plug-in by its string id; ids (non-integers dropped), else the selection; filter targets are the visible, unlocked, non-guide, non-clipping paths/compounds in them (groups and layers recursed, hidden/locked subtrees skipped); the plug-in replaces/deletes/adds objects (new ones into the insertion layer).
     r(
         "plugin.run",
@@ -3629,7 +3623,7 @@ const ROWS: &[Row] = &[
     // transparency.set: ids -> object.setProps on each (opacity/blend/isolate/knockout whole fields); selection -> mask-edit object else selection subjects, opacity/blend to the Appearance panel's active item if any.
     r("transparency.set", r#"{"ids":["$R"],"opacity":50}"#, &[], "", &[("$R", "props.opacity", false)]),
     r("transparency.set", r#"{"ids":["$G"],"blend":"multiply","isolate":true}"#, &[], "", &[("$G", "props.blend,props.isolate", false)]),
-    r("transparency.set", r#"{"opacity":50}"#, &["$R"], "selection", &[("drawing", "settings.mask_edit", false), ("$R", "props.opacity", false)]),
+    r("transparency.set", r#"{"opacity":50}"#, &["$R"], "selection", &[("drawing", "settings.maskEdit", false), ("$R", "props.opacity", false)]),
     r("transparency.set", r#"{"ids":["$E"],"opacity":50,"item":0}"#, &[], "", &[("$E", "appearance", false)]),
     // transparency.makeOpacityMask: ids in paint order (or selection roots); the topmost becomes the mask art (removed whole) of the object(s) below; one object gets an empty mask and enters mask editing; clip/invert default from the panel menu.
     r("transparency.makeOpacityMask", r#"{"ids":["$R","$E"]}"#, &[], "mode", &[("$R", "props.mask", true), ("$E", "*", true)]),
@@ -3645,23 +3639,23 @@ const ROWS: &[Row] = &[
     // transparency.releaseOpacityMask: masked targets (ids, else mask-edit object, else selection subjects); mask art inserted above each object. Fixture has no mask: errors.
     // UNSURE: the fixture has no opacity mask, so every path fails; rows assume $E carries one
     r("transparency.releaseOpacityMask", r#"{"ids":["$E"]}"#, &[], "", &[("$E", "props.mask", true)]),
-    r("transparency.releaseOpacityMask", r#"{}"#, &["$E"], "selection", &[("drawing", "settings.mask_edit", false), ("$E", "props.mask", true)]),
+    r("transparency.releaseOpacityMask", r#"{}"#, &["$E"], "selection", &[("drawing", "settings.maskEdit", false), ("$E", "props.mask", true)]),
     // transparency.disableOpacityMask: masked targets (unmasked silently skipped); sets mask.disabled, other flags kept. Fixture has no mask: errors.
     // UNSURE: the fixture has no opacity mask; rows assume $E carries one
     r("transparency.disableOpacityMask", r#"{"ids":["$E"]}"#, &[], "", &[("$E", "props.mask", false)]),
-    r("transparency.disableOpacityMask", r#"{}"#, &["$E"], "selection", &[("drawing", "settings.mask_edit", false), ("$E", "props.mask", false)]),
+    r("transparency.disableOpacityMask", r#"{}"#, &["$E"], "selection", &[("drawing", "settings.maskEdit", false), ("$E", "props.mask", false)]),
     // transparency.enableOpacityMask: masked targets (unmasked silently skipped); sets mask.disabled, other flags kept. Fixture has no mask: errors.
     // UNSURE: the fixture has no opacity mask; rows assume $E carries one
     r("transparency.enableOpacityMask", r#"{"ids":["$E"]}"#, &[], "", &[("$E", "props.mask", false)]),
-    r("transparency.enableOpacityMask", r#"{}"#, &["$E"], "selection", &[("drawing", "settings.mask_edit", false), ("$E", "props.mask", false)]),
+    r("transparency.enableOpacityMask", r#"{}"#, &["$E"], "selection", &[("drawing", "settings.maskEdit", false), ("$E", "props.mask", false)]),
     // transparency.unlinkOpacityMask: masked targets (unmasked silently skipped); sets mask.linked, other flags kept. Fixture has no mask: errors.
     // UNSURE: the fixture has no opacity mask; rows assume $E carries one
     r("transparency.unlinkOpacityMask", r#"{"ids":["$E"]}"#, &[], "", &[("$E", "props.mask", false)]),
-    r("transparency.unlinkOpacityMask", r#"{}"#, &["$E"], "selection", &[("drawing", "settings.mask_edit", false), ("$E", "props.mask", false)]),
+    r("transparency.unlinkOpacityMask", r#"{}"#, &["$E"], "selection", &[("drawing", "settings.maskEdit", false), ("$E", "props.mask", false)]),
     // transparency.linkOpacityMask: masked targets (unmasked silently skipped); sets mask.linked, other flags kept. Fixture has no mask: errors.
     // UNSURE: the fixture has no opacity mask; rows assume $E carries one
     r("transparency.linkOpacityMask", r#"{"ids":["$E"]}"#, &[], "", &[("$E", "props.mask", false)]),
-    r("transparency.linkOpacityMask", r#"{}"#, &["$E"], "selection", &[("drawing", "settings.mask_edit", false), ("$E", "props.mask", false)]),
+    r("transparency.linkOpacityMask", r#"{}"#, &["$E"], "selection", &[("drawing", "settings.maskEdit", false), ("$E", "props.mask", false)]),
     // transparency.setOpacityMask: masked targets; sets the given clip/invert/disabled/linked, keeps the others. Fixture has no mask: errors.
     // UNSURE: the fixture has no opacity mask; rows assume $E carries one
     r("transparency.setOpacityMask", r#"{"ids":["$E"],"clip":false,"invert":true}"#, &[], "", &[("$E", "props.mask", false)]),
@@ -3670,14 +3664,14 @@ const ROWS: &[Row] = &[
         r#"{"invert":true}"#,
         &["$E"],
         "selection",
-        &[("drawing", "settings.mask_edit", false), ("$E", "props.mask", false)],
+        &[("drawing", "settings.maskEdit", false), ("$E", "props.mask", false)],
     ),
     // transparency.togglePageIsolatedBlending: value given or the negation of the current flag; no edit when unchanged.
-    r("transparency.togglePageIsolatedBlending", r#"{}"#, &[], "", &[("drawing", "settings.page_isolate", false)]),
-    r("transparency.togglePageIsolatedBlending", r#"{"value":true}"#, &[], "", &[("drawing", "settings.page_isolate", false)]),
+    r("transparency.togglePageIsolatedBlending", r#"{}"#, &[], "", &[("drawing", "settings.pageIsolate", false)]),
+    r("transparency.togglePageIsolatedBlending", r#"{"value":true}"#, &[], "", &[("drawing", "settings.pageIsolate", false)]),
     // transparency.togglePageKnockoutGroup: value given or the negation of the current flag.
-    r("transparency.togglePageKnockoutGroup", r#"{}"#, &[], "", &[("drawing", "settings.page_knockout", false)]),
-    r("transparency.togglePageKnockoutGroup", r#"{"value":true}"#, &[], "", &[("drawing", "settings.page_knockout", false)]),
+    r("transparency.togglePageKnockoutGroup", r#"{}"#, &[], "", &[("drawing", "settings.pageKnockout", false)]),
+    r("transparency.togglePageKnockoutGroup", r#"{"value":true}"#, &[], "", &[("drawing", "settings.pageKnockout", false)]),
     // text.orientation.vertical: text among ids/selection and their descendants; sets vertical and lays out again (needs a selection even with ids).
     r("text.orientation.vertical", r#"{"ids":["$T"]}"#, &["$T"], "", &[("$T", "data", false)]),
     r("text.orientation.vertical", r#"{}"#, &["$TA"], "selection", &[("$TA", "data", false)]),
@@ -3725,12 +3719,12 @@ const ROWS: &[Row] = &[
     r("text.areaOptions", r#"{"ids":["$TA"],"inset":5}"#, &["$TA"], "", &[("$TA", "data", false)]),
     r("text.areaOptions", r#"{"width":150}"#, &["$TA"], "selection", &[("$TA", "data", false)]),
     // Pinned after review: the reading gave `ids` and `on` together (the engine refuses `ids` with nothing selected, a defect); a host refuses a step with both, so the row gives `ids` alone.
-    p("text.areaOptions", r#"{"ids":["$TA","$T"],"columns":2}"#, &[], "", &[("$TA", "data", false), ("$T", "data.type", false)]),
+    p("text.areaOptions", r#"{"ids":["$TA","$T"],"columns":2}"#, &[], "", &[("$TA", "data", false), ("$T", "data.kind", false)]),
     // text.reshapeArea: area type by id; moves frame anchors, the text reflows.
     r("text.reshapeArea", r#"{"id":"$TA","anchors":[[0,2]],"dx":10,"dy":0}"#, &[], "", &[("$TA", "data,props.perspective", false)]),
     // text.fitHeadline: text among ids/selection (descendants), point type silently skipped; tracks the first paragraph to fill the frame.
     r("text.fitHeadline", r#"{"ids":["$TA"]}"#, &["$TA"], "", &[("$TA", "data", false)]),
-    r("text.fitHeadline", r#"{}"#, &["$TA", "$T"], "selection", &[("$TA", "data", false), ("$T", "data.type", false)]),
+    r("text.fitHeadline", r#"{}"#, &["$TA", "$T"], "selection", &[("$TA", "data", false), ("$T", "data.kind", false)]),
     // text.setStyle: text among ids/id/selection (descendants); sets the given character attributes (all runs or start..end) and justify of touched paragraphs; prefs missing-glyph protection on font change.
     r("text.setStyle", r#"{"ids":["$T"],"size":24}"#, &[], "", &[("$T", "data", false)]),
     r("text.setStyle", r#"{"font":"Arial"}"#, &["$T"], "mode,selection", &[("$T", "data", false)]),
@@ -3761,7 +3755,7 @@ const ROWS: &[Row] = &[
         "selection",
         &[
             ("drawing", "settings.setup", false),
-            ("$ALL", "data.type", false),
+            ("$ALL", "data.kind", false),
             ("$T", "data", false),
             ("$TA", "data", false),
             ("children:$L1", "-", false),
@@ -3841,7 +3835,7 @@ const ROWS: &[Row] = &[
         "selection",
         &[
             ("charStyle:Char 1", "*", false),
-            ("$ALL", "data.type", false),
+            ("$ALL", "data.kind", false),
             ("$T", "data", false),
             ("$TA", "data", false),
             ("children:$L1", "-", false),
@@ -3859,7 +3853,7 @@ const ROWS: &[Row] = &[
         "",
         &[
             ("charStyle:Char 1", "*", false),
-            ("$ALL", "data.type", false),
+            ("$ALL", "data.kind", false),
             ("$T", "data", false),
             ("$TA", "data", false),
             ("children:$L1", "-", false),
@@ -3878,7 +3872,7 @@ const ROWS: &[Row] = &[
         "",
         &[
             ("charStyle:Char 1", "*", false),
-            ("$ALL", "data.type", false),
+            ("$ALL", "data.kind", false),
             ("$T", "data", false),
             ("$TA", "data", false),
             ("children:$L1", "-", false),
@@ -3899,7 +3893,7 @@ const ROWS: &[Row] = &[
         "",
         &[
             ("charStyle:Char 1", "*", false),
-            ("$ALL", "data.type", false),
+            ("$ALL", "data.kind", false),
             ("$T", "data", false),
             ("$TA", "data", false),
             ("children:$L1", "-", false),
@@ -3918,7 +3912,7 @@ const ROWS: &[Row] = &[
         "",
         &[
             ("charStyle:Char 1", "*", false),
-            ("$ALL", "data.type", false),
+            ("$ALL", "data.kind", false),
             ("$T", "data", false),
             ("$TA", "data", false),
             ("children:$L1", "-", false),
@@ -3930,7 +3924,7 @@ const ROWS: &[Row] = &[
         ],
     ),
     // paraStyle.new: attrs given or the paragraph at start of the selected text, else Japanese defaults; name given or the first free 'Paragraph Style N'.
-    r("paraStyle.new", r#"{"name":"Body","attrs":{"space_after":6}}"#, &[], "", &[]),
+    r("paraStyle.new", r#"{"name":"Body","attrs":{"spaceAfter":6}}"#, &[], "", &[]),
     r("paraStyle.new", r#"{"name":"From"}"#, &["$T"], "selection", &[("$T", "data", false)]),
     r("paraStyle.new", r#"{}"#, &[], "mode,selection", &[("~paraStyles", "*", false)]),
     // paraStyle.apply: style by name; text among ids/selection or exactly id; all paragraphs or those id+start..end touches.
@@ -3945,7 +3939,7 @@ const ROWS: &[Row] = &[
         "selection",
         &[
             ("paraStyle:Para 1", "*", false),
-            ("$ALL", "data.type", false),
+            ("$ALL", "data.kind", false),
             ("$T", "data", false),
             ("$TA", "data", false),
             ("children:$L1", "-", false),
@@ -3959,12 +3953,12 @@ const ROWS: &[Row] = &[
     // paraStyle.setAttrs: the style's attrs replaced; users follow (overrides kept).
     r(
         "paraStyle.setAttrs",
-        r#"{"name":"Para 1","attrs":{"justify":"Center"}}"#,
+        r#"{"name":"Para 1","attrs":{"justify":"center"}}"#,
         &[],
         "",
         &[
             ("paraStyle:Para 1", "*", false),
-            ("$ALL", "data.type", false),
+            ("$ALL", "data.kind", false),
             ("$T", "data", false),
             ("$TA", "data", false),
             ("children:$L1", "-", false),
@@ -3985,7 +3979,7 @@ const ROWS: &[Row] = &[
         "",
         &[
             ("paraStyle:Para 1", "*", false),
-            ("$ALL", "data.type", false),
+            ("$ALL", "data.kind", false),
             ("$T", "data", false),
             ("$TA", "data", false),
             ("children:$L1", "-", false),
@@ -4004,7 +3998,7 @@ const ROWS: &[Row] = &[
         "",
         &[
             ("paraStyle:Para 1", "*", false),
-            ("$ALL", "data.type", false),
+            ("$ALL", "data.kind", false),
             ("$T", "data", false),
             ("$TA", "data", false),
             ("children:$L1", "-", false),
@@ -4022,7 +4016,7 @@ const ROWS: &[Row] = &[
         &[],
         "",
         &[
-            ("$ALL", "data.type", false),
+            ("$ALL", "data.kind", false),
             ("$T", "data", false),
             ("$TA", "data", false),
             ("children:$L1", "-", false),
@@ -4047,7 +4041,7 @@ const ROWS: &[Row] = &[
         &[],
         "",
         &[
-            ("$ALL", "data.type", false),
+            ("$ALL", "data.kind", false),
             ("$T", "data", false),
             ("$TA", "data", false),
             ("children:$L1", "-", false),
@@ -4068,15 +4062,15 @@ const ROWS: &[Row] = &[
     r("text.thread.remove", r#"{}"#, &["$TA"], "selection", &[("drawing", "threads", false)]),
     // transparency.editOpacityMask: id, else the first selection subject with a mask; copies the mask art to an editing layer, isolates it. Fixture has no mask: errors.
     // UNSURE: the fixture has no opacity mask; rows assume $E carries one
-    r("transparency.editOpacityMask", r#"{"id":"$E"}"#, &[], "", &[("$E", "props.mask", false), ("drawing", "settings.mask_edit", false)]),
-    r("transparency.editOpacityMask", r#"{}"#, &["$E"], "selection", &[("$E", "props.mask", false), ("drawing", "settings.mask_edit", false)]),
+    r("transparency.editOpacityMask", r#"{"id":"$E"}"#, &[], "", &[("$E", "props.mask", false), ("drawing", "settings.maskEdit", false)]),
+    r("transparency.editOpacityMask", r#"{}"#, &["$E"], "selection", &[("$E", "props.mask", false), ("drawing", "settings.maskEdit", false)]),
     // transparency.stopEditingOpacityMask: needs mask editing; writes the editing layer's art back into the mask, drops the layer, isolation off, current layer = default layer. Fixture not editing: errors.
     // UNSURE: fixture is not in mask editing; the row fails
-    r("transparency.stopEditingOpacityMask", r#"{}"#, &[], "active", &[("drawing", "settings.mask_edit", false)]),
+    r("transparency.stopEditingOpacityMask", r#"{}"#, &[], "active", &[("drawing", "settings.maskEdit", false)]),
     // transparency.viewOpacityMask: on (default: toggle of the shown mask); id, else the edited object, else the first selected subject with a mask; starts mask editing when not editing.
     // UNSURE: the fixture has no opacity mask; rows assume $E carries one
-    r("transparency.viewOpacityMask", r#"{"on":true,"id":"$E"}"#, &[], "", &[("$E", "props.mask", false), ("drawing", "settings.mask_edit", false)]),
-    r("transparency.viewOpacityMask", r#"{}"#, &["$E"], "selection", &[("$E", "props.mask", false), ("drawing", "settings.mask_edit", false)]),
+    r("transparency.viewOpacityMask", r#"{"on":true,"id":"$E"}"#, &[], "", &[("$E", "props.mask", false), ("drawing", "settings.maskEdit", false)]),
+    r("transparency.viewOpacityMask", r#"{}"#, &["$E"], "selection", &[("$E", "props.mask", false), ("drawing", "settings.maskEdit", false)]),
     // text.tabs.set: text among ids/selection (descendants); replaces tab stops of every paragraph or those start..end touches.
     r("text.tabs.set", r#"{"ids":["$TA"],"stops":[{"position":36}]}"#, &["$TA"], "", &[("$TA", "data", false)]),
     r("text.tabs.set", r#"{"stops":[{"position":36}],"start":0,"end":1}"#, &["$T"], "selection", &[("$T", "data", false)]),
@@ -4095,7 +4089,7 @@ const ROWS: &[Row] = &[
         "mode,selection",
         &[
             ("graphicStyle:Style 1", "*", false),
-            ("$R", "appearance,props.opacity,props.blend,props.isolate,props.knockout,props.graphic_style", false),
+            ("$R", "appearance,props.opacity,props.blend,props.isolate,props.knockout,props.graphicStyle", false),
         ],
     ),
     r(
@@ -4105,7 +4099,7 @@ const ROWS: &[Row] = &[
         "mode",
         &[
             ("graphicStyle:Style 1", "*", false),
-            ("$R", "appearance,props.opacity,props.blend,props.isolate,props.knockout,props.graphic_style", false),
+            ("$R", "appearance,props.opacity,props.blend,props.isolate,props.knockout,props.graphicStyle", false),
         ],
     ),
     r(
@@ -4115,7 +4109,7 @@ const ROWS: &[Row] = &[
         "mode,selection",
         &[
             ("graphicStyle:Style 1", "*", false),
-            ("$G", "appearance,props.opacity,props.blend,props.isolate,props.knockout,props.graphic_style", false),
+            ("$G", "appearance,props.opacity,props.blend,props.isolate,props.knockout,props.graphicStyle", false),
         ],
     ),
     r(
@@ -4126,8 +4120,8 @@ const ROWS: &[Row] = &[
         &[
             ("graphicStyle:Style 1", "*", false),
             ("children:$G", "-", false),
-            ("$C1", "appearance,props.opacity,props.blend,props.isolate,props.knockout,props.graphic_style", false),
-            ("$C2", "appearance,props.opacity,props.blend,props.isolate,props.knockout,props.graphic_style", false),
+            ("$C1", "appearance,props.opacity,props.blend,props.isolate,props.knockout,props.graphicStyle", false),
+            ("$C2", "appearance,props.opacity,props.blend,props.isolate,props.knockout,props.graphicStyle", false),
         ],
     ),
     r(
@@ -4137,7 +4131,7 @@ const ROWS: &[Row] = &[
         "mode,selection",
         &[
             ("graphicStyle:Style 1", "*", false),
-            ("$T", "appearance,data,props.opacity,props.blend,props.isolate,props.knockout,props.graphic_style", false),
+            ("$T", "appearance,data,props.opacity,props.blend,props.isolate,props.knockout,props.graphicStyle", false),
         ],
     ),
     r(
@@ -4145,7 +4139,7 @@ const ROWS: &[Row] = &[
         r#"{"name":"Style 1","add":true}"#,
         &["$R"],
         "selection",
-        &[("graphicStyle:Style 1", "*", false), ("$R", "appearance,props.graphic_style", false)],
+        &[("graphicStyle:Style 1", "*", false), ("$R", "appearance,props.graphicStyle", false)],
     ),
     r("graphicStyle.apply", r#"{"name":"Style 1"}"#, &[], "selection", &[("graphicStyle:Style 1", "*", false)]),
     // graphicStyle.new: source = `id` or the first selected root; captures its appearance and opacity/blend/isolate/knockout (a group without own paint lends its topmost leaf's, type its first run's colours); links the source.
@@ -4154,14 +4148,14 @@ const ROWS: &[Row] = &[
         r#"{"id":"$E"}"#,
         &[],
         "",
-        &[("$E", "appearance,props.opacity,props.blend,props.isolate,props.knockout,props.graphic_style", false)],
+        &[("$E", "appearance,props.opacity,props.blend,props.isolate,props.knockout,props.graphicStyle", false)],
     ),
     r(
         "graphicStyle.new",
         r#"{}"#,
         &["$E"],
         "selection",
-        &[("$E", "appearance,props.opacity,props.blend,props.isolate,props.knockout,props.graphic_style", false)],
+        &[("$E", "appearance,props.opacity,props.blend,props.isolate,props.knockout,props.graphicStyle", false)],
     ),
     r(
         "graphicStyle.new",
@@ -4169,7 +4163,7 @@ const ROWS: &[Row] = &[
         &[],
         "",
         &[
-            ("$G", "appearance,props.opacity,props.blend,props.isolate,props.knockout,props.graphic_style", false),
+            ("$G", "appearance,props.opacity,props.blend,props.isolate,props.knockout,props.graphicStyle", false),
             ("children:$G", "-", false),
             ("$C2", "appearance", false),
         ],
@@ -4179,7 +4173,7 @@ const ROWS: &[Row] = &[
         r#"{"id":"$T"}"#,
         &[],
         "",
-        &[("$T", "appearance,data,props.opacity,props.blend,props.isolate,props.knockout,props.graphic_style", false)],
+        &[("$T", "appearance,data,props.opacity,props.blend,props.isolate,props.knockout,props.graphicStyle", false)],
     ),
     // graphicStyle.delete: style by name removed; every node whose link is that style's id (all layer art, layers too) is unlinked.
     r(
@@ -4189,9 +4183,9 @@ const ROWS: &[Row] = &[
         "",
         &[
             ("graphicStyle:Style 1", "*", false),
-            ("$ALL", "props.graphic_style", false),
-            ("$L1", "props.graphic_style", false),
-            ("$L2", "props.graphic_style", false),
+            ("$ALL", "props.graphicStyle", false),
+            ("$L1", "props.graphicStyle", false),
+            ("$L2", "props.graphicStyle", false),
         ],
     ),
     // graphicStyle.duplicate: style by name copied whole, inserted right after it in the list.
@@ -4203,12 +4197,12 @@ const ROWS: &[Row] = &[
         &[],
         "mode",
         &[
-            ("$R", "appearance,props.opacity,props.blend,props.isolate,props.knockout,props.graphic_style", false),
+            ("$R", "appearance,props.opacity,props.blend,props.isolate,props.knockout,props.graphicStyle", false),
             ("graphicStyle:Style 1", "*", false),
-            ("$ALL", "props.graphic_style", false),
-            ("$L1", "props.graphic_style", false),
-            ("$L2", "props.graphic_style", false),
-            ("$E", "appearance,props.opacity,props.blend,props.isolate,props.knockout,props.graphic_style", false),
+            ("$ALL", "props.graphicStyle", false),
+            ("$L1", "props.graphicStyle", false),
+            ("$L2", "props.graphicStyle", false),
+            ("$E", "appearance,props.opacity,props.blend,props.isolate,props.knockout,props.graphicStyle", false),
         ],
     ),
     r(
@@ -4217,22 +4211,22 @@ const ROWS: &[Row] = &[
         &["$E"],
         "mode,selection",
         &[
-            ("$E", "appearance,props.opacity,props.blend,props.isolate,props.knockout,props.graphic_style", false),
+            ("$E", "appearance,props.opacity,props.blend,props.isolate,props.knockout,props.graphicStyle", false),
             ("graphicStyle:Style 1", "*", false),
-            ("$ALL", "props.graphic_style", false),
-            ("$L1", "props.graphic_style", false),
-            ("$L2", "props.graphic_style", false),
+            ("$ALL", "props.graphicStyle", false),
+            ("$L1", "props.graphicStyle", false),
+            ("$L2", "props.graphicStyle", false),
         ],
     ),
     // graphicStyle.breakLink: appearance_targets (ids, else panel target / selected roots; contents: leaves); clears each one's style link.
-    r("graphicStyle.breakLink", r#"{}"#, &["$E"], "selection", &[("$E", "props.graphic_style", false)]),
-    r("graphicStyle.breakLink", r#"{"ids":["$E"]}"#, &[], "", &[("$E", "props.graphic_style", false)]),
+    r("graphicStyle.breakLink", r#"{}"#, &["$E"], "selection", &[("$E", "props.graphicStyle", false)]),
+    r("graphicStyle.breakLink", r#"{"ids":["$E"]}"#, &[], "", &[("$E", "props.graphicStyle", false)]),
     r(
         "graphicStyle.breakLink",
         r#"{"target":"contents"}"#,
         &["$G"],
         "selection",
-        &[("children:$G", "-", false), ("$C1", "props.graphic_style", false), ("$C2", "props.graphic_style", false)],
+        &[("children:$G", "-", false), ("$C1", "props.graphicStyle", false), ("$C2", "props.graphicStyle", false)],
     ),
     // graphicStyle.rename: style by name gets `to` (existing `to` is an error).
     r("graphicStyle.rename", r#"{"name":"Style 1","to":"Style X"}"#, &[], "", &[("graphicStyle:Style 1", "*", false)]),
@@ -4242,8 +4236,8 @@ const ROWS: &[Row] = &[
     r("graphicStyle.merge", r#"{"names":["Style 1","Style 1"]}"#, &[], "", &[("graphicStyle:Style 1", "*", false)]),
     // graphicStyle.move: style by name moved to index `to` (clamped) of the list.
     r("graphicStyle.move", r#"{"name":"Style 1","to":0}"#, &[], "", &[("graphicStyle:Style 1", "-", true), ("~graphicStyles", "-", false)]),
-    // swatch.new: color → document colour model (settings.color_mode); colors as given; swatch → copy of that swatch (tint → tint swatch of its base); pattern by name; nothing → the session's current fill.
-    r("swatch.new", r##"{"color":"#ff0000"}"##, &[], "", &[("drawing", "settings.color_mode", false)]),
+    // swatch.new: color → document colour model (settings.colorMode); colors as given; swatch → copy of that swatch (tint → tint swatch of its base); pattern by name; nothing → the session's current fill.
+    r("swatch.new", r##"{"color":"#ff0000"}"##, &[], "", &[("drawing", "settings.colorMode", false)]),
     r("swatch.new", r##"{"colors":["#ff0000"]}"##, &[], "", &[]),
     r("swatch.new", r#"{"swatch":"Brand"}"#, &[], "", &[("swatch:Brand", "*", false)]),
     r("swatch.new", r#"{"swatch":"Brand","tint":50}"#, &[], "", &[("swatch:Brand", "*", false)]),
@@ -4427,15 +4421,15 @@ const ROWS: &[Row] = &[
     p("swatch.ungroup", r#"{"name":"Color Group"}"#, &[], "", &[]),
     // swatch.sortByKind: every swatch list ordered by kind (paint kind, spot flag).
     r("swatch.sortByKind", r#"{}"#, &[], "", &[("~swatches", "-", false), ("~swatchGroups", "-", false)]),
-    // swatch.spotOptions: settings.spot_use_lab; when it changes, paints linked to Lab spot swatches (read from every swatch) are recoloured, session defaults too.
+    // swatch.spotOptions: settings.spotUseLab; when it changes, paints linked to Lab spot swatches (read from every swatch) are recoloured, session defaults too.
     r(
         "swatch.spotOptions",
         r#"{"useLab":false}"#,
         &[],
         "mode",
-        &[("drawing", "settings.spot_use_lab", false), ("~swatches", "-", false), ("~swatchGroups", "-", false)],
+        &[("drawing", "settings.spotUseLab", false), ("~swatches", "-", false), ("~swatchGroups", "-", false)],
     ),
-    r("swatch.spotOptions", r#"{}"#, &[], "", &[("drawing", "settings.spot_use_lab", false)]),
+    r("swatch.spotOptions", r#"{}"#, &[], "", &[("drawing", "settings.spotUseLab", false)]),
     // swatch.editGroup: colour group by name rewritten (swatches take colours by index, extras added, surplus removed); changed/removed globals relinked everywhere.
     // UNSURE: the fixture has no colour group; written for a group "Color Group" (fields of the doc-wide relink only matter when its swatches are global).
     // Pinned after review: the fixture has no colour group "Color Group": nothing of that name to hold (a colleague giving the name is refused by the name parameter).
@@ -4483,7 +4477,7 @@ const ROWS: &[Row] = &[
     r("effect.move", r#"{"from":0,"to":1,"ids":["$R"]}"#, &[], "", &[("$R", "appearance", false)]),
     r("effect.move", r#"{"from":0,"to":1}"#, &["$R"], "selection", &[("$R", "appearance", false)]),
     // swatch.setSpot: swatch by name gets spot (and global) when it changes; paints are not touched.
-    // Pinned after review: swatch.setSpot relinks the art, symbols, patterns, styles, other swatches and the new-art paints linked to the swatch (colormgmt.rs:514, map_solid_paints), reading settings.spot_use_lab.
+    // Pinned after review: swatch.setSpot relinks the art, symbols, patterns, styles, other swatches and the new-art paints linked to the swatch (colormgmt.rs:514, map_solid_paints), reading settings.spotUseLab.
     p(
         "swatch.setSpot",
         r#"{"name":"Brand"}"#,
@@ -4500,7 +4494,7 @@ const ROWS: &[Row] = &[
             ("~patterns", "*", false),
             ("~graphicStyles", "*", false),
             ("~swatches", "*", false),
-            ("drawing", "settings.spot_use_lab", false),
+            ("drawing", "settings.spotUseLab", false),
         ],
     ),
     // brush.apply: brush by name in the document's library (settings.unknown); targets = paths/compounds under ids (layers dropped) or the selected roots (clipping paths and guides silently skipped); sets the stroke's brush (adding the session stroke if none) and the current brush.
@@ -4509,14 +4503,14 @@ const ROWS: &[Row] = &[
         r#"{"name":"Charcoal"}"#,
         &["$R"],
         "mode,selection",
-        &[("drawing", "settings.unknown", false), ("$R", "appearance,data.type", false)],
+        &[("drawing", "settings.unknown", false), ("$R", "appearance,data.kind", false)],
     ),
     r(
         "brush.apply",
         r#"{"name":"Charcoal","ids":["$R"]}"#,
         &[],
         "mode",
-        &[("drawing", "settings.unknown", false), ("$R", "appearance,data.type", false)],
+        &[("drawing", "settings.unknown", false), ("$R", "appearance,data.kind", false)],
     ),
     r(
         "brush.apply",
@@ -4526,8 +4520,8 @@ const ROWS: &[Row] = &[
         &[
             ("drawing", "settings.unknown", false),
             ("children:$G", "-", false),
-            ("$C1", "appearance,data.type", false),
-            ("$C2", "appearance,data.type", false),
+            ("$C1", "appearance,data.kind", false),
+            ("$C2", "appearance,data.kind", false),
         ],
     ),
     r(
@@ -4535,11 +4529,11 @@ const ROWS: &[Row] = &[
         r#"{"name":"Charcoal"}"#,
         &["$CG"],
         "mode,selection",
-        &[("drawing", "settings.unknown", false), ("children:$CG", "-", false), ("$CA", "appearance,data.type", false), ("$CK", "data", false)],
+        &[("drawing", "settings.unknown", false), ("children:$CG", "-", false), ("$CA", "appearance,data.kind", false), ("$CK", "data", false)],
     ),
     // brush.remove: same targets; every stroke item's brush cleared.
-    r("brush.remove", r#"{}"#, &["$R"], "selection", &[("$R", "appearance,data.type", false)]),
-    r("brush.remove", r#"{"ids":["$R"]}"#, &[], "", &[("$R", "appearance,data.type", false)]),
+    r("brush.remove", r#"{}"#, &["$R"], "selection", &[("$R", "appearance,data.kind", false)]),
+    r("brush.remove", r#"{"ids":["$R"]}"#, &[], "", &[("$R", "appearance,data.kind", false)]),
     // brush.setCurrent: brush by name in the library; the current-brush key of settings.unknown set (or removed with null) outside the undo history.
     r("brush.setCurrent", r#"{"name":"Charcoal"}"#, &[], "", &[("drawing", "settings.unknown", false)]),
     r("brush.setCurrent", r#"{"name":null}"#, &[], "", &[("drawing", "settings.unknown", false)]),
@@ -4639,7 +4633,7 @@ const ROWS: &[Row] = &[
         r#"{"name":"Sym"}"#,
         &["$R"],
         "selection",
-        &[("$R", "*", true), ("symbol:Sym", "*", false), ("drawing", "settings.unknown", false), ("$ALL", "data.type", false), ("$S", "data", false)],
+        &[("$R", "*", true), ("symbol:Sym", "*", false), ("drawing", "settings.unknown", false), ("$ALL", "data.kind", false), ("$S", "data", false)],
     ),
     // symbol.delete: symbol by name removed; every instance of it (scanned in all art) expanded in place (or deleted); its size and current key removed.
     r(
@@ -4647,14 +4641,14 @@ const ROWS: &[Row] = &[
         r#"{"name":"Sym"}"#,
         &[],
         "",
-        &[("symbol:Sym", "*", false), ("$ALL", "data.type", false), ("$S", "*", true), ("drawing", "settings.unknown", false)],
+        &[("symbol:Sym", "*", false), ("$ALL", "data.kind", false), ("$S", "*", true), ("drawing", "settings.unknown", false)],
     ),
     r(
         "symbol.delete",
         r#"{"name":"Sym","expandInstances":false}"#,
         &[],
         "",
-        &[("symbol:Sym", "*", false), ("$ALL", "data.type", false), ("$S", "*", false), ("drawing", "settings.unknown", false)],
+        &[("symbol:Sym", "*", false), ("$ALL", "data.kind", false), ("$S", "*", false), ("drawing", "settings.unknown", false)],
     ),
     // symbol.duplicate: symbol by name copied with its natural size.
     r("symbol.duplicate", r#"{"name":"Sym"}"#, &[], "", &[("symbol:Sym", "*", false), ("drawing", "settings.unknown", false)]),
@@ -4690,7 +4684,7 @@ const ROWS: &[Row] = &[
         r#"{"points":[[100,100]],"name":"Sym","alt":true}"#,
         &[],
         "selection",
-        &[("symbol:Sym", "*", false), ("$ALL", "data.type", false), ("$S", "*", false)],
+        &[("symbol:Sym", "*", false), ("$ALL", "data.kind", false), ("$S", "*", false)],
     ),
     // symbol.adjust: instances under the raw selection, else every instance; locked/hidden ones (or ancestors) silently skipped; those within radius of the points moved/scaled/spun (xf), stained/styled (fill items: colour param else session fill; style by name else graphic_styles[1]) or screened (opacity).
     // UNSURE: whether $S lies within the radius of the points in the fixture.
@@ -4699,7 +4693,7 @@ const ROWS: &[Row] = &[
         r#"{"tool":"shift","points":[[100,100],[110,100]]}"#,
         &[],
         "selection",
-        &[("$ALL", "data.type", false), ("$S", "data,locked,visible", false), ("$L1", "locked,visible", false)],
+        &[("$ALL", "data.kind", false), ("$S", "data,locked,visible", false), ("$L1", "locked,visible", false)],
     ),
     // UNSURE: as above.
     r(
@@ -4707,7 +4701,7 @@ const ROWS: &[Row] = &[
         r#"{"tool":"stain","points":[[100,100]]}"#,
         &[],
         "mode,selection",
-        &[("$ALL", "data.type", false), ("$S", "data,appearance,locked,visible", false), ("$L1", "locked,visible", false)],
+        &[("$ALL", "data.kind", false), ("$S", "data,appearance,locked,visible", false), ("$L1", "locked,visible", false)],
     ),
     // UNSURE: as above.
     r(
@@ -4717,12 +4711,12 @@ const ROWS: &[Row] = &[
         "selection",
         &[
             ("graphicStyle:Style 1", "*", false),
-            ("$ALL", "data.type", false),
+            ("$ALL", "data.kind", false),
             ("$S", "data,appearance,locked,visible", false),
             ("$L1", "locked,visible", false),
         ],
     ),
-    // pattern.options: pattern by name (else the one being edited, settings.pattern_edit) gets the options; newName renames its swatch, pattern paints in swatches and layer-art fills/strokes.
+    // pattern.options: pattern by name (else the one being edited, settings.patternEdit) gets the options; newName renames its swatch, pattern paints in swatches and layer-art fills/strokes.
     r("pattern.options", r#"{"name":"Pat","hSpacing":5}"#, &[], "", &[("pattern:Pat", "*", false)]),
     // Pinned after review: the rename/delete now reaches symbol art, pattern tiles, graphic styles and type runs (Document::map_items, doc/src/swatches.rs:160; patterncmds.rs:492,533; brushsym.rs:322).
     p(
@@ -4732,7 +4726,7 @@ const ROWS: &[Row] = &[
         "",
         &[
             ("pattern:Pat", "*", false),
-            ("drawing", "settings.pattern_edit", false),
+            ("drawing", "settings.patternEdit", false),
             ("~swatches", "-", false),
             ("~swatchGroups", "-", false),
             ("$ALL", "appearance", false),
@@ -4784,13 +4778,13 @@ const ROWS: &[Row] = &[
         "mode,selection",
         &[("~swatches", "-", false), ("~swatchGroups", "-", false), ("$R", "appearance", false)],
     ),
-    // swatch.resetDefaults: defaults of settings.color_mode added where their names are free; replace swaps the tables and drops links to non-default globals everywhere and in the defaults.
+    // swatch.resetDefaults: defaults of settings.colorMode added where their names are free; replace swaps the tables and drops links to non-default globals everywhere and in the defaults.
     r(
         "swatch.resetDefaults",
         r#"{}"#,
         &[],
         "",
-        &[("drawing", "settings.color_mode", false), ("~swatches", "-", false), ("~swatchGroups", "-", false)],
+        &[("drawing", "settings.colorMode", false), ("~swatches", "-", false), ("~swatchGroups", "-", false)],
     ),
     r(
         "swatch.resetDefaults",
@@ -4798,7 +4792,7 @@ const ROWS: &[Row] = &[
         &[],
         "mode",
         &[
-            ("drawing", "settings.color_mode", false),
+            ("drawing", "settings.colorMode", false),
             ("$ALL", "appearance", false),
             ("$T", "appearance,data", false),
             ("$TA", "appearance,data", false),
@@ -4833,7 +4827,7 @@ const ROWS: &[Row] = &[
         r#"{"library":"shadows-glows","name":"Soft Shadow","apply":true}"#,
         &["$R"],
         "mode,selection",
-        &[("$R", "appearance,props.opacity,props.blend,props.isolate,props.knockout,props.graphic_style", false)],
+        &[("$R", "appearance,props.opacity,props.blend,props.isolate,props.knockout,props.graphicStyle", false)],
     ),
     // graphicStyle.saveLibrary: every style (or the named ones) and the patterns they paint with written out; library name else the document title.
     r(
@@ -4875,7 +4869,7 @@ const ROWS: &[Row] = &[
         r#"{"kind":"graphic","item":"graphic","center":[100,100]}"#,
         &[],
         "active,mode",
-        &[("$L1", "-", false), ("drawing", "settings.paste_remembers_layers", false), ("~swatches", "-", false)],
+        &[("$L1", "-", false), ("drawing", "settings.pasteRemembersLayers", false), ("~swatches", "-", false)],
     ),
     // library.removeItem: item of `library` else the current library; no document.
     r("library.removeItem", r#"{"kind":"fillColor","item":"Red"}"#, &[], "mode", &[]),
@@ -4909,7 +4903,7 @@ const ROWS: &[Row] = &[
     // UNSURE: stand-in as above; selection of a member walks up through its parent to the graph.
     // Pinned after review: the fixture has no graph (`$G` stood in for one): a plain group's member is no member of a graph, so the selected `$C1` alone is acted on.
     p("graph.setData", r#"{"rows":[[1,2],[3,4]]}"#, &["$C1"], "selection", &[("$C1", "-", true), ("$C1", "*", false)]),
-    // graph.setType: as setData; also renames the graph when its name ends with " Graph"; without `id`, a selection made only of the graph's series groups (props.series_index) retypes just those series.
+    // graph.setType: as setData; also renames the graph when its name ends with " Graph"; without `id`, a selection made only of the graph's series groups (props.seriesIndex) retypes just those series.
     // UNSURE: the fixture has no graph; $G stands in.
     // Pinned after review: `mode` from the preferences this command reads on a path the reading's rows do not take (tests/preferences.rs, READERS).
     p(
@@ -4919,7 +4913,7 @@ const ROWS: &[Row] = &[
         "mode",
         &[("$G", "name,props.graph", false), ("children:$G", "-", false), ("$C1", "*", false), ("$C2", "*", false)],
     ),
-    // UNSURE: stand-in; selection path reads every series group's props.series_index to decide series vs whole graph.
+    // UNSURE: stand-in; selection path reads every series group's props.seriesIndex to decide series vs whole graph.
     r(
         "graph.setType",
         r#"{"type":"line"}"#,
@@ -4940,7 +4934,7 @@ const ROWS: &[Row] = &[
     // variable.makeTextDynamic: selection roots (compound member -> compound); new variable named after the first root's name or text; binds every root.
     r("variable.makeTextDynamic", r#"{}"#, &["$T"], "selection", &[("drawing", "settings.variables", false), ("$T", "name,data", false)]),
     // variable.makeVisibilityDynamic: as above, a visibility variable; name from the first root's name, else its kind label.
-    r("variable.makeVisibilityDynamic", r#"{}"#, &["$R"], "selection", &[("drawing", "settings.variables", false), ("$R", "name,data.type", false)]),
+    r("variable.makeVisibilityDynamic", r#"{}"#, &["$R"], "selection", &[("drawing", "settings.variables", false), ("$R", "name,data.kind", false)]),
     // variable.bind: `ids` (raw, checked to exist) else selection roots; reads the variable's kind and the existing bindings; adds bindings (lock/type checks only refuse).
     // UNSURE: needs a text variable "V" defined first.
     r("variable.bind", r#"{"variable":"V","ids":["$T"]}"#, &[], "", &[("drawing", "settings.variables", false), ("$T", "-", false)]),
@@ -5035,7 +5029,7 @@ const ROWS: &[Row] = &[
         r#"{}"#,
         &["$G"],
         "selection",
-        &[("$G", "name,data.type,props.trace", false), ("children:$G", "-", false), ("$C1", "data.type", false), ("$C2", "data.type", false)],
+        &[("$G", "name,data.kind,props.trace", false), ("children:$G", "-", false), ("$C1", "data.kind", false), ("$C2", "data.kind", false)],
     ),
     // imageTrace.setView: `id`/`ids`/selection, same filter; sets props.trace's view (no-op when all already have it).
     // UNSURE: stand-in as for release.
@@ -5044,7 +5038,7 @@ const ROWS: &[Row] = &[
         r#"{"id":"$G","view":"outlines"}"#,
         &[],
         "",
-        &[("$G", "name,data.type,props.trace", false), ("children:$G", "-", false), ("$C1", "data.type", false)],
+        &[("$G", "name,data.kind,props.trace", false), ("children:$G", "-", false), ("$C1", "data.kind", false)],
     ),
     // linkedFile.update: no ids -> every linked image/placed document in the layers (walk of every node's kind and link), probed on disk; modified or previewing ones re-read and placed per their placement options (clip may wrap in a clip group at their index). Fixture: nothing linked, no write.
     r("linkedFile.update", r#"{}"#, &[], "", &[("$ALL", "data", false)]),
@@ -5081,7 +5075,7 @@ const ROWS: &[Row] = &[
     // $E already has asset $AS: reused, no write.
     r("asset.add", r#"{"ids":["$E"]}"#, &[], "", &[("$E", "-", false), ("$AS", "*", false)]),
     // a compound member acts as its compound.
-    r("asset.add", r#"{"ids":["$K1"]}"#, &[], "", &[("$K1", "-", true), ("$CP", "name,data.type", false), ("$AS", "*", false)]),
+    r("asset.add", r#"{"ids":["$K1"]}"#, &[], "", &[("$K1", "-", true), ("$CP", "name,data.kind", false), ("$AS", "*", false)]),
     // multiple:false: one asset, nodes in stacking order.
     r("asset.add", r#"{"ids":["$R","$P"],"multiple":false}"#, &[], "", &[("$R", "-", true), ("$P", "-", true), ("$AS", "*", false)]),
     // asset.remove: asset ids; drops them from the asset list.
@@ -5094,8 +5088,8 @@ const ROWS: &[Row] = &[
         r#"{}"#,
         &[],
         "",
-        &[("drawing", "settings.export_settings,settings.title", false), ("$AS", "*", false), ("$E", "*", false), ("swatch:Brand", "*", false)],
+        &[("drawing", "settings.exportSettings,settings.title", false), ("$AS", "*", false), ("$E", "*", false), ("swatch:Brand", "*", false)],
     ),
     // asset.settings.set: the document's export settings overlaid by the params and stored whole (not an undo step).
-    r("asset.settings.set", r#"{"formats":[{"format":"png","scale":"2x"}]}"#, &[], "", &[("drawing", "settings.export_settings", false)]),
+    r("asset.settings.set", r#"{"formats":[{"format":"png","scale":"2x"}]}"#, &[], "", &[("drawing", "settings.exportSettings", false)]),
 ];

@@ -6,8 +6,10 @@
 //! a graphic style the drawing lost, a font that is not installed) are made by editing the
 //! document, as a file damaged elsewhere would be.
 //!
-//! `KITION_WRITE_CONFORMANCE=1 cargo test -p kition-vector-kit conformance` writes them; without
-//! the variable the test only checks that every fixture it would write reports its code.
+//! `KITION_WRITE_CONFORMANCE=1 cargo test -p kition-vector-kit conformance` writes them, and copies
+//! `basic` and `check-off-artboard` to the agent cases' inputs that name them as their source;
+//! without the variable the test only checks that every fixture it would write reports its code
+//! and that each case input is a copy of its source.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -202,4 +204,21 @@ fn every_fixture_reports_its_code_and_basic_is_clean() {
             std::fs::write(out.join(format!("check-{}.kvector", entry.code.trim_start_matches("vector."))), bytes).expect("fixture");
         }
     }
+    // The agent cases' inputs are copies of these drawings (their `source.from`).
+    for (case, source) in CASE_INPUTS {
+        let (case, source) = (repo().join(case), out.join(source));
+        if write {
+            std::fs::copy(&source, &case).unwrap_or_else(|error| panic!("{}: {error}", case.display()));
+        }
+        let (a, b) = (std::fs::read(&case).expect("case input"), std::fs::read(&source).expect("conformance drawing"));
+        assert!(a == b, "{} is not a copy of {}", case.display(), source.display());
+    }
 }
+
+/// Each agent case input (`cases/…`) and the conformance drawing it copies.
+const CASE_INPUTS: &[(&str, &str)] = &[
+    ("cases/vector.agent.act/back-artboard/input/shapes.kvector", "basic.kvector"),
+    ("cases/vector.agent.draft/stroked-box/input/shapes.kvector", "basic.kvector"),
+    ("cases/vector.agent.observe/wider-shape/input/shapes.kvector", "basic.kvector"),
+    ("cases/vector.agent.recover/off-artboard/input/stray.kvector", "check-off-artboard.kvector"),
+];

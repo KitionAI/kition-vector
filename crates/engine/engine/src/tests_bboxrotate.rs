@@ -194,7 +194,7 @@ fn native_files_keep_the_angle() {
     let data = s.execute("file.save", &json!({})).unwrap()["dataBase64"].as_str().unwrap().to_string();
     let text = String::from_utf8(kition_vector_format::base64_decode(&data).unwrap()).unwrap();
     // Only turned objects write it.
-    assert_eq!(text.matches("bbox_angle").count(), 1);
+    assert_eq!(text.matches("bboxAngle").count(), 1);
     s.execute("file.open", &json!({"name": "turned.kvector", "dataBase64": data})).unwrap();
     assert!(near(angle(&s, a), 45.0));
     assert_eq!(angle(&s, plain), 0.0);

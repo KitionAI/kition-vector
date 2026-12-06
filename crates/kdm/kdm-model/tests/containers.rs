@@ -243,5 +243,5 @@ fn pattern_editing_and_the_active_data_set_are_the_persons_own() {
     assert!(read.pattern_edit.is_none() && read.variables.active_dataset.is_none());
     assert_eq!(read.variables.datasets.len(), 1, "the data sets are shared");
     let root = ObjectId::from_string("drawing");
-    assert!(replica.map_get(&root, "settings", "pattern_edit").unwrap().is_null());
+    assert!(replica.map_get(&root, "settings", "patternEdit").unwrap().is_null());
 }

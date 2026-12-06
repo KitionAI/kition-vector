@@ -25,6 +25,7 @@ pub fn preview_mime(bytes: &[u8]) -> &'static str {
 /// A linked file: an image object shows the file at `path` (File → Place with Link) and the
 /// document saves only a preview of it.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct LinkInfo {
     /// The file's absolute path.
     pub path: String,
@@ -167,6 +168,7 @@ impl Document {
 /// Links panel → Placement Options: how a file read again (Relink, Update Link) takes the place of
 /// the art it replaces.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct PlacementOptions {
     #[serde(default)]
     pub preserve: Preserve,

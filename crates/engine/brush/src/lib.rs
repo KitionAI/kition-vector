@@ -34,6 +34,7 @@ pub const CURRENT_KEY: &str = "currentBrush";
 
 /// A named brush.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Brush {
     pub name: String,
     #[serde(flatten)]
@@ -43,7 +44,7 @@ pub struct Brush {
 // Brushes are few and long-lived; boxing the art-carrying variants buys nothing.
 #[allow(clippy::large_enum_variant)]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "lowercase")]
+#[serde(tag = "kind", rename_all = "camelCase")]
 pub enum BrushKind {
     Calligraphic(Calligraphic),
     Scatter(Scatter),
@@ -84,7 +85,7 @@ impl BrushKind {
 
 /// How brush art takes the stroke colour.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", tag = "method")]
+#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum Colorization {
     /// Keep the art's own colours.
     #[default]
@@ -123,7 +124,7 @@ impl Colorization {
 /// Calligraphic brush: an elliptical nib swept along the path. Sizes are at 1 pt stroke weight
 /// (the stroke weight scales the brush).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct Calligraphic {
     /// Nib angle in degrees, counter-clockwise from horizontal.
     pub angle: f64,
@@ -199,7 +200,7 @@ impl Variation {
 
 /// Scatter brush: copies of the art along the path.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct Scatter {
     pub art: Node,
     /// Size range in percent of the art.
@@ -263,7 +264,7 @@ pub enum Direction {
 
 /// How art brush art is scaled along the path.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", tag = "mode")]
+#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum ArtScale {
     /// Keep the art's proportions (length follows the path; width scales with it).
     Proportional,
@@ -277,7 +278,7 @@ pub enum ArtScale {
 
 /// Art brush: one copy of the art stretched along the whole path.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct ArtBrush {
     pub art: Node,
     pub direction: Direction,
@@ -323,7 +324,7 @@ pub enum PatternFit {
 
 /// Pattern brush: tiles repeated along the path, with corner and end tiles.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct PatternBrush {
     pub side: Node,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -387,7 +388,7 @@ pub enum BristleShape {
 
 /// Bristle brush, approximated by several thin, semi-transparent calligraphic strands.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct Bristle {
     pub shape: BristleShape,
     /// Brush size in points.

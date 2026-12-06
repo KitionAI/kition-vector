@@ -62,7 +62,7 @@ fn a_dashed_line_gives_one_subpath_per_dash() {
 #[test]
 fn arrowheads_are_part_of_the_outline() {
     let mut s = session();
-    line(&mut s, json!({"weight": 2, "endArrow": "Triangle"}));
+    line(&mut s, json!({"weight": 2, "endArrow": "triangle"}));
     let n = outline(&mut s);
     // The 2 pt line plus an 8 × 8 triangle whose tip sits past the end point.
     let b = n.geometric_bounds().unwrap();

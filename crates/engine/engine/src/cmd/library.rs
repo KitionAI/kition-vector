@@ -825,7 +825,7 @@ fn color_of(s: &Session, p: &Value, stroke: bool, cmd: &str) -> Result<(String, 
 fn style_name(attrs: &Map<String, Value>, para: bool) -> String {
     let s = |k: &str| attrs.get(k).and_then(Value::as_str).unwrap_or_default().to_string();
     let size = attrs.get("size").and_then(Value::as_f64).map(|v| format!("{} pt", (v * 100.0).round() / 100.0));
-    let words: Vec<String> = [s("font_family"), s("font_style")].into_iter().chain(size).filter(|w| !w.is_empty()).collect();
+    let words: Vec<String> = [s("fontFamily"), s("fontStyle")].into_iter().chain(size).filter(|w| !w.is_empty()).collect();
     match (para, words.is_empty()) {
         (false, false) => words.join(" "),
         (false, true) => "Character Style".into(),

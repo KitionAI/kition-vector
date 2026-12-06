@@ -5,6 +5,7 @@ use kition_vector_color::{BlendMode, Color, Paint};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub enum LineCap {
     #[default]
     Butt,
@@ -13,6 +14,7 @@ pub enum LineCap {
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub enum LineJoin {
     #[default]
     Miter,
@@ -21,6 +23,7 @@ pub enum LineJoin {
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub enum StrokeAlign {
     #[default]
     Center,
@@ -29,6 +32,7 @@ pub enum StrokeAlign {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Dash {
     /// Dash, gap, dash, gap… (up to 6 values in the Stroke panel).
     pub pattern: Vec<f64>,
@@ -55,6 +59,7 @@ impl Dash {
 
 /// An arrowhead shape. Saved by variant name: new shapes are appended, never renamed or reordered.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub enum Arrowhead {
     Triangle,
     TriangleOpen,
@@ -195,6 +200,7 @@ impl Arrowhead {
 /// Where an arrowhead sits relative to the end of its path. In both modes the stroke stops under
 /// the head, so the line never shows through a hollow head or past its tip.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub enum ArrowAlign {
     /// The tip extends past the end point (the path keeps its length).
     #[default]
@@ -207,7 +213,10 @@ pub enum ArrowAlign {
 /// in order along the path. Two points at the same position make a discontinuous point: the
 /// first is the width just before it, the second the width just after it (a step).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct WidthProfile {
+    /// Stored as `{"at", "left", "right"}` objects.
+    #[serde(with = "crate::stored::width_points")]
     pub points: Vec<(f64, f64, f64)>,
 }
 
@@ -297,7 +306,10 @@ impl WidthProfile {
 /// along the path, pressure 0..1) samples in order, positions measured as a [`WidthProfile`]'s
 /// are. Calligraphic brushes with Pressure variation read it; everything else ignores it.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct PressureProfile {
+    /// Stored as `{"at", "pressure"}` objects.
+    #[serde(with = "crate::stored::pressure_points")]
     pub points: Vec<(f64, f64)>,
 }
 
@@ -419,6 +431,7 @@ fn simplify_1d(pts: &[(f64, f64)], tol: f64) -> Vec<bool> {
 /// A width profile saved to the Profile list under a name (Add to Profiles), kept with the
 /// preferences.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct SavedProfile {
     pub name: String,
     pub profile: WidthProfile,
@@ -426,6 +439,7 @@ pub struct SavedProfile {
 
 /// A live effect in an appearance stack. Parameters are interpreted by `kition-vector-effects`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Effect {
     /// Stable id, e.g. `stylize.dropShadow`, `distort.roughen`, `path.offsetPath`, `warp.arc`.
     pub id: String,
@@ -443,6 +457,7 @@ fn one() -> f32 {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct FillLayer {
     pub paint: Paint,
     #[serde(default = "one", skip_serializing_if = "crate::skip::is_one")]
@@ -466,6 +481,7 @@ impl FillLayer {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct StrokeLayer {
     pub paint: Paint,
     /// Weight in points.
@@ -519,6 +535,7 @@ pub struct StrokeLayer {
 /// How a gradient on a stroke is laid out (the Gradient panel's Stroke buttons). Saved by variant
 /// name: new modes are appended, never renamed.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub enum StrokeGradientMode {
     /// Placed on the page like a fill's gradient and seen through the stroke.
     #[default]
@@ -659,7 +676,7 @@ pub fn stroke_paint_bounds(geometric: kition_vector_geom::Rect, width: f64) -> k
 
 /// One entry of the appearance stack.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "lowercase")]
+#[serde(tag = "kind", rename_all = "camelCase")]
 pub enum AppearanceItem {
     Fill(FillLayer),
     Stroke(StrokeLayer),
@@ -734,6 +751,7 @@ impl AppearanceItem {
 /// Appearance attributes. `items` is in paint order: `items[0]` is painted first (the bottom of the
 /// Appearance panel list).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Appearance {
     #[serde(default)]
     pub items: Vec<AppearanceItem>,
@@ -1322,46 +1340,46 @@ mod tests {
     fn arrowhead_names_are_stable_and_every_one_is_listed_once() {
         // Saved files store these names: they may only ever be appended to.
         const SAVED: [&str; 40] = [
-            "Triangle",
-            "TriangleOpen",
-            "Circle",
-            "CircleOpen",
-            "Square",
-            "SquareOpen",
-            "Bar",
-            "Diamond",
-            "Arrow",
-            "ArrowOpen",
-            "Barbed",
-            "HalfArrowLeft",
-            "HalfArrowRight",
-            "Concave",
-            "DoubleBar",
-            "Feather",
-            "DotOnBar",
-            "Chevron",
-            "DoubleArrow",
-            "Target",
-            "Star",
-            "Cross",
-            "Plus",
-            "Hexagon",
-            "HexagonOpen",
-            "Tag",
-            "TagOpen",
-            "HalfCircle",
-            "Drop",
-            "Slash",
-            "DoubleSlash",
-            "DiamondOpen",
-            "TriangleReverse",
-            "Swallowtail",
-            "Bracket",
-            "Fork",
-            "Leaf",
-            "Kite",
-            "TriangleBar",
-            "Oval",
+            "triangle",
+            "triangleOpen",
+            "circle",
+            "circleOpen",
+            "square",
+            "squareOpen",
+            "bar",
+            "diamond",
+            "arrow",
+            "arrowOpen",
+            "barbed",
+            "halfArrowLeft",
+            "halfArrowRight",
+            "concave",
+            "doubleBar",
+            "feather",
+            "dotOnBar",
+            "chevron",
+            "doubleArrow",
+            "target",
+            "star",
+            "cross",
+            "plus",
+            "hexagon",
+            "hexagonOpen",
+            "tag",
+            "tagOpen",
+            "halfCircle",
+            "drop",
+            "slash",
+            "doubleSlash",
+            "diamondOpen",
+            "triangleReverse",
+            "swallowtail",
+            "bracket",
+            "fork",
+            "leaf",
+            "kite",
+            "triangleBar",
+            "oval",
         ];
         for name in SAVED {
             let a: Arrowhead = serde_json::from_value(serde_json::json!(name)).unwrap();
@@ -1377,8 +1395,8 @@ mod tests {
         let mut st = StrokeLayer::new(Paint::solid(Color::BLACK), 2.0);
         assert_eq!(st.arrow_align, ArrowAlign::Extend);
         // The default is not written, so older readers see the same JSON as before.
-        assert!(!serde_json::to_string(&st).unwrap().contains("arrow_align"));
-        let old: StrokeLayer = serde_json::from_str(r#"{"paint":{"type":"none"},"width":2.0}"#).unwrap();
+        assert!(!serde_json::to_string(&st).unwrap().contains("arrowAlign"));
+        let old: StrokeLayer = serde_json::from_str(r#"{"paint":{"kind":"none"},"width":2.0}"#).unwrap();
         assert_eq!(old.arrow_align, ArrowAlign::Extend);
         st.arrow_align = ArrowAlign::Tip;
         let back: StrokeLayer = serde_json::from_str(&serde_json::to_string(&st).unwrap()).unwrap();
@@ -1462,10 +1480,10 @@ mod tests {
         assert_eq!(a.move_item(9, 0), None);
         // Saved only when set; older files load with every item above.
         let json = serde_json::to_string(&a).unwrap();
-        assert!(json.contains("\"contents_index\":2"));
+        assert!(json.contains("\"contentsIndex\":2"));
         assert_eq!(serde_json::from_str::<Appearance>(&json).unwrap(), a);
         let old: Appearance = serde_json::from_str(r#"{"items":[]}"#).unwrap();
         assert_eq!(old.contents_index, None);
-        assert!(!serde_json::to_string(&Appearance::default_art()).unwrap().contains("contents_index"));
+        assert!(!serde_json::to_string(&Appearance::default_art()).unwrap().contains("contentsIndex"));
     }
 }

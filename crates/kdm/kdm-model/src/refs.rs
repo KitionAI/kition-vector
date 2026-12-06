@@ -2,7 +2,7 @@
 //!
 //! - **By name**, to a swatch (`"swatch"`: solid paints, gradient stops, tints, gradient paints),
 //!   a symbol (`"symbol"`: symbol instances, inline graphics in text) or a pattern (`"pattern"` of
-//!   a `{"type": "pattern"}` paint): written as `{"ref": <object id>, "name": <name>}` when the
+//!   a `{"kind": "pattern"}` paint): written as `{"ref": <object id>, "name": <name>}` when the
 //!   name names one of the drawing's, so they follow a rename, and read back as the object's
 //!   current name (or the name they had, if the object is gone). A name that names nothing stays
 //!   the plain string it was. Text marks hold them the same way ([`crate::text`]).
@@ -92,7 +92,7 @@ fn out_rec(v: &mut Value, names: &Names, depth: usize) {
                     map.insert(key.to_owned(), r);
                 }
             }
-            if map.get("type").and_then(Value::as_str) == Some("pattern")
+            if map.get("kind").and_then(Value::as_str) == Some("pattern")
                 && let Some(Value::String(name)) = map.get("pattern")
                 && let Some(object) = names.patterns.get(name.as_str())
             {
@@ -149,18 +149,18 @@ pub(crate) struct Mapper<'a> {
 }
 
 /// The settings keys [`map_setting`] rewrites.
-pub(crate) const SETTINGS_WITH_IDS: &[&str] = &["saved_selections", "variables"];
+pub(crate) const SETTINGS_WITH_IDS: &[&str] = &["savedSelections", "variables"];
 
 /// The serialized document's keys [`map_setting`] rewrites when comparing views
 /// ([`crate::normalize`]): the settings', and the guides and threads, which have objects of their
 /// own in a replica.
-pub(crate) const KEYS_WITH_IDS: &[&str] = &["text_threads", "guides", "saved_selections", "variables"];
+pub(crate) const KEYS_WITH_IDS: &[&str] = &["textThreads", "guides", "savedSelections", "variables"];
 
 /// Rewrites the local ids inside the serialized document's `key` with `m`. A guide on a layer or
 /// artboard that is gone goes (as it would with the layer or artboard).
 pub(crate) fn map_setting(key: &str, v: &mut Value, m: &Mapper<'_>) {
     match key {
-        "text_threads" => {
+        "textThreads" => {
             if let Value::Array(threads) = v {
                 for thread in threads.iter_mut() {
                     if let Value::Array(frames) = thread {
@@ -189,7 +189,7 @@ pub(crate) fn map_setting(key: &str, v: &mut Value, m: &Mapper<'_>) {
                 });
             }
         }
-        "saved_selections" => {
+        "savedSelections" => {
             if let Value::Array(saved) = v {
                 for s in saved {
                     if let Some(Value::Array(objects)) = s.get_mut("objects") {

@@ -257,8 +257,8 @@ fn structured_junk() {
             "brush.options",
             json!({"name": "Dots", "params": {"colorization": {"method": "hueShift", "key": {"model": "rgb", "r": 1e308, "g": -1e308, "b": 0}}}}),
         ),
-        ("brush.options", json!({"name": "Arrow", "params": {"width": 1e308, "scale": {"mode": "betweenGuides", "start": 1e308, "end": -1e308}}})),
-        ("brush.options", json!({"name": "Arrow", "params": {"width": -5, "direction": "diagonal", "flip_along": "yes"}})),
+        ("brush.options", json!({"name": "Arrow", "params": {"width": 1e308, "scale": {"kind": "betweenGuides", "start": 1e308, "end": -1e308}}})),
+        ("brush.options", json!({"name": "Arrow", "params": {"width": -5, "direction": "diagonal", "flipAlong": "yes"}})),
         ("brush.options", json!({"name": "Chain", "params": {"scale": 1e308, "spacing": -1e308, "fit": "approximate", "flip_across": true}})),
         ("brush.options", json!({"name": "Chain", "params": {"scale": 0, "spacing": 1e308, "fit": "nope", "side": null}})),
         ("path.curvature", json!({"points": [{"x": 0, "y": 0}]})),
@@ -654,7 +654,7 @@ fn text_commands_with_junk_params_on_inline_graphics() {
     };
     let (_, t) = setup();
     let t = t.0;
-    let style = json!({"font_family": "Source Sans 3", "size": 12, "fill": {"type": "none"}});
+    let style = json!({"fontFamily": "Source Sans 3", "size": 12, "fill": {"kind": "none"}});
     let structured = [
         ("text.insertInline", json!({"id": t, "at": u64::MAX, "symbol": "Dot", "scale": 100})),
         ("text.insertInline", json!({"id": t, "at": 3, "symbol": "Dot", "scale": 1e-300, "shift": -1e5})),
@@ -666,7 +666,7 @@ fn text_commands_with_junk_params_on_inline_graphics() {
         ("text.editRange", json!({"id": t, "start": 4, "end": 3})),
         (
             "text.editRange",
-            json!({"id": t, "start": 0, "end": 0, "runs": [{"text": "\u{FFFC}\u{FFFC}x", "style": style, "inline": {"symbol": "Dot", "scale": 1e308, "baseline_shift": -1e308}}]}),
+            json!({"id": t, "start": 0, "end": 0, "runs": [{"text": "\u{FFFC}\u{FFFC}x", "style": style, "inline": {"symbol": "Dot", "scale": 1e308, "baselineShift": -1e308}}]}),
         ),
         ("text.editRange", json!({"id": t, "start": 0, "end": 0, "runs": [{"text": "\u{FFFC}", "style": style, "inline": {"symbol": "Missing"}}]})),
         ("text.editRange", json!({"id": t, "start": 0, "end": 0, "runs": [{"text": "", "style": style, "inline": {"symbol": "Dot", "scale": -5}}]})),

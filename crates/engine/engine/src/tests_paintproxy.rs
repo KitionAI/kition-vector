@@ -92,7 +92,7 @@ fn last_color_and_gradient_are_reapplied() {
     assert!(!s.fill_active);
     let r = s.execute("paint.recent", &json!({})).unwrap();
     assert_eq!(r["lastColor"]["hex"], "#336699");
-    assert_eq!(r["lastGradient"]["gradient"]["kind"], "Radial");
+    assert_eq!(r["lastGradient"]["gradient"]["kind"], "radial");
 }
 
 #[test]

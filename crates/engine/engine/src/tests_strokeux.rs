@@ -83,7 +83,7 @@ fn inspect_reports_stroke_options() {
     run(
         &mut s,
         "stroke.set",
-        json!({"ids": [line], "cap": "round", "join": "bevel", "miterLimit": 4, "dash": [6, 3], "alignDashes": true, "endArrow": "Triangle", "arrowAlign": "tip", "profile": "lens"}),
+        json!({"ids": [line], "cap": "round", "join": "bevel", "miterLimit": 4, "dash": [6, 3], "alignDashes": true, "endArrow": "triangle", "arrowAlign": "tip", "profile": "lens"}),
     );
     let doc = run(&mut s, "file.inspect", json!({}));
     let o = &doc["layers"][0]["children"][0]["strokeOptions"];
@@ -93,7 +93,7 @@ fn inspect_reports_stroke_options() {
     assert_eq!(o["align"], "center");
     assert_eq!(o["dash"], json!([6.0, 3.0]));
     assert_eq!(o["alignDashes"], true);
-    assert_eq!((o["startArrow"].clone(), o["endArrow"].clone(), o["arrowAlign"].clone()), (Value::Null, json!("Triangle"), json!("tip")));
+    assert_eq!((o["startArrow"].clone(), o["endArrow"].clone(), o["arrowAlign"].clone()), (Value::Null, json!("triangle"), json!("tip")));
     assert_eq!(o["profile"], "lens");
     // The options read back into stroke.set unchanged.
     let mut q = o.as_object().unwrap().clone();

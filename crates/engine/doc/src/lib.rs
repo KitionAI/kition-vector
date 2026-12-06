@@ -37,6 +37,7 @@ pub mod selection;
 pub mod setup;
 pub mod shaper;
 pub mod slices;
+mod stored;
 pub mod style_libs;
 pub mod swatches;
 pub mod text;
@@ -113,6 +114,7 @@ pub enum DocError {
 
 /// Measurement units (display only; the model is always in points).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub enum Unit {
     #[default]
     Points,
@@ -323,6 +325,7 @@ pub fn parse_number(s: &str) -> Option<f64> {
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub enum ColorMode {
     #[default]
     Rgb,
@@ -340,6 +343,7 @@ impl ColorMode {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Artboard {
     pub id: u32,
     pub name: String,
@@ -353,6 +357,7 @@ pub struct Artboard {
 
 /// Opacity-mask editing mode: `object`'s mask art lives on the temporary `layer` while editing.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct MaskEdit {
     pub object: NodeId,
     pub layer: NodeId,
@@ -360,6 +365,7 @@ pub struct MaskEdit {
 
 /// A saved view (View → New View…): zoom, centre and rotation, listed at the bottom of the View menu.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct SavedView {
     pub name: String,
     pub center: Point,
@@ -371,6 +377,7 @@ pub struct SavedView {
 /// A saved selection (Select → Save Selection…): the objects that were selected, listed by name at
 /// the bottom of the Select menu.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct SavedSelection {
     pub name: String,
     pub objects: Vec<NodeId>,
@@ -395,6 +402,7 @@ impl SavedSelection {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Guide {
     /// true = vertical guide at `pos` (x), false = horizontal at `pos` (y).
     pub vertical: bool,
@@ -423,6 +431,7 @@ impl Guide {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct GridPrefs {
     pub spacing: f64,
     pub subdivisions: u32,
@@ -436,6 +445,7 @@ impl Default for GridPrefs {
 
 /// A named graphic style (Graphic Styles panel): an appearance plus the object's transparency.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct GraphicStyle {
     /// Persistent identity ([`Uid`]).
     #[serde(default, skip_serializing_if = "Uid::is_empty")]
@@ -527,6 +537,7 @@ pub fn derive_uid(table: &str, index: usize, name: &str, salt: u32) -> String {
 
 /// A symbol definition.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Symbol {
     /// Persistent identity ([`Uid`]).
     #[serde(default, skip_serializing_if = "Uid::is_empty")]
@@ -537,6 +548,7 @@ pub struct Symbol {
 
 /// Encoded image bytes (PNG/JPEG/WebP…) shared by image objects.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ImageBlob {
     pub mime: String,
     #[serde(skip)]
@@ -549,6 +561,7 @@ pub struct ImageBlob {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Document {
     pub version: u32,
     #[serde(default)]
@@ -1527,7 +1540,7 @@ mod tests {
         assert_eq!(v["position"], serde_json::json!({"kind": "subscript", "size": 50.0, "position": 20.0}));
         assert_eq!(serde_json::from_value::<CharStyle>(v).unwrap(), st);
         let plain = serde_json::to_value(CharStyle::default()).unwrap();
-        assert!(plain.get("position").is_none() && plain.get("small_caps").is_none());
+        assert!(plain.get("position").is_none() && plain.get("smallCaps").is_none());
         let (scale, shift) = CharPosition::Subscript(ScriptMetrics::DEFAULT).scale_shift(10.0);
         assert!((scale - 0.583).abs() < 1e-9 && (shift + 3.33).abs() < 1e-9);
     }

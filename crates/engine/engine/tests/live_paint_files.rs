@@ -91,7 +91,7 @@ fn a_file_from_before_the_mark_opens_as_a_plain_group() {
     let mut v: Value = serde_json::from_slice(&saved).unwrap();
     fn unmark(v: &mut Value) -> usize {
         match v {
-            Value::Object(o) => o.remove("region_paint").map_or(0, |_| 1) + o.values_mut().map(unmark).sum::<usize>(),
+            Value::Object(o) => o.remove("regionPaint").map_or(0, |_| 1) + o.values_mut().map(unmark).sum::<usize>(),
             Value::Array(a) => a.iter_mut().map(unmark).sum(),
             _ => 0,
         }

@@ -137,7 +137,7 @@ fn arb_paint() -> impl Strategy<Value = Value> {
         prop::option::of(freeform),
     )
         .prop_map(|(kind, stops, geom, angle, ff)| {
-            let mut g = json!({"type": "gradient", "gradient": {"kind": kind, "stops": stops}, "angle": angle});
+            let mut g = json!({"kind": "gradient", "gradient": {"kind": kind, "stops": stops}, "angle": angle});
             if let Some((start, end, aspect, focal)) = geom {
                 g["geom"] = json!({"start": start, "end": end, "aspect": aspect, "focal": focal});
             }
@@ -149,10 +149,10 @@ fn arb_paint() -> impl Strategy<Value = Value> {
     prop_oneof![
         2 => Just(Value::Null),
         3 => (arb_color(), prop::option::of(prop_oneof![Just("White"), Just("Nope")]), arb_num())
-            .prop_map(|(c, sw, t)| json!({"type": "solid", "color": c, "swatch": sw, "tint": t})),
+            .prop_map(|(c, sw, t)| json!({"kind": "solid", "color": c, "swatch": sw, "tint": t})),
         3 => gradient,
-        1 => (prop_oneof![Just("Nope"), Just("")], prop::collection::vec(arb_num(), 6)).prop_map(|(p, xf)| json!({"type": "pattern", "pattern": p, "xf": xf})),
-        1 => Just(json!({"type": "none"})),
+        1 => (prop_oneof![Just("Nope"), Just("")], prop::collection::vec(arb_num(), 6)).prop_map(|(p, xf)| json!({"kind": "pattern", "pattern": p, "xf": xf})),
+        1 => Just(json!({"kind": "none"})),
         1 => arb_junk(),
     ]
 }

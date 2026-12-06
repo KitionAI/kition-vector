@@ -786,7 +786,7 @@ fn not_merged(file: &Path, id: u64, (r7, r8): (u64, u64), change: Change) -> Opt
     let (p7, p8) = (place_on_disk(file, r7).0, place_on_disk(file, r8).0);
     let mut doc = VectorDocument::open(FILE, &std::fs::read(file).unwrap()).unwrap();
     let parent = doc.execute("file.node", json!({"id": p7})).ok();
-    if p7 != p8 || parent.as_ref().is_none_or(|node| node["kind"]["type"] != "group") {
+    if p7 != p8 || parent.as_ref().is_none_or(|node| node["kind"]["kind"] != "group") {
         return Some(format!("R7 and R8 are not grouped ({p7} / {p8})"));
     }
     let node = on_disk(file, id).unwrap_or_default();

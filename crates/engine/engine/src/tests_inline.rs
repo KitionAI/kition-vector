@@ -59,7 +59,7 @@ fn insert_inline_places_a_symbol_as_one_character() {
     assert_eq!(t.runs[0].style.size, 20.0);
     // text.getRange reports it.
     let g = s.execute("text.getRange", &json!({"id": id.0, "start": 0, "end": 3})).unwrap();
-    assert_eq!(g["runs"][0]["inline"], json!({"symbol": "Tap", "scale": 1.5, "baseline_shift": 1.0}));
+    assert_eq!(g["runs"][0]["inline"], json!({"symbol": "Tap", "scale": 1.5, "baselineShift": 1.0}));
     assert_eq!(g["text"], json!(INLINE_CHAR.to_string()));
     // One undo step.
     s.execute("edit.undo", &json!({})).unwrap();

@@ -27,6 +27,7 @@ fn default_spread() -> f32 {
 
 /// One colour point.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct FreeformPoint {
     /// Position in the paint's space (document coordinates; text space for type runs).
     pub at: Point,
@@ -47,7 +48,7 @@ impl FreeformPoint {
 
 /// How the Gradient tool adds points: free points, or points joined into lines.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
+#[serde(rename_all = "camelCase")]
 pub enum FreeformMode {
     #[default]
     Points,
@@ -72,6 +73,7 @@ impl FreeformMode {
 
 /// A freeform gradient: its colour points and the lines through them.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Freeform {
     pub points: Vec<FreeformPoint>,
     /// Each line is a smooth curve through `points` at these indices, in order.

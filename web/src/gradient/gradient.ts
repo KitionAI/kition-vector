@@ -20,7 +20,7 @@ const round = (value: number, places = 4) => Math.round(value * 10 ** places) / 
 
 /** The draft of a gradient paint, or null when the paint is not a gradient. Stops come sorted by offset. */
 export function fromPaint(paint: EnginePaint | null | undefined): GradientDraft | null {
-  if (paint?.type !== 'gradient') return null
+  if (paint?.kind !== 'gradient') return null
   const kind = (paint.gradient?.kind ?? 'linear').toLowerCase()
   const stops = (paint.gradient?.stops ?? [])
     .map((stop: EngineStop) => ({

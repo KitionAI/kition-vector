@@ -162,6 +162,6 @@ fn newer_keys_and_legacy_profiles_survive_open_and_save() {
     assert_eq!(cmd::colormgmt::doc_profiles(d).0.as_deref(), Some("sRGB IEC61966-2.1"));
     let again = json_of(&saved(&mut s, json!({})));
     assert_eq!(again["document"]["fromTheFuture"], json!({"x": 1}));
-    assert_eq!(again["document"]["color_profiles"]["rgb"], "sRGB IEC61966-2.1");
+    assert_eq!(again["document"]["colorProfiles"]["rgb"], "sRGB IEC61966-2.1");
     assert!(again["document"]["unknown"].get("colorProfiles").is_none());
 }

@@ -49,8 +49,8 @@ fn example_desaturate_loads_and_reports_its_manifest() {
 fn example_desaturate_moves_every_colour_model_to_grey() {
     let p = Plugin::load(DESATURATE, Limits::default()).unwrap();
     let input = json!({"objects": [{"id": 3, "type": "path", "fills": [
-        {"type": "solid", "color": {"model": "rgb", "r": 1.0, "g": 0.0, "b": 0.0}},
-        {"type": "gradient", "gradient": {"kind": "Linear", "stops": [
+        {"kind": "solid", "color": {"model": "rgb", "r": 1.0, "g": 0.0, "b": 0.0}},
+        {"kind": "gradient", "gradient": {"kind": "linear", "stops": [
             {"offset": 0.0, "color": {"model": "lab", "l": 50.0, "a": 40.0, "b": -20.0}},
             {"offset": 1.0, "color": {"model": "cmyk", "c": 0.9, "m": 0.0, "y": 0.3, "k": 0.1}}]}}]}]});
     let out = p.run(input.to_string().as_bytes(), br#"{"amount": 100}"#).unwrap();

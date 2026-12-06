@@ -21,7 +21,7 @@ fn stroke(s: &Session, id: NodeId) -> StrokeLayer {
 fn arrow_align_is_set_per_stroke_and_validated() {
     let (mut s, id) = session_with_line();
     assert_eq!(stroke(&s, id).arrow_align, ArrowAlign::Extend);
-    s.execute("stroke.set", &json!({"endArrow": "TriangleOpen", "arrowAlign": "tip"})).unwrap();
+    s.execute("stroke.set", &json!({"endArrow": "triangleOpen", "arrowAlign": "tip"})).unwrap();
     let st = stroke(&s, id);
     assert_eq!((st.end_arrow, st.arrow_align), (Some(kition_vector_doc::Arrowhead::TriangleOpen), ArrowAlign::Tip));
     s.execute("stroke.set", &json!({"arrowAlign": "extend", "ids": [id.0]})).unwrap();
@@ -63,7 +63,7 @@ fn arrow_align_and_profiles_survive_the_native_format() {
     let (mut s, id) = session_with_line();
     s.execute(
         "stroke.set",
-        &json!({"startArrow": "CircleOpen", "endArrow": "Arrow", "arrowAlign": "tip", "profile": "lens", "dash": [0, 6], "cap": "round"}),
+        &json!({"startArrow": "circleOpen", "endArrow": "arrow", "arrowAlign": "tip", "profile": "lens", "dash": [0, 6], "cap": "round"}),
     )
     .unwrap();
     let doc = &s.doc().unwrap().doc;
@@ -72,5 +72,5 @@ fn arrow_align_and_profiles_survive_the_native_format() {
     // A stroke with the default alignment writes nothing new, so older builds read it unchanged.
     s.execute("stroke.set", &json!({"arrowAlign": "extend"})).unwrap();
     let text = String::from_utf8(kition_vector_format::save(&s.doc().unwrap().doc, true)).unwrap();
-    assert!(!text.contains("arrow_align"));
+    assert!(!text.contains("arrowAlign"));
 }

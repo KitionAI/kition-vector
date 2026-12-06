@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use crate::appearance::{Appearance, AppearanceItem, Dash, FillLayer, LineCap, LineJoin, StrokeLayer};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub enum Justify {
     /// Align to the start of each paragraph's direction ([`ParaStyle::direction`]): left for
     /// left-to-right paragraphs, right for right-to-left ones. New type's alignment.
@@ -23,6 +24,7 @@ pub enum Justify {
 
 /// Character attributes (the Character panel).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct CharStyle {
     pub font_family: String,
     #[serde(default = "regular")]
@@ -115,6 +117,7 @@ pub enum CharAlign {
 
 /// Superscript or subscript proportions in percent of the font size (Document Setup → Type).
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ScriptMetrics {
     /// Glyph size.
     pub size: f64,
@@ -356,6 +359,7 @@ pub struct ParaStyle {
 /// direction (`Right` for right to left, else `Left`) with `justify_auto` set: builds without Auto
 /// read the alignment and ignore the flag, and builds with it read Auto back.
 #[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct ParaStyleFile {
     #[serde(default)]
     justify: Justify,
@@ -595,7 +599,7 @@ impl VerticalAlign {
 
 /// Text Wrap Options of a wrap object (Object → Text Wrap).
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct TextWrap {
     /// Distance kept between the text and the object, in points (default 6 pt).
     pub offset: f64,
@@ -611,6 +615,7 @@ impl Default for TextWrap {
 
 /// A resolved wrap shape on an area text object: the outline of a wrap object in text space.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct WrapShape {
     pub path: PathData,
     #[serde(flatten)]
@@ -717,10 +722,10 @@ impl Default for AreaOptions {
     }
 }
 
-/// How area type and its frame fit each other. Serialized as `"none"`, `"autoHeight"` or
-/// `{"shrinkText": {"minPercent": 50}}`.
+/// How area type and its frame fit each other. Serialized as `{"kind": "none"}`,
+/// `{"kind": "autoHeight"}` or `{"kind": "shrinkText", "minPercent": 50}`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum AreaFit {
     /// The frame keeps its size; text that doesn't fit overflows.
     #[default]
@@ -780,6 +785,7 @@ impl AreaFit {
 /// A named character or paragraph style: the attributes it sets (a subset of [`CharStyle`] or
 /// [`ParaStyle`] fields, by their serialized names). Text using it records the name.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct TextStyleDef {
     /// Persistent identity ([`crate::Uid`]).
     #[serde(default, skip_serializing_if = "crate::Uid::is_empty")]
@@ -791,6 +797,7 @@ pub struct TextStyleDef {
 
 /// A run of text sharing one character style.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct TextRun {
     pub text: String,
     pub style: CharStyle,
@@ -826,6 +833,7 @@ pub const INLINE_MAX_SCALE: f64 = 100.0;
 /// height the art lines up with capitals and figures (like a mana symbol in rules text) and, at
 /// the default scale, stays inside the font's ascent and descent so the leading doesn't change.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct InlineArt {
     /// Name of the document symbol ([`crate::Symbol::name`]).
     pub symbol: String,
@@ -861,7 +869,7 @@ impl InlineArt {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "lowercase")]
+#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum TextKind {
     /// Point type: anchored at the baseline origin of the first line.
     Point,
@@ -918,10 +926,13 @@ fn reverse_from_end(path: &mut PathData) {
 /// every paragraph uses `para` — or holds one style per paragraph with `paras[0] == para` and at
 /// least two different styles. Readers that only know `para` see the first paragraph's style.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct TextObject {
     /// Top-to-bottom, right-to-left writing. Defaults to horizontal for old documents.
     #[serde(default, skip_serializing_if = "crate::skip::is_default")]
     pub vertical: bool,
+    /// Stored as `textKind` (`kind` names the node's own kind, [`crate::NodeKind`]).
+    #[serde(rename = "textKind")]
     pub kind: TextKind,
     /// Maps text space (origin = first baseline start for point type) to the document.
     pub xf: Affine,
@@ -1302,6 +1313,7 @@ mod tests {
     #[test]
     fn auto_alignment_saves_readable_by_older_builds() {
         #[derive(Deserialize, Debug, PartialEq)]
+        #[serde(rename_all = "camelCase")]
         enum OldJustify {
             Left,
             Center,
@@ -1312,10 +1324,12 @@ mod tests {
             JustifyAll,
         }
         #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase")]
         struct OldPara {
             justify: OldJustify,
         }
         #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase")]
         struct OldText {
             para: OldPara,
         }
@@ -1332,9 +1346,9 @@ mod tests {
         // Other alignments save as before, without the flag.
         let p = ParaStyle { justify: Justify::Right, ..Default::default() };
         let json = serde_json::to_string(&p).unwrap();
-        assert!(!json.contains("justify_auto"), "{json}");
+        assert!(!json.contains("justifyAuto"), "{json}");
         assert_eq!(serde_json::from_str::<ParaStyle>(&json).unwrap(), p);
         // Files from before the flag keep their alignment.
-        assert_eq!(serde_json::from_str::<ParaStyle>(r#"{"justify":"Center"}"#).unwrap().justify, Justify::Center);
+        assert_eq!(serde_json::from_str::<ParaStyle>(r#"{"justify":"center"}"#).unwrap().justify, Justify::Center);
     }
 }

@@ -1827,7 +1827,10 @@ mod tests {
         assert!(g.series_kinds.is_empty());
         assert!(serde_json::to_value(&g).unwrap().get("seriesKinds").is_none());
         // A stored type the graph can't take, or past its series, is drawn as the graph's type.
-        let g: GraphSpec = serde_json::from_value(json!({"kind": "pie", "seriesKinds": ["line", null, "column"], "rows": [[1.0]]})).unwrap();
+        let g: GraphSpec = serde_json::from_value(
+            json!({"kind": "pie", "seriesKinds": [{"series": 0, "kind": "line"}, {"series": 2, "kind": "column"}], "rows": [[1.0]]}),
+        )
+        .unwrap();
         assert_eq!((g.series_kind(0), g.series_kind(5)), (GraphKind::Pie, GraphKind::Pie));
     }
 

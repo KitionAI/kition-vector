@@ -702,7 +702,7 @@ mod area_tests {
         s.execute("edit.undo", &json!({})).unwrap();
         assert_eq!(para(&s).kinsoku, Kinsoku::Hard);
         // Documents from before it read as Hard.
-        let old: kition_vector_doc::ParaStyle = serde_json::from_value(json!({"justify": "Left"})).unwrap();
+        let old: kition_vector_doc::ParaStyle = serde_json::from_value(json!({"justify": "left"})).unwrap();
         assert_eq!(old.kinsoku, Kinsoku::Hard);
     }
 
@@ -732,7 +732,7 @@ mod area_tests {
         s.execute("edit.undo", &json!({})).unwrap();
         s.execute("edit.undo", &json!({})).unwrap();
         assert_eq!(para(&s).burasagari, Burasagari::Standard);
-        let old: kition_vector_doc::ParaStyle = serde_json::from_value(json!({"justify": "Left"})).unwrap();
+        let old: kition_vector_doc::ParaStyle = serde_json::from_value(json!({"justify": "left"})).unwrap();
         assert_eq!(old.burasagari, Burasagari::None);
     }
 
@@ -786,7 +786,7 @@ mod area_tests {
             let list = s.execute(&format!("{kind}.list"), &json!({})).unwrap();
             list["styles"].as_array().unwrap().iter().find(|st| st["name"] == name.as_str()).unwrap()["attrs"].clone()
         };
-        assert_eq!(style(&mut s, "paraStyle"), json!({"leading_model": "emBoxTop"}));
+        assert_eq!(style(&mut s, "paraStyle"), json!({"leadingModel": "emBoxTop"}));
         assert_eq!(style(&mut s, "charStyle"), json!({"charAlign": "emBoxCenter"}));
         s.ui_language = Some("en".into());
         assert_eq!(style(&mut s, "paraStyle"), json!({}));
@@ -826,9 +826,9 @@ mod area_tests {
         if !kition_vector_text::KITION_FONTS.is_empty() {
             assert_ne!(t.cached_bounds, before, "the first line moves up to the frame's top");
         }
-        assert_eq!(serde_json::to_value(&t.para).unwrap()["leading_model"], "emBoxTop");
+        assert_eq!(serde_json::to_value(&t.para).unwrap()["leadingModel"], "emBoxTop");
         s.execute("edit.undo", &json!({})).unwrap();
-        assert!(serde_json::to_value(&text(&s).para).unwrap().get("leading_model").is_none());
+        assert!(serde_json::to_value(&text(&s).para).unwrap().get("leadingModel").is_none());
     }
 
     #[test]
@@ -883,7 +883,7 @@ mod area_tests {
         // Saved only when set; documents from before it read as None.
         let json = serde_json::to_value(para(&s)).unwrap();
         assert_eq!(json["mojikumi"], "lineEndHalf");
-        let old: kition_vector_doc::ParaStyle = serde_json::from_value(json!({"justify": "Left"})).unwrap();
+        let old: kition_vector_doc::ParaStyle = serde_json::from_value(json!({"justify": "left"})).unwrap();
         assert_eq!(old.mojikumi, Mojikumi::None);
         assert!(serde_json::to_value(&old).unwrap().get("mojikumi").is_none());
     }

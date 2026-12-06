@@ -124,7 +124,7 @@ fn paragraph_style_applies_to_one_paragraph() {
     let id = area(&mut s, "Title\nBody text");
     // The second paragraph keeps new type's attributes, whatever they are.
     let body = text(&s, id).para_at(1).clone();
-    s.execute("paraStyle.new", &json!({"name": "Head", "attrs": {"justify": "Center", "space_after": 8.0}})).unwrap();
+    s.execute("paraStyle.new", &json!({"name": "Head", "attrs": {"justify": "center", "spaceAfter": 8.0}})).unwrap();
     s.execute("paraStyle.apply", &json!({"name": "Head", "id": id, "start": 2, "end": 2})).unwrap();
     let t = text(&s, id);
     assert_eq!(t.para_at(0).style_name.as_deref(), Some("Head"));
@@ -134,14 +134,14 @@ fn paragraph_style_applies_to_one_paragraph() {
     assert_eq!(list["styles"][1]["uses"], 1, "one paragraph uses it");
     assert_eq!(list["styles"][0]["uses"], 1, "the other is Normal");
     // Redefining updates that paragraph only; renaming follows it.
-    s.execute("paraStyle.setAttrs", &json!({"name": "Head", "attrs": {"justify": "Right"}})).unwrap();
+    s.execute("paraStyle.setAttrs", &json!({"name": "Head", "attrs": {"justify": "right"}})).unwrap();
     assert_eq!(justs(&s, id), [Justify::Right, Justify::Auto]);
     s.execute("paraStyle.rename", &json!({"name": "Head", "to": "Heading"})).unwrap();
     assert_eq!(text(&s, id).para_at(0).style_name.as_deref(), Some("Heading"));
     // New from the selection reads the caret's paragraph.
     s.execute("paraStyle.new", &json!({"name": "From body", "id": id, "start": 8})).unwrap();
     let defs = &s.doc().unwrap().doc.para_styles;
-    assert_eq!(defs.iter().find(|d| d.name == "From body").unwrap().attrs["justify"], "Auto");
+    assert_eq!(defs.iter().find(|d| d.name == "From body").unwrap().attrs["justify"], "auto");
 }
 
 #[test]

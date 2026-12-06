@@ -47,9 +47,9 @@ test('paragraph attributes go to the paragraphs the selection or the caret touch
 })
 
 test('paint labels read as paints; byte offsets as the engine counts them', () => {
-  assert.deepEqual(labelPaint('None'), { type: 'none' })
-  assert.deepEqual(labelPaint('#e03131'), { type: 'solid', color: '#e03131' })
-  assert.deepEqual(labelPaint('Brand (#123456)'), { type: 'solid', color: '#123456' })
+  assert.deepEqual(labelPaint('None'), { kind: 'none' })
+  assert.deepEqual(labelPaint('#e03131'), { kind: 'solid', color: '#e03131' })
+  assert.deepEqual(labelPaint('Brand (#123456)'), { kind: 'solid', color: '#123456' })
   assert.equal(labelPaint('Linear gradient').type, 'gradient')
   assert.equal(labelPaint(null), null)
   assert.equal(byteSlice('A中文B', 1, 7), '中文')

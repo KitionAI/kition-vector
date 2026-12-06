@@ -33,6 +33,7 @@ impl Uid {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Swatch {
     /// See [`Uid`].
     #[serde(default, skip_serializing_if = "Uid::is_empty")]
@@ -78,6 +79,7 @@ impl Swatch {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct SwatchGroup {
     /// See [`Uid`].
     #[serde(default, skip_serializing_if = "Uid::is_empty")]

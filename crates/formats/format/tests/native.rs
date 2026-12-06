@@ -184,11 +184,11 @@ fn text_composer_round_trips() {
 /// A document with anchors as maps and its colour profiles in `unknown` (the document model still
 /// reads both forms).
 const MAP_ANCHORS_FILE: &str = r#"{"format":"kvector","version":1,"generator":"KitionVector 0.1.0","document":{"version":1,"title":"Old","artboards":[{"id":1,"name":"Artboard 1","rect":{"x0":0.0,"y0":0.0,"x1":100.0,"y1":80.0}}],
-"layers":[{"id":1,"name":"Layer 1","visible":true,"locked":false,"opacity":1.0,"kind":{"type":"layer","children":[
-{"id":2,"visible":true,"locked":false,"opacity":1.0,"kind":{"type":"path","path":{"subpaths":[{"anchors":[
-{"p":{"x":10.0,"y":10.0},"in":{"x":10.0,"y":10.0},"out":{"x":30.0,"y":0.0},"kind":"Smooth"},
-{"p":{"x":50.0,"y":40.0},"in":{"x":50.0,"y":40.0},"out":{"x":50.0,"y":40.0},"kind":"Corner"}],"closed":false}]},"rule":"NonZero","clipping":false,"guide":false}}],"color":{"Preset":0}}}],
-"next_id":3,"unknown":{"colorProfiles":{"rgb":"sRGB IEC61966-2.1","cmyk":null}}},"images":{}}"#;
+"layers":[{"id":1,"name":"Layer 1","visible":true,"locked":false,"opacity":1.0,"kind":{"kind":"layer","children":[
+{"id":2,"visible":true,"locked":false,"opacity":1.0,"kind":{"kind":"path","path":{"subpaths":[{"anchors":[
+{"p":{"x":10.0,"y":10.0},"in":{"x":10.0,"y":10.0},"out":{"x":30.0,"y":0.0},"kind":"smooth"},
+{"p":{"x":50.0,"y":40.0},"in":{"x":50.0,"y":40.0},"out":{"x":50.0,"y":40.0},"kind":"corner"}],"closed":false}]},"rule":"nonZero","clipping":false,"guide":false}}],"color":{"kind":"preset","index":0}}}],
+"nextId":3,"unknown":{"colorProfiles":{"rgb":"sRGB IEC61966-2.1","cmyk":null}}},"images":{}}"#;
 
 #[test]
 fn map_anchors_and_profiles_in_unknown_load() {
@@ -210,7 +210,7 @@ fn saves_version_1_with_profiles_as_a_document_field() {
     let v = json_of(&bytes);
     assert_eq!((v["format"].as_str(), v["version"].as_u64()), (Some("kvector"), Some(VERSION as u64)));
     assert_eq!(VERSION, 1);
-    assert_eq!(v["document"]["color_profiles"], json!({"cmyk": "Coated"}));
+    assert_eq!(v["document"]["colorProfiles"], json!({"cmyk": "Coated"}));
     assert!(v["document"]["unknown"].get("colorProfiles").is_none());
     // Anchors are compact.
     let text = String::from_utf8(bytes.clone()).unwrap();

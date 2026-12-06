@@ -121,11 +121,11 @@ object, holding only geometry (`type`, `path`, `fillRule`, `bounds`).
   {"id": 12, "type": "path", "name": "Leaf",
    "path": {"subpaths": [{"closed": true, "anchors": [
      {"p": [10, 10]},
-     {"p": [60, 10], "in": [45, 0], "out": [75, 20], "kind": "Smooth"},
+     {"p": [60, 10], "in": [45, 0], "out": [75, 20], "kind": "smooth"},
      {"p": [35, 60]}]}]},
    "fillRule": "nonzero",
-   "fills": [{"type": "solid", "color": {"model": "rgb", "r": 0.9, "g": 0.2, "b": 0.1}}],
-   "strokes": [{"paint": {"type": "gradient", "gradient": {"kind": "Linear", "stops": [
+   "fills": [{"kind": "solid", "color": {"model": "rgb", "r": 0.9, "g": 0.2, "b": 0.1}}],
+   "strokes": [{"paint": {"kind": "gradient", "gradient": {"kind": "linear", "stops": [
        {"offset": 0, "color": {"model": "gray", "k": 0}},
        {"offset": 1, "color": {"model": "cmyk", "c": 0, "m": 0.5, "y": 1, "k": 0}}]}, "angle": 0},
      "width": 2}],
@@ -136,11 +136,11 @@ object, holding only geometry (`type`, `path`, `fillRule`, `bounds`).
 
 - `type`: `"path"` or `"compound"` (a compound path: `path` holds its members' subpaths, painted as one).
 - `path`: Kition Vector's own path form. Each subpath is a run of anchors; `p` is the anchor, `in` / `out` its handles
-  (absent: no handle), `kind` `"Smooth"` when the handles stay collinear. Coordinates are points, y down.
+  (absent: no handle), `kind` `"smooth"` when the handles stay collinear. Coordinates are points, y down.
 - `fills`, `strokes`: the object's fills and strokes in paint order (bottom first); `null` is no paint. Paints use the
-  native file format's form: `{"type": "solid", "color", "swatch"?, "tint"?}`, `{"type": "gradient", "gradient":
-  {"kind": "Linear"|"Radial"|"Freeform", "stops": [{offset, color, opacity, midpoint}]}, "geom"?, "angle",
-  "freeform"?}`, `{"type": "pattern", "pattern", "xf"?}`. Colours are `{"model": "rgb", r, g, b}`, `{"model": "cmyk",
+  stored form: `{"kind": "solid", "color", "swatch"?, "tint"?}`, `{"kind": "gradient", "gradient":
+  {"kind": "linear"|"radial"|"freeform", "stops": [{offset, color, opacity, midpoint}]}, "geom"?, "angle",
+  "freeform"?}`, `{"kind": "pattern", "pattern", "xf"?}`. Colours are `{"model": "rgb", r, g, b}`, `{"model": "cmyk",
   c, m, y, k}`, `{"model": "gray", k}` (ink: 0 white, 1 black) or `{"model": "lab", l, a, b}`; components 0–1 except
   Lab's.
 - `bounds`: `[x0, y0, x1, y1]`, the geometric bounds (read only).

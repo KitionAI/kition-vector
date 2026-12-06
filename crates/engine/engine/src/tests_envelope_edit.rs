@@ -118,7 +118,7 @@ fn mesh_handles_turn_with_the_envelope_and_round_trip() {
     assert_eq!(back.node(e), d.node(e));
     // Mesh envelopes saved before handles existed load as smooth meshes.
     let mut old = serde_json::to_value(node(&s, e)).unwrap();
-    old["kind"]["kind"].as_object_mut().unwrap().remove("handles");
+    old["kind"]["envelopeKind"].as_object_mut().unwrap().remove("handles");
     let n: Node = serde_json::from_value(old).unwrap();
     assert!(matches!(n.kind, NodeKind::Envelope { kind: EnvelopeKind::Mesh { handles, .. }, .. } if handles.is_empty()));
 }

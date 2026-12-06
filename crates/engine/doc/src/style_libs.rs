@@ -20,6 +20,7 @@ use crate::{
 
 /// A graphic style library: its name, its styles and the patterns they paint with.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct StyleLibrary {
     pub name: String,
     #[serde(default)]
@@ -100,6 +101,7 @@ pub const STYLES_EXT: &str = "vcstyles";
 
 /// The file: a header around the library.
 #[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct NativeFile {
     format: String,
     version: u32,

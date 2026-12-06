@@ -1,7 +1,7 @@
 /**
  * The engine's paints as the editor shows and sends them. `paint.proxies`
- * answers a paint as `{type: 'none'}`, `{type: 'solid', color}`, `{type: 'gradient', gradient:
- * {kind, stops}, angle}` or `{type: 'pattern', pattern}`, a colour as `{model: 'rgb', r, g, b}`
+ * answers a paint as `{kind: 'none'}`, `{kind: 'solid', color}`, `{kind: 'gradient', gradient:
+ * {kind, stops}, angle}` or `{kind: 'pattern', pattern}`, a colour as `{model: 'rgb', r, g, b}`
  * (0 to 1), `{model: 'cmyk', c, m, y, k}`, `{model: 'gray', k}` or `{model: 'lab', l, a, b}`. The
  * panels draw each one as it is (None as a slash, a gradient as its ramp), never as black.
  * Pure, so `node --test` checks it.
@@ -11,10 +11,10 @@ import { cmykToRgb, rgbToHex, type Cmyk, type Rgb } from './colorMath.ts'
 export type EngineColor = { model?: string; r?: number; g?: number; b?: number; c?: number; m?: number; y?: number; k?: number; l?: number; a?: number }
 export type EngineStop = { offset?: number; color?: EngineColor | string; opacity?: number; midpoint?: number }
 export type EnginePaint =
-  | { type: 'none' }
-  | { type: 'solid'; color: EngineColor; swatch?: string }
-  | { type: 'gradient'; gradient: { kind?: string; stops?: EngineStop[] }; angle?: number; swatch?: string }
-  | { type: 'pattern'; pattern?: string }
+  | { kind: 'none' }
+  | { kind: 'solid'; color: EngineColor; swatch?: string }
+  | { kind: 'gradient'; gradient: { kind?: string; stops?: EngineStop[] }; angle?: number; swatch?: string }
+  | { kind: 'pattern'; pattern?: string }
 
 /** What `paint.proxies` answers. */
 export type Proxies = { fill?: EnginePaint; stroke?: EnginePaint; fillActive?: boolean; fillMixed?: boolean; strokeMixed?: boolean }
@@ -111,12 +111,12 @@ export function stopsCss(stops: readonly EngineStop[], radial = false): string {
 /** What a chip shows for `paint` (`mixed` when the selection's paints differ). */
 export function paintView(paint: EnginePaint | null | undefined, mixed = false): PaintView {
   if (mixed) return { kind: 'mixed' }
-  if (!paint || paint.type === 'none') return { kind: 'none' }
-  if (paint.type === 'solid') {
+  if (!paint || paint.kind === 'none') return { kind: 'none' }
+  if (paint.kind === 'solid') {
     const hex = colorHex(paint.color)
     return hex ? { kind: 'color', hex } : { kind: 'none' }
   }
-  if (paint.type === 'gradient') {
+  if (paint.kind === 'gradient') {
     const radial = (paint.gradient?.kind ?? '').toLowerCase() === 'radial'
     return { kind: 'gradient', css: stopsCss(paint.gradient?.stops ?? [], radial), radial }
   }
@@ -125,12 +125,12 @@ export function paintView(paint: EnginePaint | null | undefined, mixed = false):
 
 /** The colour a picker starts from for `paint`: its colour, a gradient's first stop's, else none. */
 export function pickedOf(paint: EnginePaint | null | undefined): Picked {
-  if (paint?.type === 'solid') {
+  if (paint?.kind === 'solid') {
     const hex = colorHex(paint.color)
     const cmyk = colorCmyk(paint.color)
     return hex ? { kind: 'color', hex, ...(cmyk ? { cmyk } : {}) } : { kind: 'none' }
   }
-  if (paint?.type === 'gradient') return { kind: 'color', hex: colorHex(paint.gradient?.stops?.[0]?.color) ?? '#000000' }
+  if (paint?.kind === 'gradient') return { kind: 'color', hex: colorHex(paint.gradient?.stops?.[0]?.color) ?? '#000000' }
   return { kind: 'none' }
 }
 

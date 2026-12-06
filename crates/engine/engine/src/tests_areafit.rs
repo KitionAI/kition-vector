@@ -67,7 +67,7 @@ fn area_options_set_and_report_the_fit() {
     // The minimum alone, clamped; the object form; and bad values.
     s.execute("text.areaOptions", &json!({"fitMinPercent": 3})).unwrap();
     assert_eq!(text(&s, id).area.fit, AreaFit::ShrinkText { min_percent: 10.0 });
-    s.execute("text.areaOptions", &json!({"fit": {"shrinkText": {"minPercent": 95}}})).unwrap();
+    s.execute("text.areaOptions", &json!({"fit": {"kind": "shrinkText", "minPercent": 95}})).unwrap();
     assert_eq!(text(&s, id).area.fit, AreaFit::ShrinkText { min_percent: 95.0 });
     assert_eq!(s.execute("text.areaOptions", &json!({})).unwrap()["overflow"], true, "95 % is not enough");
     assert!(s.execute("text.areaOptions", &json!({"fit": "squash"})).is_err());

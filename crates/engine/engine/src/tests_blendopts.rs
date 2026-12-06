@@ -149,7 +149,7 @@ fn start_points_round_trip_and_old_blends_load() {
     let back = kition_vector_format::load(&kition_vector_format::save(d, false)).unwrap();
     assert_eq!(&back.layers, &d.layers);
     // A blend saved before start points has none.
-    let old: BlendSpec = serde_json::from_value(json!({"spacing": {"steps": 4}, "orientation": "alignToPage"})).unwrap();
+    let old: BlendSpec = serde_json::from_value(json!({"spacing": {"kind": "steps", "steps": 4}, "orientation": "alignToPage"})).unwrap();
     assert!(old.starts.is_empty() && old.start(0).is_none());
     assert!(serde_json::to_value(&old).unwrap().get("starts").is_none());
 }

@@ -54,12 +54,12 @@ fn property_fields(command: &str, params: &Value) -> Vec<String> {
         ("blend", "props.blend"),
         ("isolate", "props.isolate"),
         ("knockout", "props.knockout"),
-        ("knockoutShape", "props.knockout_shape"),
+        ("knockoutShape", "props.knockoutShape"),
         ("data", "props.attrs"),
         ("template", "data.template"),
         ("printable", "data.printable"),
         ("preview", "data.preview"),
-        ("dimImages", "data.dim_images"),
+        ("dimImages", "data.dimImages"),
         ("color", "data.color"),
     ] {
         if params.get(parameter).is_some() {
@@ -67,7 +67,7 @@ fn property_fields(command: &str, params: &Value) -> Vec<String> {
         }
     }
     if params.get("template").is_some() {
-        fields.extend(strings(&["locked", "data.dim_images"]));
+        fields.extend(strings(&["locked", "data.dimImages"]));
     }
     // An opacity or blend set on a fill or stroke (`item`) is that item's, in the appearance.
     if command == "transparency.set" && params.get("item").is_some_and(|item| !item.is_null()) {
@@ -268,7 +268,7 @@ pub(crate) fn under(editor: &Editor<'_>, command: &str, params: &Value) -> Optio
         && let Some(layer) = editor.insertion
     {
         // New art goes into the insertion layer, which has to stay there, shown and unlocked.
-        under.premises.push(Premise::on(layer.0).fields(["visible", "locked", "data.type"]).positions(no_position()));
+        under.premises.push(Premise::on(layer.0).fields(["visible", "locked", "data.kind"]).positions(no_position()));
     }
     with_text(doc, &mut under);
     join_premises(&mut under);
@@ -687,25 +687,25 @@ fn setting_fields(command: &str, params: &Value) -> Option<Vec<String>> {
         "file.rasterEffectsSettings" => {
             for key in keys(params) {
                 match key.as_str() {
-                    "resolution" => fields.push("settings.raster_effects_ppi".to_owned()),
+                    "resolution" => fields.push("settings.rasterEffectsPpi".to_owned()),
                     // A colour model is checked against the document's colour mode.
-                    "colorModel" => fields.extend(strings(&["settings.raster_effects.colorModel", "settings.color_mode"])),
-                    _ => fields.push(format!("settings.raster_effects.{key}")),
+                    "colorModel" => fields.extend(strings(&["settings.rasterEffects.colorModel", "settings.colorMode"])),
+                    _ => fields.push(format!("settings.rasterEffects.{key}")),
                 }
             }
         }
         "print.setup" => {
             for key in keys(params.get("settings").unwrap_or(&Value::Null)) {
-                fields.push(format!("settings.print_setup.{key}"));
+                fields.push(format!("settings.printSetup.{key}"));
             }
         }
         "print.tiling.set" => {
-            fields.push("settings.print_setup.tileOrigin".to_owned());
+            fields.push("settings.printSetup.tileOrigin".to_owned());
             // Placed at a point: relative to the corner of the printed region under it, which the
             // print layout settings, the document setup's bleed and the artboards decide.
             if params.get("origin").is_some_and(|origin| !origin.is_null()) {
                 for key in LAYOUT {
-                    fields.push(format!("settings.print_setup.{key}"));
+                    fields.push(format!("settings.printSetup.{key}"));
                 }
                 fields.push("settings.setup".to_owned());
                 if params.get("artboard").is_none_or(Value::is_null) {

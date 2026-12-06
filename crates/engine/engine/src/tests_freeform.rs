@@ -113,7 +113,7 @@ fn freeform_paints_survive_saving_and_old_files_load() {
     run(&mut s, "paint.freeform.addLine", json!({"points": [0, 1, 2]}));
     kition_vector_testkit::invariants::check_native_roundtrip_exact(&s.doc().unwrap().doc).unwrap();
     // A gradient saved before freeform points existed has none.
-    let old: GradientPaint = serde_json::from_value(json!({"gradient": {"kind": "Freeform", "stops": []}, "angle": 0.0})).unwrap();
+    let old: GradientPaint = serde_json::from_value(json!({"gradient": {"kind": "freeform", "stops": []}, "angle": 0.0})).unwrap();
     assert!(old.freeform.is_none());
     // The command params are lossless: setting the paint read back reproduces it.
     let g = fill_gradient(&s, id);

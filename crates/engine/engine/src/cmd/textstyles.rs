@@ -116,12 +116,12 @@ pub fn specs() -> Vec<CommandSpec> {
 // ---------- attribute plumbing ----------
 
 /// `v` as a JSON map with one key per attribute: Auto alignment, which files save as its
-/// direction's alignment plus `justify_auto` (see `kition_vector_doc::ParaStyle`), is `"justify":
+/// direction's alignment plus `justifyAuto` (see `kition_vector_doc::ParaStyle`), is `"justify":
 /// "Auto"`, so a style's `justify` replaces it.
 fn to_map<T: Serialize>(v: &T) -> Option<Map<String, Value>> {
     let Ok(Value::Object(mut m)) = serde_json::to_value(v) else { return None };
-    if m.remove("justify_auto") == Some(Value::Bool(true)) {
-        m.insert("justify".into(), Value::from("Auto"));
+    if m.remove("justifyAuto") == Some(Value::Bool(true)) {
+        m.insert("justify".into(), Value::from("auto"));
     }
     Some(m)
 }
@@ -129,13 +129,13 @@ fn to_map<T: Serialize>(v: &T) -> Option<Map<String, Value>> {
 /// A style's attributes as a JSON map, without the style name.
 fn to_attrs<T: Serialize>(v: &T) -> Map<String, Value> {
     let mut m = to_map(v).unwrap_or_default();
-    m.remove("style_name");
+    m.remove("styleName");
     m
 }
 
 /// Every attribute name `T` reads, including those its JSON leaves out at their defaults (Auto
 /// leading and kerning, no mojikumi…): the field names serde's derive hands `deserialize_struct`.
-/// Not `justify_auto`, which [`to_map`] turns into `"justify": "Auto"`.
+/// Not `justify_auto`, which [`to_map`] turns into `"justify": "auto"`.
 fn attr_names<T: DeserializeOwned>() -> Vec<&'static str> {
     use serde::de::{Error as _, Visitor, value::Error};
 
@@ -158,14 +158,14 @@ fn attr_names<T: DeserializeOwned>() -> Vec<&'static str> {
     let mut fields: &'static [&'static str] = &[];
     // Always an error: the probe only records the names.
     let _ = T::deserialize(Names(&mut fields));
-    fields.iter().copied().filter(|&f| f != "justify_auto").collect()
+    fields.iter().copied().filter(|&f| f != "justifyAuto").collect()
 }
 
 /// `base` with `attrs` written over it (unknown or ill-typed attributes are an error).
 fn with_attrs<T: Serialize + DeserializeOwned>(base: &T, attrs: &Map<String, Value>, cmd: &str) -> Result<T> {
     let mut m = to_attrs(base);
     if let Some(full) = to_map(base) {
-        m.insert("style_name".into(), full.get("style_name").cloned().unwrap_or(Value::Null));
+        m.insert("styleName".into(), full.get("styleName").cloned().unwrap_or(Value::Null));
     }
     let names = attr_names::<T>();
     for (k, v) in attrs {
@@ -603,7 +603,7 @@ mod tests {
         // Attributes are stored canonically (a hand-written colour matches the text's afterwards).
         s.execute(
             "charStyle.new",
-            &json!({"name": "Pink", "attrs": {"fill": {"type": "solid", "color": {"model": "rgb", "r": 0.9, "g": 0.2, "b": 0.4}}}}),
+            &json!({"name": "Pink", "attrs": {"fill": {"kind": "solid", "color": {"model": "rgb", "r": 0.9, "g": 0.2, "b": 0.4}}}}),
         )
         .unwrap();
         s.execute("charStyle.apply", &json!({"name": "Pink"})).unwrap();
@@ -618,10 +618,10 @@ mod tests {
     fn styles_take_attributes_left_out_at_their_defaults() {
         let (mut s, id) = session_with_text("A");
         s.execute("charStyle.new", &json!({"name": "Kerned", "attrs": {"kerning": 40, "leading": 30}})).unwrap();
-        s.execute("charStyle.setAttrs", &json!({"name": "Kerned", "attrs": {"kerning": 20, "small_caps": 70}})).unwrap();
+        s.execute("charStyle.setAttrs", &json!({"name": "Kerned", "attrs": {"kerning": 20, "smallCaps": 70}})).unwrap();
         s.execute("paraStyle.new", &json!({"name": "Punctuation", "attrs": {"mojikumi": "lineEndHalf"}})).unwrap();
         s.execute("paraStyle.setAttrs", &json!({"name": "Punctuation", "attrs": {"direction": "rightToLeft"}})).unwrap();
-        for bad in [json!({"nope": 1}), json!({"justify_auto": true})] {
+        for bad in [json!({"nope": 1}), json!({"justifyAuto": true})] {
             assert!(s.execute("paraStyle.new", &json!({"name": "Bad", "attrs": bad})).is_err(), "{bad}");
         }
         // Captured from text with explicit leading, applied to fresh Auto-leading text.
@@ -655,7 +655,7 @@ mod tests {
     #[test]
     fn paragraph_styles_and_survive_save() {
         let (mut s, id) = session_with_text("Body");
-        s.execute("paraStyle.new", &json!({"name": "Centered", "attrs": {"justify": "Center", "space_after": 6.0}})).unwrap();
+        s.execute("paraStyle.new", &json!({"name": "Centered", "attrs": {"justify": "center", "spaceAfter": 6.0}})).unwrap();
         s.execute("paraStyle.apply", &json!({"name": "Centered"})).unwrap();
         let para = |s: &Session| match &s.doc().unwrap().doc.node(NodeId(id)).unwrap().kind {
             NodeKind::Text(t) => t.para.clone(),
@@ -664,7 +664,7 @@ mod tests {
         assert_eq!((para(&s).justify, para(&s).space_after), (kition_vector_doc::Justify::Center, 6.0));
         // The Normal style can be redefined too (stored once redefined).
         s.execute("paraStyle.redefine", &json!({"name": NORMAL_PARA})).unwrap();
-        assert_eq!(s.execute("paraStyle.list", &json!({})).unwrap()["styles"][0]["attrs"]["justify"], "Center");
+        assert_eq!(s.execute("paraStyle.list", &json!({})).unwrap()["styles"][0]["attrs"]["justify"], "center");
         let d = s.doc().unwrap().doc.clone();
         let back = kition_vector_format::load(&kition_vector_format::save(&d, false)).unwrap();
         assert_eq!(back.para_styles, d.para_styles);

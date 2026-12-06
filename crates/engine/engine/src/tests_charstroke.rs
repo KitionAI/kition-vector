@@ -126,10 +126,10 @@ fn character_stroke_options_round_trip_natively_and_old_files_load() {
     assert_eq!(t.runs, text(&s, id).runs);
     // A character style written before stroke options existed takes the defaults.
     let mut old = serde_json::to_value(CharStyle::default()).unwrap();
-    for k in ["stroke_cap", "stroke_join", "stroke_miter_limit", "stroke_dash"] {
+    for k in ["strokeCap", "strokeJoin", "strokeMiterLimit", "strokeDash"] {
         old.as_object_mut().unwrap().remove(k);
     }
     let st: CharStyle = serde_json::from_value(old).unwrap();
     assert_eq!((st.stroke_cap, st.stroke_join, st.stroke_miter_limit, st.stroke_dash), (LineCap::Butt, LineJoin::Miter, 10.0, None));
-    assert!(serde_json::to_value(CharStyle::default()).unwrap().get("stroke_miter_limit").is_none(), "defaults aren't written");
+    assert!(serde_json::to_value(CharStyle::default()).unwrap().get("strokeMiterLimit").is_none(), "defaults aren't written");
 }

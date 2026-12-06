@@ -161,7 +161,8 @@ pub struct GraphSpec {
     pub kind: GraphKind,
     /// Graph types chosen for single series (Combine different graph types), by series index; `None` and missing
     /// entries draw as [`Self::kind`].
-    #[serde(skip_serializing_if = "Vec::is_empty")]
+    /// Stored as `[{"series": 1, "kind": "line"}]`, the series with a type of their own.
+    #[serde(with = "series_kinds", skip_serializing_if = "Vec::is_empty")]
     pub series_kinds: Vec<Option<GraphKind>>,
     /// The plot rectangle (the area the graph tool dragged), document points.
     pub rect: Rect,
@@ -172,15 +173,19 @@ pub struct GraphSpec {
     /// in a version that doesn't know blanks. Cells past the end of a short row are blank too.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub blanks: Vec<[usize; 2]>,
-    /// Column/bar width as a % of the available category width (90).
+    /// Column/bar width as a % of the available category width (90; stored as its fraction).
+    #[serde(with = "crate::stored::percent")]
     pub column_width: f64,
-    /// Cluster width as a % (80).
+    /// Cluster width as a % (80; stored as its fraction).
+    #[serde(with = "crate::stored::percent")]
     pub cluster_width: f64,
     /// Legend on the right (Graph Type options: Add Legend Across Top = false).
     pub legend: bool,
     /// Value axis: tick count override (0 = automatic), min/max override.
     pub ticks: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub axis_min: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub axis_max: Option<f64>,
     /// Graph Type › Value Axis side. Column, stacked column, line, area and scatter graphs (the bar graphs' value axis
     /// runs along the bottom and stays there).
@@ -250,6 +255,37 @@ fn is_zero(n: &usize) -> bool {
 /// Edge-to-Edge Lines for a graph saved before the option existed: on, as it was drawn then.
 fn edge_to_edge_before_the_option() -> bool {
     true
+}
+
+/// [`GraphSpec::series_kinds`] as stored: one `{"series", "kind"}` per series with a type of its own.
+mod series_kinds {
+    use super::GraphKind;
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+    #[derive(Serialize, Deserialize)]
+    struct Entry {
+        series: usize,
+        kind: GraphKind,
+    }
+
+    #[allow(clippy::ref_option)]
+    pub(super) fn serialize<S: Serializer>(kinds: &[Option<GraphKind>], s: S) -> Result<S::Ok, S::Error> {
+        s.collect_seq(kinds.iter().enumerate().filter_map(|(series, k)| k.map(|kind| Entry { series, kind })))
+    }
+
+    pub(super) fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<Option<GraphKind>>, D::Error> {
+        let entries = Vec::<Entry>::deserialize(d)?;
+        let mut kinds = Vec::new();
+        for e in entries.into_iter().filter(|e| e.series < super::MAX_GRAPH_SERIES) {
+            if kinds.len() <= e.series {
+                kinds.resize(e.series + 1, None);
+            }
+            if let Some(slot) = kinds.get_mut(e.series) {
+                *slot = Some(e.kind);
+            }
+        }
+        Ok(kinds)
+    }
 }
 
 impl GraphSpec {

@@ -66,7 +66,7 @@ fn new_envelopes_take_the_reference_defaults_and_options_change_them() {
     assert_eq!((o.anti_alias, o.preserve_shape, o.gradients(), o.patterns(), f), (false, PreserveShape::Transparency, true, true, 75.0));
     let info = s.execute("object.envelope.info", &json!({})).unwrap();
     assert_eq!(info["id"], json!(e.0));
-    assert_eq!((info["type"].clone(), info["style"].clone(), info["preserveShape"].clone()), (json!("warp"), json!("arc"), json!("transparency")));
+    assert_eq!((info["kind"].clone(), info["style"].clone(), info["preserveShape"].clone()), (json!("warp"), json!("arc"), json!("transparency")));
     assert!(s.execute("object.envelope.options", &json!({"preserveShape": "alpha"})).is_err());
     assert!(s.execute("object.envelope.options", &json!({"fidelity": -1})).is_err());
 }

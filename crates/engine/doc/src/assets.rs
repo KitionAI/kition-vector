@@ -13,6 +13,7 @@ use crate::{Document, NodeId};
 /// One asset: what it is called (its files' names) and the objects it exports, cropped to their
 /// visual bounds.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ExportAsset {
     pub id: u64,
     pub name: String,

@@ -61,7 +61,7 @@ fn brush_list_has_the_default_library() {
         assert!(names.contains(&n), "{n} in {names:?}");
     }
     let def = s.execute("brush.get", &json!({"name": "6 pt. Flat"})).unwrap();
-    assert_eq!(def["type"], "calligraphic");
+    assert_eq!(def["kind"], "calligraphic");
     assert_eq!(def["angle"], json!(45.0));
 }
 
@@ -321,25 +321,25 @@ fn scatter_art_and_pattern_brush_options_update_strokes() {
         brushed_bounds(s, id).height() / before
     };
     // Art: Width 300 % draws the art three times as wide across the path.
-    let art = json!({"width": 300, "direction": "rightToLeft", "flip_across": true});
+    let art = json!({"width": 300, "direction": "rightToLeft", "flipAcross": true});
     assert!((edit(&mut s, &bar, art) - 3.0).abs() < 1e-6);
-    s.execute("brush.options", &json!({"name": bar, "params": {"scale": {"mode": "betweenGuides", "start": 0.2, "end": 0.6}}})).unwrap();
+    s.execute("brush.options", &json!({"name": bar, "params": {"scale": {"kind": "betweenGuides", "start": 0.2, "end": 0.6}}})).unwrap();
     let b = s.execute("brush.get", &json!({ "name": bar })).unwrap();
     assert_eq!(
-        (&b["direction"], &b["flip_across"], &b["scale"]),
-        (&json!("rightToLeft"), &json!(true), &json!({"mode": "betweenGuides", "start": 0.2, "end": 0.6}))
+        (&b["direction"], &b["flipAcross"], &b["scale"]),
+        (&json!("rightToLeft"), &json!(true), &json!({"kind": "betweenGuides", "start": 0.2, "end": 0.6}))
     );
     // Pattern: Scale 200 % doubles the tiles.
-    assert!((edit(&mut s, "Stitches", json!({"scale": 200, "spacing": 50, "fit": "addSpace", "flip_along": true})) - 2.0).abs() < 0.05);
+    assert!((edit(&mut s, "Stitches", json!({"scale": 200, "spacing": 50, "fit": "addSpace", "flipAlong": true})) - 2.0).abs() < 0.05);
     let b = s.execute("brush.get", &json!({"name": "Stitches"})).unwrap();
     assert_eq!((&b["spacing"], &b["fit"]), (&json!(50.0), &json!("addSpace")));
     // Scatter: a fixed Size of 200 % doubles the dots; the modes and Hue Shift are kept.
     let key = json!({"model": "rgb", "r": 0.0, "g": 0.0, "b": 0.0});
-    let scatter = json!({"size": [200, 50], "modes": ["fixed", "fixed", "fixed", "random"], "rotation_relative_to_path": true, "colorization": {"method": "hueShift", "key": key}});
+    let scatter = json!({"size": [200, 50], "modes": ["fixed", "fixed", "fixed", "random"], "rotationRelativeToPath": true, "colorization": {"kind": "hueShift", "key": key}});
     assert!((edit(&mut s, "Dots", scatter) - 2.0).abs() < 0.05);
     let b = s.execute("brush.get", &json!({"name": "Dots"})).unwrap();
     assert_eq!(
-        (&b["modes"], &b["colorization"]["method"], &b["colorization"]["key"]),
+        (&b["modes"], &b["colorization"]["kind"], &b["colorization"]["key"]),
         (&json!(["fixed", "fixed", "fixed", "random"]), &json!("hueShift"), &key)
     );
     // Out of range: clamped. Unknown choices: refused, nothing changes.
@@ -354,7 +354,7 @@ fn scatter_art_and_pattern_brush_options_update_strokes() {
     for (name, bad) in [
         ("Dots", json!({"modes": ["fixed", "tilt", "fixed", "fixed"]})),
         ("Dots", json!({"modes": ["fixed"]})),
-        ("Dots", json!({"colorization": {"method": "sparkle"}})),
+        ("Dots", json!({"colorization": {"kind": "sparkle"}})),
         ("Arrow", json!({"direction": "diagonal"})),
         ("Arrow", json!({"width": "wide"})),
         ("Chain", json!({"fit": "squeeze"})),
