@@ -226,7 +226,7 @@ impl Writer {
         let size = Size::from_wh((w * PT_PER_PX).max(1.0) as f32, (h * PT_PER_PX).max(1.0) as f32)
             .ok_or_else(|| PdfError::BadSetting(format!("page size {w} × {h} px")))?;
         let k = PT_PER_PX;
-        let at = |b: Rect| krilla::geom::Rect::from_ltrb((b.x0 * k) as f32, (b.y0 * k) as f32, (b.x1 * k) as f32, (b.y1 * k) as f32);
+        let at = |b: Rect| krilla::geom::Rect::from_ltrb(num(b.x0 * k), num(b.y0 * k), num(b.x1 * k), num(b.y1 * k));
         let mut page = self.pdf.start_page_with(PageSettings::new(size).with_trim_box(at(sheet.trim)).with_bleed_box(at(sheet.bleed)));
         let mut s = page.surface();
         s.push_transform(&xf(Affine::scale(PT_PER_PX)));
@@ -533,17 +533,23 @@ const MAX_FIELD_PX: f64 = 512.0;
 
 fn xf(a: Affine) -> Transform {
     let c = a.as_coeffs();
-    Transform::from_row(c[0] as f32, c[1] as f32, c[2] as f32, c[3] as f32, c[4] as f32, c[5] as f32)
+    Transform::from_row(num(c[0]), num(c[1]), num(c[2]), num(c[3]), num(c[4]), num(c[5]))
+}
+
+/// A number for the PDF: finite, and within ±1e9 (a whole number at -2^31 is one the PDF writer
+/// can't write), so a drawing with extreme values still writes.
+fn num(v: f64) -> f32 {
+    if v.is_finite() { v.clamp(-1e9, 1e9) as f32 } else { 0.0 }
 }
 
 fn to_path(bp: &BezPath) -> Option<Path> {
     let mut pb = PathBuilder::new();
     for el in bp.elements() {
         match *el {
-            PathEl::MoveTo(p) => pb.move_to(p.x as f32, p.y as f32),
-            PathEl::LineTo(p) => pb.line_to(p.x as f32, p.y as f32),
-            PathEl::QuadTo(a, p) => pb.quad_to(a.x as f32, a.y as f32, p.x as f32, p.y as f32),
-            PathEl::CurveTo(a, b, p) => pb.cubic_to(a.x as f32, a.y as f32, b.x as f32, b.y as f32, p.x as f32, p.y as f32),
+            PathEl::MoveTo(p) => pb.move_to(num(p.x), num(p.y)),
+            PathEl::LineTo(p) => pb.line_to(num(p.x), num(p.y)),
+            PathEl::QuadTo(a, p) => pb.quad_to(num(a.x), num(a.y), num(p.x), num(p.y)),
+            PathEl::CurveTo(a, b, p) => pb.cubic_to(num(a.x), num(a.y), num(b.x), num(b.y), num(p.x), num(p.y)),
             PathEl::ClosePath => pb.close(),
         }
     }
@@ -772,10 +778,10 @@ impl Exporter<'_> {
                         }
                         Some(
                             LinearGradient {
-                                x1: s.x as f32,
-                                y1: s.y as f32,
-                                x2: e.x as f32,
-                                y2: e.y as f32,
+                                x1: num(s.x),
+                                y1: num(s.y),
+                                x2: num(e.x),
+                                y2: num(e.y),
                                 transform: xf(space),
                                 spread_method: SpreadMethod::Pad,
                                 stops,
@@ -785,15 +791,15 @@ impl Exporter<'_> {
                         )
                     }
                     GradientKind::Radial => {
-                        let r = geom.length().max(1e-6) as f32;
+                        let r = num(geom.length().max(1e-6));
                         let t = geom.radial_squash();
-                        let (cx, cy) = (geom.start.x as f32, geom.start.y as f32);
+                        let (cx, cy) = (num(geom.start.x), num(geom.start.y));
                         // An off-centre focal point: a two-point radial shading from it.
                         let f = t.inverse() * geom.focal_point();
                         Some(
                             RadialGradient {
-                                fx: f.x as f32,
-                                fy: f.y as f32,
+                                fx: num(f.x),
+                                fy: num(f.y),
                                 fr: 0.0,
                                 cx,
                                 cy,
@@ -1198,17 +1204,17 @@ impl Exporter<'_> {
         match &w.shape {
             WrittenShape::Stroke { width } => {
                 let dash = st.dash.as_ref().filter(|d| d.is_dashed()).map(|d| {
-                    let mut pat: Vec<f32> = d.pattern.iter().map(|v| *v as f32).collect();
+                    let mut pat: Vec<f32> = d.pattern.iter().map(|v| num(*v)).collect();
                     if pat.len() % 2 == 1 {
                         pat.extend(pat.clone());
                     }
-                    StrokeDash { array: pat, offset: d.offset as f32 }
+                    StrokeDash { array: pat, offset: num(d.offset) }
                 });
                 s.set_fill(None);
                 s.set_stroke(Some(Stroke {
                     paint,
-                    width: *width as f32,
-                    miter_limit: st.miter_limit.max(1.0) as f32,
+                    width: num(*width),
+                    miter_limit: num(st.miter_limit.max(1.0)),
                     line_cap: match st.cap {
                         LineCap::Butt => krilla::paint::LineCap::Butt,
                         LineCap::Round => krilla::paint::LineCap::Round,

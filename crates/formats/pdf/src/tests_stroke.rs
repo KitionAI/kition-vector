@@ -92,3 +92,19 @@ fn line_and_head_share_one_opacity_group() {
     assert!(group_opacity.is_some_and(|o| (o - 0.5).abs() < 0.01), "{group_opacity:?}");
     assert!(leaf_opacities.iter().all(|o| (o - 1.0).abs() < 1e-3), "{leaf_opacities:?}");
 }
+
+#[test]
+fn a_path_at_the_extreme_of_whole_numbers_still_writes() {
+    // -2^31 is a whole number the PDF writer can't write; coordinates are kept within ±1e9.
+    let mut d = Document::new(100.0, 100.0);
+    let far = -2_147_483_648.0;
+    let mut n = Node::path(
+        NodeId(0),
+        shapes::line(Point::new(far, 50.0), Point::new(80.0, far)),
+        Appearance { items: vec![AppearanceItem::Stroke(StrokeLayer::new(Paint::solid(Color::BLACK), 4.0))], ..Default::default() },
+    );
+    n.id = d.alloc_id();
+    let layer = d.default_layer().unwrap();
+    d.insert(Some(layer), 0, n).unwrap();
+    assert!(export(&d, &PdfOptions::default()).is_ok());
+}
