@@ -48,7 +48,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Shape Builder Regions",
             [],
             None,
-            "{ids?} → {regions: [{frame: {x, y, width, height}, area, sources: [id…]}], lines: [{frame, source: id}], edges: [{frame, source: id}]} faces of the planar arrangement (unfilled open paths cut them; sources is empty for an area only they enclose), the pieces of those open paths and the edges (the other paths' outlines cut where paths meet; source: the front-most path along it), which erasing deletes",
+            "{ids?} → {regions: [{area, sources: [id…]}], lines: [{source: id}], edges: [{source: id}]} faces of the planar arrangement (unfilled open paths cut them; sources is empty for an area only they enclose), the pieces of those open paths and the edges (the other paths' outlines cut where paths meet; source: the front-most path along it), which erasing deletes",
             has_selection_or_ids,
             sb_regions
         ),
@@ -111,7 +111,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Region Paint Info",
             [],
             None,
-            "{group} → {faces: [{id, fill, frame}], edges: [{id, stroke, width}], sources}",
+            "{group} → {faces: [{id, fill}], edges: [{id, stroke, width}], sources}",
             has_doc,
             lp_info
         ),
@@ -387,17 +387,14 @@ fn sb_regions(s: &mut Session, p: &Value) -> Result<Value> {
     let regions: Vec<Value> = map
         .regions
         .iter()
-        .map(|(r, _, bb)| {
+        .map(|(r, _, _)| {
             json!({
-                "frame": json!({ "x": bb.x0, "y": bb.y0, "width": bb.width(), "height": bb.height() }),
                 "area": po::area(&r.path, FillRule::NonZero),
                 "sources": r.sources.iter().filter_map(|&i| id_of(i)).collect::<Vec<_>>(),
             })
         })
         .collect();
-    let pieces = |list: &[(po::Shape, Rect)]| -> Vec<Value> {
-        list.iter().map(|(l, bb)| json!({ "frame": json!({ "x": bb.x0, "y": bb.y0, "width": bb.width(), "height": bb.height() }), "source": id_of(l.key as usize) })).collect()
-    };
+    let pieces = |list: &[(po::Shape, Rect)]| -> Vec<Value> { list.iter().map(|(l, _)| json!({ "source": id_of(l.key as usize) })).collect() };
     Ok(json!({ "regions": regions, "lines": pieces(&map.lines), "edges": pieces(&map.edges) }))
 }
 
@@ -653,13 +650,7 @@ fn lp_info(s: &mut Session, p: &Value) -> Result<Value> {
     .ok_or_else(|| bad("livePaint.info", "missing group"))?;
     let d = &s.doc()?.doc;
     let n = d.node(g).filter(|n| is_region_paint(n)).ok_or_else(|| bad("livePaint.info", format!("{g} is not a Region Paint group")))?;
-    let faces: Vec<Value> = b::faces(n)
-        .iter()
-        .map(|f| {
-            let bb = f.geometric_bounds().unwrap_or(Rect::ZERO);
-            json!({ "id": f.id.0, "fill": f.appearance.fill_paint(), "frame": json!({ "x": bb.x0, "y": bb.y0, "width": bb.width(), "height": bb.height() }) })
-        })
-        .collect();
+    let faces: Vec<Value> = b::faces(n).iter().map(|f| json!({ "id": f.id.0, "fill": f.appearance.fill_paint() })).collect();
     let edges: Vec<Value> =
         b::edges(n).iter().map(|e| json!({ "id": e.id.0, "stroke": e.appearance.stroke_paint(), "width": e.appearance.stroke_width() })).collect();
     let sources = b::sources(n).and_then(|g| g.children()).map(|c| c.len()).unwrap_or(0);

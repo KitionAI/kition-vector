@@ -338,7 +338,8 @@ fn artboard_set_props_scales_the_art_and_guides_with_the_artboard() {
     }
     let before = s.doc().unwrap().doc.clone();
     // Half the size: half the art, half the stroke (Scale Strokes & Effects).
-    let out = s.execute("artboard.setProps", &json!({"index": 0, "width": 400, "height": 300, "scaleArt": true, "strokes": true})).unwrap();
+    let out =
+        s.execute("artboard.setProps", &json!({"index": 0, "frame": {"width": 400, "height": 300}, "scaleArt": true, "strokes": true})).unwrap();
     assert_eq!(out["scaled"], json!([inside.0]));
     assert_eq!(s.doc().unwrap().doc.artboards[0].rect, Rect::new(0.0, 0.0, 400.0, 300.0));
     assert_eq!(bounds(&s, inside), Rect::new(50.0, 50.0, 150.0, 100.0));
@@ -348,7 +349,7 @@ fn artboard_set_props_scales_the_art_and_guides_with_the_artboard() {
     s.execute("edit.undo", &json!({})).unwrap();
     assert_eq!(*s.doc().unwrap().doc, *before, "one undo step");
     // Moved and stretched (left edge to -100, twice as wide), strokes kept: the art follows.
-    s.execute("artboard.setProps", &json!({"index": 0, "x": -100, "width": 1600, "scaleArt": true, "strokes": false})).unwrap();
+    s.execute("artboard.setProps", &json!({"index": 0, "frame": {"x": -100, "width": 1600}, "scaleArt": true, "strokes": false})).unwrap();
     assert_eq!(bounds(&s, inside), Rect::new(100.0, 100.0, 500.0, 200.0));
     assert_eq!(stroke_width(&s, inside), 4.0);
     assert_eq!(guide_positions(&s), vec![700.0, 300.0, 400.0]);
@@ -361,14 +362,14 @@ fn artboard_set_props_scales_art_only_when_asked_and_resized() {
     let mut s = session();
     let r = rect(&mut s, 100.0, 100.0, 200.0, 100.0);
     s.execute("guide.add", &json!({"vertical": true, "pos": 400, "artboard": 0})).unwrap();
-    assert_eq!(s.execute("artboard.setProps", &json!({"index": 0, "width": 400})).unwrap(), Value::Null);
+    assert_eq!(s.execute("artboard.setProps", &json!({"index": 0, "frame": {"width": 400}})).unwrap(), Value::Null);
     assert_eq!(bounds(&s, r), Rect::new(100.0, 100.0, 300.0, 200.0));
     assert_eq!(guide_positions(&s), vec![400.0]);
-    let out = s.execute("artboard.setProps", &json!({"index": 0, "x": 50, "scaleArt": true})).unwrap();
+    let out = s.execute("artboard.setProps", &json!({"index": 0, "frame": {"x": 50}, "scaleArt": true})).unwrap();
     assert_eq!(out["scaled"], json!([]));
     assert_eq!(bounds(&s, r), Rect::new(100.0, 100.0, 300.0, 200.0));
     assert_eq!(guide_positions(&s), vec![450.0]);
-    assert!(s.execute("artboard.setProps", &json!({"index": 9, "width": 10, "scaleArt": true})).is_err());
+    assert!(s.execute("artboard.setProps", &json!({"index": 9, "frame": {"width": 10}, "scaleArt": true})).is_err());
 }
 
 /// Move Artwork is independent of scaling and takes only fully contained art and board guides.
@@ -382,7 +383,7 @@ fn coordinate_moves_honor_move_art_and_keep_resize_behavior() {
     s.execute("guide.add", &json!({"vertical": true, "pos": 400})).unwrap();
     let before = s.doc().unwrap().doc.clone();
     for scale in [false, true] {
-        let out = s.execute("artboard.setProps", &json!({"index": 0, "x": 30, "y": -10, "moveArt": true, "scaleArt": scale})).unwrap();
+        let out = s.execute("artboard.setProps", &json!({"index": 0, "frame": {"x": 30, "y": -10}, "moveArt": true, "scaleArt": scale})).unwrap();
         assert_eq!(bounds(&s, inside), Rect::new(130.0, 90.0, 330.0, 190.0));
         assert_eq!(bounds(&s, partly), Rect::new(700.0, 500.0, 900.0, 700.0));
         assert_eq!(stroke_width(&s, inside), 4.0);
@@ -391,7 +392,7 @@ fn coordinate_moves_honor_move_art_and_keep_resize_behavior() {
         s.execute("edit.undo", &json!({})).unwrap();
         assert_eq!(*s.doc().unwrap().doc, *before);
     }
-    for p in [json!({"index": 0, "x": 30, "moveArt": false}), json!({"index": 0, "x": 30, "width": 400, "moveArt": true})] {
+    for p in [json!({"index": 0, "frame": {"x": 30}, "moveArt": false}), json!({"index": 0, "frame": {"x": 30, "width": 400}, "moveArt": true})] {
         s.execute("artboard.setProps", &p).unwrap();
         assert_eq!(bounds(&s, inside), Rect::new(100.0, 100.0, 300.0, 200.0));
         s.execute("edit.undo", &json!({})).unwrap();
@@ -403,11 +404,11 @@ fn coordinate_moves_journal_the_locked_art_preference() {
     let mut s = session();
     let locked = rect(&mut s, 100.0, 100.0, 200.0, 100.0);
     s.execute("object.lock", &json!({})).unwrap();
-    s.execute("artboard.setProps", &json!({"index": 0, "x": 30, "moveArt": true})).unwrap();
+    s.execute("artboard.setProps", &json!({"index": 0, "frame": {"x": 30}, "moveArt": true})).unwrap();
     assert_eq!(bounds(&s, locked), Rect::new(100.0, 100.0, 300.0, 200.0));
     s.execute("edit.undo", &json!({})).unwrap();
     s.prefs.move_locked_with_artboard = true;
-    s.execute("artboard.setProps", &json!({"index": 0, "x": 30, "moveArt": true})).unwrap();
+    s.execute("artboard.setProps", &json!({"index": 0, "frame": {"x": 30}, "moveArt": true})).unwrap();
     assert_eq!(bounds(&s, locked), Rect::new(130.0, 100.0, 330.0, 200.0));
     let (id, p) = s.journal.last().unwrap().clone();
     assert_eq!(p["lockedAndHidden"], true);
@@ -425,7 +426,7 @@ fn scale_artwork_with_artboard_leaves_locked_art_unless_the_preference_says() {
     let locked = rect(&mut s, 100.0, 100.0, 200.0, 100.0);
     s.execute("object.lock", &json!({})).unwrap();
     let scaled = |s: &mut Session| {
-        let out = s.execute("artboard.setProps", &json!({"index": 0, "width": 400, "height": 300, "scaleArt": true})).unwrap();
+        let out = s.execute("artboard.setProps", &json!({"index": 0, "frame": {"width": 400, "height": 300}, "scaleArt": true})).unwrap();
         s.execute("edit.undo", &json!({})).unwrap();
         out["scaled"].clone()
     };
@@ -433,7 +434,7 @@ fn scale_artwork_with_artboard_leaves_locked_art_unless_the_preference_says() {
     s.execute("prefs.set", &json!({"key": "moveLockedWithArtboard", "value": true})).unwrap();
     assert_eq!(scaled(&mut s), json!([locked.0]));
     // The choice is journaled: replayed with the preference off, the same art scales.
-    s.execute("artboard.setProps", &json!({"index": 0, "width": 400, "height": 300, "scaleArt": true})).unwrap();
+    s.execute("artboard.setProps", &json!({"index": 0, "frame": {"width": 400, "height": 300}, "scaleArt": true})).unwrap();
     assert_eq!(s.journal.last().unwrap().1["lockedAndHidden"], true);
     let (id, p) = s.journal.last().unwrap().clone();
     s.execute("edit.undo", &json!({})).unwrap();

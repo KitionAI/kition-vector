@@ -78,7 +78,7 @@ fn tiling_pages_are_print_preview_tiles() {
 #[test]
 fn untiled_pages_come_from_the_sheets_once_per_page() {
     let mut s = session();
-    s.execute("artboard.new", &json!({"x": 400, "y": 0, "width": 300, "height": 200})).unwrap();
+    s.execute("artboard.new", &json!({"frame": {"x": 400, "y": 0, "width": 300, "height": 200}})).unwrap();
     // Letter turned landscape for the wide artboards, centred on each.
     let set = json!({"output": {"mode": "separations"}, "margin": 36});
     let pv = s.execute("print.preview", &json!({ "settings": set })).unwrap();

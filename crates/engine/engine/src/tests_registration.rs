@@ -115,7 +115,7 @@ fn pdf_writes_registration_as_separation_all() {
 #[test]
 fn trim_marks_cover_every_artboard_and_take_the_japanese_style() {
     let mut s = session();
-    run(&mut s, "artboard.new", json!({"x": 200, "y": 0, "width": 100, "height": 100}));
+    run(&mut s, "artboard.new", json!({"frame": {"x": 200, "y": 0, "width": 100, "height": 100}}));
     let r = run(&mut s, "object.addTrimMarks", json!({}));
     let ids = r["ids"].as_array().unwrap().clone();
     assert_eq!(ids.len(), 2, "one group per artboard when nothing is selected");

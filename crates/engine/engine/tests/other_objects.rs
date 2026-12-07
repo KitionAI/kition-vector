@@ -567,7 +567,7 @@ fn assets_add_keeps_the_objects_it_is_given() {
 #[test]
 fn rearrange_moves_the_art_of_sublayers_with_its_artboard() {
     let mut s = session();
-    s.execute("artboard.new", &json!({"x": 1000, "y": 0, "width": 800, "height": 600})).unwrap();
+    s.execute("artboard.new", &json!({"frame": {"x": 1000, "y": 0, "width": 800, "height": 600}})).unwrap();
     s.execute("layer.newSublayer", &json!({})).unwrap();
     // The sublayer holds art on both artboards: its centre is on the first one.
     let a = rect(&mut s, 100.0, 100.0, 50.0, 50.0);

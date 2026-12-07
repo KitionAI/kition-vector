@@ -391,7 +391,7 @@ try {
   step('the copy shortcut reports the name chosen by the host', secondCopy && (await toast()).includes('Logo copy 2.kvector'))
 
   await run('artboard.setProps', { index: 0, name: 'Front' })
-  await run('artboard.new', { name: 'Back', width: 120, height: 80 })
+  await run('artboard.new', { name: 'Back', frame: { width: 120, height: 80 } })
   const received = () => page.evaluate(() => window.devHost.exportNames)
   const fileName = kit.getByTestId('vector-export-dialog-file-name')
   let beforeExport = (await received()).length

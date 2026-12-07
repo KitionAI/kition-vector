@@ -38,7 +38,7 @@ fn draw(doc: &mut VectorDocument) {
     doc.execute("swatch.new", json!({"name":"Brand","color":"#123456"})).unwrap();
     doc.execute("graphicStyle.new", json!({"name":"Style","id":box_id})).unwrap();
     doc.execute("symbol.new", json!({"name":"Mark","ids":[box_id]})).unwrap();
-    doc.execute("artboard.new", json!({"name":"Back","width":400,"height":300})).unwrap();
+    doc.execute("artboard.new", json!({"name":"Back","frame":{"width":400,"height":300}})).unwrap();
     doc.execute("edit.deselectAll", json!({})).unwrap();
 }
 

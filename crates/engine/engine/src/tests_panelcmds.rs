@@ -137,7 +137,7 @@ fn duplicate_artboard_copies_its_art() {
 fn artboard_tool_copy_and_paste_artboards_with_their_art() {
     let mut s = session();
     let r = rect(&mut s);
-    s.execute("artboard.new", &json!({"x": 0, "y": 700, "width": 100, "height": 100, "name": "Small"})).unwrap();
+    s.execute("artboard.new", &json!({"frame": {"x": 0, "y": 700, "width": 100, "height": 100}, "name": "Small"})).unwrap();
     s.execute("edit.deselectAll", &json!({})).unwrap();
     // Nothing selected: Copy is off, until the Artboard tool is chosen.
     let copy_enabled = |s: &Session| (crate::find_command("edit.copy").unwrap().enabled)(s).is_ok();
@@ -184,7 +184,7 @@ fn artboard_tool_cut_removes_the_artboard_and_its_art() {
     let outside = s.execute("shape.rectangle", &json!({"x": 2000, "y": 0, "width": 10, "height": 10})).unwrap()["id"].as_u64().unwrap();
     s.select_tool("artboard", ViewInfo::default()).unwrap();
     assert!(s.execute("edit.cut", &json!({})).is_err(), "the only artboard");
-    s.execute("artboard.new", &json!({"x": 1000, "y": 0, "width": 100, "height": 100})).unwrap();
+    s.execute("artboard.new", &json!({"frame": {"x": 1000, "y": 0, "width": 100, "height": 100}})).unwrap();
     s.set_tool_option("active", &json!(0));
     s.execute("edit.cut", &json!({})).unwrap();
     let d = &s.doc().unwrap().doc;

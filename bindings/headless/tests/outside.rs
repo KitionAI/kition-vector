@@ -366,7 +366,7 @@ async fn s8_epoch_refuses_an_unrelated_change_and_off_overwrites() {
 #[tokio::test(flavor = "multi_thread")]
 async fn s9_an_artboard_by_index_after_a_reorder_is_refused() {
     let f = Fixture::new();
-    f.colleague(&[("artboard.new", json!({"x":900,"y":0,"width":100,"height":100}))]);
+    f.colleague(&[("artboard.new", json!({"frame":{"x":900,"y":0,"width":100,"height":100}}))]);
     let (_, basis) = f.inspect().await;
     f.colleague(&[("artboard.reorder", json!({"index":1,"to":0}))]);
     let answer = f.call("run", json!({"basis": basis, "steps": [{"command":"artboard.setProps","params":{"index":0,"name":"Mine"}}]})).await;
@@ -824,7 +824,7 @@ async fn s11_the_mixed_table() {
             let f = Fixture::with(10, Guard::Premise);
             f.colleague(&[
                 ("swatch.new", json!({"name":"Brand","color":"#123456"})),
-                ("artboard.new", json!({"x":900,"y":0,"width":100,"height":100})),
+                ("artboard.new", json!({"frame":{"x":900,"y":0,"width":100,"height":100}})),
             ]);
             let (details, basis) = f.inspect().await;
             let names = ids_by_name(&details);
@@ -837,7 +837,7 @@ async fn s11_the_mixed_table() {
                 Change::Create => ("shape.rectangle", json!({"x":600,"y":400,"width":10,"height":10})),
                 Change::SwatchAdded => ("swatch.new", json!({"name":"Other","color":"#abcdef"})),
                 Change::SwatchSwapped => ("swatch.edit", json!({"name":"Brand","newName":"Old Brand"})),
-                Change::ArtboardAdded => ("artboard.new", json!({"x":1100,"y":0,"width":100,"height":100})),
+                Change::ArtboardAdded => ("artboard.new", json!({"frame":{"x":1100,"y":0,"width":100,"height":100}})),
                 Change::ArtboardReordered => ("artboard.reorder", json!({"index":1,"to":0})),
                 Change::ArtboardRenamed => ("artboard.setProps", json!({"index":0,"name":"Theirs"})),
             };

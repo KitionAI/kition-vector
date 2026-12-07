@@ -83,16 +83,8 @@ fn every_command_without_a_document() {
 
 /// Known bugs (see the `#[ignore]` repro tests below): (command, param key) pairs skipped by the
 /// junk sweep so the rest of the sweep stays meaningful.
-const KNOWN_BUGS: &[(&str, &str)] = &[
-    ("object.scale", "sx"),
-    ("object.transformEach", "scaleH"),
-    ("object.transformEach", "scaleV"),
-    ("object.distributeSpacing", "spacing"),
-    ("artboard.setProps", "x"),
-    ("artboard.setProps", "y"),
-    ("artboard.setProps", "width"),
-    ("artboard.setProps", "height"),
-];
+const KNOWN_BUGS: &[(&str, &str)] =
+    &[("object.scale", "sx"), ("object.transformEach", "scaleH"), ("object.transformEach", "scaleV"), ("object.distributeSpacing", "spacing")];
 
 fn known_bug(id: &str, p: &Value) -> bool {
     KNOWN_BUGS.iter().any(|(c, k)| *c == id && p.get(*k).is_some())
@@ -133,7 +125,7 @@ fn bug_huge_transform_makes_document_unloadable() {
 fn bug_artboard_huge_props_break_svg() {
     for key in ["x", "y", "width", "height"] {
         let mut s = Fixture::Single.session();
-        let p = json!({"index": 0, key: 1e308});
+        let p = json!({"index": 0, "frame": {key: 1e308}});
         if s.execute("artboard.setProps", &p).is_ok() {
             kition_vector_testkit::invariants::check_svg_roundtrip(&s.doc().unwrap().doc)
                 .unwrap_or_else(|e| panic!("{p}: {}", &e[..e.len().min(200)]));
@@ -363,10 +355,10 @@ fn structured_junk() {
             json!({"id": 2, "frame": {"width": 1e308, "height": 1e-308, "rotation": 1e308}, "origin": "middle", "measure": "visual"}),
         ),
         ("object.distributeSpacing", json!({"axis": "horizontal", "spacing": -1e308})),
-        ("artboard.setProps", json!({"index": 0, "width": -1, "height": 0})),
-        ("artboard.setProps", json!({"index": 0, "width": 1e300, "height": 1e-300, "scaleArt": true, "strokes": true, "corners": true})),
-        ("artboard.setProps", json!({"index": 0, "x": -1e308, "width": 0, "height": 1, "scaleArt": true, "patterns": true})),
-        ("artboard.new", json!({"width": 0, "height": -1})),
+        ("artboard.setProps", json!({"index": 0, "frame": {"width": -1, "height": 0}})),
+        ("artboard.setProps", json!({"index": 0, "frame": {"width": 1e300, "height": 1e-300}, "scaleArt": true, "strokes": true, "corners": true})),
+        ("artboard.setProps", json!({"index": 0, "frame": {"x": -1e308, "width": 0, "height": 1}, "scaleArt": true, "patterns": true})),
+        ("artboard.new", json!({"frame": {"width": 0, "height": -1}})),
         ("artboard.delete", json!({"index": 0})),
         ("artboard.move", json!({"index": 0, "dx": 1e308, "dy": 0, "moveArt": true})),
         ("node.move", json!({"id": 1, "parent": 2, "index": 0})),

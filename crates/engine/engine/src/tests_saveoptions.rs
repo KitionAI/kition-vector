@@ -16,7 +16,7 @@ fn three_boards() -> Session {
     s.execute("artboard.setProps", &json!({"index": 0, "name": "A"})).unwrap();
     for (i, name) in ["B", "C"].iter().enumerate() {
         let x = 200.0 * (i + 1) as f64;
-        s.execute("artboard.new", &json!({"x": x, "y": 0, "width": 100, "height": 100, "name": name})).unwrap();
+        s.execute("artboard.new", &json!({"frame": {"x": x, "y": 0, "width": 100, "height": 100}, "name": name})).unwrap();
     }
     for x in [10, 210, 410] {
         s.execute("shape.rectangle", &json!({"x": x, "y": 10, "width": 30, "height": 30})).unwrap();

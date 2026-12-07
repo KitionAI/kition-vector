@@ -253,7 +253,46 @@
   "description": "Moves an artboard by dx, dy with the art fully inside it (or leaves it and moves copies with copy)."
  },
  "artboard.new": {
-  "description": "Adds an artboard at a position and size (default right of the last one) with an optional name."
+  "description": "Adds an artboard with its frame (default: the last one's size, to its right) and an optional name; answers its index and its id.",
+  "output": {
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "description": "the new artboard's id, \"artboard:<n>\"",
+     "type": "string"
+    },
+    "index": {
+     "description": "its place in the artboard list, from 0",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "id",
+    "index"
+   ],
+   "type": "object"
+  },
+  "params": {
+   "frame": {
+    "additionalProperties": false,
+    "description": "px, as file.inspect reads artboards[].frame; a member left out keeps its value (artboard.new: the last artboard's size, 20 px to its right); a side under 1 px is 1 px",
+    "properties": {
+     "height": {
+      "type": "number"
+     },
+     "width": {
+      "type": "number"
+     },
+     "x": {
+      "type": "number"
+     },
+     "y": {
+      "type": "number"
+     }
+    },
+    "type": "object"
+   }
+  }
  },
  "artboard.rearrange": {
   "description": "Rearranges all artboards in a grid, row or column with an order, column count and spacing, optionally moving their art."
@@ -267,7 +306,28 @@
   }
  },
  "artboard.setProps": {
-  "description": "Changes an artboard's name, position or size, optionally moving or scaling the art inside it."
+  "description": "Changes an artboard's name or frame (its position and size), optionally moving or scaling the art inside it; the frame file.inspect reads, written back unchanged, changes nothing.",
+  "params": {
+   "frame": {
+    "additionalProperties": false,
+    "description": "px, as file.inspect reads artboards[].frame; a member left out keeps its value (artboard.new: the last artboard's size, 20 px to its right); a side under 1 px is 1 px",
+    "properties": {
+     "height": {
+      "type": "number"
+     },
+     "width": {
+      "type": "number"
+     },
+     "x": {
+      "type": "number"
+     },
+     "y": {
+      "type": "number"
+     }
+    },
+    "type": "object"
+   }
+  }
  },
  "asset.add": {
   "description": "Collects the selected art as assets for asset export, one per object or one for all; answers the assets."
@@ -4599,7 +4659,7 @@
   "description": "Embeds linked images (keeping their pixels) or turns placed documents into editable art, breaking the links."
  },
  "linkedFile.goTo": {
-  "description": "Selects a linked image or placed document and answers its bounds."
+  "description": "Selects a linked image or placed document and answers its id and frame, as file.inspect reads it and object.setFrame takes it."
  },
  "linkedFile.info": {
   "description": "Answers an image's or placed document's Link Info: file, status, format, colour mode, size and effective resolution.",
@@ -9544,7 +9604,7 @@
   }
  },
  "shapeBuilder.regions": {
-  "description": "Answers the faces, line pieces and edges the Shape Builder sees among the selected or given paths, with their bounds and sources.",
+  "description": "Answers the faces, line pieces and edges the Shape Builder sees among the selected or given paths, with the faces' areas and the paths they come from.",
   "output": {
    "additionalProperties": true,
    "properties": {
@@ -9552,10 +9612,6 @@
      "items": {
       "additionalProperties": true,
       "properties": {
-       "frame": {
-        "type": "object",
-        "additionalProperties": true
-       },
        "source": {
         "type": "number"
        }
@@ -9573,10 +9629,6 @@
       "properties": {
        "area": {
         "type": "number"
-       },
-       "frame": {
-        "type": "object",
-        "additionalProperties": true
        },
        "sources": {
         "type": "array"

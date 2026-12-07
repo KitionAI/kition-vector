@@ -163,7 +163,7 @@ fn one_command_one_transaction_reproduces_in_a_peer() {
         }),
         ("drag", |s| drag(s, (150.0, 140.0), (190.0, 160.0))),
         ("new artboard", |s| {
-            s.execute("artboard.new", &json!({"x": 900, "y": 0, "width": 200, "height": 100})).unwrap();
+            s.execute("artboard.new", &json!({"frame": {"x": 900, "y": 0, "width": 200, "height": 100}})).unwrap();
         }),
         ("new swatch", |s| {
             s.execute("swatch.new", &json!({"name": "Brand", "color": "#123456", "global": true})).unwrap();

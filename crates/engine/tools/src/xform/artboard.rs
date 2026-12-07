@@ -82,7 +82,7 @@ impl Default for ArtboardTool {
 }
 
 fn rect_json(index: usize, r: Rect) -> Value {
-    json!({ "index": index, "x": r.x0, "y": r.y0, "width": r.width(), "height": r.height() })
+    json!({ "index": index, "frame": { "x": r.x0, "y": r.y0, "width": r.width(), "height": r.height() } })
 }
 
 impl ArtboardTool {
@@ -273,7 +273,10 @@ impl Tool for ArtboardTool {
                             return vec![];
                         }
                         vec![
-                            Action::Exec("artboard.new".into(), json!({ "x": r.x0, "y": r.y0, "width": r.width(), "height": r.height() })),
+                            Action::Exec(
+                                "artboard.new".into(),
+                                json!({ "frame": { "x": r.x0, "y": r.y0, "width": r.width(), "height": r.height() } }),
+                            ),
                             Action::Notify("created".into()),
                         ]
                     }
@@ -515,12 +518,12 @@ mod tests {
         // Left handle to 3 pt off artboard 1's right edge.
         t.pointer(&c, &ev(PointerKind::Down, 600.0, 100.0));
         let v = preview_params(&t.pointer(&c, &ev(PointerKind::Drag, 503.0, 100.0)));
-        assert_eq!((v["x"].as_f64(), v["width"].as_f64()), (Some(500.0), Some(300.0)));
+        assert_eq!((v["frame"]["x"].as_f64(), v["frame"]["width"].as_f64()), (Some(500.0), Some(300.0)));
         t.pointer(&c, &ev(PointerKind::Up, 503.0, 100.0));
         // The handle, not the pointer, follows: grabbed 2 pt left of it, dragged 10 pt.
         t.pointer(&c, &ev(PointerKind::Down, 798.0, 100.0));
         let v = preview_params(&t.pointer(&c, &ev(PointerKind::Drag, 808.0, 100.0)));
-        assert_eq!(v["width"].as_f64(), Some(210.0));
+        assert_eq!(v["frame"]["width"].as_f64(), Some(210.0));
     }
 
     /// Scale Artwork with Artboard: the resize asks for the art to scale, keeps the artboard's
@@ -538,15 +541,15 @@ mod tests {
         let mut t = ArtboardTool { active: 1, ..Default::default() };
         t.pointer(&c, &ev(PointerKind::Down, 800.0, 100.0));
         let v = preview_params(&t.pointer(&c, &ev(PointerKind::Drag, 713.0, 100.0)));
-        assert_eq!((v["width"].as_f64(), v["height"].as_f64(), v.get("scaleArt")), (Some(110.0), Some(200.0), None));
+        assert_eq!((v["frame"]["width"].as_f64(), v["frame"]["height"].as_f64(), v.get("scaleArt")), (Some(110.0), Some(200.0), None));
         t.pointer(&c, &ev(PointerKind::Up, 713.0, 100.0));
         // On: the art scales along, so it's no target, and the height follows the width.
         t.set_option("scaleArt", &json!(true));
         assert_eq!(t.options()["scaleArt"], true);
         t.pointer(&c, &ev(PointerKind::Down, 800.0, 100.0));
         let v = preview_params(&t.pointer(&c, &ev(PointerKind::Drag, 713.0, 100.0)));
-        assert_eq!((v["width"].as_f64(), v["scaleArt"].as_bool()), (Some(113.0), Some(true)));
-        assert!((v["height"].as_f64().unwrap() - 113.0).abs() < 1e-9);
+        assert_eq!((v["frame"]["width"].as_f64(), v["scaleArt"].as_bool()), (Some(113.0), Some(true)));
+        assert!((v["frame"]["height"].as_f64().unwrap() - 113.0).abs() < 1e-9);
     }
 
     /// A proportional resize never asks for a side under 1 pt, which the command would lengthen
@@ -562,7 +565,7 @@ mod tests {
         // The right handle to 2.5 % of the width: 5 × 0.5, grown to 10 × 1 about the left middle.
         t.pointer(&c, &ev(PointerKind::Down, 800.0, 10.0));
         let v = preview_params(&t.pointer(&c, &ev(PointerKind::Drag, 605.0, 10.0)));
-        let got = ["x", "y", "width", "height"].map(|k| v[k].as_f64().unwrap());
+        let got = ["x", "y", "width", "height"].map(|k| v["frame"][k].as_f64().unwrap());
         assert!(got.iter().zip([600.0, 9.5, 10.0, 1.0]).all(|(a, b)| (a - b).abs() < 1e-9), "{got:?}");
     }
 
@@ -580,7 +583,7 @@ mod tests {
         // Resizing: the left handle's bleed edge snaps the same way.
         t.pointer(&c, &ev(PointerKind::Down, 600.0, 100.0));
         let v = preview_params(&t.pointer(&c, &ev(PointerKind::Drag, 523.0, 100.0)));
-        assert_eq!((v["x"].as_f64(), v["width"].as_f64()), (Some(520.0), Some(280.0)));
+        assert_eq!((v["frame"]["x"].as_f64(), v["frame"]["width"].as_f64()), (Some(520.0), Some(280.0)));
     }
 
     #[test]
@@ -605,14 +608,17 @@ mod tests {
         // Handle drag resizes.
         t.pointer(&cx, &ev(PointerKind::Down, 800.0, 100.0));
         let a = t.pointer(&cx, &ev(PointerKind::Drag, 900.0, 100.0));
-        assert_eq!(a[1], Action::Preview("artboard.setProps".into(), json!({"index": 1, "x": 600.0, "y": 0.0, "width": 300.0, "height": 200.0})));
+        assert_eq!(
+            a[1],
+            Action::Preview("artboard.setProps".into(), json!({"index": 1, "frame": {"x": 600.0, "y": 0.0, "width": 300.0, "height": 200.0}}))
+        );
         t.pointer(&cx, &ev(PointerKind::Up, 900.0, 100.0));
         // Drag on the pasteboard creates one.
         t.pointer(&cx, &ev(PointerKind::Down, 1000.0, 1000.0));
         t.pointer(&cx, &ev(PointerKind::Drag, 1100.0, 1050.0));
         assert!(matches!(t.overlays(&cx)[0], Overlay::Marquee(_)));
         let a = t.pointer(&cx, &ev(PointerKind::Up, 1100.0, 1050.0));
-        assert_eq!(a[0], Action::Exec("artboard.new".into(), json!({"x": 1000.0, "y": 1000.0, "width": 100.0, "height": 50.0})));
+        assert_eq!(a[0], Action::Exec("artboard.new".into(), json!({"frame": {"x": 1000.0, "y": 1000.0, "width": 100.0, "height": 50.0}})));
         assert_eq!(a[1], Action::Notify("created".into()));
         // Delete removes the active artboard, ahead of the Clear shortcut.
         assert!(t.claims_key(&cx, ToolKey::Delete) && t.claims_key(&cx, ToolKey::Backspace));

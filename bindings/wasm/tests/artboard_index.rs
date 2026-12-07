@@ -25,7 +25,7 @@ fn set_props_needs_the_index_of_an_artboard() {
         assert!(error.contains("index"), "{params}: {error}");
     }
     assert_eq!(doc.save(None).unwrap(), before);
-    doc.execute("artboard.setProps", json!({"index": 0, "width": 50})).unwrap();
+    doc.execute("artboard.setProps", json!({"index": 0, "frame": {"width": 50}})).unwrap();
 }
 
 #[test]

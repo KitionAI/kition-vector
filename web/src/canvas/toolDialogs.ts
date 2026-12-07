@@ -146,14 +146,16 @@ export function toolDialog(name: string, params: unknown, context: ToolDialogCon
     }
     case 'artboardOptions': {
       const index = numberOf(record.index, 0)
-      const start = Object.fromEntries(['name', 'x', 'y', 'width', 'height'].filter((key) => key in record).map((key) => [key, record[key]]))
+      // The tool sends the artboard's `frame` as artboard.setProps takes it; the fields edit its members.
+      const frame = record.frame && typeof record.frame === 'object' ? (record.frame as Record<string, unknown>) : {}
+      const start = Object.fromEntries([...Object.entries(frame).filter(([key]) => ['x', 'y', 'width', 'height'].includes(key)), ...('name' in record ? [['name', record.name]] : [])])
       return {
         kind: 'ask',
         command: 'artboard.setProps',
         title: 'Artboard Options',
         fields: [{ key: 'name', kind: 'text', initial: '' }, number('x', 0, -100_000), number('y', 0, -100_000), number('width', 100, 1), number('height', 100, 1)],
         start,
-        build: (values) => ({ index, ...values }),
+        build: ({ name, x, y, width, height }) => ({ index, name, frame: { x, y, width, height } }),
         previewing: true,
       }
     }

@@ -55,7 +55,7 @@ fn every_example_passes_the_text_check() {
 #[test]
 fn artboards_are_parts_read_top_to_bottom_then_left_to_right() {
     let mut drawing = VectorDocument::create("untitled.kvector", 400, 400).unwrap();
-    drawing.execute("artboard.new", json!({ "x": 1000, "y": 0, "width": 400, "height": 400, "name": "Back" })).unwrap();
+    drawing.execute("artboard.new", json!({ "frame": { "x": 1000, "y": 0, "width": 400, "height": 400 }, "name": "Back" })).unwrap();
     for (x, y, text) in [(1100, 100, "back"), (200, 300, "last"), (200, 100, "right"), (20, 100, "left"), (20, 50, "title")] {
         drawing.execute("text.add", json!({ "x": x, "y": y, "text": text })).unwrap();
     }

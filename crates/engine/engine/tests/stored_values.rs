@@ -121,7 +121,7 @@ fn everything_session() -> Session {
     let mut s = rich_session();
     exec(&mut s, "graph.add", json!({"kind": "column", "x": 20, "y": 420, "width": 120, "height": 80, "rows": [[1, 2], [3, 4]]}));
     exec(&mut s, "file.place", json!({"name": "picture.png", "dataBase64": kition_vector_format::base64_encode(&png()), "at": [420, 420]}));
-    exec(&mut s, "artboard.new", json!({"x": 600, "y": 0, "width": 200, "height": 200, "name": "Second board"}));
+    exec(&mut s, "artboard.new", json!({"frame": {"x": 600, "y": 0, "width": 200, "height": 200}, "name": "Second board"}));
     let styled = rect(&mut s, 450.0, 20.0, 30.0, 30.0);
     exec(&mut s, "effect.apply", json!({"effect": "stylize.dropShadow", "ids": [styled.0]}));
     exec(&mut s, "graphicStyle.new", json!({"name": "Shadowed", "id": styled.0}));

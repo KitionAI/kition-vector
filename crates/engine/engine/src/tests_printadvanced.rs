@@ -102,7 +102,7 @@ fn a_flattener_preset_flattens_transparency_before_printing() {
 #[test]
 fn print_as_bitmap_prints_an_image_of_each_artboard() {
     let (mut s, _) = session();
-    s.execute("artboard.new", &json!({"x": 300, "y": 0, "width": 200, "height": 100})).unwrap();
+    s.execute("artboard.new", &json!({"frame": {"x": 300, "y": 0, "width": 200, "height": 100}})).unwrap();
     let saved = s.prefs.flattener_presets.clone();
     let set = settings(json!({"advanced": {"printAsBitmap": true}}));
     let bitmap = super::cmd::printadvanced::prepare("file.print", doc(&s), &set, &saved).unwrap().unwrap();

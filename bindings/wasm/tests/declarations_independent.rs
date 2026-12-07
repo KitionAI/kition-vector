@@ -629,10 +629,10 @@ const HELD_MORE: &[(&str, &str, &str, &str)] = &[
     ("file.exportForScreens", r#"{"artboards":[1]}"#, "", r#"$AS held (*), not read"#),
     ("layer.new", r#"{"top":true,"name":"Top"}"#, "", r#"$L1: where it is held, not read"#),
     ("layer.move", r#"{"ids":["$R"],"to":"$L2","copy":true}"#, "", r#"$R: where it is held, not read"#),
-    ("artboard.new", r#"{"x":0,"y":900,"width":100,"height":100,"name":"New"}"#, "", r#"artboard:1 held (frame), not read"#),
+    ("artboard.new", r#"{"frame":{"x":0,"y":900,"width":100,"height":100},"name":"New"}"#, "", r#"artboard:1 held (frame), not read"#),
     (
         "artboard.setProps",
-        r#"{"index":0,"x":50,"moveArt":true}"#,
+        r#"{"index":0,"frame":{"x":50},"moveArt":true}"#,
         "",
         r#"$B1.hidden held, not read; $B1.locked held, not read; $B2.hidden held, not read; $B2.locked held, not read; $C1.hidden held, not read; $C1.locked held, not read; $C2.hidden held, not read; $C2.locked held, not read; $CA.hidden held, not read; $CA.locked held, not read; $CK.hidden held, not read; $CK.locked held, not read; $K1.hidden held, not read; $K1.locked held, not read; $K2.hidden held, not read; $K2.locked held, not read"#,
     ),
@@ -2916,7 +2916,7 @@ const ROWS: &[Row] = &[
     ),
     // artboard.new: rect from params, defaults right of the last artboard with its size; name 'Artboard <count+1>'; id from all artboard ids.
     r("artboard.new", r#"{}"#, &[], "", &[("artboard:1", "frame", true), ("~artboards", "*", false)]),
-    r("artboard.new", r#"{"x":0,"y":900,"width":100,"height":100,"name":"New"}"#, &[], "", &[("~artboards", "*", false)]),
+    r("artboard.new", r#"{"frame":{"x":0,"y":900,"width":100,"height":100},"name":"New"}"#, &[], "", &[("~artboards", "*", false)]),
     // artboard.delete: removes artboard `index` (positional) and the guides of that artboard.
     r("artboard.delete", r#"{"index":1}"#, &[], "", &[("artboard:1", "*", true), ("drawing", "guides", false)]),
     // artboard.setProps: index (default 0); rect from params over the old rect, name; a move takes its artboard guides; moveArt/scaleArt move/scale the art fully inside it (prefs moveLockedWithArtboard, scale strokes...).
@@ -2924,7 +2924,7 @@ const ROWS: &[Row] = &[
     // UNSURE: which fixture objects lie fully inside Artboard 1 is geometry the fixture does not give; assumed: every top-level object of both layers.
     r(
         "artboard.setProps",
-        r#"{"index":0,"x":50,"moveArt":true}"#,
+        r#"{"index":0,"frame":{"x":50},"moveArt":true}"#,
         &[],
         "mode",
         &[

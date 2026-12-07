@@ -84,7 +84,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Go To Link",
             [],
             None,
-            "{id?} select image or placed document `id` (default: the first selected one); the Links panel scrolls it into view → {id, frame: {x, y, width, height}}",
+            "{id?} select image or placed document `id` (default: the first selected one); the Links panel scrolls it into view → {id, frame: {x, y, width, height, rotation?}} (its frame as file.inspect reads it, which object.setFrame takes)",
             has_doc,
             go_to
         ),
@@ -1012,9 +1012,9 @@ fn list(s: &mut Session, p: &Value) -> Result<Value> {
 fn go_to(s: &mut Session, p: &Value) -> Result<Value> {
     let st = s.doc()?;
     let id = linked_param(st, p, "linkedFile.goTo")?;
-    let b = st.doc.node(id).and_then(Node::geometric_bounds).unwrap_or_default();
+    let frame = crate::inspect::frame_json(st.doc.node(id).and_then(Node::oriented_box));
     s.select(|_, sel| sel.set([id]))?;
-    Ok(json!({ "id": id.0, "frame": { "x": b.x0, "y": b.y0, "width": b.width(), "height": b.height() } }))
+    Ok(json!({ "id": id.0, "frame": frame }))
 }
 
 fn embed(s: &mut Session, p: &Value) -> Result<Value> {

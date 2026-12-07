@@ -170,7 +170,7 @@ fn coordinate_edits_move_imported_clipping_groups_and_undo_together() {
         let second_node = find(&before.layers, "Second").unwrap().clone();
         let child_bounds = find(&before.layers, "First").unwrap().children().unwrap()[1].geometric_bounds().unwrap();
         let delta = Vec2::new(13.0, -7.0);
-        s.execute("artboard.setProps", &json!({"index": 0, "x": 13, "y": -7, "moveArt": true})).unwrap();
+        s.execute("artboard.setProps", &json!({"index": 0, "frame": {"x": 13, "y": -7}, "moveArt": true})).unwrap();
         let after = s.doc().unwrap().doc.clone();
         assert_eq!(after.artboards[0].rect, before.artboards[0].rect + delta);
         let first = find(&after.layers, "First").unwrap();

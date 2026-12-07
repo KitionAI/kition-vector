@@ -11,7 +11,7 @@ const fixture = VectorDocument.create('Sample.kvector', 320, 240)
 const make = (command, params) => JSON.parse(fixture.execute(command, JSON.stringify(params)))
 const rect = make('shape.rectangle', { x: 130, y: 90, width: 60, height: 60 }).id
 const title = make('text.add', { x: 30, y: 70, text: 'Visitor map' }).id
-make('artboard.new', { name: 'Detail', width: 120, height: 80 })
+make('artboard.new', { name: 'Detail', frame: { width: 120, height: 80 } })
 const drawing = Buffer.from(fixture.save('Sample.kvector'))
 fixture.free()
 

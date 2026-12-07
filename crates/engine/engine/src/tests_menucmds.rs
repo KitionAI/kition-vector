@@ -899,7 +899,7 @@ fn guides_and_art_are_shift_selected_together() {
 #[test]
 fn artboard_guides_go_with_their_artboard() {
     let mut s = session();
-    s.execute("artboard.new", &json!({"x": 900, "y": 0, "width": 400, "height": 300})).unwrap();
+    s.execute("artboard.new", &json!({"frame": {"x": 900, "y": 0, "width": 400, "height": 300}})).unwrap();
     s.execute("guide.add", &json!({"vertical": true, "pos": 1000, "artboard": 1})).unwrap();
     s.execute("guide.add", &json!({"vertical": false, "pos": 100})).unwrap();
     let list = |s: &mut Session| s.execute("guide.list", &json!({})).unwrap();
@@ -922,9 +922,9 @@ fn artboard_guides_go_with_their_artboard() {
     // Moved, the artboard takes its guides along; in Artboard Options too, unless resized.
     s.execute("artboard.move", &json!({"index": 1, "dx": 50, "dy": 20})).unwrap();
     assert_eq!(guides(&s), [(true, 1050.0), (false, 100.0)]);
-    s.execute("artboard.setProps", &json!({"index": 1, "x": 960.5})).unwrap();
+    s.execute("artboard.setProps", &json!({"index": 1, "frame": {"x": 960.5}})).unwrap();
     assert_eq!(guides(&s)[0], (true, 1060.5));
-    s.execute("artboard.setProps", &json!({"index": 1, "x": 900, "width": 500})).unwrap();
+    s.execute("artboard.setProps", &json!({"index": 1, "frame": {"x": 900, "width": 500}})).unwrap();
     assert_eq!((guides(&s)[0], spans(&s)[0]), ((true, 1060.5), Some((20.0, 320.0))));
     // Renumbered, it keeps them.
     s.execute("artboard.reorder", &json!({"index": 1, "to": 0})).unwrap();
@@ -987,7 +987,7 @@ fn guides_dragged_out_of_a_ruler_snap_and_take_the_artboard_tool_s_artboard() {
     s.ruler_guide(false, &ev(PointerKind::Up, 30.0, -10.0), false, v).unwrap();
     assert_eq!((guides(&s).len(), undo_len(&s)), (1, n + 1));
     // The Artboard tool: an artboard guide of its active artboard.
-    s.execute("artboard.new", &json!({"x": 900, "y": 0, "width": 400, "height": 300})).unwrap();
+    s.execute("artboard.new", &json!({"frame": {"x": 900, "y": 0, "width": 400, "height": 300}})).unwrap();
     s.select_tool("artboard", v).unwrap();
     s.set_tool_option("active", &json!(1));
     s.ruler_guide(false, &ev(PointerKind::Drag, 1000.0, 50.0), true, v).unwrap();
