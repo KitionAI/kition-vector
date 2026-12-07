@@ -1358,6 +1358,13 @@
         }
       }
     },
+    "GridColors": {
+      "description": "The transparency grid's colours: a preset by its word, or two colours of the document's own; the first is also the paper colour.",
+      "oneOf": [
+        { "values": ["light", "medium", "dark", "red", "orange", "green", "blue", "purple"], "description": "A preset." },
+        { "tuple": [{ "type": "kdm.Color" }, { "type": "kdm.Color" }], "description": "Two colours." }
+      ]
+    },
     "DocSetup": {
       "members": {
         "bleed": {
@@ -1372,7 +1379,7 @@
         "highlightSubstitutedFonts": { "kind": "boolean" },
         "highlightSubstitutedGlyphs": { "kind": "boolean" },
         "gridSize": { "values": ["small", "medium", "large"] },
-        "gridColors": { "tuple": [{ "type": "kdm.Color" }, { "type": "kdm.Color" }], "description": "The transparency grid's colours; the first is also the paper colour." },
+        "gridColors": { "type": "GridColors" },
         "simulatePaper": { "kind": "boolean" },
         "flattenerPreset": { "kind": "string", "optional": true },
         "discardWhiteOverprint": { "kind": "boolean" },

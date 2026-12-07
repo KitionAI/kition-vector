@@ -86,7 +86,7 @@ pub use placed_document::PlacedDocument;
 pub use profiles::ColorProfiles;
 pub use rastersettings::{RasterColorModel, RasterEffectsSettings};
 pub use selection::{AnchorRef, Selection};
-pub use setup::{Background, DocSetup, ExportText, GridSize, Quotes};
+pub use setup::{Background, DocSetup, ExportText, GridColorPreset, GridColors, GridSize, Quotes};
 pub use slices::{CellAlign, CellBackground, CellVAlign, Slice, SliceArea, SliceKind, SliceOptions, SliceSource};
 pub use style_libs::StyleLibrary;
 pub use text::{

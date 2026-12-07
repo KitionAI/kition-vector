@@ -52,17 +52,88 @@ const fn hex(v: u32) -> Color {
     Color::Rgb { r: ((v >> 16) & 0xff) as f32 / 255.0, g: ((v >> 8) & 0xff) as f32 / 255.0, b: (v & 0xff) as f32 / 255.0 }
 }
 
-/// Transparency grid colour presets (Kition Vector's own pairs). Any other pair is "Custom".
-pub const GRID_COLOR_PRESETS: &[(&str, [Color; 2])] = &[
-    ("Light", [hex(0xffffff), hex(0xcccccc)]),
-    ("Medium", [hex(0xb3b3b3), hex(0x8c8c8c)]),
-    ("Dark", [hex(0x666666), hex(0x4d4d4d)]),
-    ("Red", [hex(0xffffff), hex(0xffc7c7)]),
-    ("Orange", [hex(0xffffff), hex(0xffdcb8)]),
-    ("Green", [hex(0xffffff), hex(0xc6efc6)]),
-    ("Blue", [hex(0xffffff), hex(0xc4dcff)]),
-    ("Purple", [hex(0xffffff), hex(0xe2c9ff)]),
-];
+/// The transparency grid's colour presets (Kition Vector's own pairs), by their words.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum GridColorPreset {
+    #[default]
+    Light,
+    Medium,
+    Dark,
+    Red,
+    Orange,
+    Green,
+    Blue,
+    Purple,
+}
+
+impl GridColorPreset {
+    pub const ALL: [GridColorPreset; 8] = [
+        GridColorPreset::Light,
+        GridColorPreset::Medium,
+        GridColorPreset::Dark,
+        GridColorPreset::Red,
+        GridColorPreset::Orange,
+        GridColorPreset::Green,
+        GridColorPreset::Blue,
+        GridColorPreset::Purple,
+    ];
+    /// The word files, commands and answers use.
+    pub fn id(self) -> &'static str {
+        match self {
+            GridColorPreset::Light => "light",
+            GridColorPreset::Medium => "medium",
+            GridColorPreset::Dark => "dark",
+            GridColorPreset::Red => "red",
+            GridColorPreset::Orange => "orange",
+            GridColorPreset::Green => "green",
+            GridColorPreset::Blue => "blue",
+            GridColorPreset::Purple => "purple",
+        }
+    }
+    /// The preset named by its exact word.
+    pub fn parse(s: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|p| p.id() == s)
+    }
+    /// Its two colours; the first is also the paper colour.
+    pub fn colors(self) -> [Color; 2] {
+        match self {
+            GridColorPreset::Light => [hex(0xffffff), hex(0xcccccc)],
+            GridColorPreset::Medium => [hex(0xb3b3b3), hex(0x8c8c8c)],
+            GridColorPreset::Dark => [hex(0x666666), hex(0x4d4d4d)],
+            GridColorPreset::Red => [hex(0xffffff), hex(0xffc7c7)],
+            GridColorPreset::Orange => [hex(0xffffff), hex(0xffdcb8)],
+            GridColorPreset::Green => [hex(0xffffff), hex(0xc6efc6)],
+            GridColorPreset::Blue => [hex(0xffffff), hex(0xc4dcff)],
+            GridColorPreset::Purple => [hex(0xffffff), hex(0xe2c9ff)],
+        }
+    }
+}
+
+/// The transparency grid's colours: a preset by its word (`"light"`), or two colours of the
+/// document's own (`[kdm.Color, kdm.Color]`), the same in the file, in `file.setup` and its answer.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum GridColors {
+    Preset(GridColorPreset),
+    Custom([Color; 2]),
+}
+
+impl Default for GridColors {
+    fn default() -> Self {
+        GridColors::Preset(GridColorPreset::Light)
+    }
+}
+
+impl GridColors {
+    /// The two colours drawn; the first is also the paper colour.
+    pub fn colors(self) -> [Color; 2] {
+        match self {
+            GridColors::Preset(p) => p.colors(),
+            GridColors::Custom(c) => c,
+        }
+    }
+}
 
 /// How text is written to formats without live type (Document Setup → Type → Export).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -209,7 +280,7 @@ pub struct DocSetup {
     /// Transparency grid cell size.
     pub grid_size: GridSize,
     /// Transparency grid colours; the first is also the simulated paper colour.
-    pub grid_colors: [Color; 2],
+    pub grid_colors: GridColors,
     /// Simulate Colored Paper: artboards show the paper colour and art is multiplied onto it.
     pub simulate_paper: bool,
     /// Transparency flattener preset for output that can't keep transparency (None =
@@ -241,7 +312,7 @@ impl Default for DocSetup {
             highlight_substituted_fonts: true,
             highlight_substituted_glyphs: false,
             grid_size: GridSize::Medium,
-            grid_colors: GRID_COLOR_PRESETS[0].1,
+            grid_colors: GridColors::default(),
             simulate_paper: false,
             flattener_preset: None,
             discard_white_overprint: true,
@@ -267,11 +338,7 @@ impl DocSetup {
     }
     /// The simulated paper colour.
     pub fn paper(&self) -> Color {
-        self.grid_colors[0]
-    }
-    /// The name of the grid colour preset in use, or "Custom".
-    pub fn grid_colors_name(&self) -> &'static str {
-        GRID_COLOR_PRESETS.iter().find(|(_, c)| *c == self.grid_colors).map_or("Custom", |(n, _)| n)
+        self.grid_colors.colors()[0]
     }
     /// The flattener preset in use.
     pub fn flattener(&self) -> &str {
@@ -308,7 +375,7 @@ mod tests {
     #[test]
     fn presets_and_defaults() {
         let d = DocSetup::default();
-        assert_eq!(d.grid_colors_name(), "Light");
+        assert_eq!(d.grid_colors, GridColors::Preset(GridColorPreset::Light));
         assert_eq!(d.flattener(), "Medium Resolution");
         assert_eq!(Background::parse("WHITE"), Some(Background::White));
         assert_eq!(GridSize::parse("LARGE"), Some(GridSize::Large));

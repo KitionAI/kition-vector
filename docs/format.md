@@ -835,7 +835,7 @@ Document Setup.
 | `highlightSubstitutedFonts` | boolean |  | required |  |
 | `highlightSubstitutedGlyphs` | boolean |  | required |  |
 | `gridSize` | one of `small`, `medium`, `large` |  | required |  |
-| `gridColors` | [[`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor), [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor)] |  | required | The transparency grid's colours; the first is also the paper colour. |
+| `gridColors` | [`GridColors`](#gridcolors) |  | required |  |
 | `simulatePaper` | boolean |  | required |  |
 | `flattenerPreset` | string |  |  |  |
 | `discardWhiteOverprint` | boolean |  | required |  |
@@ -1034,6 +1034,12 @@ Value: one of `column`, `stackedColumn`, `bar`, `stackedBar`, `line`, `area`, `s
 | --- | --- | --- | --- | --- |
 | `series` | integer |  | required |  |
 | `kind` | [`GraphKind`](#graphkind) |  | required |  |
+
+### `GridColors`
+
+The transparency grid's colours: a preset by its word, or two colours of the document's own; the first is also the paper colour.
+
+Value: one of `light`, `medium`, `dark`, `red`, `orange`, `green`, `blue`, `purple`, or [[`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor), [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor)].
 
 ### `GroupData`
 

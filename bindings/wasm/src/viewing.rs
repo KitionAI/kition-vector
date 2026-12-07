@@ -273,7 +273,7 @@ pub struct Tile {
 /// canvas's tiles meet.
 pub fn checker_under(pixels: &mut [u8], tile: Tile, doc: &kition_vector_doc::Document, origin: Point, dpr: f64) {
     let setup = &doc.setup;
-    let [light, dark] = setup.grid_colors.map(|color| color.to_rgba8(1.0));
+    let [light, dark] = setup.grid_colors.colors().map(|color| color.to_rgba8(1.0));
     let dpr = if dpr.is_finite() && dpr > 0.0 { dpr.clamp(0.5, 8.0) } else { 1.0 };
     let cell = (f64::from(setup.grid_size.cell()) * dpr).round().max(1.0) as i64;
     let (left, top) = ((tile.x * tile.scale).floor() as i64, (tile.y * tile.scale).floor() as i64);

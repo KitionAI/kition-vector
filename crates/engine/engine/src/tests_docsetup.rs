@@ -1,7 +1,8 @@
 //! File → Document Setup (`file.setup`): validation, one undo step, round-trips, and the
 //! options other commands read (typographer's quotes, superscript/subscript, SVG text export).
 
-use kition_vector_doc::{CharPosition, DocSetup, ExportText, GridSize, NodeId, NodeKind, ScriptMetrics, TextObject, TextStyleDef, Unit};
+use kition_vector_color::Color;
+use kition_vector_doc::{CharPosition, DocSetup, ExportText, GridColors, GridSize, NodeId, NodeKind, ScriptMetrics, TextObject, TextStyleDef, Unit};
 use kition_vector_tools::{PointerEvent, PointerKind, ToolKey};
 use serde_json::{Value, json};
 
@@ -49,8 +50,7 @@ fn query_reports_the_defaults_and_accepts_them_back() {
     let q = s.execute("file.setup", &json!({})).unwrap();
     assert_eq!(q["units"], "pixels");
     assert_eq!(q["bleed"], json!([0.0, 0.0, 0.0, 0.0]));
-    assert_eq!(q["gridColors"], json!(["#ffffff", "#cccccc"]));
-    assert_eq!(q["gridColorsName"], "Light");
+    assert_eq!(q["gridColors"], "light");
     assert_eq!(q["flattenerPreset"], "Medium Resolution");
     assert_eq!(q["backgroundContents"], "transparent");
     assert_eq!(q["quotes"], json!({"double": "“”", "single": "‘’"}));
@@ -70,14 +70,14 @@ fn many_settings_are_one_undo_step() {
         .execute(
             "file.setup",
             &json!({
-                "units": "millimeters", "bleed": {"top": 9, "right": 4.5}, "gridSize": "large", "gridColors": "Blue",
+                "units": "millimeters", "bleed": {"top": 9, "right": 4.5}, "gridSize": "large", "gridColors": "blue",
                 "simulatePaper": true, "flattenerPreset": "high", "discardWhiteOverprint": false,
                 "outlineImages": true, "highlightSubstitutedGlyphs": true, "exportText": "appearance",
                 "superscript": {"size": 0.6}, "subscript": {"position": 0.2}, "smallCapsSize": 0.75,
             }),
         )
         .unwrap();
-    assert_eq!(r["gridColorsName"], "Blue");
+    assert_eq!(r["gridColors"], "blue");
     let d = &s.doc().unwrap().doc;
     assert_eq!(d.units, Unit::Millimeters);
     let st = &d.setup;
@@ -103,6 +103,7 @@ fn bad_values_are_rejected_and_change_nothing() {
         json!({"gridSize": "huge"}),
         json!({"gridColors": ["#ffffff"]}),
         json!({"gridColors": "Plaid"}),
+        json!({"gridColors": "Blue"}),
         json!({"language": "Klingon"}),
         json!({"quotes": {"double": "“"}}),
         json!({"quotes": {"triple": "“”"}}),
@@ -214,7 +215,8 @@ fn setup_survives_save_and_load() {
     let d = &s.doc().unwrap().doc;
     let back = kdm_model::file::load(&kdm_model::file::save(d)).unwrap();
     assert_eq!(back.setup, d.setup);
-    assert_eq!(back.setup.grid_colors_name(), "Custom");
+    assert_eq!(back.setup.grid_colors, GridColors::Custom([Color::rgb8(255, 0, 0), Color::rgb8(0, 255, 0)]));
+    assert_eq!(s.execute("file.setup", &json!({})).unwrap()["gridColors"], json!([{"rgb": "#FF0000"}, {"rgb": "#00FF00"}]));
 }
 
 #[test]

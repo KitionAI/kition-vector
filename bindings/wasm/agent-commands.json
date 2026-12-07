@@ -2205,10 +2205,37 @@
     "type": "string"
    },
    "gridColors": {
-    "items": {
-     "type": "string"
-    },
-    "type": "array"
+    "oneOf": [
+     {
+      "enum": [
+       "light",
+       "medium",
+       "dark",
+       "red",
+       "orange",
+       "green",
+       "blue",
+       "purple"
+      ],
+      "type": "string"
+     },
+     {
+      "items": {
+       "oneOf": [
+        {
+         "type": "string"
+        },
+        {
+         "additionalProperties": true,
+         "type": "object"
+        }
+       ]
+      },
+      "maxItems": 2,
+      "minItems": 2,
+      "type": "array"
+     }
+    ]
    },
    "language": {
     "type": "string"

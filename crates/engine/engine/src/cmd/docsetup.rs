@@ -1,8 +1,10 @@
 //! File → Document Setup (`file.setup`): units, bleed, the transparency grid and simulated
 //! paper, output options and the document's type options.
 
-use kition_vector_doc::setup::{DEFAULT_FLATTENER, GRID_COLOR_PRESETS, LANGUAGES, MAX_BLEED};
-use kition_vector_doc::{Background, CharPosition, CharStyle, DocSetup, Document, ExportText, GridSize, NodeKind, Quotes, ScriptMetrics};
+use kition_vector_doc::setup::{DEFAULT_FLATTENER, LANGUAGES, MAX_BLEED};
+use kition_vector_doc::{
+    Background, CharPosition, CharStyle, DocSetup, Document, ExportText, GridColorPreset, GridColors, GridSize, NodeKind, Quotes, ScriptMetrics,
+};
 use serde_json::{Map, Value, json};
 
 use super::flatten::{FlattenOptions, FlattenerPreset};
@@ -17,7 +19,7 @@ pub fn specs() -> Vec<CommandSpec> {
         "Document Setup",
         [],
         None,
-        "{units?: \"points\"|\"inches\"|\"millimeters\"|… (the display units, as file.setUnits), bleed?: pt (all sides)|[top, bottom, left, right]|{top?, bottom?, left?, right?} (0–96 px), outlineImages?: bool (show images in Outline mode), highlightSubstitutedFonts?: bool, highlightSubstitutedGlyphs?: bool, gridSize?: \"small\"|\"medium\"|\"large\", gridColors?: \"Light\"|\"Medium\"|\"Dark\"|\"Red\"|\"Orange\"|\"Green\"|\"Blue\"|\"Purple\"|[colour, colour] (transparency grid; the first is also the paper colour), simulatePaper?: bool, flattenerPreset?: \"High Resolution\"|\"Medium Resolution\"|\"Low Resolution\"|a saved preset (flattener.presets.list), discardWhiteOverprint?: bool, language?: \"English: USA\"|\"German\"|\"French\"|… (also picks its quotes), quotes?: {double?: \"“”\", single?: \"‘’\"} (beside a language: only if they differ from the current ones), typographersQuotes?: bool (typed straight quotes become the document's quotes), superscript?: {size?: ratio, position?: ratio}, subscript?: {size?: ratio, position?: ratio}, smallCapsSize?: ratio (of the type size), exportText?: \"editable\"|\"appearance\" (SVG text as text or as outlines), backgroundContents?: \"transparent\"|\"white\" (white: raster exports are white behind the art)} change the document setup in one undo step; no params → the current setup",
+        "{units?: \"points\"|\"inches\"|\"millimeters\"|… (the display units, as file.setUnits), bleed?: px (all sides)|[top, bottom, left, right]|{top?, bottom?, left?, right?} (0–96 px), outlineImages?: bool (show images in Outline mode), highlightSubstitutedFonts?: bool, highlightSubstitutedGlyphs?: bool, gridSize?: \"small\"|\"medium\"|\"large\", gridColors?: \"light\"|\"medium\"|\"dark\"|\"red\"|\"orange\"|\"green\"|\"blue\"|\"purple\"|[kdm.Color, kdm.Color] (transparency grid: a preset or two colours of its own; the first is also the paper colour), simulatePaper?: bool, flattenerPreset?: \"High Resolution\"|\"Medium Resolution\"|\"Low Resolution\"|a saved preset (flattener.presets.list), discardWhiteOverprint?: bool, language?: \"English: USA\"|\"German\"|\"French\"|… (also picks its quotes), quotes?: {double?: \"“”\", single?: \"‘’\"} (beside a language: only if they differ from the current ones), typographersQuotes?: bool (typed straight quotes become the document's quotes), superscript?: {size?: ratio, position?: ratio}, subscript?: {size?: ratio, position?: ratio}, smallCapsSize?: ratio (of the type size), exportText?: \"editable\"|\"appearance\" (SVG text as text or as outlines), backgroundContents?: \"transparent\"|\"white\" (white: raster exports are white behind the art)} change the document setup in one undo step; no params → the current setup",
         has_doc,
         setup
     )]
@@ -34,8 +36,7 @@ pub(crate) fn setup_json(d: &Document) -> Value {
         "highlightSubstitutedFonts": s.highlight_substituted_fonts,
         "highlightSubstitutedGlyphs": s.highlight_substituted_glyphs,
         "gridSize": s.grid_size.id(),
-        "gridColors": s.grid_colors.map(|c| c.to_hex()),
-        "gridColorsName": s.grid_colors_name(),
+        "gridColors": s.grid_colors,
         "simulatePaper": s.simulate_paper,
         "flattenerPreset": s.flattener(),
         "discardWhiteOverprint": s.discard_white_overprint,
@@ -138,8 +139,6 @@ fn apply(s: &mut DocSetup, units: &mut kition_vector_doc::Unit, k: &str, v: &Val
         "smallCapsSize" => s.small_caps_size = ratio(k, v, 0.01, 2.0)?,
         "exportText" => s.export_text = v.as_str().and_then(ExportText::parse).ok_or_else(|| bad(C, "exportText must be editable or appearance"))?,
         "backgroundContents" => s.background = background_param(v, C)?,
-        // Read-only values `file.setup` reports.
-        "gridColorsName" => {}
         _ => return Err(bad(C, format!("unknown setting `{k}`"))),
     }
     Ok(())
@@ -195,15 +194,15 @@ pub(crate) fn bleed_param(v: &Value, current: [f64; 4], cmd: &str) -> Result<[f6
     }
 }
 
-fn grid_colors(v: &Value) -> Result<[kition_vector_color::Color; 2]> {
+fn grid_colors(v: &Value) -> Result<GridColors> {
     if let Some(name) = v.as_str() {
-        return GRID_COLOR_PRESETS.iter().find(|(n, _)| n.eq_ignore_ascii_case(name)).map(|(_, c)| *c).ok_or_else(|| {
-            bad(C, format!("unknown grid colours `{name}` (one of {})", GRID_COLOR_PRESETS.iter().map(|(n, _)| *n).collect::<Vec<_>>().join(", ")))
-        });
+        return GridColorPreset::parse(name)
+            .map(GridColors::Preset)
+            .ok_or_else(|| bad(C, format!("unknown grid colours `{name}` (one of {})", GridColorPreset::ALL.map(GridColorPreset::id).join(", "))));
     }
     match v.as_array().map(|a| a.iter().map(color_value).collect::<Option<Vec<_>>>()) {
-        Some(Some(c)) if c.len() == 2 => Ok([c[0], c[1]]),
-        _ => Err(bad(C, "gridColors must be a preset name or two colours")),
+        Some(Some(c)) if c.len() == 2 => Ok(GridColors::Custom([c[0], c[1]])),
+        _ => Err(bad(C, "gridColors must be a preset word or two colours")),
     }
 }
 

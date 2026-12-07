@@ -4,7 +4,7 @@ import { DialogFrame } from './DialogFrame'
 import { CheckRow, ChoiceRow, NumberRow } from './controls'
 import { fromPixels, toPixels, unitAbbreviation, unitDecimals, unitKey, UNITS } from './units'
 
-/** What `file.setup {}` answers: the document's setup (lengths in points). */
+/** What `file.setup {}` answers: the document's setup (lengths in px). */
 export type DocumentSetup = {
   units?: string
   bleed?: number[]
@@ -12,7 +12,8 @@ export type DocumentSetup = {
   highlightSubstitutedFonts?: boolean
   highlightSubstitutedGlyphs?: boolean
   gridSize?: string
-  gridColorsName?: string
+  /** A preset's word, or the document's own two colours (kdm.Color). */
+  gridColors?: string | unknown[]
   simulatePaper?: boolean
   typographersQuotes?: boolean
   exportText?: string
@@ -20,7 +21,7 @@ export type DocumentSetup = {
 }
 
 const GRID_SIZES = ['small', 'medium', 'large'] as const
-const GRID_COLORS = ['Light', 'Medium', 'Dark', 'Red', 'Orange', 'Green', 'Blue', 'Purple'] as const
+const GRID_COLORS = ['light', 'medium', 'dark', 'red', 'orange', 'green', 'blue', 'purple'] as const
 const SIDES = ['top', 'bottom', 'left', 'right'] as const
 
 /**
@@ -33,7 +34,8 @@ export function DocumentSetupDialog({ setup, title, onClose }: { setup: Document
   const [units, setUnits] = useState(unitKey(setup.units ?? 'pixels'))
   const [bleed, setBleed] = useState<number[]>(() => SIDES.map((_, index) => setup.bleed?.[index] ?? 0))
   const [gridSize, setGridSize] = useState(setup.gridSize ?? 'medium')
-  const [gridColors, setGridColors] = useState(setup.gridColorsName ?? 'Light')
+  // The document's own colours stay as they are until a preset is chosen.
+  const [gridColors, setGridColors] = useState<string | unknown[]>(setup.gridColors ?? 'light')
   const [checks, setChecks] = useState({
     outlineImages: setup.outlineImages === true,
     highlightSubstitutedFonts: setup.highlightSubstitutedFonts === true,
@@ -63,7 +65,7 @@ export function DocumentSetupDialog({ setup, title, onClose }: { setup: Document
           />
         ))}
         <ChoiceRow label={t('dialog.gridSize')} value={gridSize} choices={GRID_SIZES.map((item) => [item, t(`dialog.gridSize.${item}`)] as const)} onChange={setGridSize} testId="vector-dialog-gridSize" />
-        <ChoiceRow label={t('dialog.gridColors')} value={gridColors} choices={GRID_COLORS.map((item) => [item, t(`dialog.gridColors.${item}`)] as const)} onChange={setGridColors} testId="vector-dialog-gridColors" />
+        <ChoiceRow label={t('dialog.gridColors')} value={typeof gridColors === 'string' ? gridColors : ''} choices={GRID_COLORS.map((item) => [item, t(`dialog.gridColors.${item}`)] as const)} onChange={setGridColors} testId="vector-dialog-gridColors" />
         <ChoiceRow label={t('dialog.exportText')} value={exportText} choices={[['editable', t('dialog.exportText.editable')], ['appearance', t('dialog.exportText.appearance')]] as const} onChange={setExportText} testId="vector-dialog-exportText" />
         <ChoiceRow label={t('dialog.backgroundContents')} value={background} choices={[['transparent', t('dialog.background.transparent')], ['white', t('dialog.background.white')]] as const} onChange={setBackground} testId="vector-dialog-backgroundContents" />
       </div>
