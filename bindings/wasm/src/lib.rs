@@ -77,6 +77,10 @@ pub struct VectorDocument {
     screen: Option<viewing::Screen>,
     /// What the opened `.kvector` file held beside the drawing ([`FileParts`]).
     file: FileParts,
+    /// The drawing's own file is an SVG carrying its editing data: made as a `.svg`, or opened from
+    /// an SVG whose editing data restored it. Its save writes such an SVG again; a drawing read
+    /// from any other SVG saves as `.kvector`, never over that file.
+    own_svg: bool,
 }
 
 /// What a `.kvector` file held beside the drawing, which a save of it writes again: its other
@@ -100,6 +104,24 @@ impl FileParts {
             Err(_) => Self::default(),
         }
     }
+
+    /// The parts of the file `name` holds: a `.kvector`'s, or those of the `.kvector` file an
+    /// SVG carries as its editing data; and whether `name` is such an SVG (its editing data
+    /// intact and readable).
+    pub(crate) fn of_file(name: &str, bytes: &[u8]) -> (Self, bool) {
+        if extension(name) != "svg" {
+            return (Self::of(bytes), false);
+        }
+        match kition_vector_engine::cmd::fileio::svg_editing_package(bytes) {
+            Some(native) if kition_vector_format::read(&native).is_ok() => (Self::of(&native), true),
+            _ => (Self::default(), false),
+        }
+    }
+}
+
+/// The extension of the file `name`, lower case, without its dot (empty when it has none).
+fn extension(name: &str) -> String {
+    std::path::Path::new(name).extension().map(|extension| extension.to_string_lossy().to_ascii_lowercase()).unwrap_or_default()
 }
 
 /// The places in `inspect()` that are the editing session, not the drawing (Kit Process Protocol
@@ -194,6 +216,25 @@ impl VectorDocument {
             toggles: viewing::Toggles::default(),
             screen: None,
             file: FileParts::default(),
+            own_svg: false,
+        }
+    }
+
+    /// Takes on the file `name` the drawing was opened from: what it held beside the drawing, and
+    /// whether it is an SVG carrying the drawing's editing data (`restored`: the engine opened the
+    /// drawing from that data), whose save writes such an SVG again, the document's own format.
+    pub(crate) fn adopt_file(&mut self, name: &str, bytes: &[u8], restored: bool) {
+        let (parts, own_svg) = FileParts::of_file(name, bytes);
+        self.file = parts;
+        self.set_own_svg(own_svg && restored);
+    }
+
+    /// Makes an SVG with the drawing's editing data the drawing's own file, or not: the format its
+    /// save writes, and the engine's own format for it (`file.formatOptions` answers `svg`).
+    fn set_own_svg(&mut self, own_svg: bool) {
+        self.own_svg = own_svg;
+        if let Some(state) = self.session.active_mut() {
+            state.format = if own_svg { "svg" } else { "kvector" };
         }
     }
 
@@ -562,6 +603,11 @@ impl KitDocument for VectorDocument {
             // A run's scratch copy is of the drawing before the file's edits.
             self.pass.reset();
         }
+        // An SVG another app changed no longer carries the drawing's editing data as written: its
+        // save goes to a .kvector, never over what that app wrote.
+        if self.own_svg && !fresh.own_svg {
+            self.set_own_svg(false);
+        }
         Ok(reread)
     }
 
@@ -572,15 +618,19 @@ impl KitDocument for VectorDocument {
     }
 
     /// Opens a `.kvector` drawing, or SVG, PDF, AI, or EPS: `name`'s extension picks the format.
+    /// An SVG carrying the drawing's editing data opens as the drawing that data holds, and its
+    /// save writes such an SVG again.
     fn open(name: &str, bytes: &[u8]) -> Result<Self, String> {
         let mut session = kit_session();
-        session.execute("file.open", &json!({ "name": name, "dataBase64": kition_vector_format::base64_encode(bytes) })).map_err(engine_error)?;
+        let opened =
+            session.execute("file.open", &json!({ "name": name, "dataBase64": kition_vector_format::base64_encode(bytes) })).map_err(engine_error)?;
         let mut doc = Self::from_session(session, name);
-        doc.file = FileParts::of(bytes);
+        doc.adopt_file(name, bytes, opened.get("restored").and_then(Value::as_bool) == Some(true));
         Ok(doc)
     }
 
-    /// A new drawing with one artboard of `width × height` points.
+    /// A new drawing with one artboard of `width × height` points. Named `.svg` (what Kition
+    /// creates, `kit.json`'s first `creates`), it saves as an SVG carrying its editing data.
     fn create(name: &str, width: u32, height: u32) -> Result<Self, String> {
         let mut session = kit_session();
         let title = std::path::Path::new(name).file_stem().map_or_else(|| "Untitled".to_owned(), |stem| stem.to_string_lossy().into_owned());
@@ -588,7 +638,9 @@ impl KitDocument for VectorDocument {
         if let Some(state) = session.active_mut() {
             state.mark_saved();
         }
-        Ok(Self::from_session(session, name))
+        let mut doc = Self::from_session(session, name);
+        doc.set_own_svg(extension(name) == "svg");
+        Ok(doc)
     }
 
     fn width(&self) -> u32 {
@@ -709,27 +761,34 @@ impl KitDocument for VectorDocument {
         command_specs().iter().filter(|spec| (spec.enabled)(&self.session).is_err()).map(|spec| spec.id.to_owned()).collect()
     }
 
-    /// The drawing as file bytes in the format of `name`'s extension (`.kvector` by default): the
-    /// shared container whose content names the images by asset references; the host keeps their
-    /// bytes (`blobs()`). Its document id comes from the content, so the same drawing saves to the
-    /// same bytes in every session. Entries another program put in the file are written back as
-    /// they came, and a drawing opened from a package saves as one, with the assets it names now.
+    /// The drawing as file bytes in the format of `name`'s extension (the drawing's own file's by
+    /// default). `.kvector`: the shared container whose content names the images by asset
+    /// references; the host keeps their bytes (`blobs()`). Its document id comes from the content,
+    /// so the same drawing saves to the same bytes in every session. Entries another program put
+    /// in the file are written back as they came, and a drawing opened from a package saves as
+    /// one, with the assets it names now. `.svg`, for a drawing whose own file is an SVG carrying
+    /// its editing data (made as one, or opened from one): the first artboard's art as SVG with
+    /// that `.kvector` file in `<metadata>`, a package carrying every asset it names, so the SVG
+    /// opens as the same drawing anywhere. Every other format is an export.
     fn save(&self, name: Option<&str>) -> Result<Vec<u8>, String> {
-        let target = name.unwrap_or(&self.name);
-        let extension =
-            std::path::Path::new(target).extension().map(|extension| extension.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
-        let state = self.active()?;
-        if extension.is_empty() || kition_vector_format::is_native_ext(&extension) {
-            let carry = if self.file.package { kdm_model::file::Carry::Everything } else { kdm_model::file::Carry::Nothing };
-            let extras = kdm_model::file::Extras { entries: &self.file.entries, profiles: None };
-            let checkpoint = match state.kdm().filter(|replica| replica.live()) {
-                Some(replica) => Some(replica.checkpoint_document().map_err(engine_error)?),
-                None => None,
-            };
-            let drawing = checkpoint.as_ref().unwrap_or(&state.doc);
-            return kdm_model::file::encode_with(drawing, carry, extras).map_err(|error| error.to_string());
+        let extension = extension(name.unwrap_or(&self.name));
+        let svg = extension == "svg" && self.own_svg;
+        if !svg && !extension.is_empty() && !kition_vector_format::is_native_ext(&extension) {
+            return Err(format!("saving as .{extension} is an export; save the drawing as .kvector"));
         }
-        Err(format!("saving as .{extension} is an export; save the drawing as .kvector"))
+        let state = self.active()?;
+        let extras = kdm_model::file::Extras { entries: &self.file.entries, profiles: None };
+        let checkpoint = match state.kdm().filter(|replica| replica.live()) {
+            Some(replica) => Some(replica.checkpoint_document().map_err(engine_error)?),
+            None => None,
+        };
+        let drawing = checkpoint.as_ref().unwrap_or(&state.doc);
+        if svg {
+            let native = kdm_model::file::encode_with(drawing, kdm_model::file::Carry::Everything, extras).map_err(|error| error.to_string())?;
+            return kition_vector_engine::cmd::fileio::svg_with_editing_data(drawing, &native);
+        }
+        let carry = if self.file.package { kdm_model::file::Carry::Everything } else { kdm_model::file::Carry::Nothing };
+        kdm_model::file::encode_with(drawing, carry, extras).map_err(|error| error.to_string())
     }
 
     /// `file.text` (KitText 1.0): the drawing's words, a part per artboard in reading order

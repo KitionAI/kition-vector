@@ -16,7 +16,6 @@ import {
   flavourOf,
   fromBase64,
   importOf,
-  isNative,
   isPlaceable,
   isSvgText,
   nativeName,
@@ -28,7 +27,8 @@ import {
 /**
  * Files in and out, every one through the host or the browser's own
  * clipboard and drag (Kit UI protocol UI-K2): File › Open… (the host's picker, then `host/open`),
- * Save (a drawing read from SVG, PDF or EPS is saved as a `.kvector` beside it, never over it),
+ * Save (a drawing read from an SVG without its editing data, a PDF or an EPS is saved as a
+ * `.kvector` beside it, never over it),
  * New from Template…, Place… (the host's picker, placed in the middle of the view);
  * the system clipboard (Copy and Cut put the copy there as SVG, text and PNG as well as in the
  * engine's clipboard; Paste takes in SVG markup, pictures, PDF and text other applications put
@@ -38,7 +38,7 @@ import {
 
 export type FileIo = {
   open: () => void
-  /** File › Save: the host's save for a drawing, a `.kvector` beside the file for one read from another format. */
+  /** File › Save: the host's save for a drawing whose own file it writes, a `.kvector` beside the file for one read from another format. */
   save: () => void
   newFromTemplate: () => void
   place: () => void
@@ -86,6 +86,7 @@ let toldLocal = false
 
 export function VectorFileIo({
   api,
+  native,
   area,
   canvas,
   origin,
@@ -94,6 +95,8 @@ export function VectorFileIo({
   selection,
 }: {
   api: RefObject<FileIo | null>
+  /** The drawing saves over its own file (`savesInPlace`): a `.kvector`, or an SVG carrying its editing data. */
+  native: boolean
   /** The canvas area: where files drop and the drop mark shows. */
   area: RefObject<HTMLDivElement | null>
   canvas: RefObject<KitCanvasHandle | null>
@@ -114,8 +117,8 @@ export function VectorFileIo({
   // The fingerprint of the text the editor last put on the system clipboard ('' when that write
   // failed): a paste of it is the engine's own paste, which keeps swatches, styles and layers.
   const ownCopy = useRef<string | null>(null)
-  const now = useRef({ editor, ui, hostPick, editing, origin, selection })
-  now.current = { editor, ui, hostPick, editing, origin, selection }
+  const now = useRef({ editor, ui, hostPick, editing, origin, selection, native })
+  now.current = { editor, ui, hostPick, editing, origin, selection, native }
 
   useLayoutEffect(() => {
     const surfaceBox = () => area.current?.querySelector('[data-testid="kit-canvas-surface"]')?.getBoundingClientRect() ?? null
@@ -370,9 +373,9 @@ export function VectorFileIo({
       return fromBase64(answer.dataBase64)
     }
     const save = async () => {
-      const { editor: e } = now.current
+      const { editor: e, native: inPlace } = now.current
       if (host.readOnly) return
-      if (isNative(e.session.path)) return void e.save()
+      if (inPlace) return void e.save()
       const name = nativeName(e.session.path)
       const started = busy.begin(t('busy.save'))
       try {

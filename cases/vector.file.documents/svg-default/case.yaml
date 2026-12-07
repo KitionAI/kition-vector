@@ -1,0 +1,25 @@
+format: 1
+id: vector.file.documents/svg-default
+feature: vector.file.documents
+intent: >-
+  Kition creates a vector drawing as an SVG carrying its editing data (kit.json's first creates
+  entry is .svg; .kvector stays a choice), and a drawing whose own file is such an SVG saves as one
+  again: New, the editor's File › New… and the default save write an SVG with the drawing's .kvector
+  file in <metadata>, which opens as the same drawing and saves again to the same bytes; a drawing
+  read from a .kvector, a plain SVG or an SVG another app changed since saves as .kvector, never over
+  that SVG. Saved by the kit after one write of each command family, the SVG holds every family as
+  .kvector does.
+layer: gate
+source:
+  kind: synthetic
+  from: bindings/wasm/tests/svg_default.rs, bindings/wasm/tests/svg_families.rs
+  license: Apache-2.0
+input: []
+steps:
+  - cargo-test: { package: kition-vector-kit, test: svg_default }
+  - cargo-test: { package: kition-vector-kit, test: svg_families, filter: the_kits_own_save_of_an_svg_with_its_editing_data_holds_every_family }
+expected:
+  - actual: out:exit
+    compare: exit
+    value: 0
+since: "2026-12-06"

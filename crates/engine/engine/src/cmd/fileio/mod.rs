@@ -71,7 +71,7 @@ pub use screens::{PRESETS as SCREEN_PRESETS, ScreenSize, preset_rows as screen_p
 pub(crate) use screens::{
     SHARED_KEYS as SCREEN_SETTINGS_KEYS, check_settings as check_screen_settings, export as export_screens, store_settings as store_screen_settings,
 };
-pub use svg::options_map as svg_options;
+pub use svg::{editing_package as svg_editing_package, options_map as svg_options, with_editing_data as svg_with_editing_data};
 
 use super::*;
 use crate::EngineError;

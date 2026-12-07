@@ -43,7 +43,13 @@ impl VectorDocument {
         match restored {
             Ok(session) => {
                 let mut doc = Self::from_session(session, name);
-                doc.file = crate::FileParts::of(bytes);
+                if bytes.is_empty() {
+                    // No file yet: the new file is the kind its name says, as a new drawing's.
+                    doc.set_own_svg(crate::extension(name) == "svg");
+                } else {
+                    // The drawing is the replica's; an SVG with its editing data saves as one again.
+                    doc.adopt_file(name, bytes, true);
+                }
                 Ok(doc)
             }
             Err(_) => Self::open(name, bytes),
@@ -348,7 +354,9 @@ impl kition_kit::session::model::ReplicaPort for VectorDocument {
         let blobs = decode_blobs(blobs)?;
         let mut session = crate::kit_session();
         session.open_with_replica(name, &[], snapshot, blobs).map_err(engine_error)?;
-        Ok(Self::from_session(session, name))
+        let mut doc = Self::from_session(session, name);
+        doc.set_own_svg(crate::extension(name) == "svg");
+        Ok(doc)
     }
 }
 

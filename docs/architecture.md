@@ -86,6 +86,17 @@ bytes in every session. A file that is not the drawing's is refused with `not-a-
 lists every format read or written; importers are fuzzed (`crates/engine/engine/tests/import_fuzz.rs`). See
 [file-format-parity.md](parity/file-format-parity.md).
 
+Kition creates a drawing as an SVG (`kit.json`'s first `creates` entry; `.kvector` is the second): an
+SVG whose `<metadata>` carries the drawing's `.kvector` file as its editing data, a package with every
+asset it names and the other entries the file held, beside the first artboard's art as Save writes it.
+Opening such an SVG restores the drawing from that data, so it loses nothing a `.kvector` keeps, and a
+drawing whose own file is such an SVG (made as `.svg`, or opened from one whose data restored it) saves
+as one again (`VectorDocument::save`; the engine's `file.formatOptions` answers `svg` for it). An SVG
+whose markup another app changed since, or one with no editing data, opens as its artwork and saves
+as a `.kvector`, never over that SVG. Because `.svg` is a format the kit edits in place, the manifest
+does not list it among `exports` (KHP K5); the editor's File › Export still writes a plain SVG as a
+new file.
+
 ### Stored values
 
 What a drawing's replica holds (and a native file's `content.json` with it) follows kition-sdk's

@@ -101,13 +101,13 @@ try {
   await dialog.waitFor({ state: 'visible', timeout: 10000 })
   await kit.getByTestId('vector-dialog-name').locator('input').fill('Card').catch(() => kit.getByTestId('vector-dialog-name').fill('Card'))
   await kit.getByTestId('vector-dialog-ok').click()
-  const created = await until(async () => ((await file('Card.kvector'))?.bytes.length ?? 0) > 0, 100)
+  const created = await until(async () => ((await file('Card.svg'))?.bytes.length ?? 0) > 0, 100)
   const openButton = kit.locator('.kui-toast button', { hasText: locale === 'zh-CN' ? '打开' : 'Open' }).last()
   const offered = await until(async () => (await openButton.count()) > 0, 50)
   await shot('files-new-notice')
-  step('File › New… writes Card.kvector and offers to open it', created && offered, await toast())
+  step('File › New… writes Card.svg and offers to open it', created && offered, await toast())
   await openButton.click()
-  await openIn('Card.kvector')
+  await openIn('Card.svg')
   await page.waitForTimeout(1200)
   step('Open on the notice opens the new drawing in the editor', (await nodes()).length === 0 && (await details()).artboards.length === 1)
 
@@ -183,14 +183,14 @@ try {
   step('a rectangle, a word and a guide drawn by hand', drawn.length === 2 && guides.length === 1, JSON.stringify({ kinds: drawn.map((node) => node.kind), guides: guides.length }))
 
   // ---------- Save, open again: the same drawing, the guide included ----------
-  const before = (await file('Card.kvector')).version
+  const before = (await file('Card.svg')).version
   await kit.getByTestId('vector-canvas-region').click({ position: { x: 5, y: 5 } }).catch(() => undefined)
   await page.keyboard.press(`${primary}+s`)
-  const saved = await until(async () => (await file('Card.kvector')).version > before, 100)
+  const saved = await until(async () => (await file('Card.svg')).version > before, 100)
   step('Cmd+S saves the drawing through the host', saved)
   const shape = (list) => JSON.stringify(list.map((node) => ({ kind: node.kind, name: node.name, bounds: node.bounds && Object.fromEntries(Object.entries(node.bounds).map(([key, value]) => [key, Math.round(value * 100) / 100])) })))
   await page.evaluate(() => window.devHost.reload())
-  await openIn('Card.kvector')
+  await openIn('Card.svg')
   await page.waitForTimeout(1200)
   const reopened = await nodes()
   const guidesAgain = (await run('guide.list', {})) ?? []
@@ -277,12 +277,12 @@ try {
 
   // ---------- Placed, pasted and dropped art survives a save and opening again ----------
   const withArt = await nodes()
-  const version = (await file('Card.kvector')).version
+  const version = (await file('Card.svg')).version
   await kit.getByTestId('vector-canvas-region').click({ position: { x: 5, y: 5 } }).catch(() => undefined)
   await page.keyboard.press(`${primary}+s`)
-  await until(async () => (await file('Card.kvector')).version > version, 100)
+  await until(async () => (await file('Card.svg')).version > version, 100)
   await page.evaluate(() => window.devHost.reload())
-  await openIn('Card.kvector')
+  await openIn('Card.svg')
   await page.waitForTimeout(1200)
   const kept = await nodes()
   step('placed, pasted and dropped art is still there after saving and opening again', shape(kept) === shape(withArt) && kept.filter((node) => node.kind === 'Image').length === 2, JSON.stringify(kept.map((node) => node.kind)))
@@ -318,8 +318,8 @@ try {
     step('SVG precision stops at seven decimal places', Number(await decimals.inputValue()) === 7)
     await shot('files-export-svg')
   })
-  await until(async () => (await text('Card.svg')).includes('</svg>'), 100)
-  const outlined = await text('Card.svg')
+  await until(async () => (await text('Card 2.svg')).includes('</svg>'), 100)
+  const outlined = await text('Card 2.svg')
   step('Export SVG with text as outlines has no <text>', outlined.includes('<svg') && !outlined.includes('<text'), `${outlined.length} bytes`)
   await exportWith(async () => {
     await kit.getByTestId('vector-export-dialog-format').selectOption('png')

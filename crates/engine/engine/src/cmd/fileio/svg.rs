@@ -150,9 +150,16 @@ fn plan(doc: &Document, p: &Value) -> Result<(ExportOptions, Vec<Option<usize>>,
 /// Encode `doc` as SVG (or gzipped, SVGZ): one file per chosen artboard, with the images they
 /// link to and the writer's warnings.
 pub(super) fn encode(doc: &Document, p: &Value, compressed: bool) -> Result<Encoded, String> {
+    encode_carrying(doc, p, compressed, None)
+}
+
+/// [`encode`], carrying `given` (a `.kvector` file of `doc`) as the editing data Preserve Editing
+/// embeds, in place of the package it makes of `doc` when `given` is none.
+fn encode_carrying(doc: &Document, p: &Value, compressed: bool, given: Option<&[u8]>) -> Result<Encoded, String> {
     let (opts, boards, chosen) = plan(doc, p)?;
     // Preserve editing embeds the native document (once, shared by every file).
-    let native = opts.preserve_editing.then(|| super::native::package(doc));
+    let made = (opts.preserve_editing && given.is_none()).then(|| super::native::package(doc));
+    let native = if opts.preserve_editing { given.or(made.as_deref()) } else { None };
     // SVG has no filters for the pixel-filter effects: their objects go in as images.
     let flat = crate::cmd::rasterfx::flatten_pixel_effects(doc);
     let doc = flat.as_ref().unwrap_or(doc);
@@ -160,7 +167,7 @@ pub(super) fn encode(doc: &Document, p: &Value, compressed: bool) -> Result<Enco
     for artboard in boards {
         // A chosen artboard's file holds the art over it.
         let over = artboard.filter(|_| chosen).and_then(|b| doc.artboards.get(b)).map(|a| super::export::art_over(doc, a.rect));
-        let mut out = kition_vector_svg::export_full(over.as_ref().unwrap_or(doc), &ExportOptions { artboard, ..opts.clone() }, native.as_deref());
+        let mut out = kition_vector_svg::export_full(over.as_ref().unwrap_or(doc), &ExportOptions { artboard, ..opts.clone() }, native);
         let bytes = out.take_bytes();
         for l in out.linked {
             if !enc.linked.iter().any(|e| e.name == l.name) {
@@ -181,4 +188,28 @@ pub(super) fn encode(doc: &Document, p: &Value, compressed: bool) -> Result<Enco
         enc.warnings.push(w);
     }
     Ok(enc)
+}
+
+/// The drawing as the SVG file of a document whose own file is an SVG: the first artboard's art
+/// as Save writes it (hidden layers kept, not displayed; type as Document Setup's Export says),
+/// carrying `native`, a `.kvector` file of `doc`, in `<metadata>` as its editing data, so opening
+/// the file restores the drawing `native` holds (`file.open` answers `restored: true`).
+pub fn with_editing_data(doc: &Document, native: &[u8]) -> Result<Vec<u8>, String> {
+    let p = serde_json::json!({ "preserveEditing": true, "hiddenLayers": true });
+    // Placed documents show their files' art, as every export writes them.
+    let (full, _) = crate::cmd::place::document::full_documents(doc);
+    let doc = full.without_edit_modes();
+    let mut enc = encode_carrying(&doc, &p, false, Some(native))?;
+    match enc.files.pop() {
+        Some((_, bytes)) if enc.files.is_empty() => Ok(bytes),
+        _ => Err("an SVG save writes one file".into()),
+    }
+}
+
+/// The `.kvector` file an SVG carries as its editing data, when the SVG around it is still the
+/// one written with it (not edited in another app since) and the data decodes.
+pub fn editing_package(bytes: &[u8]) -> Option<Vec<u8>> {
+    let text = kition_vector_svg::text_of(bytes).ok()?;
+    let editing = kition_vector_svg::editing(&text).filter(|editing| editing.intact)?;
+    kition_vector_format::base64_decode(&editing.data)
 }

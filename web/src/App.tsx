@@ -74,7 +74,7 @@ import { ZOOM_MAX, ZOOM_MIN, isToggle, viewChecked, viewKey, viewRowOf, viewRows
 import { VectorFileIo, fileAbilities, type FileIo } from './io/VectorFileIo'
 import { Busy } from './io/busy'
 import { BusyIndicator } from './io/BusyIndicator'
-import { isNative } from './io/files'
+import { savesInPlace } from './io/files'
 import { useVectorExport } from './io/useVectorExport'
 
 /** The view tools are the host's (the Zoom tool Kition Vector's own, with its marquee); the engine's other tools run in the engine. */
@@ -192,7 +192,6 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
   const fileIo = useRef<FileIo | null>(null)
   const busy = useMemo(() => new Busy(), [])
   const abilities = fileAbilities(host)
-  const native = isNative(session.path)
   const [help, setHelp] = useState<HelpTopic | null>(null)
 
   // The effect catalogue, read once the drawing is open: Effect's menu is made from it.
@@ -210,6 +209,22 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
       live = false
     }
   }, [doc])
+
+  // The format the drawing's own Save writes, read once it is open: an SVG made as one or carrying
+  // the drawing's editing data saves over itself; a drawing read from another SVG, a PDF or an EPS
+  // saves as a .kvector beside it.
+  const [ownFormat, setOwnFormat] = useState<string | null>(null)
+  useEffect(() => {
+    if (!doc) return
+    let live = true
+    void queryNow.current<{ id?: string }>('file.formatOptions', {}).then((answer) => {
+      if (live) setOwnFormat(answer?.id ?? null)
+    })
+    return () => {
+      live = false
+    }
+  }, [doc])
+  const native = savesInPlace(session.path, ownFormat)
 
   // The dialog host (`VectorDialogs`, inside the editor's provider) answers through `dialogApi`;
   // the menus, built out here, reach it through `dialogs`. A "…" row opens its dialog instead of running.
@@ -628,7 +643,7 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
               if (command && dialogs.open(command)) return true
             }
             if (plain) return false
-            // Cmd+S on a drawing read from SVG, PDF or EPS saves a .kvector beside it, never over the file.
+            // Cmd+S on a drawing read from another SVG, a PDF or an EPS saves a .kvector beside it, never over the file.
             if (!native && shortcutMatches('Cmd+S', event)) {
               fileIo.current?.save()
               return true
@@ -758,7 +773,7 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
             onClose={() => setMenuAt(null)}
           />
           <VectorDialogs api={dialogApi} info={state} effects={effects} onEffectApplied={setLastEffect} />
-          {state ? <VectorFileIo api={fileIo} area={region} canvas={canvas} origin={state.origin} busy={busy} editing={() => typingNow.current} selection={() => stateNow.current?.selectionBounds ?? null} /> : null}
+          {state ? <VectorFileIo api={fileIo} native={native} area={region} canvas={canvas} origin={state.origin} busy={busy} editing={() => typingNow.current} selection={() => stateNow.current?.selectionBounds ?? null} /> : null}
           {help ? <HelpDialog topic={help} version={manifest.version} onClose={() => setHelp(null)} /> : null}
           <ColorPickerOutlet />
           <StopPicker api={stopPicker} />

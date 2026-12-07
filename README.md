@@ -19,7 +19,7 @@ An illustration or an icon set usually lives in one desktop program, in a file o
 edits well. You send a PNG round for comments and carry every change back by hand. An AI assistant
 can suggest a colour or a layout, but it cannot open the drawing and change it.
 
-Vector puts a vector illustration editor in a browser tab, on a `.kvector` drawing: the tools, the
+Vector puts a vector illustration editor in a browser tab, on an SVG drawing: the tools, the
 artboards and the layers in one view. The same engine runs headless for an AI agent: it reads every
 layer and object, works with the editor's own commands, and runs the same check. An agent can work
 in a draft that you review before anything changes in your file.
@@ -30,10 +30,12 @@ in a draft that you review before anything changes in your file.
 
 ### Why Vector
 
-- **Your drawing is one file.** A `.kvector` holds the artboards, the layers and every object.
-  Open it, save it, save a copy or revert to the saved version.
-- **Look at SVG, AI and EPS files.** Open an `.svg`, `.ai` or `.eps` file for viewing in the same
-  editor.
+- **Your drawing is one file.** A new drawing is an `.svg` that every browser and vector app shows,
+  and it carries Vector's editing data: the artboards, the layers and every object, so it opens
+  again exactly as you left it. A `.kvector` holds the same and stays a choice. Open it, save it,
+  save a copy or revert to the saved version.
+- **Look at other SVG, AI and EPS files.** Open an `.svg` from another app, an `.ai` or an `.eps`
+  file in the same editor; Save keeps your work as a `.kvector` beside it, never over that file.
 - **Export what you share.** File › Export writes an SVG, a PDF or a PNG: the whole drawing or one
   artboard, a PNG at the size you choose.
 - **Your agent works on the same drawing.** An AI agent reads every layer and object, adds
@@ -74,14 +76,14 @@ Every sample is built with Vector's own commands. [See all of them](https://gith
 
 | Opens | Creates | Exports |
 | --- | --- | --- |
-| `.kvector`; `.svg`, `.ai` and `.eps` for viewing | `.kvector` | `.svg`, `.pdf`, `.png` |
+| `.svg` (an SVG Vector wrote saves as itself), `.kvector`; `.ai` and `.eps` for viewing | `.svg`, `.kvector` | `.pdf`, `.png` (and a plain `.svg` from the editor's Export) |
 
 ## Quick start
 
 ### Use it in Kition
 
-Open or create a `.kvector` file in Kition and it opens in this editor. Kition's agent works on the
-same drawing, with the same commands. [Download Kition](https://github.com/KitionAI/kition/releases/latest).
+Create a vector drawing in Kition, or open an `.svg` or `.kvector` file, and it opens in this
+editor. Kition's agent works on the same drawing, with the same commands. [Download Kition](https://github.com/KitionAI/kition/releases/latest).
 
 ### Embed it in your app
 
@@ -171,8 +173,8 @@ Version 0.1.0 · KHP 1.0, conformance level `basic`.
 
 | Works today | Partly there | Not yet |
 | --- | --- | --- |
-| Opening, saving, saving a copy and reverting `.kvector` drawings | The pen and shape tools, and editing anchors | Recording and playing back actions |
-| Opening `.svg`, `.ai` and `.eps` files for viewing | Fill, stroke, swatches and gradients | Scripting over the editor's commands |
+| Opening, saving, saving a copy and reverting `.svg` and `.kvector` drawings | The pen and shape tools, and editing anchors | Recording and playing back actions |
+| Opening other `.svg`, `.ai` and `.eps` files | Fill, stroke, swatches and gradients | Scripting over the editor's commands |
 | Export to SVG, PDF and PNG | Layers, groups, stacking order and transforms | 3D beyond a first Revolve |
 | An agent that reads the drawing, adds artboards, fixes what the check reports and works in a draft | Point, area and path type with character and paragraph formats | Generative AI features |
 | Classic, Single line and Focus display modes | Artboards, Pathfinder and the other Object menu commands | Some preferences: stored, not acted on yet |

@@ -3,11 +3,12 @@
 // flavours for the system clipboard, Export's parameters, the slow-job indicator, the Layers
 // panel's names in Chinese; and in the built engine: every Export setting is one the engine takes,
 // text as outlines leaves no <text>, PNG at 2x is twice the pixels, pasted SVG, pictures and text
-// come in as one step, a drawing read from SVG saves as a .kvector. Run with `pnpm --dir web test:unit`.
+// come in as one step, a drawing read from SVG saves as a .kvector, a new drawing saves as an SVG
+// carrying its editing data and opens again as the same drawing. Run with `pnpm --dir web test:unit`.
 import { existsSync, readFileSync } from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { copyTypes, copiedText, dragHasFiles, dropCenters, extensionOf, fingerprint, flavourOf, formatBytes, fromBase64, importOf, isNative, isPlaceable, isSvgText, nativeName, toBase64, OPEN_ACCEPT, PLACE_ACCEPT } from './files.ts'
+import { copyTypes, copiedText, dragHasFiles, dropCenters, extensionOf, fingerprint, flavourOf, formatBytes, fromBase64, importOf, isNative, isPlaceable, isSvgText, nativeName, savesInPlace, toBase64, OPEN_ACCEPT, PLACE_ACCEPT } from './files.ts'
 import { FORMAT_LABELS, PICTURE_TYPES, answerSize, base64Size, defaultParams, exportScopes, exportedFilesOf, previewParams, scopeParams } from './exportOptions.ts'
 import { Busy } from './busy.ts'
 import { explainError } from './errors.ts'
@@ -30,6 +31,12 @@ test('a drawing read from another format saves as a .kvector beside it, never ov
   assert.equal(nativeName('brand/Poster.svg'), 'brand/Poster.kvector')
   assert.equal(nativeName('Scan.final.pdf'), 'Scan.final.kvector')
   assert.equal(explainError(new Error('saving as .svg is an export; save the drawing as .kvector')).key, 'error.saveAsExport')
+})
+
+test('a drawing whose own file is an SVG with its editing data saves over it; one read from another SVG does not', () => {
+  assert.ok(savesInPlace('brand/Logo.kvector', 'kvector') && savesInPlace('brand/Logo.svg', 'svg'))
+  assert.ok(!savesInPlace('Poster.svg', 'kvector') && !savesInPlace('Poster.svg', null), 'an SVG read as artwork saves as a .kvector beside it')
+  assert.ok(!savesInPlace('Scan.pdf', 'svg') && !savesInPlace('Scan.pdf', 'kvector'))
 })
 
 test('a paste takes the best flavour: SVG, then PDF, then a picture, then text', () => {
@@ -225,5 +232,30 @@ test('a drawing read from SVG is saved as a .kvector (its own Save refuses to wr
     }
   } finally {
     renamed.free()
+  }
+})
+
+test('a new drawing saves as an SVG carrying its editing data, which opens again as the same drawing', { skip }, () => {
+  const made = sdk.VectorDocument.create('Untitled vector.svg', 400, 300)
+  try {
+    made.execute('shape.rectangle', JSON.stringify({ x: 10, y: 10, width: 50, height: 30 }))
+    made.execute('text.add', JSON.stringify({ x: 40, y: 120, text: 'Kition' }))
+    const ownFormat = (doc) => JSON.parse(doc.execute('file.formatOptions', '{}')).id
+    assert.equal(ownFormat(made), 'svg')
+    assert.ok(savesInPlace('Untitled vector.svg', ownFormat(made)))
+    const bytes = made.save()
+    const text = new TextDecoder().decode(bytes)
+    assert.ok(text.includes('<svg') && text.includes('urn:kition-vector:editing'), 'an SVG carrying the drawing')
+    const again = sdk.VectorDocument.open('Untitled vector.svg', bytes)
+    try {
+      const shapes = (doc) => JSON.parse(doc.inspect()).layers.flatMap((layer) => layer.children ?? []).map((node) => ({ kind: node.kind, bounds: node.bounds }))
+      assert.deepEqual(shapes(again), shapes(made))
+      assert.equal(ownFormat(again), 'svg')
+      assert.deepEqual([...again.save()], [...bytes], 'saved again unchanged, the same bytes')
+    } finally {
+      again.free()
+    }
+  } finally {
+    made.free()
   }
 })

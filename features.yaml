@@ -52,7 +52,7 @@ features:
     commands: [file.new, file.close, file.activate, file.open, file.save, file.saveAs, file.saveCopy, file.revert, file.closeAll]
     paths: [bindings/wasm/src/lib.rs, bindings/wasm/src/files.rs, crates/engine/engine/src/cmd/fileio/save.rs, crates/engine/engine/src/cmd/edit.rs, bindings/wasm/src/gate.rs, bindings/wasm/src/hosting.rs, crates/engine/engine/src/file_access.rs]
     target: "Illustrator"
-    cases: [vector.file.documents/save-open-roundtrip, regressions/issue-writes-outside-workspace]
+    cases: [vector.file.documents/save-open-roundtrip, vector.file.documents/svg-default, regressions/issue-writes-outside-workspace]
     since: "2026-11-17"
   - id: vector.file.export
     title: "Export to PDF, DXF, EPS, screens, web and Office; format, PDF and print settings; package"

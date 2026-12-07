@@ -4,9 +4,11 @@
 //! holds it against the reopened one, and the change the receipt is made from against the change
 //! a read of the reopened file tells.
 //!
-//! Two ways to write the SVG back: with the editing data (`preserveEditing`, the native drawing in
-//! `<metadata>`), which must hold every family as `.kvector` does, and as plain SVG, which holds
-//! only what SVG says: the families that differ there are listed (printed), not failed.
+//! Three ways to write the SVG back: with the editing data (`preserveEditing`, the native drawing in
+//! `<metadata>`), which must hold every family as `.kvector` does; the kit's own save of a drawing
+//! whose file is such an SVG (what Kition creates and saves by default), which must too; and as
+//! plain SVG, which holds only what SVG says: the families that differ there are listed (printed),
+//! not failed.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
 
 use std::collections::BTreeMap;
@@ -47,15 +49,21 @@ fn svg_fixtures() -> Vec<(String, Vec<u8>)> {
     out
 }
 
-/// Per family (command), how many files it differed on, and the first difference seen.
+/// Per family (command), how many files it differed on, and the first difference seen, the SVG
+/// written back by this kit's SVG writer.
 fn round_trips(preserve: bool) -> (usize, BTreeMap<String, (usize, String)>) {
+    round_trips_of(svg_fixtures(), |doc| svg_of(doc, preserve))
+}
+
+/// [`round_trips`] of `files`, each SVG written back by `write`.
+fn round_trips_of(files: Vec<(String, Vec<u8>)>, write: impl Fn(&mut VectorDocument) -> Vec<u8>) -> (usize, BTreeMap<String, (usize, String)>) {
     let schema = VectorModel::schema();
     let mut held = 0;
     let mut differ: BTreeMap<String, (usize, String)> = BTreeMap::new();
-    for (file, bytes) in svg_fixtures() {
+    for (file, bytes) in files {
         let mut source = VectorDocument::open("Saved.svg", &bytes).unwrap();
         let scenarios = writes(&mut source);
-        let prepared = svg_of(&mut source, preserve);
+        let prepared = write(&mut source);
         for (command, params, selection) in scenarios {
             let mut note = |what: String| {
                 let entry = differ.entry(command.to_owned()).or_insert((0, String::new()));
@@ -79,7 +87,7 @@ fn round_trips(preserve: bool) -> (usize, BTreeMap<String, (usize, String)>) {
                 continue;
             }
             let live = document_content(doc.inspect().unwrap(), VOLATILE);
-            let mut reopened = VectorDocument::open("Saved.svg", &svg_of(&mut doc, preserve)).unwrap();
+            let mut reopened = VectorDocument::open("Saved.svg", &write(&mut doc)).unwrap();
             let disk = document_content(reopened.inspect().unwrap(), VOLATILE);
             if live != disk {
                 note(format!("the reopened SVG differs: {}", first_difference(&live, &disk, "")));
@@ -111,6 +119,19 @@ fn report(label: &str, held: usize, differ: &BTreeMap<String, (usize, String)>) 
 fn an_svg_written_back_with_its_editing_data_holds_every_family() {
     let (held, differ) = round_trips(true);
     report("with editing data", held, &differ);
+    assert!(differ.is_empty(), "{} families differ", differ.len());
+}
+
+#[test]
+fn the_kits_own_save_of_an_svg_with_its_editing_data_holds_every_family() {
+    // The fixtures as SVGs carrying their editing data: each opens as a drawing whose own file is
+    // that SVG, and `save` (no name: the file's own) writes such an SVG again.
+    let files: Vec<(String, Vec<u8>)> =
+        svg_fixtures().into_iter().filter(|(_, bytes)| kition_vector_svg::editing_data(&String::from_utf8_lossy(bytes)).is_some()).collect();
+    assert!(files.len() > 1, "{} SVG fixtures carry their editing data", files.len());
+    let (held, differ) = round_trips_of(files, |doc| doc.save(None).unwrap());
+    report("saved by the kit", held, &differ);
+    assert!(held > 0);
     assert!(differ.is_empty(), "{} families differ", differ.len());
 }
 

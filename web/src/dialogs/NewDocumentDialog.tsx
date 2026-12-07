@@ -11,10 +11,13 @@ export type NewPreset = { name: string; size?: string; width: number; height: nu
 /** `file.newPresets`'s answer: the presets by category (Recent, Saved, Mobile, Web, Print, …). */
 export type NewPresets = { categories: Array<{ name: string; presets: NewPreset[] }> }
 
-/** A file name without characters a file system refuses, never empty, ending in `.kvector`. */
+/**
+ * A file name without characters a file system refuses, never empty: a new drawing is an SVG
+ * carrying its editing data (what Kition creates), or a `.kvector` when the name asks for one.
+ */
 export function documentFileName(name: string, fallback: string) {
   const clean = name.replace(/[\\/:*?"<>|]+/g, ' ').trim() || fallback
-  return /\.kvector$/i.test(clean) ? clean : `${clean}.kvector`
+  return /\.(svg|kvector)$/i.test(clean) ? clean : `${clean}.svg`
 }
 
 const CUSTOM = 'custom'
@@ -58,7 +61,7 @@ export function NewDocumentDialog({ presets, onClose }: { presets: NewPresets | 
     setBusy(true)
     const engine = await KitEngine.create(engineManifest(), file, width, height)
     try {
-      await engine.execute('file.new', { ...(chosen ? { preset: chosen.name } : {}), name: file.replace(/\.kvector$/i, ''), width, height, units, orientation, artboards })
+      await engine.execute('file.new', { ...(chosen ? { preset: chosen.name } : {}), name: file.replace(/\.(svg|kvector)$/i, ''), width, height, units, orientation, artboards })
       const path = await host.exportFile(file, await engine.save())
       announceWritten(host, t, t('dialog.created', { path }), path)
     } catch (error) {
