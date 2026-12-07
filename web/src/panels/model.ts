@@ -6,8 +6,25 @@
 // Imports carry `.ts` so `node --test` loads this module as it is.
 import { colorHex, stopsCss, type EngineColor, type EngineStop } from '../color/paint.ts'
 
-/** The blending modes, by the engine's names. */
-export const BLEND_MODES = ['Normal', 'Darken', 'Multiply', 'Color Burn', 'Lighten', 'Screen', 'Color Dodge', 'Overlay', 'Soft Light', 'Hard Light', 'Difference', 'Exclusion', 'Hue', 'Saturation', 'Color', 'Luminosity'] as const
+/** The blend modes as the engine stores and takes them (`multiply`), each with the label the panel shows. */
+export const BLEND_MODES = [
+  ['normal', 'Normal'],
+  ['darken', 'Darken'],
+  ['multiply', 'Multiply'],
+  ['colorBurn', 'Color Burn'],
+  ['lighten', 'Lighten'],
+  ['screen', 'Screen'],
+  ['colorDodge', 'Color Dodge'],
+  ['overlay', 'Overlay'],
+  ['softLight', 'Soft Light'],
+  ['hardLight', 'Hard Light'],
+  ['difference', 'Difference'],
+  ['exclusion', 'Exclusion'],
+  ['hue', 'Hue'],
+  ['saturation', 'Saturation'],
+  ['color', 'Color'],
+  ['luminosity', 'Luminosity'],
+] as const
 
 /** The arrowheads `stroke.set` knows, in the Stroke panel's order. */
 export const ARROWHEADS = [

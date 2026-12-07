@@ -227,7 +227,7 @@ fn describe(s: &mut Session, _: &Value) -> Result<Value> {
         "basic": s.prefs.new_art_basic,
         "appearance": s.new_art(),
         "opacity": opacity,
-        "blend": blend.label(),
+        "blend": blend.word(),
         "graphicStyle": style,
         "inherited": s.paint.inherited,
     }))

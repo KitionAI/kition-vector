@@ -60,7 +60,7 @@ fn mask_options_act_on_the_masked_object_while_editing() {
     let info = s.execute("transparency.opacityMaskInfo", &json!({})).unwrap();
     assert_eq!(info[0]["id"], obj.0);
     // Opacity and blend go to the masked object too, not to the mask art.
-    s.execute("transparency.set", &json!({"opacity": 0.4, "blend": "Multiply"})).unwrap();
+    s.execute("transparency.set", &json!({"opacity": 0.4, "blend": "multiply"})).unwrap();
     let n = doc(&s).node(obj).unwrap();
     assert!((n.opacity - 0.4).abs() < 1e-6 && n.blend == kition_vector_color::BlendMode::Multiply);
     let info = s.execute("transparency.info", &json!({})).unwrap();
@@ -178,12 +178,12 @@ fn info_reports_mixed_values_as_null() {
     let mut s = session();
     let (a, b) = (rect(&mut s, 0.0, 100.0), rect(&mut s, 120.0, 100.0));
     s.execute("transparency.set", &json!({"ids": [a.0], "opacity": 0.5, "isolate": true})).unwrap();
-    s.execute("transparency.set", &json!({"ids": [a.0, b.0], "blend": "Screen"})).unwrap();
+    s.execute("transparency.set", &json!({"ids": [a.0, b.0], "blend": "screen"})).unwrap();
     s.execute("select.set", &json!({"ids": [a.0, b.0]})).unwrap();
     let info = s.execute("transparency.info", &json!({})).unwrap();
     assert_eq!(
         info,
-        json!({"ids": [a.0, b.0], "opacity": null, "blend": "Screen", "isolate": null, "knockout": "neutral", "knockoutShape": false, "editingMask": null, "pageIsolatedBlending": false, "pageKnockoutGroup": false})
+        json!({"ids": [a.0, b.0], "opacity": null, "blend": "screen", "isolate": null, "knockout": "neutral", "knockoutShape": false, "editingMask": null, "pageIsolatedBlending": false, "pageKnockoutGroup": false})
     );
     let one = s.execute("transparency.info", &json!({"id": a.0})).unwrap();
     assert_eq!((one["opacity"].clone(), one["isolate"].clone()), (json!(0.5), json!(true)));

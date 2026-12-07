@@ -11,6 +11,7 @@ import { mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { chromium, webkit } from 'playwright'
 import { createServer } from 'vite'
+import { paintText } from '../src/inspected.ts'
 
 const which = process.argv[2] ?? 'chromium'
 const locale = process.env.LOCALE ?? 'en-US'
@@ -52,7 +53,13 @@ try {
   const details = async () => (await page.evaluate(async () => window.devHost.connection().ai.inspect())).details
   const run = async (command, params = {}) => (await page.evaluate(([c, p]) => window.devHost.connection().ai.run([{ command: c, params: p }], false), [command, params])).completed?.[0]?.result
   const nodes = async () => (await details()).layers.flatMap((layer) => layer.children)
-  const node = async (id) => (await nodes()).find((item) => item.id === id)
+  /** Channel `at` (0 red, 1 green, 2 blue) of an RGB `kdm.Color`, 0–255. */
+  const byte = (color, at) => parseInt(color?.rgb?.slice(1 + 2 * at, 3 + 2 * at) ?? '', 16)
+  /** Object `id`, its fill and stroke as short texts (`#rrggbb`, `None`). */
+  const node = async (id) => {
+    const item = (await nodes()).find((each) => each.id === id)
+    return item && { ...item, fill: paintText(item.fill), stroke: paintText(item.stroke) }
+  }
   const steps = async () => (await details()).history.length
   const proxies = () => run('paint.proxies', {})
   const tool = (id) => kit.getByTestId(`vector-tool-${id}`)
@@ -87,7 +94,7 @@ try {
       const [y0] = span(rows)
       return { x0, y0, x1, scale: canvas.width / canvas.clientWidth }
     })
-    const board = (await details()).artboards[0]
+    const board = (await details()).artboards[0].frame
     const zoom = (found.x1 - found.x0 + 1) / found.scale / board.width
     const left = box.x + found.x0 / found.scale - board.x * zoom
     const top = box.y + found.y0 / found.scale - board.y * zoom
@@ -96,13 +103,13 @@ try {
   const view = await calibrate()
   const centre = (bounds) => view.toScreen(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)
   const all = await nodes()
-  const ellipse = all.find((item) => item.kind === 'Ellipse')
-  const rect = all.find((item) => item.kind.includes('Rect'))
-  const star = all.find((item) => item.kind === 'Path')
+  const ellipse = all.find((item) => item.live?.kind === 'ellipse')
+  const rect = all.find((item) => item.live?.kind === 'rectangle')
+  const star = all.find((item) => (item.kind === 'path' && !item.live && !item.guide))
   // The rectangle is clicked near its top-right corner, clear of the ellipse moved over it.
   const spot = (item, bounds) => (item.id === rect.id ? view.toScreen(bounds.x + bounds.width * 0.9, bounds.y + bounds.height * 0.12) : centre(bounds))
   const clickOn = async (item, modifiers = []) => {
-    const at = spot(item, (await node(item.id)).bounds)
+    const at = spot(item, (await node(item.id)).frame)
     for (const key of modifiers) await page.keyboard.down(key)
     await page.mouse.click(at.x, at.y)
     for (const key of modifiers) await page.keyboard.up(key)
@@ -261,7 +268,7 @@ try {
   await page.waitForTimeout(500)
   const recoloured = await proxies()
   const blue = recoloured?.fill?.gradient?.stops?.[1]?.color
-  step('a stop recoloured in the picker keeps the gradient, one step', recoloured?.fill?.kind === 'gradient' && blue && Math.round(blue.b * 255) === 255 && Math.round(blue.r * 255) === 0x22 && (await steps()) === before + 1, JSON.stringify({ type: recoloured?.fill?.kind, blue, steps: await steps(), before }))
+  step('a stop recoloured in the picker keeps the gradient, one step', recoloured?.fill?.kind === 'gradient' && blue && byte(blue, 2) === 255 && byte(blue, 0) === 0x22 && (await steps()) === before + 1, JSON.stringify({ type: recoloured?.fill?.kind, blue, steps: await steps(), before }))
   await shot('gradient-panel')
 
   // Reverse and Radial.
@@ -279,7 +286,7 @@ try {
   await page.keyboard.press('g')
   await until(() => pressed('gradient'), 30)
   await page.waitForTimeout(400)
-  const box = (await details()).selectionBounds
+  const box = (await details()).selectionFrame
   const stopsNow = (await proxies())?.fill?.gradient?.stops ?? []
   const lastStop = stopsNow.at(-1)
   const chip = view.toScreen(box.x + box.width * (lastStop?.offset ?? 1), box.y + box.height / 2 + 10 / view.zoom)
@@ -294,7 +301,7 @@ try {
   }
   const annotated = await proxies()
   const green = annotated?.fill?.gradient?.stops?.at(-1)?.color
-  step('a stop double-clicked on the canvas opens the Color Picker, and recolours that stop as one step', asked && annotated?.fill?.kind === 'gradient' && green && Math.round(green.g * 255) === 0xaa && (await steps()) === before + 1, JSON.stringify({ asked, green, steps: await steps(), before }))
+  step('a stop double-clicked on the canvas opens the Color Picker, and recolours that stop as one step', asked && annotated?.fill?.kind === 'gradient' && green && byte(green, 1) === 0xaa && (await steps()) === before + 1, JSON.stringify({ asked, green, steps: await steps(), before }))
   await page.keyboard.press('Escape')
   await page.keyboard.press('v')
   await until(() => pressed('selection'), 30)
@@ -304,14 +311,14 @@ try {
   const xField = kit.getByTestId('vector-bounds-X')
   await xField.fill('50+25')
   await xField.press('Tab')
-  await until(async () => Math.round((await details()).selectionBounds.x) === 75)
+  await until(async () => Math.round((await details()).selectionFrame.x) === 75)
   const focused = await kit.locator(':focus').getAttribute('data-testid').catch(() => null)
-  step('X takes 50+25 as 75, and Tab moves on to Y', Math.round((await details()).selectionBounds.x) === 75 && focused === 'vector-bounds-Y', JSON.stringify({ x: (await details()).selectionBounds.x, focused }))
+  step('X takes 50+25 as 75, and Tab moves on to Y', Math.round((await details()).selectionFrame.x) === 75 && focused === 'vector-bounds-Y', JSON.stringify({ x: (await details()).selectionFrame.x, focused }))
   await page.keyboard.press('Escape')
 
   // The reference point: the centre makes X the centre's place.
   await kit.getByTestId('vector-reference-4').click()
-  const bounds = (await details()).selectionBounds
+  const bounds = (await details()).selectionFrame
   await until(async () => Number(await xField.inputValue()) === Math.round((bounds.x + bounds.width / 2) * 100) / 100)
   step('the centre reference point shows X at the centre', Number(await xField.inputValue()) === Math.round((bounds.x + bounds.width / 2) * 100) / 100, await xField.inputValue())
   await kit.getByTestId('vector-reference-0').click()
@@ -355,9 +362,9 @@ try {
   await kit.getByTestId('vector-align-to').selectOption('artboard')
   before = await steps()
   await kit.getByTestId('vector-align-left').click()
-  const board = (await details()).artboards[0]
-  await until(async () => Math.round((await node(ellipse.id)).bounds.x) === Math.round(board.x) && Math.round((await node(rect.id)).bounds.x) === Math.round(board.x))
-  step('Align to the artboard puts both objects on its left edge, one step', Math.round((await node(ellipse.id)).bounds.x) === Math.round(board.x) && Math.round((await node(rect.id)).bounds.x) === Math.round(board.x) && (await steps()) === before + 1)
+  const board = (await details()).artboards[0].frame
+  await until(async () => Math.round((await node(ellipse.id)).frame.x) === Math.round(board.x) && Math.round((await node(rect.id)).frame.x) === Math.round(board.x))
+  step('Align to the artboard puts both objects on its left edge, one step', Math.round((await node(ellipse.id)).frame.x) === Math.round(board.x) && Math.round((await node(rect.id)).frame.x) === Math.round(board.x) && (await steps()) === before + 1)
   // Again: nothing moves, and the panel says so.
   await kit.getByTestId('vector-align-left').click()
   const said = await until(async () => (await kit.locator('.kui-toast').filter({ hasText: /moved|移动/ }).count()) > 0, 30)
@@ -370,7 +377,7 @@ try {
   before = await steps()
   await kit.getByTestId('vector-distribute-hcenter').click()
   await until(async () => (await steps()) === before + 1)
-  const centres = (await nodes()).map((item) => item.bounds.x + item.bounds.width / 2).sort((a, b) => a - b)
+  const centres = (await nodes()).map((item) => item.frame.x + item.frame.width / 2).sort((a, b) => a - b)
   step('Distribute horizontal centres spaces the centres evenly, one step', Math.abs(centres[1] - centres[0] - (centres[2] - centres[1])) < 0.5 && (await steps()) === before + 1, JSON.stringify(centres))
   // Back to where they were before Align and Distribute.
   await page.keyboard.press(`${primary}+z`)

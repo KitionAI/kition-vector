@@ -212,7 +212,7 @@ mod tests {
         let a = rect(&mut s, 0.0, "#000000", 1.0);
         let b = rect(&mut s, 20.0, "#000000", 1.0);
         s.execute("select.set", &json!({"ids": [b]})).unwrap();
-        s.execute("transparency.set", &json!({"opacity": 0.5, "blend": "Multiply"})).unwrap();
+        s.execute("transparency.set", &json!({"opacity": 0.5, "blend": "multiply"})).unwrap();
         s.execute("magicWand.set", &json!({"opacity": true})).unwrap();
         s.execute("select.magicWand", &json!({"id": a})).unwrap();
         assert_eq!(selected(&s), [a]);

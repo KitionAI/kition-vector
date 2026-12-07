@@ -2,12 +2,17 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFile } from 'node:fs/promises'
 import init, { VectorDocument } from '../public/engine/kition_vector_kit.js'
+import { paintText } from '../src/inspected.ts'
 
 await init({ module_or_path: await readFile(new URL('../public/engine/kition_vector_kit_bg.wasm', import.meta.url)) })
 const name = 'Shared.kvector'
 const run = (doc, command, params) => JSON.parse(doc.execute(command, JSON.stringify(params)))
 const objects = doc => JSON.parse(doc.inspect()).layers.flatMap(layer => layer.children)
-const find = (doc, id) => objects(doc).find(node => node.id === id)
+/** Object `id` of `doc`, its fill as a short text (`#rrggbb`). */
+const find = (doc, id) => {
+  const node = objects(doc).find(node => node.id === id)
+  return node && { ...node, fill: paintText(node.fill) }
+}
 const fill = (doc, ids, color) => run(doc, 'paint.setFill', { ids, color })
 const insert = (doc, id, insert) => run(doc, 'text.editRange', { id, start: 1, end: 1, insert })
 const checkpoint = doc => [doc.save(name), doc.snapshot(), doc.blobs()]
@@ -130,8 +135,8 @@ test('simultaneous additions keep both selections and reopen to one native drawi
   submit(b)
   assert.deepEqual(selected(a), aSelected)
   assert.deepEqual(selected(b), bSelected)
-  assert.equal(find(a, mine).bounds.x, 15)
-  assert.equal(find(b, theirs).bounds.x, 190)
+  assert.equal(find(a, mine).frame.x, 15)
+  assert.equal(find(b, theirs).frame.x, 190)
   const saved = checkpoint(a)
   assert.deepEqual(checkpoint(b), saved)
   assert.deepEqual(checkpoint(join(saved)), saved)

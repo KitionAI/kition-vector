@@ -252,7 +252,7 @@ test('the Stroke, Appearance and Align panels\' parameters run', { skip }, () =>
   for (const params of [{ weight: 4 }, { cap: 'round' }, { join: 'bevel' }, { miterLimit: 4 }, { align: 'inside' }, { dash: withDash([12, 12], 0, 4) }, { alignDashes: true }, { startArrow: 'Arrow' }, { endArrow: 'Circle' }, { arrowAlign: 'tip' }, { profile: 'lens' }]) {
     execute(doc, 'stroke.set', params)
   }
-  for (const blend of BLEND_MODES) execute(doc, 'transparency.set', { blend })
+  for (const [blend] of BLEND_MODES) execute(doc, 'transparency.set', { blend })
   execute(doc, 'transparency.set', { opacity: 0.4 })
   assert.equal(execute(doc, 'transparency.info').opacity, 0.4)
   execute(doc, 'object.setBounds', boundsParams('x', 100, 4))

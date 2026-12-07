@@ -140,7 +140,7 @@ fn save_and_load_round_trip_with_patterns_and_unlinked_swatches() {
     let id = rect(&mut s, 0.0, 0.0, 40.0, 40.0);
     run(&mut s, "paint.setFill", json!({"swatch": "Dots"}));
     run(&mut s, "paint.setStroke", json!({"swatch": "Red"}));
-    run(&mut s, "transparency.set", json!({"opacity": 0.5, "blend": "Multiply"}));
+    run(&mut s, "transparency.set", json!({"opacity": 0.5, "blend": "multiply"}));
     run(&mut s, "graphicStyle.new", json!({"name": "Dotted", "id": id.0}));
     let r = run(&mut s, "graphicStyle.saveLibrary", json!({"names": ["Dotted", "Sunshine"], "name": "Kit"}));
     assert_eq!(r["count"], 2);

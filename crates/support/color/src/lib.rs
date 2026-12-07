@@ -330,7 +330,7 @@ impl Color {
     }
 
     /// The colour a `kdm.Color` names, or why a drawing cannot hold it: a drawing's colours are
-    /// RGB, CMYK, Gray or Lab, opaque (an object's opacity is its own), without transforms; a spot
+    /// RGB (an `rgbFloat` colour clamped to 0–1), CMYK, Gray or Lab, opaque (an object's opacity is its own), without transforms; a spot
     /// colour is a swatch (`swatch`, `tint`).
     pub fn from_kdm(c: &kition_kdm::color::Color) -> Result<Color, String> {
         use kition_kdm::color::ColorBase;
@@ -344,6 +344,11 @@ impl Color {
         };
         match &c.base {
             ColorBase::Rgb(rgb) => plain().map(|()| Color::rgb8(rgb.0, rgb.1, rgb.2)),
+            // A drawing's RGB runs from 0 to 1: a high-dynamic-range colour is clamped to it.
+            ColorBase::RgbFloat([r, g, b]) => {
+                let unit = |v: f64| if v.is_nan() { 0.0 } else { narrow(v.clamp(0.0, 1.0)) };
+                plain().map(|()| Color::rgb(unit(*r), unit(*g), unit(*b)))
+            }
             ColorBase::Gray(level) => plain().map(|()| Color::gray(narrow(((1.0 - level) * 1e9).round() / 1e9))),
             ColorBase::Cmyk([cy, m, y, k]) => plain().map(|()| Color::cmyk(narrow(*cy), narrow(*m), narrow(*y), narrow(*k))),
             ColorBase::Lab([l, a, b]) => plain().map(|()| Color::lab(narrow(*l), narrow(*a), narrow(*b))),
@@ -483,6 +488,13 @@ impl Paint {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// An `rgbFloat` colour is clamped to the drawing's 0–1 RGB.
+    #[test]
+    fn rgb_float_is_clamped() {
+        let c = Color::from_kdm(&kition_kdm::color::Color::rgb_float(1.5, 0.5, -0.25)).unwrap();
+        assert_eq!(c, Color::rgb(1.0, 0.5, 0.0));
+    }
 
     #[test]
     fn hex_roundtrip() {

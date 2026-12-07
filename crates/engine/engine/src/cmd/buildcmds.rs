@@ -657,13 +657,11 @@ fn lp_info(s: &mut Session, p: &Value) -> Result<Value> {
         .iter()
         .map(|f| {
             let bb = f.geometric_bounds().unwrap_or(Rect::ZERO);
-            json!({ "id": f.id.0, "fill": f.appearance.fill_paint().label(), "frame": json!({ "x": bb.x0, "y": bb.y0, "width": bb.width(), "height": bb.height() }) })
+            json!({ "id": f.id.0, "fill": f.appearance.fill_paint(), "frame": json!({ "x": bb.x0, "y": bb.y0, "width": bb.width(), "height": bb.height() }) })
         })
         .collect();
-    let edges: Vec<Value> = b::edges(n)
-        .iter()
-        .map(|e| json!({ "id": e.id.0, "stroke": e.appearance.stroke_paint().label(), "width": e.appearance.stroke_width() }))
-        .collect();
+    let edges: Vec<Value> =
+        b::edges(n).iter().map(|e| json!({ "id": e.id.0, "stroke": e.appearance.stroke_paint(), "width": e.appearance.stroke_width() })).collect();
     let sources = b::sources(n).and_then(|g| g.children()).map(|c| c.len()).unwrap_or(0);
     Ok(json!({ "faces": faces, "edges": edges, "sources": sources }))
 }

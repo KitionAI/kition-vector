@@ -47,8 +47,8 @@ export function AppearanceSection({ info }: { info: VectorInfo }) {
             <div className="vector-field" data-wide>
               <Choice
                 label={t('appearance.blend')}
-                value={transparency ? (transparency.blend ?? '') : 'Normal'}
-                choices={[...(transparency && transparency.blend === null ? [['', t('paint.mixed')] as const] : []), ...BLEND_MODES.map((mode) => [mode, p(mode)] as const)]}
+                value={transparency ? (transparency.blend ?? '') : 'normal'}
+                choices={[...(transparency && transparency.blend === null ? [['', t('paint.mixed')] as const] : []), ...BLEND_MODES.map(([mode, label]) => [mode, p(label)] as const)]}
                 disabled={readOnly}
                 onChange={(blend) => {
                   if (blend) void run('transparency.set', { blend })

@@ -170,12 +170,12 @@ fn a_colour_given_to_selected_characters_colours_only_them() {
     assert_ne!(colours[0].1, colours[1].1, "{colours:?}");
     assert_eq!(colours[0].1, colours[2].1, "the characters outside the selection keep their colour: {colours:?}");
     // The panels read the selected characters' colour.
-    assert_eq!(typing(&doc)["character"]["fill"], "#e03131");
+    assert_eq!(typing(&doc)["character"]["fill"], json!({"kind": "solid", "color": {"rgb": "#E03131"}}));
     // With the type selected but not edited, the colour is the whole object's again.
     doc.key("Escape", ToolMods::default(), 1.0).unwrap();
     run(&mut doc, "paint.setFill", json!({ "color": "#2266ff" }));
     let runs = run(&mut doc, "text.getRange", json!({ "id": id }))["runs"].clone();
     let fills: Vec<String> = runs.as_array().unwrap().iter().map(|r| r["style"]["fill"].to_string()).collect();
     assert!(fills.windows(2).all(|pair| pair[0] == pair[1]), "every character takes it: {fills:?}");
-    assert_eq!(typing(&doc)["character"]["fill"], "#2266ff");
+    assert_eq!(typing(&doc)["character"]["fill"], json!({"kind": "solid", "color": {"rgb": "#2266FF"}}));
 }

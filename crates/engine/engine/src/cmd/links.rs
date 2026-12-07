@@ -84,7 +84,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Go To Link",
             [],
             None,
-            "{id?} select image or placed document `id` (default: the first selected one); the Links panel scrolls it into view → {id, bounds: [x0, y0, x1, y1]}",
+            "{id?} select image or placed document `id` (default: the first selected one); the Links panel scrolls it into view → {id, frame: {x, y, width, height}}",
             has_doc,
             go_to
         ),
@@ -1014,7 +1014,7 @@ fn go_to(s: &mut Session, p: &Value) -> Result<Value> {
     let id = linked_param(st, p, "linkedFile.goTo")?;
     let b = st.doc.node(id).and_then(Node::geometric_bounds).unwrap_or_default();
     s.select(|_, sel| sel.set([id]))?;
-    Ok(json!({ "id": id.0, "bounds": [b.x0, b.y0, b.x1, b.y1] }))
+    Ok(json!({ "id": id.0, "frame": { "x": b.x0, "y": b.y0, "width": b.width(), "height": b.height() } }))
 }
 
 fn embed(s: &mut Session, p: &Value) -> Result<Value> {

@@ -83,7 +83,7 @@ fn rasterized_areas_follow_the_balance_and_raster_effects() {
     // Balance 0 rasterizes the group whole: a complex region, also among all rasterized ones.
     let v = preview(&mut s, json!({"highlight": "rasterizedRegions", "balance": 0}));
     assert_eq!((v["counts"]["rasterizedRegions"].as_u64(), v["counts"]["allRasterized"].as_u64()), (Some(1), Some(1)));
-    let r = &v["regions"][0]["bounds"];
+    let r = &v["regions"][0]["frame"];
     assert!(r["x"].as_f64().unwrap() <= 10.0 && r["width"].as_f64().unwrap() >= 150.0, "{r}");
     // A raster effect rasterizes where it reaches, whatever the balance.
     let e = rect(&mut s, 200.0, 200.0, 50.0, 50.0, "#20a040");

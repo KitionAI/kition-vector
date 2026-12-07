@@ -185,7 +185,7 @@ fn export_selection_crops_to_the_selection() {
 fn export_selection_reports_the_encoders_warnings() {
     let mut s = session();
     s.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 50, "height": 50})).unwrap();
-    s.execute("transparency.set", &json!({"blend": "Multiply"})).unwrap();
+    s.execute("transparency.set", &json!({"blend": "multiply"})).unwrap();
     let warnings = |v: &serde_json::Value| v["warnings"].as_array().cloned().unwrap_or_else(|| panic!("no warnings key: {v}"));
     // Control: nothing approximated.
     let (ids, _) = selection_bounds(&mut s);

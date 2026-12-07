@@ -66,7 +66,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Placed File Info",
             [],
             None,
-            "{path?, name?, dataBase64?, page?, crop?, password?, thumbnail?: px} what file.place would place, without placing it → {name, format, width, height (px at 100%), pixelWidth?, pixelHeight?, ppi?: [x, y], colorMode?: RGB|Grayscale|CMYK (raster images), warnings, thumbnailBase64?: PNG of at most `thumbnail` (≤ 512) px on its longer side}. The file comes by path, or by name and dataBase64",
+            "{path?, name?, dataBase64?, page?, crop?, password?, thumbnail?: px} what file.place would place, without placing it → {name, format, width, height (px at 100%), pixelWidth?, pixelHeight?, ppi?: [x, y], colorMode?: rgb|gray|cmyk (raster images), warnings, thumbnailBase64?: PNG of at most `thumbnail` (≤ 512) px on its longer side}. The file comes by path, or by name and dataBase64",
             always,
             info
         ),
@@ -75,7 +75,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Image Info",
             [],
             None,
-            "{id?} an image object (default: the one selected) → {id, name, linked, link, colorMode: RGB|Grayscale|CMYK, pixelWidth, pixelHeight, ppi: [x, y] at its placed size, width, height}",
+            "{id?} an image object (default: the one selected) → {id, name, linked, link, colorMode: rgb|gray|cmyk, pixelWidth, pixelHeight, ppi: [x, y] at its placed size, width, height}",
             has_doc,
             image_info
         ),
@@ -512,6 +512,7 @@ fn queue(s: &mut Session, p: &Value) -> Result<Value> {
 // ---------- queries ----------
 
 /// The colour mode an image file stores its pixels in.
+/// An image file's colour mode, as a word: `gray`, `cmyk` or `rgb`.
 fn color_mode(bytes: &[u8]) -> &'static str {
     use image::{ExtendedColorType as E, ImageDecoder as _};
     let kind = image::ImageReader::new(std::io::Cursor::new(bytes))
@@ -520,9 +521,9 @@ fn color_mode(bytes: &[u8]) -> &'static str {
         .and_then(|r| r.into_decoder().ok())
         .map(|d| d.original_color_type());
     match kind {
-        Some(E::L1 | E::La1 | E::L2 | E::La2 | E::L4 | E::La4 | E::L8 | E::La8 | E::L16 | E::La16) => "Grayscale",
-        Some(E::Cmyk8 | E::Cmyk16) => "CMYK",
-        _ => "RGB",
+        Some(E::L1 | E::La1 | E::L2 | E::La2 | E::L4 | E::La4 | E::L8 | E::La8 | E::L16 | E::La16) => "gray",
+        Some(E::Cmyk8 | E::Cmyk16) => "cmyk",
+        _ => "rgb",
     }
 }
 
@@ -580,7 +581,7 @@ pub(crate) fn image_info(s: &mut Session, p: &Value) -> Result<Value> {
         "name": n.display_name(),
         "linked": im.link.is_some(),
         "link": im.link.as_ref().map(|l| &l.path),
-        "colorMode": st.doc.images.get(&im.key).map_or("RGB", |b| color_mode(&b.bytes)),
+        "colorMode": st.doc.images.get(&im.key).map_or("rgb", |b| color_mode(&b.bytes)),
         "pixelWidth": im.width,
         "pixelHeight": im.height,
         "ppi": [ppi(a, b), ppi(c, d)],

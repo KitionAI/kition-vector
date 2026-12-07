@@ -361,7 +361,7 @@ fn info(s: &mut Session, p: &Value) -> Result<Value> {
     Ok(json!({
         "ids": i.ids.iter().map(|id| id.0).collect::<Vec<_>>(),
         "opacity": i.opacity,
-        "blend": i.blend.map(BlendMode::label),
+        "blend": i.blend.map(BlendMode::word),
         "isolate": i.isolate,
         "knockout": i.knockout.map(Knockout::label),
         "knockoutShape": i.knockout_shape,

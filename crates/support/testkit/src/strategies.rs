@@ -169,7 +169,7 @@ pub const PATHFINDER: [&str; 10] = [
 const ARRANGE: [&str; 5] =
     ["arrange.bringToFront", "arrange.bringForward", "arrange.sendBackward", "arrange.sendToBack", "arrange.sendToCurrentLayer"];
 const COLORS: [&str; 6] = ["#ff0000", "#00ff00", "#0000ff", "#222222", "#ffffff", "#ffcc00"];
-const BLENDS: [&str; 4] = ["Normal", "Multiply", "Screen", "Difference"];
+const BLENDS: [&str; 4] = ["normal", "multiply", "screen", "difference"];
 const PASTE: [&str; 4] = ["edit.paste", "edit.pasteInFront", "edit.pasteInBack", "edit.pasteInPlace"];
 
 fn coord() -> impl Strategy<Value = f64> {

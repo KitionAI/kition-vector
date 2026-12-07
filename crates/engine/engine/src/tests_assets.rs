@@ -61,7 +61,7 @@ fn multiple_gives_an_asset_per_object_and_single_one_of_them_all() {
     let list = assets(&mut s);
     assert_eq!(list.len(), 3);
     assert_eq!(list[2]["nodes"], json!([a, b]), "one asset of both, back to front");
-    assert_eq!(list[2]["bounds"], json!([10.0, 10.0, 70.0, 20.0]), "the crop is the art's bounds");
+    assert_eq!(list[2]["frame"], json!({"x": 10.0, "y": 10.0, "width": 70.0, "height": 20.0}), "the crop is the art's bounds");
     // Collecting the same art again keeps its assets (and isn't an undo step).
     let steps = undo_len(&s);
     let again = run(&mut s, "asset.add", json!({"ids": [b, a]}));
@@ -99,7 +99,7 @@ fn moving_the_art_moves_the_crop() {
     let before = files(&run(&mut s, "asset.export", json!({})));
     run(&mut s, "select.set", json!({"ids": [a]}));
     run(&mut s, "object.move", json!({"dx": 40, "dy": 25}));
-    assert_eq!(assets(&mut s)[0]["bounds"], json!([50.0, 35.0, 20.0, 20.0]));
+    assert_eq!(assets(&mut s)[0]["frame"], json!({"x": 50.0, "y": 35.0, "width": 20.0, "height": 20.0}));
     let after = files(&run(&mut s, "asset.export", json!({})));
     assert_eq!(before, after, "the same art, cropped the same way");
     assert_eq!(after[0].0, "Asset-1.png");

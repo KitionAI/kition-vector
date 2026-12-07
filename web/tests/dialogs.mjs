@@ -86,11 +86,11 @@ try {
   // The rectangle of the sample, selected alone with a click on the canvas (as a person selects:
   // the editor's menus follow its own state, which an agent's selection does not move).
   const region = await kit.getByTestId('vector-canvas-region').boundingBox()
-  const shape = (await details()).layers.flatMap((layer) => layer.children).find((node) => node.kind.includes('Rect'))
+  const shape = (await details()).layers.flatMap((layer) => layer.children).find((node) => node.live?.kind === 'rectangle')
   // The artboard is fitted; map its points to the screen (as tests/flow.mjs does).
   const toScreen = (x, y) => ({ x: region.x + 85 + (x / 800) * (region.width - 170), y: region.y + 30 + (y / 600) * ((region.width - 170) * 0.75) })
   const selectShape = async () => {
-    const center = toScreen(shape.bounds.x + shape.bounds.width / 2, shape.bounds.y + shape.bounds.height / 2)
+    const center = toScreen(shape.frame.x + shape.frame.width / 2, shape.frame.y + shape.frame.height / 2)
     await page.mouse.click(center.x, center.y)
     await until(async () => (await details()).selection.length === 1)
   }
@@ -152,7 +152,7 @@ try {
 
   // Object › Transform › Move…: 50 to the right, one step; Copy moves a copy.
   await selectShape()
-  const x0 = (await details()).selectionBounds.x
+  const x0 = (await details()).selectionFrame.x
   await openRow('Object', 'Transform', 'vector-cmd-object.move')
   await until(async () => (await dialog.count()) === 1, 40)
   await kit.getByTestId('vector-dialog-dx').fill('50')
@@ -160,8 +160,8 @@ try {
   await shot('move-dialog')
   await kit.getByTestId('vector-dialog-ok').click()
   await closed()
-  await until(async () => Math.round((await details()).selectionBounds.x - x0) === 50, 40)
-  const moved = (await details()).selectionBounds.x - x0
+  await until(async () => Math.round((await details()).selectionFrame.x - x0) === 50, 40)
+  const moved = (await details()).selectionFrame.x - x0
   step('Move… moves the selection by the distance typed, as one step', Math.round(moved) === 50 && (await details()).history.length === was.length + 1, `moved ${moved}`)
   const objects = async () => (await details()).layers.flatMap((layer) => layer.children).length
   const objectsBefore = await objects()

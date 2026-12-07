@@ -1188,8 +1188,7 @@ pub struct ClipPaint {
 /// Knockout Group state of a container (the Transparency panel's three-state checkbox). In a
 /// knockout group each child composites against the group's backdrop, so it hides the children
 /// below it instead of showing them through its transparency. Neutral passes the enclosing
-/// group's setting through to the children. Files from before the three states stored a bool:
-/// `true` loads as On, `false` as Neutral.
+/// group's setting through to the children.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Knockout {
     #[default]
@@ -1209,13 +1208,10 @@ impl Knockout {
             Knockout::On => "on",
         }
     }
-    /// A name ([`Self::label`], any case) or a bool as older files and commands wrote it.
+    /// The state a name ([`Self::label`]: `neutral`, `off`, `on`, as written) names.
     pub fn from_value(v: &serde_json::Value) -> Option<Self> {
-        match v {
-            serde_json::Value::Bool(b) => Some(Self::from(*b)),
-            serde_json::Value::String(s) => Self::ALL.into_iter().find(|k| k.label().eq_ignore_ascii_case(s.trim())),
-            _ => None,
-        }
+        let name = v.as_str()?;
+        Self::ALL.into_iter().find(|k| k.label() == name)
     }
     /// The state a click on the checkbox moves to: on → neutral → off → on.
     pub fn cycle(self) -> Self {
@@ -1233,12 +1229,6 @@ impl Knockout {
             Knockout::Off => false,
             Knockout::On => true,
         }
-    }
-}
-
-impl From<bool> for Knockout {
-    fn from(b: bool) -> Self {
-        if b { Knockout::On } else { Knockout::Neutral }
     }
 }
 

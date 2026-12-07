@@ -143,7 +143,8 @@ fn common(rows: impl Iterator<Item = Map<String, Value>>) -> Value {
     Value::Object(all)
 }
 
-/// A character style as the Character panel names its fields (`text.setRangeStyle`'s parameters).
+/// A character style as the Character panel names its fields (`text.setRangeStyle`'s parameters);
+/// its fill and stroke are the stored paints.
 fn character(style: &CharStyle) -> Map<String, Value> {
     let auto = |value: Option<f64>| value.map_or(json!("auto"), |v| json!(v));
     let json = json!({
@@ -157,8 +158,8 @@ fn character(style: &CharStyle) -> Map<String, Value> {
         "hScale": style.h_scale,
         "vScale": style.v_scale,
         "rotation": style.rotation,
-        "fill": style.fill.label(),
-        "stroke": style.stroke.label(),
+        "fill": style.fill,
+        "stroke": style.stroke,
         "strokeWidth": style.stroke_width,
         "underline": style.underline,
         "strikethrough": style.strikethrough,

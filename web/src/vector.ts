@@ -1,4 +1,5 @@
 import type { KitEngineInfo } from '@kition/sdk/editor'
+import { colorText, kindLabel, paintText, type InspectedColor, type InspectedPaint } from './inspected.ts'
 import { typingOf, type Typing } from './type/typing.ts'
 
 /** One row of the Layers panel: a layer or an object in it. */
@@ -78,51 +79,8 @@ export type VectorInfo = {
   typing: Typing
 }
 
-/** A `kdm.Color` as the engine reads it out (`{"rgb": "#RRGGBB"}`, `{"cmyk": [...]}`, ...). */
-type InspectedColor = { rgb?: string; cmyk?: number[]; gray?: number; lab?: number[] }
-/** A paint as the drawing stores it (`{"kind": "solid", "color": {...}}`, `{"kind": "none"}`, ...). */
-type InspectedPaint = { kind?: string; color?: InspectedColor; swatch?: string; tint?: number; pattern?: string; gradient?: { kind?: string } }
-
 /** A node as `file.inspect` reads it: the stored names (`kind` is the stored word, a live shape's `live.kind`, a group's `clip`). */
 type InspectedNode = { id?: number; name?: string; kind?: string; live?: { kind?: string }; guide?: boolean; clip?: boolean; repeatKind?: { kind?: string }; hidden?: boolean; locked?: boolean; color?: InspectedColor; template?: boolean; printable?: boolean; preview?: boolean; dimImages?: number | null; text?: string; fill?: InspectedPaint | null; stroke?: InspectedPaint | null; strokeWidth?: number; strokeOptions?: Partial<StrokeOptions> & { widthPoints?: number[][] | null }; frame?: Bounds; children?: InspectedNode[] }
-
-const KIND_LABELS: Record<string, string> = { layer: 'Layer', group: 'Group', path: 'Path', compound: 'Compound Path', text: 'Type', image: 'Image', symbolInstance: 'Symbol', blend: 'Blend', envelope: 'Envelope', mesh: 'Mesh', repeat: 'Repeat', placedDocument: 'Placed Document' }
-const LIVE_LABELS: Record<string, string> = { rectangle: 'Rectangle', ellipse: 'Ellipse', polygon: 'Polygon', line: 'Line', path: 'Path' }
-const REPEAT_LABELS: Record<string, string> = { radial: 'Radial Repeat', grid: 'Grid Repeat', mirror: 'Mirror Repeat' }
-
-/** The label the Layers panel shows for a node's stored kind (`Clip Group`, `Ellipse`, `Type`). */
-export function kindLabel(node: Pick<InspectedNode, 'kind' | 'live' | 'guide' | 'clip' | 'repeatKind'>): string {
-  const kind = node.kind ?? ''
-  if (kind === 'group') return node.clip === true ? 'Clip Group' : 'Group'
-  if (kind === 'path') return (node.live?.kind && LIVE_LABELS[node.live.kind]) || (node.guide === true ? 'Guide' : 'Path')
-  if (kind === 'repeat') return (node.repeatKind?.kind && REPEAT_LABELS[node.repeatKind.kind]) || 'Repeat'
-  return KIND_LABELS[kind] ?? kind
-}
-
-/** A colour's `#rrggbb` (an RGB colour), else its stored form as text. */
-function colorText(color: InspectedColor | undefined): string | null {
-  if (!color) return null
-  return typeof color.rgb === 'string' ? color.rgb.toLowerCase() : JSON.stringify(color)
-}
-
-/** A paint as a short text: `None`, `#rrggbb`, `<swatch> (#rrggbb)`, `<kind> gradient`, `pattern <name>`. */
-export function paintText(paint: InspectedPaint | null | undefined): string | null {
-  if (!paint || typeof paint !== 'object') return null
-  switch (paint.kind) {
-    case 'none':
-      return 'None'
-    case 'solid': {
-      const color = colorText(paint.color) ?? ''
-      return paint.swatch ? `${paint.swatch} (${color})` : color
-    }
-    case 'gradient':
-      return `${paint.gradient?.kind ?? ''} gradient`.trim()
-    case 'pattern':
-      return `pattern ${paint.pattern ?? ''}`
-    default:
-      return null
-  }
-}
 
 /** The stroke options of `node`, with the engine's defaults where it leaves one out. */
 function strokeOptionsOf(options: InspectedNode['strokeOptions']): StrokeOptions | null {

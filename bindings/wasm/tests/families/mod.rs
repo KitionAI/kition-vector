@@ -80,7 +80,7 @@ pub fn writes(doc: &mut VectorDocument) -> Vec<Write> {
         ("paint.setFill", json!({"ids":[a],"swatch":"Saved"}), None),
         ("paint.setStroke", json!({"ids":[a],"color":{"cmyk":[0.1,0.2,0.3,0.4]}}), None),
         ("stroke.set", json!({"ids":[a],"weight":2.345,"dash":[3,2]}), None),
-        ("transparency.set", json!({"ids":[a],"opacity":0.33,"blend":"Multiply"}), None),
+        ("transparency.set", json!({"ids":[a],"opacity":0.33,"blend":"multiply"}), None),
         ("transparency.makeOpacityMask", json!({"ids":[a, b]}), None),
         ("appearance.addFill", json!({"ids":[a]}), None),
         ("appearance.setItem", json!({"ids":[a],"index":0,"opacity":0.5}), None),

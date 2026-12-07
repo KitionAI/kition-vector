@@ -112,7 +112,7 @@ try {
   step('Open on the notice opens the new drawing in the editor', (await nodes()).length === 0 && (await details()).artboards.length === 1)
 
   // ---------- Draw by hand: a rectangle, a word, a guide ----------
-  const board = (await details()).artboards[0]
+  const board = (await details()).artboards[0].frame
   const surface = kit.getByTestId('kit-canvas-surface')
   // Where a drawing's point is on the screen, from the white artboard's pixels.
   const calibrate = async () => {
@@ -163,7 +163,7 @@ try {
   // The click places point type with its placeholder selected; typing replaces it.
   await until(async () => (await details()).typing?.editing != null, 30)
   await page.keyboard.type('Kition', { delay: 20 })
-  await until(async () => (await nodes()).some((node) => node.kind === 'Type' && node.text === 'Kition'), 30)
+  await until(async () => (await nodes()).some((node) => node.kind === 'text' && node.text === 'Kition'), 30)
   await page.keyboard.press('Escape')
   await until(async () => (await details()).typing?.editing == null, 30)
   await page.waitForTimeout(200)
@@ -188,7 +188,7 @@ try {
   await page.keyboard.press(`${primary}+s`)
   const saved = await until(async () => (await file('Card.svg')).version > before, 100)
   step('Cmd+S saves the drawing through the host', saved)
-  const shape = (list) => JSON.stringify(list.map((node) => ({ kind: node.kind, name: node.name, bounds: node.bounds && Object.fromEntries(Object.entries(node.bounds).map(([key, value]) => [key, Math.round(value * 100) / 100])) })))
+  const shape = (list) => JSON.stringify(list.map((node) => ({ kind: node.kind, live: node.live, name: node.name, frame: node.frame && Object.fromEntries(Object.entries(node.frame).map(([key, value]) => [key, Math.round(value * 100) / 100])) })))
   await page.evaluate(() => window.devHost.reload())
   await openIn('Card.svg')
   await page.waitForTimeout(1200)
@@ -228,9 +228,9 @@ try {
     }, svgMarkup)
   }
   const pastedSvg = await until(async () => (await nodes()).length === count + 2, 80)
-  const added = (await nodes()).filter((node) => !reopened.some((old) => old.id === node.id) && node.id !== image?.id).map((node) => node.kind)
+  const added = (await nodes()).filter((node) => !reopened.some((old) => old.id === node.id) && node.id !== image?.id).map((node) => node.live?.kind ?? node.kind)
   await shot('files-pasted-svg')
-  step('SVG markup on the system clipboard pastes as editable art (a rectangle and a circle), one step', pastedSvg && added.includes('Rectangle') && added.includes('Ellipse') && (await steps()) === history + 1, JSON.stringify({ added, steps: (await steps()) - history }))
+  step('SVG markup on the system clipboard pastes as editable art (a rectangle and a circle), one step', pastedSvg && added.includes('rectangle') && added.includes('ellipse') && (await steps()) === history + 1, JSON.stringify({ added, steps: (await steps()) - history }))
 
   // ---------- Copy out: SVG text and PNG on the system clipboard; pasted back as the engine's copy ----------
   if (which === 'chromium') {
@@ -252,7 +252,7 @@ try {
     await page.keyboard.press(`${primary}+v`)
     const back = await until(async () => (await nodes()).length === known.length + 1, 60)
     const pasted = (await nodes()).filter((node) => !known.includes(node.id))
-    step("pasting the editor's own copy is the engine's paste (one rectangle, as copied)", back && pasted.length === 1 && pasted[0].kind === 'Rectangle', JSON.stringify(pasted.map((node) => node.kind)))
+    step("pasting the editor's own copy is the engine's paste (one rectangle, as copied)", back && pasted.length === 1 && pasted[0].live?.kind === 'rectangle', JSON.stringify(pasted.map((node) => node.kind)))
   }
 
   // ---------- A picture dropped on the canvas from the computer ----------
@@ -270,7 +270,7 @@ try {
     [[...png(30, [255, 160, 0])], { x: dropAt.x - frameBox.x, y: dropAt.y - frameBox.y }],
   )
   const dropped = await until(async () => (await nodes()).length === count + 1, 80)
-  const dropImage = (await details()).selectionBounds
+  const dropImage = (await details()).selectionFrame
   const centre = dropImage ? [dropImage.x + dropImage.width / 2, dropImage.y + dropImage.height / 2] : null
   await shot('files-dropped')
   step('a picture dropped on the canvas is placed where it drops', dropped && centre !== null && Math.abs(centre[0] - (board.x + 450)) < 3 && Math.abs(centre[1] - (board.y + 300)) < 3, JSON.stringify({ dropped, centre }))
@@ -285,7 +285,7 @@ try {
   await openIn('Card.svg')
   await page.waitForTimeout(1200)
   const kept = await nodes()
-  step('placed, pasted and dropped art is still there after saving and opening again', shape(kept) === shape(withArt) && kept.filter((node) => node.kind === 'Image').length === 2, JSON.stringify(kept.map((node) => node.kind)))
+  step('placed, pasted and dropped art is still there after saving and opening again', shape(kept) === shape(withArt) && kept.filter((node) => node.kind === 'image').length === 2, JSON.stringify(kept.map((node) => node.kind)))
 
   // ---------- Export: SVG with outlined text; PNG at 2x is twice the size of 1x ----------
   const exportWith = async (setup) => {
@@ -369,7 +369,7 @@ try {
   await openIn('Badge.svg')
   await page.waitForTimeout(1200)
   const badge = await nodes()
-  step('File › Open… opens an SVG picked through the host, as editable art', badge.flatMap((node) => [node.kind, ...(node.children ?? []).map((child) => child.kind)]).filter((kind) => kind === 'Rectangle' || kind === 'Ellipse').length === 2, JSON.stringify(badge.map((node) => node.kind)))
+  step('File › Open… opens an SVG picked through the host, as editable art', badge.flatMap((node) => [node, ...(node.children ?? [])]).map((item) => item.live?.kind).filter((kind) => kind === 'rectangle' || kind === 'ellipse').length === 2, JSON.stringify(badge.map((node) => node.kind)))
   await kit.getByTestId('vector-menu-File').click()
   const saveLabel = (await kit.getByTestId('vector-control-file.save').textContent()) ?? ''
   await kit.getByTestId('vector-control-file.save').click()

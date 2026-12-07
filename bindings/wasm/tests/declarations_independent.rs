@@ -1518,7 +1518,7 @@ const ROWS: &[Row] = &[
     r("object.setProps", r#"{"hidden":true}"#, &["$G"], "selection", &[("$G", "hidden", false)]),
     r(
         "object.setProps",
-        r#"{"ids":["$R"],"locked":true,"blend":"Multiply","isolate":true,"knockout":"on","knockoutShape":true}"#,
+        r#"{"ids":["$R"],"locked":true,"blend":"multiply","isolate":true,"knockout":"on","knockoutShape":true}"#,
         &[],
         "",
         &[("$R", "locked,props.blend,props.isolate,props.knockout,props.knockoutShape", false)],

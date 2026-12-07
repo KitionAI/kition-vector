@@ -9,6 +9,7 @@ import fs from 'node:fs/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { chromium, webkit } from 'playwright'
 import { createServer } from 'vite'
+import { paintText } from '../src/inspected.ts'
 
 // The outside program: the kit's own engine, loaded here as the sample script loads it.
 const web = fileURLToPath(new URL('..', import.meta.url))
@@ -42,7 +43,7 @@ const objects = async () => {
   const out = {}
   const walk = (nodes) => {
     for (const node of nodes ?? []) {
-      out[node.id] = node.fill
+      out[node.id] = paintText(node.fill)
       walk(node.children)
     }
   }
@@ -55,7 +56,7 @@ try {
   await page.goto(`${origin}/dev.html?replica=1&checkpoints=1`)
   await opened()
   await until(async () => (await page.evaluate(() => window.devHost.connection() != null)) && Object.keys(await objects()).length > 0)
-  const rect = (await details()).layers.flatMap((layer) => layer.children).find((node) => node.kind.includes('Rect'))
+  const rect = (await details()).layers.flatMap((layer) => layer.children).find((node) => node.live?.kind === 'rectangle')
   step('the sample has a rectangle', rect != null)
 
   // An edit, saved: the host keeps the file and the replica beside it.

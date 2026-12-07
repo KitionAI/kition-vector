@@ -114,7 +114,7 @@ fn go_to_selects_the_image() {
     run(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 10, "height": 10}));
     assert_ne!(s.doc().unwrap().selection.objects, vec![id]);
     let r = run(&mut s, "linkedFile.goTo", json!({"id": id.0}));
-    assert_eq!(r, json!({"id": id.0, "bounds": [-100.0, 0.0, 500.0, 300.0]}));
+    assert_eq!(r, json!({"id": id.0, "frame": {"x": -100.0, "y": 0.0, "width": 600.0, "height": 300.0}}));
     assert_eq!(s.doc().unwrap().selection.objects, vec![id]);
     let rect = s.doc().unwrap().doc.layers[0].children().unwrap()[1].id;
     assert!(s.execute("linkedFile.goTo", &json!({"id": rect.0})).is_err(), "not an image");
@@ -163,7 +163,7 @@ fn link_info_has_the_file_and_placement_details() {
     let i = run(&mut s, "linkedFile.info", json!({"id": id.0}));
     assert_eq!((i["status"].as_str(), i["fileName"].as_str(), i["format"].as_str()), (Some("ok"), Some("photo.png"), Some("PNG")));
     assert_eq!(std::path::Path::new(i["location"].as_str().unwrap()), dir.0.as_path());
-    assert_eq!((i["fileSize"].as_u64(), i["pixelWidth"].as_u64(), i["colorMode"].as_str()), (Some(bytes.len() as u64), Some(600), Some("RGB")));
+    assert_eq!((i["fileSize"].as_u64(), i["pixelWidth"].as_u64(), i["colorMode"].as_str()), (Some(bytes.len() as u64), Some(600), Some("rgb")));
     assert_eq!((i["ppi"].clone(), i["effectivePpi"].clone(), i["scale"].clone()), (json!([96.0, 96.0]), json!([96.0, 96.0]), json!([1.0, 1.0])));
     assert!(i["modified"].as_u64().is_some());
     assert_eq!(i["placement"], json!({"preserve": "bounds", "align": "center", "clip": false}));

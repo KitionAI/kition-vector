@@ -2,6 +2,7 @@
 // Starts the Vite dev server itself, opens dev.html in Chinese, and prints PASS or FAIL per step.
 import { chromium, webkit } from 'playwright'
 import { createServer } from 'vite'
+import { paintText } from '../src/inspected.ts'
 
 const which = process.argv[2] ?? 'chromium'
 const server = await createServer({ configFile: new URL('../vite.config.ts', import.meta.url).pathname, server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' })
@@ -36,10 +37,10 @@ try {
   step('Chinese menu names', (await kit.getByTestId('vector-menu-Object').textContent()) === '对象')
   step('status counts the objects', (await kit.getByTestId('vector-status').textContent())?.startsWith('3 个对象'))
   const region = await kit.getByTestId('vector-canvas-region').boundingBox()
-  const shape = (await details()).layers.flatMap((layer) => layer.children).find((node) => node.kind.includes('Rect'))
+  const shape = (await details()).layers.flatMap((layer) => layer.children).find((node) => node.live?.kind === 'rectangle')
   // The artboard is fitted; map its points to the screen.
   const toScreen = (x, y) => ({ x: region.x + 85 + (x / 800) * (region.width - 170), y: region.y + 30 + (y / 600) * ((region.width - 170) * 0.75) })
-  const center = toScreen(shape.bounds.x + shape.bounds.width / 2, shape.bounds.y + shape.bounds.height / 2)
+  const center = toScreen(shape.frame.x + shape.frame.width / 2, shape.frame.y + shape.frame.height / 2)
   await page.mouse.click(center.x, center.y)
   await until(async () => (await details()).selection.length === 1)
   step('selects a shape on the canvas', (await details()).selection.length === 1)
@@ -47,16 +48,16 @@ try {
   step('the transform fields show its size', (await kit.getByTestId('vector-bounds-W').inputValue()) === '260')
   await kit.getByTestId('vector-bounds-W').fill('300')
   await kit.getByTestId('vector-bounds-W').press('Enter')
-  await until(async () => Math.round((await details()).selectionBounds.width) === 300)
-  step('sets the width', Math.round((await details()).selectionBounds.width) === 300)
+  await until(async () => Math.round((await details()).selectionFrame.width) === 300)
+  step('sets the width', Math.round((await details()).selectionFrame.width) === 300)
   await kit.getByTestId('vector-fill').fill('#e03131')
-  const fillOf = async () => (await details()).layers.flatMap((layer) => layer.children).find((node) => node.id === shape.id)?.fill
+  const fillOf = async () => paintText((await details()).layers.flatMap((layer) => layer.children).find((node) => node.id === shape.id)?.fill)
   await until(async () => (await fillOf()) === '#e03131')
   step('sets the fill', (await fillOf()) === '#e03131')
   step('the fill swatch shows the selection', (await kit.getByTestId('vector-fill').inputValue()) === '#e03131')
   await kit.getByTestId('vector-align-left').click()
-  await until(async () => (await details()).selectionBounds.x < shape.bounds.x)
-  step('aligns the selection', (await details()).selectionBounds.x < shape.bounds.x)
+  await until(async () => (await details()).selectionFrame.x < shape.frame.x)
+  step('aligns the selection', (await details()).selectionFrame.x < shape.frame.x)
 
   await kit.getByTestId('vector-tool-rectangle').click({ button: 'right' })
   await kit.getByTestId('vector-tool-ellipse').click()
@@ -74,8 +75,8 @@ try {
   await page.evaluate(() => window.devHost.connection().ai.run([{ command: 'edit.selectAll', params: {} }], false))
   await kit.getByTestId('vector-menu-Object').click()
   await kit.getByTestId('vector-cmd-arrange.group').click()
-  await until(async () => (await details()).layers.some((layer) => layer.children.some((node) => node.kind === 'Group')))
-  step('Object > Group from the menu bar', (await details()).layers.some((layer) => layer.children.some((node) => node.kind === 'Group')))
+  await until(async () => (await details()).layers.some((layer) => layer.children.some((node) => (node.kind === 'group' && !node.clip))))
+  step('Object > Group from the menu bar', (await details()).layers.some((layer) => layer.children.some((node) => (node.kind === 'group' && !node.clip))))
   await kit.getByTestId('vector-new-layer').click()
   await until(async () => (await details()).layers.length === 3)
   step('adds a layer', (await details()).layers.length === 3)

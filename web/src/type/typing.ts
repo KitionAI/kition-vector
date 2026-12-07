@@ -6,6 +6,7 @@
  * Pure, so `node --test` checks it.
  */
 import type { EnginePaint } from '../color/paint.ts'
+import { paintText, type InspectedPaint } from '../inspected.ts'
 
 /** The character attributes the Character panel shows; null where the characters differ. */
 export type CharacterStyle = {
@@ -83,8 +84,9 @@ function characterOf(raw: unknown): CharacterStyle | null {
     hScale: num(r.hScale),
     vScale: num(r.vScale),
     rotation: num(r.rotation),
-    fill: str(r.fill),
-    stroke: str(r.stroke),
+    // The engine reads a paint as the drawing stores it; the panels show its short text.
+    fill: paintText(r.fill as InspectedPaint | null),
+    stroke: paintText(r.stroke as InspectedPaint | null),
     strokeWidth: num(r.strokeWidth),
     underline: bool(r.underline),
     strikethrough: bool(r.strikethrough),

@@ -382,7 +382,7 @@ fn item_transparency_is_one_step_and_checks_the_blend_mode() {
     run(&mut s, "appearance.setActiveItem", json!({"index": 1}));
     let steps = |s: &Session| s.doc().unwrap().history.undo.len();
     let before = steps(&s);
-    run(&mut s, "transparency.set", json!({"knockout": true}));
+    run(&mut s, "transparency.set", json!({"knockout": "on"}));
     assert_eq!(steps(&s), before + 1, "isolate/knockout alone do not touch the item");
     assert_eq!(node(&s, id).knockout, kition_vector_doc::Knockout::On);
     assert!(s.execute("transparency.set", &json!({"blend": "nope"})).is_err());

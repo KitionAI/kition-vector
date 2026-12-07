@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { chromium, webkit } from 'playwright'
 import { createServer } from 'vite'
+import { paintText } from '../src/inspected.ts'
 
 const which = process.argv[2] ?? 'chromium'
 const server = await createServer({ configFile: new URL('../vite.config.ts', import.meta.url).pathname, server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' })
@@ -138,7 +139,7 @@ try {
   await page.waitForFunction(() => document.querySelector('#status').textContent.includes('Mira'))
   assert.equal(await page.locator('#status span').evaluate(el => el.style.color), 'rgb(189, 71, 118)')
   const node = async id => (await inspect()).layers.flatMap(layer => layer.children).find(n => n.id === id)
-  assert.deepEqual((await node(target.id)).bounds, target.bounds)
+  assert.deepEqual((await node(target.id)).frame, target.frame)
   assert.deepEqual((await inspect()).history, history)
 
   for (const [command, params] of [
@@ -177,9 +178,9 @@ try {
   await page.evaluate(id => window.remote('paint.setFill', { ids: [id], color: '#19a3eb' }), neighbour.id)
   await page.mouse.move(x + 45, y + 20, { steps: 5 })
   await page.mouse.up()
-  await waitForState(s => s.selection.includes(target.id) && s.layers[0].children.find(n => n.id === target.id)?.bounds.x > target.bounds.x + 10, 'drag did not settle')
-  assert((await node(target.id)).bounds.x > target.bounds.x + 10, 'the interrupted drag commits its final displacement')
-  assert.equal((await node(neighbour.id)).fill, '#19a3eb')
+  await waitForState(s => s.selection.includes(target.id) && s.layers[0].children.find(n => n.id === target.id)?.frame.x > target.frame.x + 10, 'drag did not settle')
+  assert((await node(target.id)).frame.x > target.frame.x + 10, 'the interrupted drag commits its final displacement')
+  assert.equal(paintText((await node(neighbour.id)).fill), '#19a3eb')
   await page.waitForFunction(id => window.devHost.presences.at(-1)?.selection.includes(id), ids.target)
   await page.evaluate(() => window.ackLocal())
   await page.evaluate(id => window.remote('edit.delete', { ids: [id] }), target.id)

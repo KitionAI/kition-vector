@@ -41,7 +41,7 @@ try {
   const dialog = kit.getByTestId('vector-dialog')
 
   // The sample's ellipse, selected as a person does: its row in the Layers panel.
-  const ellipse = (await details()).layers.flatMap((layer) => layer.children).find((node) => node.kind === 'Ellipse')
+  const ellipse = (await details()).layers.flatMap((layer) => layer.children).find((node) => node.live?.kind === 'ellipse')
   await kit.getByTestId(`vector-layer-name-${ellipse.id}`).click()
   await until(async () => (await details()).selection.length === 1)
 
@@ -88,7 +88,7 @@ try {
   await page.keyboard.press('v')
 
   // ---------- two quick Up presses in H: two steps up, one undo takes one back ----------
-  const height = async () => (await details()).selectionBounds?.height
+  const height = async () => (await details()).selectionFrame?.height
   const steps = async () => (await details()).history.length
   const field = kit.getByTestId('vector-bounds-H')
   await field.fill('75')

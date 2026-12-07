@@ -45,7 +45,7 @@ fn picture(s: &Session) -> kition_vector_render::Rendered {
 fn cmyk_documents_flatten_to_ink_colours() {
     let _settings = crate::tests_colormgmt::GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
     let (mut s, a, b) = session([0.0, 100.0, 0.0, 0.0], [100.0, 0.0, 0.0, 0.0]);
-    run(&mut s, "transparency.set", json!({"ids": [b], "blend": "Multiply"}));
+    run(&mut s, "transparency.set", json!({"ids": [b], "blend": "multiply"}));
     let ids = run(&mut s, "object.flattenTransparency", json!({"ids": [a, b]}))["ids"].as_array().unwrap()[0].as_u64().unwrap();
     // Multiply prints both inks where they overlap.
     let near = |c: Color, want: [f32; 4]| matches!(c, Color::Cmyk { c, m, y, k } if [c, m, y, k].iter().zip(want).all(|(x, w)| (x - w).abs() < 1e-3));

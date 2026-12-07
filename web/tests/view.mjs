@@ -57,7 +57,7 @@ try {
   // A clean artboard: everything deleted (one agent batch, which keeps its own selection).
   await batch([{ command: 'edit.selectAll', params: {} }, { command: 'edit.delete', params: {} }])
   await until(async () => (await nodes()).length === 0)
-  const board = (await details()).artboards[0]
+  const board = (await details()).artboards[0].frame
   const surface = kit.getByTestId('kit-canvas-surface')
   // Where a drawing's point is on the screen, from the white artboard's pixels.
   const calibrate = async () => {
@@ -198,7 +198,7 @@ try {
     await page.mouse.up()
     await page.waitForTimeout(300)
   }
-  const top = async () => (await nodes()).find((node) => node.id === rect)?.bounds?.y
+  const top = async () => (await nodes()).find((node) => node.id === rect)?.frame?.y
   // The bottom edge from 250 to 2.5 points short of the guide.
   await drag(guides[0].pos - board.y - 250 - 2.5)
   await until(async () => Math.abs((await top()) - (board.y + 100)) > 0.5, 30)

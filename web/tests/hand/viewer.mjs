@@ -52,7 +52,7 @@ try {
   const before = await inspect()
   const nodes = before.details.layers.flatMap(layer => layer.children)
   assert.equal(nodes.find(node => node.id === title).text, 'Visitor map')
-  assert.equal(nodes.find(node => node.id === rect).bounds.width, 60)
+  assert.equal(nodes.find(node => node.id === rect).frame.width, 60)
   const files = () => page.evaluate(() => Array.from(window.devHost.files, ([name, f]) => [name, f.version]))
   const original = await files()
   await absent('.vector-rail, .vector-proxies, [data-testid^="vector-control-"], [data-testid^="vector-dock-"], [data-testid="vector-menu-Window"], .vector-paste-catcher')
@@ -172,7 +172,7 @@ try {
   await drag(at, 45, 10)
   await page.waitForFunction(x => window.devHost.presences.at(-1).viewport.x !== x, oldX)
   assert.deepEqual((await inspect()).details.layers, before.details.layers)
-  const textBox = nodes.find(n => n.id === title).bounds
+  const textBox = nodes.find(n => n.id === title).frame
   at = await point(textBox.x + textBox.width / 2, textBox.y + textBox.height / 2)
   await page.mouse.dblclick(at.x, at.y)
   await page.waitForFunction(async id => (await window.devHost.connection().ai.inspect()).details.selection[0] === id, title)

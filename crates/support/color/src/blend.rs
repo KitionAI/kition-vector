@@ -81,11 +81,30 @@ impl BlendMode {
     pub fn is_separable(self) -> bool {
         self.group() != 5
     }
-    /// Parse a label or identifier, case/space-insensitively.
+    /// The word a drawing stores and commands take (`multiply`, `colorBurn`).
+    pub fn word(self) -> &'static str {
+        match self {
+            BlendMode::Normal => "normal",
+            BlendMode::Darken => "darken",
+            BlendMode::Multiply => "multiply",
+            BlendMode::ColorBurn => "colorBurn",
+            BlendMode::Lighten => "lighten",
+            BlendMode::Screen => "screen",
+            BlendMode::ColorDodge => "colorDodge",
+            BlendMode::Overlay => "overlay",
+            BlendMode::SoftLight => "softLight",
+            BlendMode::HardLight => "hardLight",
+            BlendMode::Difference => "difference",
+            BlendMode::Exclusion => "exclusion",
+            BlendMode::Hue => "hue",
+            BlendMode::Saturation => "saturation",
+            BlendMode::Color => "color",
+            BlendMode::Luminosity => "luminosity",
+        }
+    }
+    /// The mode a stored word ([`Self::word`], as written) names.
     pub fn parse(s: &str) -> Option<Self> {
-        let norm = |x: &str| x.to_ascii_lowercase().replace([' ', '_', '-'], "");
-        let want = norm(s);
-        Self::ALL.into_iter().find(|m| norm(m.label()) == want)
+        Self::ALL.into_iter().find(|m| m.word() == s)
     }
 }
 
@@ -309,13 +328,16 @@ mod tests {
     }
 
     #[test]
-    fn parse_labels() {
-        assert_eq!(BlendMode::parse("color burn"), Some(BlendMode::ColorBurn));
-        assert_eq!(BlendMode::parse("ColorBurn"), Some(BlendMode::ColorBurn));
-        assert_eq!(BlendMode::parse("soft_light"), Some(BlendMode::SoftLight));
-        assert_eq!(BlendMode::parse("nope"), None);
+    fn parse_words() {
+        assert_eq!(BlendMode::parse("colorBurn"), Some(BlendMode::ColorBurn));
+        assert_eq!(BlendMode::parse("softLight"), Some(BlendMode::SoftLight));
+        // Only the stored word: no label, other case or separator.
+        for other in ["color burn", "ColorBurn", "soft_light", "Multiply", "nope"] {
+            assert_eq!(BlendMode::parse(other), None, "{other}");
+        }
         for m in BlendMode::ALL {
-            assert_eq!(BlendMode::parse(m.label()), Some(m));
+            assert_eq!(BlendMode::parse(m.word()), Some(m));
+            assert_eq!(serde_json::to_value(m).unwrap(), m.word(), "the word is the stored one");
         }
     }
 }

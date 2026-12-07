@@ -65,7 +65,7 @@ try {
   // A clean artboard: everything deleted (one agent batch, which keeps its own selection).
   await batch([{ command: 'edit.selectAll', params: {} }, { command: 'edit.delete', params: {} }])
   await until(async () => (await nodes()).length === 0)
-  const board = (await details()).artboards[0]
+  const board = (await details()).artboards[0].frame
   const surface = kit.getByTestId('kit-canvas-surface')
   // Where a drawing's point is on the screen: from the white artboard's pixels (the art is gone).
   const calibrate = async () => {
@@ -136,7 +136,7 @@ try {
   step('the caret has its line (where the input method\'s window goes)', (await typing()).caret !== null, JSON.stringify((await typing()).caret))
 
   // ---------- double-click a word, triple-click its paragraph ----------
-  const rect = (await node(id)).bounds
+  const rect = (await node(id)).frame
   const word = await toScreen(rect.x + rect.width * 0.8, rect.y + rect.height * 0.5)
   await page.mouse.dblclick(word.x, word.y)
   await until(async () => (await typing()).start === 6 && (await typing()).end === 11)
@@ -182,7 +182,9 @@ try {
   const sized = await runs(id)
   step('a size set with "world" selected sizes "world" only', sized.length === 2 && sized[0].text === 'Hello ' && sized[1].text === 'world' && sized[1].style.fontSize === 36 && sized[0].style.fontSize !== 36, JSON.stringify(sized.map((r) => [r.text, r.style.size])))
   await kit.getByTestId('vector-fill').fill('#e03131')
-  const red = (run) => Math.abs((run?.style.fill?.color?.r ?? 0) - 0xe0 / 255) < 0.01 && Math.abs((run?.style.fill?.color?.g ?? 1) - 0x31 / 255) < 0.01
+  /** Channel `at` (0 red, 1 green, 2 blue) of a run's fill colour (`kdm.Color`), 0–255. */
+  const byte = (run, at) => parseInt(run?.style.fill?.color?.rgb?.slice(1 + 2 * at, 3 + 2 * at) ?? '', 16)
+  const red = (run) => Math.abs(byte(run, 0) - 0xe0) < 2.55 && Math.abs(byte(run, 1) - 0x31) < 2.55
   await until(async () => (await runs(id)).some(red))
   await kit.getByTestId('vector-fill').press('Enter')
   const coloured = await runs(id)
@@ -285,7 +287,7 @@ try {
   await compose('compositionupdate', 'zhong', 'zhong')
   const composing = await until(async () => (await textOf(chinese)) === 'Azhong' && (await typing()).composing)
   const caretBox = await sink.boundingBox()
-  const textBox = (await node(chinese)).bounds
+  const textBox = (await node(chinese)).frame
   const near = await toScreen(textBox.x, textBox.y)
   step('an input method\'s composition shows in the text at the caret, marked', composing, JSON.stringify({ text: await textOf(chinese), typing: await typing() }))
   step('the hidden text field (the candidate window\'s anchor) sits at the caret', caretBox && Math.abs(caretBox.y - near.y) < 60 && caretBox.x > near.x - 5 && caretBox.x < near.x + 200, JSON.stringify({ caretBox, near }))

@@ -176,7 +176,7 @@ fn groups_flatten_as_they_composite() {
             run(s, "select.set", json!({"ids": [b, c]}));
             let g = run(s, "arrange.group", json!({}))["id"].clone();
             run(s, "appearance.addFill", json!({"ids": [g]}));
-            run(s, "appearance.setItem", json!({"ids": [g], "index": 0, "color": "#ffff00", "opacity": 0.5, "blend": "Multiply"}));
+            run(s, "appearance.setItem", json!({"ids": [g], "index": 0, "color": "#ffff00", "opacity": 0.5, "blend": "multiply"}));
         }),
         ("knockout shape", |s, _, b, c| {
             run(s, "transparency.set", json!({"ids": [b], "opacity": 0.5}));
@@ -192,26 +192,26 @@ fn groups_flatten_as_they_composite() {
             run(s, "transparency.set", json!({"knockout": "on"}));
         }),
         ("non-isolated group with opacity", |s, _, b, c| {
-            run(s, "transparency.set", json!({"ids": [c], "blend": "Multiply"}));
+            run(s, "transparency.set", json!({"ids": [c], "blend": "multiply"}));
             run(s, "select.set", json!({"ids": [b, c]}));
             run(s, "arrange.group", json!({}));
             run(s, "transparency.set", json!({"opacity": 0.6}));
         }),
         ("isolated group", |s, _, b, c| {
-            run(s, "transparency.set", json!({"ids": [c], "blend": "Difference"}));
+            run(s, "transparency.set", json!({"ids": [c], "blend": "difference"}));
             run(s, "select.set", json!({"ids": [b, c]}));
             run(s, "arrange.group", json!({}));
             run(s, "transparency.set", json!({"opacity": 0.8, "isolate": true}));
         }),
         ("blending group with blending content", |s, _, b, c| {
-            run(s, "transparency.set", json!({"ids": [c], "blend": "Multiply"}));
+            run(s, "transparency.set", json!({"ids": [c], "blend": "multiply"}));
             run(s, "select.set", json!({"ids": [b, c]}));
             run(s, "arrange.group", json!({}));
-            run(s, "transparency.set", json!({"blend": "Screen", "opacity": 0.9}));
+            run(s, "transparency.set", json!({"blend": "screen", "opacity": 0.9}));
         }),
         ("non-isolated knockout group", |s, _, b, c| {
             run(s, "transparency.set", json!({"ids": [b], "opacity": 0.5}));
-            run(s, "transparency.set", json!({"ids": [c], "blend": "Multiply", "opacity": 0.8}));
+            run(s, "transparency.set", json!({"ids": [c], "blend": "multiply", "opacity": 0.8}));
             run(s, "select.set", json!({"ids": [b, c]}));
             run(s, "arrange.group", json!({}));
             run(s, "transparency.set", json!({"knockout": "on"}));
@@ -245,7 +245,7 @@ fn balance_trades_vector_regions_for_an_image() {
         let mut s = session();
         let a = rect(&mut s, 10.0, 10.0, 100.0, 100.0, "#ff8000");
         let b = rect(&mut s, 60.0, 60.0, 100.0, 100.0, "#0080ff");
-        run(&mut s, "transparency.set", json!({"ids": [b], "opacity": 0.5, "blend": "Multiply"}));
+        run(&mut s, "transparency.set", json!({"ids": [b], "opacity": 0.5, "blend": "multiply"}));
         (s, a, b)
     };
     let (mut s, a, b) = setup();
@@ -412,7 +412,7 @@ fn a_mixed_scene_looks_the_same_flattened() {
         run(&mut s, "stroke.set", json!({"weight": 8, "ids": [r]}));
         run(&mut s, "transparency.set", json!({"ids": [r], "opacity": 0.6}));
         let t = run(&mut s, "text.add", json!({"x": 40, "y": 170, "text": "Hi", "fontSize": 48, "color": "#e01010"}))["id"].clone();
-        run(&mut s, "transparency.set", json!({"ids": [t], "opacity": 0.7, "blend": "Multiply"}));
+        run(&mut s, "transparency.set", json!({"ids": [t], "opacity": 0.7, "blend": "multiply"}));
         let e = run(&mut s, "shape.ellipse", json!({"x": 120, "y": 40, "width": 60, "height": 60}))["id"].clone();
         run(&mut s, "paint.setFill", json!({"color": "#20a040", "ids": [e]}));
         run(&mut s, "effect.apply", json!({"effect": "stylize.dropShadow", "ids": [e]}));

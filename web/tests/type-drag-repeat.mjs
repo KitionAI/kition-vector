@@ -106,7 +106,7 @@ async function round(browser, which) {
     // A clean artboard, as test:type makes it.
     await batch([{ command: 'edit.selectAll', params: {} }, { command: 'edit.delete', params: {} }])
     await until(async () => (await nodes()).length === 0)
-    const board = (await details()).artboards[0]
+    const board = (await details()).artboards[0].frame
     const surface = kit.getByTestId('kit-canvas-surface')
     const box = await surface.boundingBox()
     const found = await surface.evaluate((canvas) => {

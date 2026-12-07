@@ -818,10 +818,9 @@ fn set_props(s: &mut Session, p: &Value) -> Result<Value> {
         Some(v) => return Err(bad("object.setProps", format!("data must be an object of key: value, not {v}"))),
     };
     let knockout = match p.get("knockout") {
-        Some(v) => Some(
-            Knockout::from_value(v)
-                .ok_or_else(|| bad("object.setProps", format!("knockout must be \"on\", \"off\", \"neutral\" or a bool, not {v}")))?,
-        ),
+        Some(v) => {
+            Some(Knockout::from_value(v).ok_or_else(|| bad("object.setProps", format!("knockout must be \"on\", \"off\" or \"neutral\", not {v}")))?)
+        }
         None => None,
     };
     s.edit("Object Properties", |d, _| {

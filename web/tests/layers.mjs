@@ -176,7 +176,7 @@ try {
       const [y0] = span(rows)
       return { x0, y0, x1, scale: canvas.width / canvas.clientWidth }
     })
-    const board = (await details()).artboards[0]
+    const board = (await details()).artboards[0].frame
     const zoom = (found.x1 - found.x0 + 1) / found.scale / board.width
     const left = box.x + found.x0 / found.scale - board.x * zoom
     const top = box.y + found.y0 / found.scale - board.y * zoom
@@ -291,7 +291,7 @@ try {
   // The canvas: a click on the locked ellipse's middle does not pick it.
   await kit.locator('.kui-app').focus()
   await page.keyboard.press('v')
-  const at = await toScreen((await childrenOf(layer1.id)).find((node) => node.id === ellipse.id).bounds)
+  const at = await toScreen((await childrenOf(layer1.id)).find((node) => node.id === ellipse.id).frame)
   await page.mouse.click(at.x, at.y)
   await page.waitForTimeout(400)
   const pickedLocked = (await details()).selection.includes(ellipse.id)
@@ -305,7 +305,7 @@ try {
   before = (await childrenOf(layer1.id)).length
   await kit.getByTestId('vector-new-sublayer').click()
   await until(async () => (await childrenOf(layer1.id)).length === before + 1)
-  const sub = (await childrenOf(layer1.id)).find((node) => node.kind === 'Layer')
+  const sub = (await childrenOf(layer1.id)).find((node) => node.kind === 'layer')
   step('New Sublayer adds a layer inside the current one', Boolean(sub), JSON.stringify((await childrenOf(layer1.id)).map((node) => node.kind)))
   await kit.getByTestId(`vector-layer-name-${rect.id}`).click()
   await row(rect.id).click({ button: 'right' })
@@ -362,8 +362,8 @@ try {
   await page.waitForTimeout(400)
   await shot('artboard-options')
   await kit.getByTestId('vector-dialog-ok').click()
-  await until(async () => (await details()).artboards[1]?.width === 400)
-  step('Artboard Options sets the width', (await details()).artboards[1]?.width === 400, JSON.stringify((await details()).artboards[1]))
+  await until(async () => (await details()).artboards[1]?.frame.width === 400)
+  step('Artboard Options sets the width', (await details()).artboards[1]?.frame.width === 400, JSON.stringify((await details()).artboards[1]))
   // The status bar: next, previous and the list move the view to the artboard.
   const zoomOf = async () => Number(((await kit.getByTestId('vector-zoom-value').inputValue().catch(() => '')) ?? '').replace(/[^0-9.]/g, ''))
   const pick = kit.getByTestId('vector-artboard-pick')

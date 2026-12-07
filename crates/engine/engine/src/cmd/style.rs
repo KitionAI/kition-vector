@@ -427,14 +427,14 @@ pub(crate) fn style_json(g: &GraphicStyle) -> Value {
     let count = |fill: bool| ap.items.iter().filter(|i| i.is_fill() == fill).count();
     json!({
         "name": g.name,
-        "fill": ap.fill_paint().label(),
-        "stroke": ap.stroke_paint().label(),
+        "fill": ap.fill_paint(),
+        "stroke": ap.stroke_paint(),
         "strokeWidth": ap.stroke_width(),
         "fills": count(true),
         "strokes": count(false),
         "effects": ap.effects.iter().map(|e| e.id.as_str()).collect::<Vec<_>>(),
         "opacity": g.opacity,
-        "blend": g.blend.label(),
+        "blend": g.blend.word(),
         "isolate": g.isolate,
         "knockout": g.knockout.label(),
     })

@@ -10,6 +10,7 @@ import { mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { chromium, webkit } from 'playwright'
 import { createServer } from 'vite'
+import { paintText } from '../src/inspected.ts'
 
 const which = process.argv[2] ?? 'chromium'
 const shots = process.env.SHOTS ? fileURLToPath(new URL(process.env.SHOTS, `file://${process.cwd()}/`)) : null
@@ -76,7 +77,7 @@ async function open({ width = 1440, height = 900, query = '' } = {}) {
       const [y0, y1] = span(rows)
       return { x0, y0, x1, y1, scale: canvas.width / canvas.clientWidth }
     })
-    const board = (await details()).artboards[0]
+    const board = (await details()).artboards[0].frame
     const zoom = (found.x1 - found.x0 + 1) / found.scale / board.width
     const left = box.x + found.x0 / found.scale - board.x * zoom
     const top = box.y + found.y0 / found.scale - board.y * zoom
@@ -110,41 +111,41 @@ try {
   await until(() => pressed('selection'), 30)
 
   let view = await w.calibrate()
-  const ellipse = (await nodes()).find((node) => node.kind === 'Ellipse')
+  const ellipse = (await nodes()).find((node) => node.live?.kind === 'ellipse')
   const centre = (bounds) => view.toScreen(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)
-  await page.mouse.click(centre(ellipse.bounds).x, centre(ellipse.bounds).y)
+  await page.mouse.click(centre(ellipse.frame).x, centre(ellipse.frame).y)
   await until(async () => (await details()).selection.length === 1)
-  const before = (await details()).selectionBounds
+  const before = (await details()).selectionFrame
 
   // X 100 moves the ellipse's left edge to 100, nothing else (it moved by half its size before).
   await kit.getByTestId('vector-bounds-X').fill('100')
   await kit.getByTestId('vector-bounds-X').press('Enter')
-  await until(async () => Math.round((await details()).selectionBounds.x) === 100)
-  const moved = (await details()).selectionBounds
+  await until(async () => Math.round((await details()).selectionFrame.x) === 100)
+  const moved = (await details()).selectionFrame
   step('X 100 puts the left edge at 100 and moves nothing else', Math.round(moved.x) === 100 && Math.round(moved.y) === Math.round(before.y) && Math.round(moved.width) === Math.round(before.width), JSON.stringify(moved))
   await kit.getByTestId('vector-bounds-W').fill('90')
   await kit.getByTestId('vector-bounds-W').press('Enter')
-  await until(async () => Math.round((await details()).selectionBounds.width) === 90)
-  const narrowed = (await details()).selectionBounds
+  await until(async () => Math.round((await details()).selectionFrame.width) === 90)
+  const narrowed = (await details()).selectionFrame
   step('W 90 keeps the left edge where it is', Math.round(narrowed.width) === 90 && Math.round(narrowed.x) === 100, JSON.stringify(narrowed))
   await kit.getByTestId('vector-bounds-H').fill('0')
   await kit.getByTestId('vector-bounds-H').press('Enter')
   await page.waitForTimeout(500)
-  const flat = (await details()).selectionBounds
+  const flat = (await details()).selectionFrame
   step('H 0 is refused and the field shows the height again', Math.round(flat.height) === Math.round(before.height) && Number(await kit.getByTestId('vector-bounds-H').inputValue()) === Math.round(before.height * 100) / 100, JSON.stringify(flat))
   // Enter gave the keyboard back to the canvas: Cmd+Z undoes the width at once.
   await page.keyboard.press(`${primary}+z`)
-  step('after Enter in a field the shortcuts work without a click (Cmd+Z)', await until(async () => Math.round((await details()).selectionBounds.width) === Math.round(before.width)))
+  step('after Enter in a field the shortcuts work without a click (Cmd+Z)', await until(async () => Math.round((await details()).selectionFrame.width) === Math.round(before.width)))
   await page.keyboard.press(`${primary}+z`)
-  await until(async () => Math.round((await details()).selectionBounds.x) === Math.round(before.x))
+  await until(async () => Math.round((await details()).selectionFrame.x) === Math.round(before.x))
 
   // The arrows nudge: 1 pt, ten with Shift.
-  const at = (await details()).selectionBounds
+  const at = (await details()).selectionFrame
   await page.keyboard.press('ArrowRight')
-  await until(async () => Math.round((await details()).selectionBounds.x - at.x) === 1)
+  await until(async () => Math.round((await details()).selectionFrame.x - at.x) === 1)
   await page.keyboard.press('Shift+ArrowDown')
-  await until(async () => Math.round((await details()).selectionBounds.y - at.y) === 10)
-  const nudged = (await details()).selectionBounds
+  await until(async () => Math.round((await details()).selectionFrame.y - at.y) === 10)
+  const nudged = (await details()).selectionFrame
   step('ArrowRight nudges 1 pt and Shift+ArrowDown 10 pt', Math.round(nudged.x - at.x) === 1 && Math.round(nudged.y - at.y) === 10, JSON.stringify({ at, nudged }))
 
   // A button keeps the keyboard the editor's: Swap Fill and Stroke, then Cmd+Z at once.
@@ -160,16 +161,16 @@ try {
   await page.waitForTimeout(800)
   view = await w.calibrate()
   const id = (await details()).selection[0]
-  const sel = (await details()).selectionBounds
+  const sel = (await details()).selectionFrame
   await run('object.move', { dx: -40 - sel.x - sel.width, dy: 0 })
-  await until(async () => (await details()).selectionBounds.x < -40 - sel.width + 1)
+  await until(async () => (await details()).selectionFrame.x < -40 - sel.width + 1)
   await page.waitForTimeout(800)
   const after = await w.calibrate()
-  const off = (await details()).selectionBounds
+  const off = (await details()).selectionFrame
   // A quarter in from its centre, clear of the selection's centre mark.
   const spot = after.toScreen(off.x + off.width / 4, off.y + off.height / 2)
   const color = await w.colorAt(spot)
-  const fill = (await nodes()).find((node) => node.id === id)?.fill ?? ''
+  const fill = paintText((await nodes()).find((node) => node.id === id)?.fill) ?? ''
   const hex = `#${color.map((c) => c.toString(16).padStart(2, '0')).join('')}`
   step('art off the artboard is drawn on the pasteboard', Math.abs(parseInt(hex.slice(1, 3), 16) - parseInt(fill.slice(1, 3), 16)) < 12 && Math.abs(parseInt(hex.slice(3, 5), 16) - parseInt(fill.slice(3, 5), 16)) < 12, `${hex} vs ${fill}`)
   step('the artboard stays where it was on the screen when the extent grows', Math.abs(after.left - view.left) < 2 && Math.abs(after.top - view.top) < 2, JSON.stringify({ before: [view.left, view.top], after: [after.left, after.top] }))
@@ -177,7 +178,7 @@ try {
   await w.shot('pasteboard')
   // Back on the artboard (the agent's move is the agent's to undo, not Cmd+Z's).
   await run('object.move', { dx: sel.x - off.x, dy: 0 })
-  await until(async () => (await details()).selectionBounds.x > 0)
+  await until(async () => (await details()).selectionFrame.x > 0)
   await page.keyboard.press(`${primary}+0`)
   await page.waitForTimeout(600)
   view = await w.calibrate()
@@ -199,7 +200,7 @@ try {
     await kit.getByTestId('vector-dialog-ok').click()
   }
   await until(async () => (await nodes()).length === count + 1)
-  const drawn = (await details()).selectionBounds
+  const drawn = (await details()).selectionFrame
   step('OK draws the rectangle at the click, the size typed', (await nodes()).length === count + 1 && Math.round(drawn?.width) === 50 && Math.round(drawn?.height) === 30 && Math.abs(drawn.x - 60) < 3 && Math.abs(drawn.y - 500) < 3, JSON.stringify(drawn))
 
   // Alt-click with the Rotate tool opens Rotate… about the point clicked.
@@ -218,8 +219,8 @@ try {
   await page.keyboard.press('Escape')
   await page.keyboard.press('v')
   await until(() => pressed('selection'), 30)
-  const target = (await nodes()).find((node) => node.kind === 'Ellipse')
-  const middleOf = centre(target.bounds)
+  const target = (await nodes()).find((node) => node.live?.kind === 'ellipse')
+  const middleOf = centre(target.frame)
   await page.mouse.click(middleOf.x, middleOf.y)
   await until(async () => (await details()).selection.length === 1)
   await run('paint.setFill', { gradient: { kind: 'linear', stops: [{ offset: 0, color: '#ffffff' }, { offset: 0.5, color: '#ff0000' }, { offset: 1, color: '#000000' }] } })
@@ -227,7 +228,7 @@ try {
   await until(() => pressed('gradient'), 30)
   await page.waitForTimeout(400)
   // The annotator's bar runs across the ellipse's middle; its stops' chips sit just under it.
-  const box = (await details()).selectionBounds
+  const box = (await details()).selectionFrame
   const chip = view.toScreen(box.x + box.width / 2, box.y + box.height / 2 + 10 / view.zoom)
   await page.mouse.click(chip.x, chip.y)
   const claimed = await until(async () => (await details()).toolKeys?.includes('Delete'), 30)
@@ -242,7 +243,7 @@ try {
   await page.keyboard.press('Escape')
   await page.keyboard.press('p')
   await until(() => pressed('pen'), 30)
-  const paths = async () => (await nodes()).filter((node) => node.kind === 'Path').length
+  const paths = async () => (await nodes()).filter((node) => (node.kind === 'path' && !node.live && !node.guide)).length
   const penPaths = await paths()
   for (const [x, y] of [[100, 420], [180, 460], [260, 420]]) {
     const point = view.toScreen(x, y)
@@ -305,14 +306,14 @@ try {
   step('a right click opens the canvas menu with Group for several objects', menu && groupRow === 1)
   await w.shot('canvas-menu')
   if (groupRow) await kit.getByTestId('vector-canvas-menu-arrange-group').click()
-  const grouped = await until(async () => (await nodes()).some((node) => node.kind === 'Group'))
+  const grouped = await until(async () => (await nodes()).some((node) => (node.kind === 'group' && !node.clip)))
   step('choosing Group groups them', grouped)
 
   // Isolation mode: a double-click on the group isolates it (a bar names it), Escape leaves it.
-  const group = (await nodes()).find((node) => node.kind === 'Group')
+  const group = (await nodes()).find((node) => (node.kind === 'group' && !node.clip))
   await page.keyboard.press('Escape')
   await until(async () => (await details()).selection.length === 0)
-  const inside = group.children?.[0]?.bounds ?? group.bounds
+  const inside = group.children?.[0]?.frame ?? group.frame
   const into = view.toScreen(inside.x + inside.width / 2, inside.y + inside.height / 2)
   await page.mouse.dblclick(into.x, into.y)
   const isolated = await until(async () => (await kit.getByTestId('vector-isolation').count()) === 1, 40)

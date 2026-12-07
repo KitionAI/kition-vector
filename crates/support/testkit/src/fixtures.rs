@@ -106,7 +106,7 @@ pub fn rich_session() -> Session {
         json!({"gradient": {"kind": "linear", "stops": [{"offset": 0, "color": "#ff0000"}, {"offset": 1, "color": "#0000ff"}], "angle": 30}}),
     );
     let b = ellipse(&mut s, 100.0, 60.0, 120.0, 120.0);
-    exec(&mut s, "transparency.set", json!({"opacity": 0.6, "blend": "Multiply"}));
+    exec(&mut s, "transparency.set", json!({"opacity": 0.6, "blend": "multiply"}));
     exec(&mut s, "stroke.set", json!({"weight": 4, "dash": [6, 3], "cap": "round"}));
     let c = star(&mut s, 300.0, 100.0, 60.0, 30.0);
     exec(&mut s, "effect.apply", json!({"effect": "distort.roughen", "params": {"relativeSize": 0.03, "detail": 5, "seed": 7}}));
