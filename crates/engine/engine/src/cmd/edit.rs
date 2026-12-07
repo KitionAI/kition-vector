@@ -96,7 +96,15 @@ pub fn specs() -> Vec<CommandSpec> {
             has_selection_or_guides,
             clear
         ),
-        cmd!("edit.duplicate", "Duplicate", [], None, "{dx?, dy?} duplicate the selection in place (offset optional)", has_selection, duplicate),
+        cmd!(
+            "edit.duplicate",
+            "Duplicate",
+            [],
+            None,
+            "{dx?, dy?} duplicate the selection in place (offset optional) and select the copies → {ids: the copies, in paint order}",
+            has_selection,
+            duplicate
+        ),
     ]
 }
 

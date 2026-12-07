@@ -96,7 +96,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Slice Options…",
             ["Object", "Slice"],
             None,
-            "{kind?: \"image\"|\"noImage\"|\"htmlText\" (object slices of type only), name?, url?, target?, message?, alt?: (image), text?: string (cell text, HTML allowed; noImage), background?: {kind: \"none\"|\"matte\"} or {kind: \"color\", color: kdm.Color or \"#RRGGBB\"}, align?: \"default\"|\"left\"|\"center\"|\"right\", verticalAlign?: \"default\"|\"top\"|\"center\"|\"baseline\"|\"bottom\"} set the selected slices' options as one undo step; no options: read them → the first slice's {kind, name, url, target, message, alt, text, background, align, verticalAlign, htmlText: whether HTML Text applies}",
+            "{kind?: \"image\"|\"noImage\"|\"htmlText\" (object slices of type only), name?, url?, target?: string (the link's HTML `target` attribute, such as \"_blank\"; not an object), message?, alt?: (image), text?: string (cell text, HTML allowed; noImage), background?: {kind: \"none\"|\"matte\"} or {kind: \"color\", color: kdm.Color or \"#RRGGBB\"}, align?: \"default\"|\"left\"|\"center\"|\"right\", verticalAlign?: \"default\"|\"top\"|\"center\"|\"baseline\"|\"bottom\"} set the selected slices' options as one undo step; no options: read them → the first slice's {kind, name, url, target, message, alt, text, background, align, verticalAlign, htmlText: whether HTML Text applies}",
             slices_targeted,
             options
         ),

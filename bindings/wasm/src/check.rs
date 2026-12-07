@@ -240,8 +240,10 @@ impl Found {
     }
 }
 
+/// The object a finding is about: its id as the drawing's objects are known (`file.inspect`'s `id`,
+/// the id `set` and the commands take), with no path of its own.
 fn on(id: u64) -> Target {
-    Target { path: Some(format!("object:{id}")), ..Target::default() }
+    Target { object_id: Some(id.to_string()), ..Target::default() }
 }
 
 fn label(node: &Node) -> String {
@@ -330,7 +332,7 @@ mod tests {
         let id = rect(&mut drawing, 500.0, 10.0);
         let found = check(doc_of(&drawing), &mut |_| true, &mut |_| true);
         assert_eq!(found.iter().map(|d| d.code.as_str()).collect::<Vec<_>>(), ["vector.off-artboard"]);
-        assert_eq!(found[0].target.path.as_deref(), Some(format!("object:{id}").as_str()));
+        assert_eq!((found[0].target.object_id.as_deref(), found[0].target.path.as_deref()), (Some(id.to_string().as_str()), None));
         doc_mut(&mut drawing).artboards.clear();
         assert_eq!(codes(&drawing), ["vector.no-artboard"]);
     }

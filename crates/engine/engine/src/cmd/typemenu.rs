@@ -70,7 +70,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Insert Character",
             ["Type"],
             None,
-            "{char: \"bullet\"|\"copyright\"|\"ellipsis\"|\"paragraph\"|\"registered\"|\"section\"|\"trademark\"|\"emDash\"|\"enDash\"|\"discretionaryHyphen\"|\"nonBreakingHyphen\"|\"doubleLeftQuote\"|\"doubleRightQuote\"|\"singleLeftQuote\"|\"singleRightQuote\"|\"emSpace\"|\"enSpace\"|\"hairSpace\"|\"sixthSpace\"|\"thinSpace\"|\"nonBreakingSpace\"|\"figureSpace\"|\"punctuationSpace\"|\"thirdSpace\"|\"quarterSpace\"|\"tab\"|\"forcedLineBreak\"|\"paragraphReturn\" | text: string} append to the selected text objects",
+            "{char: \"bullet\"|\"copyright\"|\"ellipsis\"|\"paragraph\"|\"registered\"|\"section\"|\"trademark\"|\"emDash\"|\"enDash\"|\"discretionaryHyphen\"|\"nonBreakingHyphen\"|\"doubleLeftQuote\"|\"doubleRightQuote\"|\"singleLeftQuote\"|\"singleRightQuote\"|\"emSpace\"|\"enSpace\"|\"hairSpace\"|\"sixthSpace\"|\"thinSpace\"|\"nonBreakingSpace\"|\"figureSpace\"|\"punctuationSpace\"|\"thirdSpace\"|\"quarterSpace\"|\"tab\"|\"forcedLineBreak\"|\"paragraphReturn\" | text: string} append to the selected text objects → {ids: the type objects typed into}",
             has_selection,
             insert_char
         ),
@@ -509,6 +509,36 @@ pub(crate) fn fill_with_placeholder(t: &mut TextObject) {
     refresh_bounds(t);
 }
 
+/// The names `text.insert` takes for `char` (as [`special_char`] reads them).
+const SPECIAL_CHARS: [&str; 26] = [
+    "bullet",
+    "copyright",
+    "ellipsis",
+    "paragraph",
+    "registered",
+    "section",
+    "trademark",
+    "emDash",
+    "enDash",
+    "discretionaryHyphen",
+    "nonBreakingHyphen",
+    "doubleLeftQuote",
+    "doubleRightQuote",
+    "singleLeftQuote",
+    "singleRightQuote",
+    "emSpace",
+    "enSpace",
+    "hairSpace",
+    "sixthSpace",
+    "thinSpace",
+    "nonBreakingSpace",
+    "figureSpace",
+    "punctuationSpace",
+    "thirdSpace",
+    "quarterSpace",
+    "tab",
+];
+
 pub(crate) fn special_char(name: &str) -> Option<&'static str> {
     Some(match name {
         "bullet" => "•",
@@ -546,7 +576,9 @@ pub(crate) fn special_char(name: &str) -> Option<&'static str> {
 fn insert_char(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "text.insert";
     let text = match (str_param(p, "char"), str_param(p, "text")) {
-        (Some(c), _) => special_char(c).ok_or_else(|| bad(C, format!("unknown character `{c}`")))?.to_string(),
+        (Some(c), _) => special_char(c)
+            .ok_or_else(|| bad(C, format!("`char` must be one of {}, not `{c}` (or give the characters as `text`)", SPECIAL_CHARS.join(", "))))?
+            .to_string(),
         (None, Some(t)) => t.to_string(),
         _ => return Err(bad(C, "give `char` or `text`")),
     };

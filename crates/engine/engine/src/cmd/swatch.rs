@@ -39,7 +39,15 @@ pub fn specs() -> Vec<CommandSpec> {
             has_doc,
             swatch_new_group
         ),
-        cmd!("swatch.duplicate", "Duplicate Swatch", ["Window", "Swatches"], None, "{name}", has_doc, swatch_duplicate),
+        cmd!(
+            "swatch.duplicate",
+            "Duplicate Swatch",
+            ["Window", "Swatches"],
+            None,
+            "{name} copy swatch `name` beside it, named \"<name> copy\" (or the next free name) → {name: the copy's name, which other commands take as its id}",
+            has_doc,
+            swatch_duplicate
+        ),
         cmd!("swatch.sortByName", "Sort by Name", ["Window", "Swatches"], None, "{}", has_doc, swatch_sort),
         cmd!(
             "swatch.edit",

@@ -1,0 +1,184 @@
+//! A value a read gives goes back unchanged to the command that writes it: the document does not
+//! change and the value reads the same again. Fill and stroke colours, stroke options, opacity, a
+//! type object's character style, a layer's colour, the preferences, an artboard's frame and an
+//! object's frame with each `origin`.
+
+use kition_vector_doc::{Document, NodeId, NodeKind};
+use serde_json::{Value, json};
+
+use super::*;
+
+/// The nine points of a box, as `origin` names them, row-major from the top-left.
+const ORIGINS: [&str; 9] = ["topLeft", "top", "topRight", "left", "center", "right", "bottomLeft", "bottom", "bottomRight"];
+
+fn near(a: Option<f64>, b: f64) -> bool {
+    a.is_some_and(|a| (a - b).abs() < 1e-9)
+}
+
+fn session() -> Session {
+    let mut s = Session::new();
+    s.execute("file.new", &json!({"width": 800, "height": 600})).unwrap();
+    s
+}
+
+fn rect(s: &mut Session) -> u64 {
+    s.execute("shape.rectangle", &json!({"x": 40, "y": 30, "width": 120, "height": 80})).unwrap()["id"].as_u64().unwrap()
+}
+
+fn doc(s: &Session) -> Document {
+    (*s.doc().unwrap().doc).clone()
+}
+
+/// The object as `file.node {summary: true}` reads it.
+fn summary(s: &mut Session, id: u64) -> Value {
+    s.execute("file.node", &json!({"id": id, "summary": true})).unwrap()
+}
+
+/// Runs `command` with `params` and checks the drawing is what it was and `read` reads the same.
+fn unchanged(s: &mut Session, command: &str, params: Value, read: impl Fn(&mut Session) -> Value) {
+    let (before, was) = (doc(s), read(s));
+    s.execute(command, &params).unwrap_or_else(|e| panic!("{command} {params}: {e}"));
+    assert!(doc(s) == before, "{command} {params} changed the drawing");
+    assert_eq!(read(s), was, "{command} {params} reads differently");
+}
+
+#[test]
+fn fill_and_stroke_colours_read_go_back_unchanged() {
+    let mut s = session();
+    let id = rect(&mut s);
+    s.execute("paint.setFill", &json!({"ids": [id], "color": {"gray": 0.25}})).unwrap();
+    s.execute("paint.setStroke", &json!({"ids": [id], "color": {"rgb": "#1f6f54"}})).unwrap();
+    let fill = summary(&mut s, id)["fill"]["color"].clone();
+    assert!(fill.is_object(), "{fill}");
+    unchanged(&mut s, "paint.setFill", json!({"ids": [id], "color": fill}), |s| summary(s, id)["fill"].clone());
+    let stroke = summary(&mut s, id)["stroke"]["color"].clone();
+    assert!(stroke.is_object(), "{stroke}");
+    unchanged(&mut s, "paint.setStroke", json!({"ids": [id], "color": stroke}), |s| summary(s, id)["stroke"].clone());
+}
+
+#[test]
+fn stroke_options_read_go_back_unchanged() {
+    let mut s = session();
+    let id = rect(&mut s);
+    s.execute("stroke.set", &json!({"ids": [id], "weight": 6, "cap": "round", "join": "bevel", "dash": [12, 6], "align": "inside"})).unwrap();
+    let read = |s: &mut Session| {
+        let v = summary(s, id);
+        json!({"strokeWidth": v["strokeWidth"], "strokeOptions": v["strokeOptions"]})
+    };
+    let v = summary(&mut s, id);
+    let o = &v["strokeOptions"];
+    let mut params = json!({"ids": [id], "weight": v["strokeWidth"]});
+    for k in ["cap", "join", "miterLimit", "align", "dash", "dashOffset", "alignDashes", "startArrow", "endArrow", "arrowAlign", "profile"] {
+        params[k] = o[k].clone();
+    }
+    unchanged(&mut s, "stroke.set", params, read);
+}
+
+#[test]
+fn opacity_read_goes_back_unchanged() {
+    let mut s = session();
+    let id = rect(&mut s);
+    s.execute("object.setProps", &json!({"ids": [id], "opacity": 0.4})).unwrap();
+    let opacity = summary(&mut s, id)["opacity"].clone();
+    assert_eq!(opacity, json!(0.4));
+    unchanged(&mut s, "object.setProps", json!({"ids": [id], "opacity": opacity}), |s| summary(s, id)["opacity"].clone());
+}
+
+#[test]
+fn a_character_style_read_goes_back_unchanged() {
+    let mut s = session();
+    let id = s.execute("text.add", &json!({"x": 100, "y": 100, "text": "Round trip", "fontSize": 20})).unwrap()["id"].as_u64().unwrap();
+    s.execute("text.setStyle", &json!({"ids": [id], "tracking": 50, "leading": 30})).unwrap();
+    let style = |s: &mut Session| -> Value {
+        let d = &s.doc().unwrap().doc;
+        let Some(NodeKind::Text(t)) = d.node(NodeId(id)).map(|n| &n.kind) else { panic!("{id} is no type object") };
+        serde_json::to_value(&t.runs[0].style).unwrap()
+    };
+    let st = style(&mut s);
+    // The stored names are the parameters' names.
+    let mut params = json!({"ids": [id]});
+    for k in ["fontFamily", "fontStyle", "fontSize", "leading", "tracking"] {
+        assert!(st.get(k).is_some(), "the stored style has no `{k}`: {st}");
+        params[k] = st[k].clone();
+    }
+    assert_eq!((params["fontSize"].as_f64(), params["tracking"].as_f64()), (Some(20.0), Some(50.0)));
+    unchanged(&mut s, "text.setStyle", params, style);
+}
+
+#[test]
+fn a_layers_colour_read_goes_back_unchanged() {
+    let mut s = session();
+    let layer = |s: &mut Session| s.execute("file.inspect", &json!({})).unwrap()["layers"][0].clone();
+    let id = layer(&mut s)["id"].as_u64().unwrap();
+    for color in [json!({"rgb": "#ff4f4f"}), json!({"rgb": "#123456"})] {
+        s.execute("layer.setProps", &json!({"id": id, "color": color})).unwrap();
+        let read = layer(&mut s)["color"].clone();
+        assert!(read.get("rgb").is_some(), "{read}");
+        unchanged(&mut s, "layer.setProps", json!({"id": id, "color": read}), |s| layer(s)["color"].clone());
+    }
+}
+
+#[test]
+fn the_preferences_read_go_back_unchanged() {
+    let mut s = session();
+    s.execute("prefs.set", &json!({"values": {"usePreviewBounds": true}})).unwrap();
+    let prefs = |s: &mut Session| s.execute("prefs.get", &json!({})).unwrap()["prefs"].clone();
+    let all = prefs(&mut s);
+    assert!(all.as_object().is_some_and(|m| !m.is_empty()), "{all}");
+    unchanged(&mut s, "prefs.set", json!({"values": all}), prefs);
+}
+
+#[test]
+fn an_artboards_frame_read_goes_back_unchanged() {
+    let mut s = session();
+    s.execute("artboard.new", &json!({"frame": {"x": 900, "y": 10, "width": 300.5, "height": 200}})).unwrap();
+    let boards = |s: &mut Session| s.execute("file.inspect", &json!({})).unwrap()["artboards"].clone();
+    for index in 0..2 {
+        let frame = boards(&mut s)[index]["frame"].clone();
+        unchanged(&mut s, "artboard.setProps", json!({"index": index, "frame": frame}), boards);
+    }
+    assert_eq!(boards(&mut s)[1]["frame"], json!({"x": 900.0, "y": 10.0, "width": 300.5, "height": 200.0}));
+    // The old spelling is refused with the one to write.
+    let e = s.execute("artboard.setProps", &json!({"index": 0, "width": 10})).unwrap_err().to_string();
+    assert!(e.contains("`width` goes inside `frame`"), "{e}");
+}
+
+#[test]
+fn artboard_new_answers_the_new_artboards_id() {
+    let mut s = session();
+    let r = s.execute("artboard.new", &json!({"name": "Back"})).unwrap();
+    let id = s.doc().unwrap().doc.artboards[1].id;
+    assert_eq!(r, json!({"index": 1, "id": format!("artboard:{id}")}));
+}
+
+#[test]
+fn a_frame_read_with_any_origin_goes_back_unchanged() {
+    let mut s = session();
+    let id = rect(&mut s);
+    s.execute("select.set", &json!({"ids": [id]})).unwrap();
+    s.execute("object.rotate", &json!({"angle": 30, "absolute": true})).unwrap();
+    let f = summary(&mut s, id)["frame"].clone();
+    let num = |k: &str| f[k].as_f64().unwrap_or(0.0);
+    for (i, origin) in ORIGINS.iter().enumerate() {
+        // The origin point of the unturned box.
+        let (fx, fy) = ((i % 3) as f64 / 2.0, (i / 3) as f64 / 2.0);
+        let frame = json!({"x": num("x") + num("width") * fx, "y": num("y") + num("height") * fy, "width": num("width"), "height": num("height"), "rotation": num("rotation")});
+        unchanged(&mut s, "object.setFrame", json!({"id": id, "frame": frame, "origin": origin}), |s| summary(s, id)["frame"].clone());
+    }
+    // A wrong word gets the nine to choose from.
+    let e = s.execute("object.setFrame", &json!({"id": id, "frame": {}, "origin": "middle"})).unwrap_err().to_string();
+    assert!(e.contains("\"topLeft\"") && e.contains("\"bottomRight\""), "{e}");
+}
+
+#[test]
+fn a_new_width_grows_away_from_the_origin() {
+    let mut s = session();
+    let id = rect(&mut s);
+    s.execute("object.setFrame", &json!({"id": id, "frame": {"width": 200}, "origin": "right"})).unwrap();
+    let f = summary(&mut s, id)["frame"].clone();
+    // The right edge stays at 160: the box grows to the left.
+    assert!(near(f["x"].as_f64(), -40.0) && near(f["width"].as_f64(), 200.0) && near(f["y"].as_f64(), 30.0), "{f}");
+    s.execute("object.setFrame", &json!({"id": id, "frame": {"x": 100, "y": 100}, "origin": "center"})).unwrap();
+    let f = summary(&mut s, id)["frame"].clone();
+    assert!(near(f["x"].as_f64(), 0.0) && near(f["y"].as_f64(), 60.0), "{f}");
+}

@@ -1805,6 +1805,8 @@ mod tests_reflecthit;
 #[cfg(test)]
 mod tests_registration;
 #[cfg(test)]
+mod tests_roundtrip;
+#[cfg(test)]
 mod tests_save;
 #[cfg(test)]
 mod tests_saveoptions;

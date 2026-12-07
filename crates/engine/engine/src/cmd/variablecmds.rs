@@ -531,7 +531,15 @@ pub fn specs() -> Vec<CommandSpec> {
             has_doc,
             highlight
         ),
-        cmd!("dataset.new", "New Data Set…", ["Window", "Variables"], None, "{name, values?: {variable: value}} add a dataset", has_doc, dataset_new),
+        cmd!(
+            "dataset.new",
+            "New Data Set…",
+            ["Window", "Variables"],
+            None,
+            "{name, values?: {variable: value}} add a dataset → {name: the dataset's name, which other commands take as its id}",
+            has_doc,
+            dataset_new
+        ),
         cmd!(
             "dataset.set",
             "Edit Data Set…",
