@@ -18,7 +18,7 @@ fn drawing(prop: &str) -> (VectorDocument, Value, Value) {
     doc.execute("edit.deselectAll", json!({})).unwrap();
     let second = doc.execute("layer.new", json!({"name":"Second"})).unwrap()["id"].clone();
     doc.execute("layer.setCurrent", json!({"id": first})).unwrap();
-    doc.execute("layer.setProps", json!({"ids":[first], prop: prop == "locked"})).unwrap();
+    doc.execute("layer.setProps", json!({"ids":[first], prop: true})).unwrap();
     (doc, first, second)
 }
 
@@ -28,7 +28,7 @@ fn calls() -> [(&'static str, Value); 3] {
 
 #[test]
 fn an_agents_art_is_refused_rather_than_put_elsewhere() {
-    for prop in ["locked", "visible"] {
+    for prop in ["locked", "hidden"] {
         let (mut doc, _, _) = drawing(prop);
         let before = doc.save(None).unwrap();
         for (command, params) in calls() {
@@ -41,7 +41,7 @@ fn an_agents_art_is_refused_rather_than_put_elsewhere() {
 
 #[test]
 fn a_persons_art_still_goes_to_the_layer_that_takes_it() {
-    for prop in ["locked", "visible"] {
+    for prop in ["locked", "hidden"] {
         let (mut doc, _, second) = drawing(prop);
         for (command, params) in calls() {
             doc.execute_as(command, params, &Origin::person("user:test")).unwrap();

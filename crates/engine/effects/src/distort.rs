@@ -39,7 +39,7 @@ pub fn free_distort(path: &PathData, b: Rect, p: &Value) -> PathData {
 /// Pucker & Bloat: anchors move toward (bloat) or away from (pucker) the centre, handles the
 /// opposite way.
 pub fn pucker_bloat(path: &PathData, b: Rect, amount: f64) -> PathData {
-    let a = amount.clamp(-200.0, 200.0) / 100.0;
+    let a = amount.clamp(-2.0, 2.0);
     if a == 0.0 {
         return path.clone();
     }
@@ -71,7 +71,7 @@ pub fn roughen(path: &PathData, b: Rect, p: &Value) -> PathData {
     let size = num(p, "size", 5.0).clamp(0.0, 1e4);
     let amp = if flag(p, "relative", true) { size / 100.0 * mean_size(b) } else { size };
     let detail = num(p, "detail", 10.0).clamp(0.0, 100.0);
-    let spacing = if detail > 0.0 { 72.0 / detail } else { f64::INFINITY };
+    let spacing = if detail > 0.0 { kition_vector_doc::PX_PER_IN / detail } else { f64::INFINITY };
     let smooth = smooth_points(p);
     let seed = seed(p);
     let mut subs = vec![];
@@ -103,7 +103,7 @@ pub fn roughen(path: &PathData, b: Rect, p: &Value) -> PathData {
 }
 
 /// Largest scale (%) and move (pt) the Transform effect takes.
-const MAX_SCALE: f64 = 100_000.0;
+const MAX_SCALE: f64 = 1_000.0;
 const MAX_MOVE: f64 = 1.0e7;
 /// The Transform effect's copies stop before one reaches further than this (pt) from the origin.
 const MAX_REACH: f64 = 1.0e9;
@@ -117,13 +117,13 @@ pub fn transform(path: &PathData, b: Rect, p: &Value, seed: u64) -> PathData {
     let random = flag(p, "random", false);
     // The share (0..1) of value `k` applied.
     let share = |k: u64| if random { (noise(seed, k, 0, 0) + 1.0) / 2.0 } else { 1.0 };
-    let scale = |key: &str, k: u64| 1.0 + (num(p, key, 100.0).clamp(-MAX_SCALE, MAX_SCALE) / 100.0 - 1.0) * share(k);
+    let scale = |key: &str, k: u64| 1.0 + (num(p, key, 1.0).clamp(-MAX_SCALE, MAX_SCALE) - 1.0) * share(k);
     let moved = |key: &str, k: u64| num(p, key, 0.0).clamp(-MAX_MOVE, MAX_MOVE) * share(k);
     let reflect = |key: &str| if flag(p, key, false) { -1.0 } else { 1.0 };
     let o = kition_vector_geom::reference_point(b, num(p, "reference", 4.0).clamp(0.0, 8.0) as usize).to_vec2();
     // Reflect X flips the x coordinates (left to right), Reflect Y the y coordinates.
     let m = Affine::translate(Vec2::new(moved("moveH", 2), moved("moveV", 3)) + o)
-        * Affine::rotate(-(num(p, "rotate", 0.0) * share(4)).to_radians())
+        * Affine::rotate((num(p, "rotation", 0.0) * share(4)).to_radians())
         * Affine::scale_non_uniform(scale("scaleH", 0) * reflect("reflectX"), scale("scaleV", 1) * reflect("reflectY"))
         * Affine::translate(-o);
     let copies = num(p, "copies", 0.0).clamp(0.0, 1000.0) as usize;

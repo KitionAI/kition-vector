@@ -116,7 +116,7 @@ fn arb_color() -> impl Strategy<Value = Value> {
     prop_oneof![
         any::<[u8; 3]>().prop_map(|[r, g, b]| json!({"rgb": format!("#{r:02X}{g:02X}{b:02X}")})),
         (arb_num(), arb_num(), arb_num(), arb_num()).prop_map(|(c, m, y, k)| json!({"cmyk": [c, m, y, k]})),
-        arb_num().prop_map(|k| json!({"cmyk": [0, 0, 0, k], "mods": [["gray"]]})),
+        arb_num().prop_map(|g| json!({"gray": g})),
         (arb_num(), arb_num(), arb_num()).prop_map(|(l, a, b)| json!({"lab": [l, a, b]})),
         arb_junk(),
     ]

@@ -20,12 +20,11 @@ pub enum VariableKind {
 }
 
 impl VariableKind {
-    /// Parse the `kind` of `variable.define`: `text` or `visibility` (`visible` is accepted
-    /// as the same thing, as the panel and the docs call it both).
+    /// Parse the `kind` of `variable.define`: `text` or `visibility`.
     pub fn parse(s: &str) -> Option<Self> {
-        match s.to_ascii_lowercase().as_str() {
+        match s {
             "text" => Some(Self::Text),
-            "visibility" | "visible" => Some(Self::Visibility),
+            "visibility" => Some(Self::Visibility),
             _ => None,
         }
     }

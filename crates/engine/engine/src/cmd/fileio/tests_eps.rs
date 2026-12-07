@@ -110,7 +110,8 @@ fn use_artboards_writes_a_file_per_artboard_named_with_an_underscore() {
     // A range names the artboards (useArtboards implied); one file keeps the path's name.
     let r = s.execute("file.export", &eps(json!({"range": "2", "previewFormat": "none"}))).unwrap();
     assert!(r.get("files").is_none());
-    assert!(postscript(&b64(&r)).contains(&format!("[1 0 0 -1 {} 100] cm", -second)));
+    // Pixels onto points (0.75 pt each), y up from the second artboard's 100 px (75 pt) top.
+    assert!(postscript(&b64(&r)).contains(&format!("[0.75 0 0 -0.75 {} 75] cm", -second * 0.75)));
     assert!(s.execute("file.export", &eps(json!({"artboard": 5}))).is_err());
     // Without art there is nothing to bound.
     let mut empty = session(100.0, 100.0, 1);

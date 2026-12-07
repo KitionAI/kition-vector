@@ -71,7 +71,7 @@ fn stops_link_to_swatches_and_follow_their_edits() {
     let stops = gradient(&s, id).gradient.stops;
     assert_eq!((stops[0].swatch.as_deref(), stops[0].tint), (Some("Ink"), 0.4));
     assert_eq!((stops[1].swatch.as_deref(), stops[1].tint), (None, 1.0));
-    assert!(s.execute("paint.editGradient", &json!({"stops": [{"offset": 0, "swatch": "Nope"}, {"offset": 1, "color": "#fff"}]})).is_err());
+    assert!(s.execute("paint.editGradient", &json!({"stops": [{"offset": 0, "swatch": "Nope"}, {"offset": 1, "color": "#ffffff"}]})).is_err());
     // Editing the swatch recolours the stops (and the tint swatch) as one undo step.
     let undo = s.doc().unwrap().history.undo.len();
     run(&mut s, "swatch.edit", json!({"name": "Ink", "color": {"cmyk": [1, 0, 0, 0]}}));

@@ -215,37 +215,40 @@ use AppearanceItem::{Fill as F, Stroke as S};
 
 fn shadows_glows() -> Vec<GraphicStyle> {
     let shadow = |opacity: f64, x: f64, y: f64, blur: f64, color: &str| {
-        fx("stylize.dropShadow", json!({"mode": "multiply", "opacity": opacity, "x": x, "y": y, "blur": blur, "color": color}))
+        fx(
+            "stylize.dropShadow",
+            json!({"mode": "multiply", "opacity": opacity, "x": x, "y": y, "blur": blur, "color": {"rgb": color.to_ascii_uppercase()}}),
+        )
     };
     vec![
-        style("Soft Shadow", vec![F(fill("#f4f1ea"))], vec![shadow(45.0, 4.0, 4.0, 6.0, "#1d1b2a")]),
+        style("Soft Shadow", vec![F(fill("#f4f1ea"))], vec![shadow(0.45, 4.0, 4.0, 6.0, "#1d1b2a")]),
         style(
             "Hard Shadow",
             vec![F(fill("#ffd166")), S(stroke("#1d1b2a", 2.0))],
-            vec![fx("stylize.dropShadow", json!({"mode": "normal", "opacity": 100.0, "x": 5.0, "y": 5.0, "blur": 0.0, "color": "#1d1b2a"}))],
+            vec![fx("stylize.dropShadow", json!({"mode": "normal", "opacity": 1.0, "x": 5.0, "y": 5.0, "blur": 0.0, "color": {"rgb": "#1D1B2A"}}))],
         ),
-        style("Lifted Card", vec![F(fill("#ffffff")), S(stroke("#d9d9e3", 0.5))], vec![shadow(30.0, 0.0, 8.0, 12.0, "#2b2d42")]),
+        style("Lifted Card", vec![F(fill("#ffffff")), S(stroke("#d9d9e3", 0.5))], vec![shadow(0.3, 0.0, 8.0, 12.0, "#2b2d42")]),
         style(
             "Halo",
             vec![F(fill("#2b2d42"))],
-            vec![fx("stylize.outerGlow", json!({"mode": "normal", "opacity": 90.0, "blur": 8.0, "color": "#8ecae6"}))],
+            vec![fx("stylize.outerGlow", json!({"mode": "normal", "opacity": 0.9, "blur": 8.0, "color": {"rgb": "#8ECAE6"}}))],
         ),
         style(
             "Neon Tube",
             vec![S(round("#ff4fd8", 4.0)), S(round("#ffe8fb", 1.5))],
-            vec![fx("stylize.outerGlow", json!({"mode": "normal", "opacity": 85.0, "blur": 7.0, "color": "#ff4fd8"}))],
+            vec![fx("stylize.outerGlow", json!({"mode": "normal", "opacity": 0.85, "blur": 7.0, "color": {"rgb": "#FF4FD8"}}))],
         ),
         style(
             "Inner Light",
             vec![F(fill("#3a86ff"))],
-            vec![fx("stylize.innerGlow", json!({"mode": "screen", "opacity": 70.0, "blur": 9.0, "color": "#ffffff", "source": "center"}))],
+            vec![fx("stylize.innerGlow", json!({"mode": "screen", "opacity": 0.7, "blur": 9.0, "color": {"rgb": "#FFFFFF"}, "source": "center"}))],
         ),
         style(
             "Ember",
             vec![F(fill("#e85d04"))],
             vec![
-                fx("stylize.innerGlow", json!({"mode": "screen", "opacity": 80.0, "blur": 6.0, "color": "#ffba08", "source": "edge"})),
-                fx("stylize.outerGlow", json!({"mode": "normal", "opacity": 70.0, "blur": 5.0, "color": "#dc2f02"})),
+                fx("stylize.innerGlow", json!({"mode": "screen", "opacity": 0.8, "blur": 6.0, "color": {"rgb": "#FFBA08"}, "source": "edge"})),
+                fx("stylize.outerGlow", json!({"mode": "normal", "opacity": 0.7, "blur": 5.0, "color": {"rgb": "#DC2F02"}})),
             ],
         ),
         style("Feathered", vec![F(fill("#8338ec"))], vec![fx("stylize.feather", json!({"radius": 6.0}))]),
@@ -281,7 +284,7 @@ fn hand_drawn() -> Vec<GraphicStyle> {
     };
     let scribble = |h: &str, angle: f64, opacity: f32| FillLayer {
         opacity,
-        effects: vec![fx("stylize.scribble", json!({"angle": angle, "strokeWidth": 1.5, "spacing": 4.0, "curviness": 5.0, "variation": 0.5}))],
+        effects: vec![fx("stylize.scribble", json!({"angle": angle, "strokeWidth": 1.5, "spacing": 4.0, "curviness": 0.05, "variation": 0.5}))],
         ..fill(h)
     };
     vec![
@@ -309,8 +312,8 @@ fn hand_drawn() -> Vec<GraphicStyle> {
             vec![F(fill("#bde0fe")), S(round("#3a5a9b", 1.5))],
             vec![fx("distort.zigZag", json!({"size": 3.0, "relative": false, "ridges": 5, "points": "smooth"}))],
         ),
-        style("Puffy", vec![F(fill("#ffc8dd")), S(round("#c9184a", 1.5))], vec![fx("distort.puckerBloat", json!({"amount": 25.0}))]),
-        style("Starburst", vec![F(fill("#ffbe0b")), S(stroke("#fb5607", 1.0))], vec![fx("distort.puckerBloat", json!({"amount": -40.0}))]),
+        style("Puffy", vec![F(fill("#ffc8dd")), S(round("#c9184a", 1.5))], vec![fx("distort.puckerBloat", json!({"amount": 0.25}))]),
+        style("Starburst", vec![F(fill("#ffbe0b")), S(stroke("#fb5607", 1.0))], vec![fx("distort.puckerBloat", json!({"amount": -0.4}))]),
     ]
 }
 
@@ -374,7 +377,7 @@ fn gradient_finishes() -> Vec<GraphicStyle> {
         style(
             "Glow Orb",
             vec![F(FillLayer::new(radial_at(0.5, 0.5, 0.5, &[(0.0, "#ffffff", 1.0), (0.4, "#80ffdb", 1.0), (1.0, "#5390d9", 1.0)])))],
-            vec![fx("stylize.outerGlow", json!({"mode": "normal", "opacity": 60.0, "blur": 6.0, "color": "#80ffdb"}))],
+            vec![fx("stylize.outerGlow", json!({"mode": "normal", "opacity": 0.6, "blur": 6.0, "color": {"rgb": "#80FFDB"}}))],
         ),
     ]
 }
@@ -393,9 +396,9 @@ fn shape_effects() -> Vec<GraphicStyle> {
             vec![F(fill("#577590")), S(stroke("#ffffff", 2.0))],
             vec![fx("convertToShape.ellipse", json!({"relative": true, "extraW": 10.0, "extraH": 10.0}))],
         ),
-        style("Arc", basic("#f8961e", "#f3722c", 1.5), vec![fx("warp.arc", json!({"bend": 30.0}))]),
-        style("Flag Wave", basic("#277da1", "#1d4e89", 1.5), vec![fx("warp.flag", json!({"bend": 25.0}))]),
-        style("Bulge", basic("#f9c74f", "#f8961e", 1.5), vec![fx("warp.bulge", json!({"bend": 30.0}))]),
+        style("Arc", basic("#f8961e", "#f3722c", 1.5), vec![fx("warp.arc", json!({"bend": 0.3}))]),
+        style("Flag Wave", basic("#277da1", "#1d4e89", 1.5), vec![fx("warp.flag", json!({"bend": 0.25}))]),
+        style("Bulge", basic("#f9c74f", "#f8961e", 1.5), vec![fx("warp.bulge", json!({"bend": 0.3}))]),
         style("Twisted", basic("#4d908e", "#264653", 1.5), vec![fx("distort.twist", json!({"angle": 30.0}))]),
         style(
             "Echo",
@@ -405,7 +408,7 @@ fn shape_effects() -> Vec<GraphicStyle> {
         style(
             "Spiral Copies",
             vec![F(FillLayer { opacity: 0.35, ..fill("#f94144") }), S(stroke("#9d0208", 0.75))],
-            vec![fx("distort.transform", json!({"copies": 5, "rotate": 12.0, "scaleH": 90.0, "scaleV": 90.0}))],
+            vec![fx("distort.transform", json!({"copies": 5, "rotation": -12.0, "scaleH": 0.9, "scaleV": 0.9}))],
         ),
     ]
 }

@@ -81,7 +81,7 @@ fn new_swatches_are_named_by_their_colour_model() {
     let name = |s: &mut Session, p: Value| run(s, "swatch.new", p)["name"].as_str().unwrap().to_string();
     assert_eq!(name(&mut s, json!({"color": {"cmyk": [0.1, 0.2, 0.3, 0]}})), "C=10 M=20 Y=30 K=0");
     assert_eq!(name(&mut s, json!({"color": "#ff8000"})), "R=255 G=128 B=0");
-    assert_eq!(name(&mut s, json!({"color": {"cmyk": [0, 0, 0, 0.4], "mods": [["gray"]]}})), "Gray K=40");
+    assert_eq!(name(&mut s, json!({"color": {"gray": 0.6}})), "Gray K=40");
     // The same colour again (or an explicit name in use) gets the next free number, document-wide.
     assert_eq!(name(&mut s, json!({"color": {"cmyk": [0.1, 0.2, 0.3, 0]}})), "C=10 M=20 Y=30 K=0 2");
     assert_eq!(name(&mut s, json!({"name": "Grays", "color": "#000000"})), "Grays 2");

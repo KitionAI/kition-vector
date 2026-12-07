@@ -273,7 +273,7 @@ fn structured_junk() {
         ("paint.setFill", json!({"gradient": {"stops": [{"offset": 0.5, "color": "#ff0000"}]}})),
         (
             "paint.setFill",
-            json!({"gradient": {"kind": "radial", "stops": [{"offset": -5, "color": [1, 0, 0]}, {"offset": 99, "color": {"cmyk": [0, 0, 0, 50], "mods": [["gray"]]}}], "angle": 1e308}}),
+            json!({"gradient": {"kind": "radial", "stops": [{"offset": -5, "color": [1, 0, 0]}, {"offset": 99, "color": {"gray": -49}}], "angle": 1e308}}),
         ),
         ("paint.setFill", json!({"color": [1e308, -1e308, 2]})),
         ("paint.setFill", json!({"color": {"cmyk": [200, -1, 0, 1e9]}})),

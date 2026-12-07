@@ -64,7 +64,7 @@ test('the generic dialog reads ranges, defaults and choices from the schema and 
 })
 
 // The catalogue's defaults come in key order, as the engine's JSON map keeps them.
-const SHADOW = { id: 'stylize.dropShadow', label: 'Drop Shadow…', menu: ['Effect', 'Stylize'], params: '{mode: blend mode ("multiply"), opacity: % (75), x: pt (7), y: pt (7), blur: pt (5), color: "#rrggbb" ("#000000")}', defaults: { blur: 5, color: '#000000', mode: 'multiply', opacity: 75, x: 7, y: 7 } }
+const SHADOW = { id: 'stylize.dropShadow', label: 'Drop Shadow…', menu: ['Effect', 'Stylize'], params: '{mode: blend mode ("multiply"), opacity: ratio (0.75), x: px (7), y: px (7), blur: px (5), color: kdm.Color or "#RRGGBB" ("#000000")}', defaults: { blur: 5, color: { rgb: '#000000' }, mode: 'multiply', opacity: 0.75, x: 7, y: 7 } }
 
 test("an effect's dialog has a control per default value, and its row routes by its label", () => {
   const fields = effectFields(SHADOW)

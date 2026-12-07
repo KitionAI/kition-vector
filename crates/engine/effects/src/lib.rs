@@ -146,8 +146,7 @@ fn lengths_of(id: &str) -> Lengths {
     }
 }
 
-const WARP_DOC: &str =
-    "{bend: % (-100..100, 50), horizontal: % distortion (0), vertical: % distortion (0), orientation: \"horizontal\"|\"vertical\"}";
+const WARP_DOC: &str = "{bend: ratio (-1..1, 0.5), horizontalDistortion: ratio (-1..1, 0), verticalDistortion: ratio (-1..1, 0), orientation: \"horizontal\"|\"vertical\"}";
 const DT: &[&str] = &["Effect", "Distort & Transform"];
 const PATH: &[&str] = &["Effect", "Path"];
 const SHAPE: &[&str] = &["Effect", "Convert to Shape"];
@@ -192,28 +191,28 @@ pub fn effect_catalog() -> Vec<EffectInfo> {
             REVOLVE,
             "Revolve…",
             &["Effect", "3D and Materials"],
-            "{angle: degrees (0..360, 360), offset: pt (0..100000, 0), edge: left|right, rotationX: degrees (0), rotationY: degrees (0), rotationZ: degrees (0), perspective: % (0..100, 0), segments: integer (8..128, 64), shade: bool (true), lightAzimuth: degrees (-45), lightElevation: degrees (45), lightIntensity: % (80), ambient: % (25), expandVisibleOnly: bool (true, trim covered opaque solid surfaces only on Expand Appearance)}. Open paths create uncapped surfaces; intersecting profiles use approximate painter visibility.",
-            json!({"angle":360.0,"offset":0.0,"edge":"left","rotationX":0.0,"rotationY":0.0,"rotationZ":0.0,"perspective":0.0,"segments":64,"shade":true,"lightAzimuth":-45.0,"lightElevation":45.0,"lightIntensity":80.0,"ambient":25.0,"expandVisibleOnly":true}),
+            "{angle: degrees (0..360, 360), offset: px (0..100000, 0), edge: left|right, rotationX: degrees (0), rotationY: degrees (0), rotationZ: degrees (0), perspective: ratio (0..1, 0), segments: integer (8..128, 64), shade: bool (true), lightAzimuth: degrees (-45), lightElevation: degrees (45), lightIntensity: ratio (0.8), ambient: ratio (0.25), expandVisibleOnly: bool (true, trim covered opaque solid surfaces only on Expand Appearance)}. Open paths create uncapped surfaces; intersecting profiles use approximate painter visibility.",
+            json!({"angle":360.0,"offset":0.0,"edge":"left","rotationX":0.0,"rotationY":0.0,"rotationZ":0.0,"perspective":0.0,"segments":64,"shade":true,"lightAzimuth":-45.0,"lightElevation":45.0,"lightIntensity":0.8,"ambient":0.25,"expandVisibleOnly":true}),
         ),
         g(
             "convertToShape.rectangle",
             "Rectangle…",
             SHAPE,
-            "{relative: bool (true), extraW: pt (18), extraH: pt (18), width: pt (absolute, 100), height: pt (absolute, 100)}",
+            "{relative: bool (true), extraW: px (18), extraH: px (18), width: px (absolute, 100), height: px (absolute, 100)}",
             json!({"relative": true, "extraW": 18.0, "extraH": 18.0, "width": 100.0, "height": 100.0}),
         ),
         g(
             "convertToShape.roundedRectangle",
             "Rounded Rectangle…",
             SHAPE,
-            "{relative: bool (true), extraW: pt (18), extraH: pt (18), width, height (absolute), radius: pt (9)}",
+            "{relative: bool (true), extraW: px (18), extraH: px (18), width, height (absolute), radius: px (9)}",
             json!({"relative": true, "extraW": 18.0, "extraH": 18.0, "width": 100.0, "height": 100.0, "radius": 9.0}),
         ),
         g(
             "convertToShape.ellipse",
             "Ellipse…",
             SHAPE,
-            "{relative: bool (true), extraW: pt (18), extraH: pt (18), width, height (absolute)}",
+            "{relative: bool (true), extraW: px (18), extraH: px (18), width, height (absolute)}",
             json!({"relative": true, "extraW": 18.0, "extraH": 18.0, "width": 100.0, "height": 100.0}),
         ),
         g(
@@ -223,20 +222,20 @@ pub fn effect_catalog() -> Vec<EffectInfo> {
             "{corners: [[x,y]×4] new positions of the bounding-box corners TL, TR, BR, BL in unit box coordinates (identity [[0,0],[1,0],[1,1],[0,1]])}",
             json!({"corners": [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]]}),
         ),
-        g("distort.puckerBloat", "Pucker & Bloat…", DT, "{amount: % (-200 pucker … 200 bloat, default 0)}", json!({"amount": 0.0})),
+        g("distort.puckerBloat", "Pucker & Bloat…", DT, "{amount: ratio (-2 pucker … 2 bloat, default 0)}", json!({"amount": 0.0})),
         g(
             "distort.roughen",
             "Roughen…",
             DT,
-            "{size: 0..100 (5), relative: bool (true: % of size; false: pt), detail: per inch 0..100 (10), points: \"smooth\"|\"corner\", seed: int (0)}",
+            "{size: 0..100 (5), relative: bool (true: % of size; false: px), detail: per inch 0..100 (10), points: \"smooth\"|\"corner\", seed: int (0)}",
             json!({"size": 5.0, "relative": true, "detail": 10.0, "points": "smooth", "seed": 0}),
         ),
         g(
             "distort.transform",
             "Transform…",
             DT,
-            "{scaleH: % (100), scaleV: % (100), moveH: pt (0; right = +), moveV: pt (0; down = +), rotate: deg (0; counter-clockwise), copies: 0..1000 (0; each copy transforms the last again), reflectX: bool (false; flips left to right), reflectY: bool (false; flips top to bottom), reference: 0..8 (4; the point of the bounds' 9-point grid it scales, rotates and reflects about: 0 top left, 4 centre, 8 bottom right), random: bool (false; each scale goes a random share of the way from 100 % to its value, each move and the angle a random share of theirs, differently for each object and the same on every redraw)}",
-            json!({"scaleH": 100.0, "scaleV": 100.0, "moveH": 0.0, "moveV": 0.0, "rotate": 0.0, "copies": 0, "reflectX": false, "reflectY": false, "reference": 4, "random": false}),
+            "{scaleH: ratio (1), scaleV: ratio (1), moveH: px (0; right = +), moveV: px (0; down = +), rotation: deg (0; clockwise), copies: 0..1000 (0; each copy transforms the last again), reflectX: bool (false; flips left to right), reflectY: bool (false; flips top to bottom), reference: 0..8 (4; the point of the bounds' 9-point grid it scales, rotates and reflects about: 0 top left, 4 centre, 8 bottom right), random: bool (false; each scale goes a random share of the way from 100 % to its value, each move and the angle a random share of theirs, differently for each object and the same on every redraw)}",
+            json!({"scaleH": 1.0, "scaleV": 1.0, "moveH": 0.0, "moveV": 0.0, "rotation": 0.0, "copies": 0, "reflectX": false, "reflectY": false, "reference": 4, "random": false}),
         ),
         g(
             "distort.tweak",
@@ -250,54 +249,54 @@ pub fn effect_catalog() -> Vec<EffectInfo> {
             "distort.zigZag",
             "Zig Zag…",
             DT,
-            "{size: (10), relative: bool (false: pt; true: % of size), ridges: per segment 0..100 (4), points: \"smooth\"|\"corner\"}",
+            "{size: (10), relative: bool (false: px; true: % of size), ridges: per segment 0..100 (4), points: \"smooth\"|\"corner\"}",
             json!({"size": 10.0, "relative": false, "ridges": 4, "points": "smooth"}),
         ),
         g(
             "path.offsetPath",
             "Offset Path…",
             PATH,
-            "{offset: pt (10; negative insets), joins: \"miter\"|\"round\"|\"bevel\", miterLimit: (4)}",
+            "{offset: px (10; negative insets), joins: \"miter\"|\"round\"|\"bevel\", miterLimit: (4)}",
             json!({"offset": 10.0, "joins": "miter", "miterLimit": 4.0}),
         ),
         g(
             "path.outlineStroke",
             "Outline Stroke",
             PATH,
-            "{width?: pt (defaults to the stroke's weight)} the outline of the stroke the effect is on (on a fill or the object: the top stroke), with its caps, joins, dashes, alignment, width profile and arrowheads",
+            "{width?: px (defaults to the stroke's weight)} the outline of the stroke the effect is on (on a fill or the object: the top stroke), with its caps, joins, dashes, alignment, width profile and arrowheads",
             json!({}),
         ),
-        g("stylize.roundCorners", "Round Corners…", STYLIZE, "{radius: pt (10)}", json!({"radius": 10.0})),
+        g("stylize.roundCorners", "Round Corners…", STYLIZE, "{radius: px (10)}", json!({"radius": 10.0})),
         g(
             "stylize.scribble",
             "Scribble…",
             STYLIZE,
-            "{angle: deg (30), overlap: pt (0), strokeWidth: pt (3), curviness: % (5), spacing: pt (5), variation: pt (0.5), seed: int (0)} (simplified: a single hatching scribble outlined to a filled shape)",
-            json!({"angle": 30.0, "overlap": 0.0, "strokeWidth": 3.0, "curviness": 5.0, "spacing": 5.0, "variation": 0.5, "seed": 0}),
+            "{angle: deg (30), overlap: px (0), strokeWidth: px (3), curviness: ratio (0.05), spacing: px (5), variation: px (0.5), seed: int (0)} (simplified: a single hatching scribble outlined to a filled shape)",
+            json!({"angle": 30.0, "overlap": 0.0, "strokeWidth": 3.0, "curviness": 0.05, "spacing": 5.0, "variation": 0.5, "seed": 0}),
         ),
         r(
             "stylize.dropShadow",
             "Drop Shadow…",
             STYLIZE,
-            "{mode: blend mode (\"multiply\"), opacity: % (75), x: pt (7), y: pt (7), blur: pt (5), color: \"#rrggbb\" (\"#000000\")}",
-            json!({"mode": "multiply", "opacity": 75.0, "x": 7.0, "y": 7.0, "blur": 5.0, "color": {"rgb": "#000000"}}),
+            "{mode: blend mode (\"multiply\"), opacity: ratio (0.75), x: px (7), y: px (7), blur: px (5), color: kdm.Color or \"#RRGGBB\" (\"#000000\")}",
+            json!({"mode": "multiply", "opacity": 0.75, "x": 7.0, "y": 7.0, "blur": 5.0, "color": {"rgb": "#000000"}}),
         ),
         r(
             "stylize.innerGlow",
             "Inner Glow…",
             STYLIZE,
-            "{mode: blend mode (\"screen\"), opacity: % (75), blur: pt (5), color: \"#rrggbb\" (\"#ffffff\"), source: \"center\"|\"edge\" (\"edge\")}",
-            json!({"mode": "screen", "opacity": 75.0, "blur": 5.0, "color": {"rgb": "#FFFFFF"}, "source": "edge"}),
+            "{mode: blend mode (\"screen\"), opacity: ratio (0.75), blur: px (5), color: kdm.Color or \"#RRGGBB\" (\"#FFFFFF\"), source: \"center\"|\"edge\" (\"edge\")}",
+            json!({"mode": "screen", "opacity": 0.75, "blur": 5.0, "color": {"rgb": "#FFFFFF"}, "source": "edge"}),
         ),
         r(
             "stylize.outerGlow",
             "Outer Glow…",
             STYLIZE,
-            "{mode: blend mode (\"screen\"), opacity: % (75), blur: pt (5), color: \"#rrggbb\" (\"#ffff00\")}",
-            json!({"mode": "screen", "opacity": 75.0, "blur": 5.0, "color": {"rgb": "#FFFF00"}}),
+            "{mode: blend mode (\"screen\"), opacity: ratio (0.75), blur: px (5), color: kdm.Color or \"#RRGGBB\" (\"#FFFF00\")}",
+            json!({"mode": "screen", "opacity": 0.75, "blur": 5.0, "color": {"rgb": "#FFFF00"}}),
         ),
-        r("stylize.feather", "Feather…", STYLIZE, "{radius: pt (5)}", json!({"radius": 5.0})),
-        r("blur.gaussian", "Gaussian Blur…", BLUR, "{radius: pt (5)}", json!({"radius": 5.0})),
+        r("stylize.feather", "Feather…", STYLIZE, "{radius: px (5)}", json!({"radius": 5.0})),
+        r("blur.gaussian", "Gaussian Blur…", BLUR, "{radius: px (5)}", json!({"radius": 5.0})),
         r(
             "blur.radial",
             "Radial Blur…",
@@ -309,28 +308,28 @@ pub fn effect_catalog() -> Vec<EffectInfo> {
             "blur.smart",
             "Smart Blur…",
             BLUR,
-            "{radius: pt 0.1..100 (3), threshold: levels 0.1..100 (25; only colours closer than this blur together, so edges stay sharp), quality: \"low\"|\"medium\"|\"high\" (\"medium\"; 5, 7 or 9 samples across)} (Normal mode)",
+            "{radius: px 0.1..100 (3), threshold: levels 0.1..100 (25; only colours closer than this blur together, so edges stay sharp), quality: \"low\"|\"medium\"|\"high\" (\"medium\"; 5, 7 or 9 samples across)} (Normal mode)",
             json!({"radius": 3.0, "threshold": 25.0, "quality": "medium"}),
         ),
         r(
             "brushStrokes.accentedEdges",
             "Accented Edges…",
             BRUSH_STROKES,
-            "{edgeWidth: pt 1..14 (2), edgeBrightness: 0..50 (38; high: white chalk, low: black ink), smoothness: 1..15 (5; softens the object first and leaves its faint edges out)} accentuates the object's edges",
+            "{edgeWidth: px 1..14 (2), edgeBrightness: 0..50 (38; high: white chalk, low: black ink), smoothness: 1..15 (5; softens the object first and leaves its faint edges out)} accentuates the object's edges",
             json!({"edgeWidth": 2.0, "edgeBrightness": 38.0, "smoothness": 5.0}),
         ),
         r(
             "brushStrokes.angledStrokes",
             "Angled Strokes…",
             BRUSH_STROKES,
-            "{directionBalance: 0..100 (50; 0: every stroke a left diagonal, 100: every stroke a right diagonal, between: light areas right, dark areas left), strokeLength: pt 3..50 (15), sharpness: 0..10 (3)} repaints the object with diagonal strokes, the light areas' going the opposite way to the dark areas'",
+            "{directionBalance: 0..100 (50; 0: every stroke a left diagonal, 100: every stroke a right diagonal, between: light areas right, dark areas left), strokeLength: px 3..50 (15), sharpness: 0..10 (3)} repaints the object with diagonal strokes, the light areas' going the opposite way to the dark areas'",
             json!({"directionBalance": 50.0, "strokeLength": 15.0, "sharpness": 3.0}),
         ),
         r(
             "brushStrokes.crosshatch",
             "Crosshatch…",
             BRUSH_STROKES,
-            "{strokeLength: pt 3..50 (9), sharpness: 0..20 (6), strength: 1..3 (1; passes of hatching)} keeps the object's detail under pencil hatching along both diagonals and roughens its edges",
+            "{strokeLength: px 3..50 (9), sharpness: 0..20 (6), strength: 1..3 (1; passes of hatching)} keeps the object's detail under pencil hatching along both diagonals and roughens its edges",
             json!({"strokeLength": 9.0, "sharpness": 6.0, "strength": 1.0}),
         ),
         r(
@@ -344,28 +343,28 @@ pub fn effect_catalog() -> Vec<EffectInfo> {
             "brushStrokes.inkOutlines",
             "Ink Outlines…",
             BRUSH_STROKES,
-            "{strokeLength: pt 1..50 (4), darkIntensity: 0..50 (20), lightIntensity: 0..50 (10)} redraws the object in pen and ink: fine outlines over its edges and ink strokes in its shadows",
+            "{strokeLength: px 1..50 (4), darkIntensity: 0..50 (20), lightIntensity: 0..50 (10)} redraws the object in pen and ink: fine outlines over its edges and ink strokes in its shadows",
             json!({"strokeLength": 4.0, "darkIntensity": 20.0, "lightIntensity": 10.0}),
         ),
         r(
             "brushStrokes.spatter",
             "Spatter…",
             BRUSH_STROKES,
-            "{sprayRadius: pt 0..25 (10; colours scattered up to 0.4 × this), smoothness: 1..15 (5; larger, smoother grains)} renders the object as if sprayed with a spatter airbrush",
+            "{sprayRadius: px 0..25 (10; colours scattered up to 0.4 × this), smoothness: 1..15 (5; larger, smoother grains)} renders the object as if sprayed with a spatter airbrush",
             json!({"sprayRadius": 10.0, "smoothness": 5.0}),
         ),
         r(
             "brushStrokes.sprayedStrokes",
             "Sprayed Strokes…",
             BRUSH_STROKES,
-            "{strokeLength: pt 0..20 (12), sprayRadius: pt 0..25 (7; strokes scattered up to 0.3 × this), strokeDirection: \"rightDiagonal\"|\"horizontal\"|\"leftDiagonal\"|\"vertical\" (\"rightDiagonal\")} repaints the object with sprayed, angled strokes of its main colours",
+            "{strokeLength: px 0..20 (12), sprayRadius: px 0..25 (7; strokes scattered up to 0.3 × this), strokeDirection: \"rightDiagonal\"|\"horizontal\"|\"leftDiagonal\"|\"vertical\" (\"rightDiagonal\")} repaints the object with sprayed, angled strokes of its main colours",
             json!({"strokeLength": 12.0, "sprayRadius": 7.0, "strokeDirection": "rightDiagonal"}),
         ),
         r(
             "brushStrokes.sumiE",
             "Sumi-e…",
             BRUSH_STROKES,
-            "{strokeWidth: pt 3..15 (10), strokePressure: 0..15 (2; more ink), contrast: 0..40 (16)} paints the object in the Japanese style, as if with a wet brush full of black ink on rice paper: soft, blurred edges and rich blacks, the colours keeping their hue and the object its shape",
+            "{strokeWidth: px 3..15 (10), strokePressure: 0..15 (2; more ink), contrast: 0..40 (16)} paints the object in the Japanese style, as if with a wet brush full of black ink on rice paper: soft, blurred edges and rich blacks, the colours keeping their hue and the object its shape",
             json!({"strokeWidth": 10.0, "strokePressure": 2.0, "contrast": 16.0}),
         ),
         r(
@@ -379,8 +378,8 @@ pub fn effect_catalog() -> Vec<EffectInfo> {
             "distort.glass",
             "Glass…",
             DISTORT,
-            "{distortion: 0..20 (5), smoothness: 1..15 (3), texture: \"blocks\"|\"canvas\"|\"frosted\"|\"tinyLens\" (\"frosted\"; surfaces made in code), scaling: % 50..200 (100), invert: bool (false; turns the surface's heights over)} makes the object look as if seen through glass",
-            json!({"distortion": 5.0, "smoothness": 3.0, "texture": "frosted", "scaling": 100.0, "invert": false}),
+            "{distortion: 0..20 (5), smoothness: 1..15 (3), texture: \"blocks\"|\"canvas\"|\"frosted\"|\"tinyLens\" (\"frosted\"; surfaces made in code), scaling: ratio 0.5..2 (1), invert: bool (false; turns the surface's heights over)} makes the object look as if seen through glass",
+            json!({"distortion": 5.0, "smoothness": 3.0, "texture": "frosted", "scaling": 1.0, "invert": false}),
         ),
         r(
             "distort.oceanRipple",
@@ -393,28 +392,28 @@ pub fn effect_catalog() -> Vec<EffectInfo> {
             "sharpen.unsharpMask",
             "Unsharp Mask…",
             SHARPEN,
-            "{amount: % 1..500 (50), radius: pt 0.1..250 (1; σ of the blur edges are found against), threshold: levels 0..255 (0; smaller differences are left alone)}",
-            json!({"amount": 50.0, "radius": 1.0, "threshold": 0.0}),
+            "{amount: ratio 0.01..5 (0.5), radius: px 0.1..250 (1; σ of the blur edges are found against), threshold: levels 0..255 (0; smaller differences are left alone)}",
+            json!({"amount": 0.5, "radius": 1.0, "threshold": 0.0}),
         ),
         r(
             "stylize.glowingEdges",
             "Glowing Edges…",
             STYLIZE,
-            "{edgeWidth: pt 1..14 (2), edgeBrightness: 0..20 (6), smoothness: pt 1..15 (5)} finds alpha-weighted Sobel edges and draws bright coloured outlines on black",
+            "{edgeWidth: px 1..14 (2), edgeBrightness: 0..20 (6), smoothness: px 1..15 (5)} finds alpha-weighted Sobel edges and draws bright coloured outlines on black",
             json!({"edgeWidth": 2.0, "edgeBrightness": 6.0, "smoothness": 5.0}),
         ),
         r(
             "pixelate.colorHalftone",
             "Color Halftone…",
             PIXELATE,
-            "{maxRadius: pt 4..127 (8; the radius of a dot at full strength, which fills its square cell), channel1: screen angle deg -360..360 (108), channel2: deg (162), channel3: deg (90), channel4: deg (45)} screens each colour channel (red, green, blue: channels 1 to 3; in CMYK documents cyan, magenta, yellow, black: 1 to 4) at its angle into dots whose area follows the channel's mean over their cell",
+            "{maxRadius: px 4..127 (8; the radius of a dot at full strength, which fills its square cell), channel1: screen angle deg -360..360 (108), channel2: deg (162), channel3: deg (90), channel4: deg (45)} screens each colour channel (red, green, blue: channels 1 to 3; in CMYK documents cyan, magenta, yellow, black: 1 to 4) at its angle into dots whose area follows the channel's mean over their cell",
             json!({"maxRadius": 8.0, "channel1": 108.0, "channel2": 162.0, "channel3": 90.0, "channel4": 45.0}),
         ),
         r(
             "pixelate.crystallize",
             "Crystallize…",
             PIXELATE,
-            "{cellSize: pt 3..300 (10)} redraws the object as polygon crystals of solid colour around random points about cellSize apart",
+            "{cellSize: px 3..300 (10)} redraws the object as polygon crystals of solid colour around random points about cellSize apart",
             json!({"cellSize": 10.0}),
         ),
         r(
@@ -428,50 +427,50 @@ pub fn effect_catalog() -> Vec<EffectInfo> {
             "pixelate.pointillize",
             "Pointillize…",
             PIXELATE,
-            "{cellSize: pt 3..300 (5)} redraws the object as randomly placed dots of its colours on a white canvas",
+            "{cellSize: px 3..300 (5)} redraws the object as randomly placed dots of its colours on a white canvas",
             json!({"cellSize": 5.0}),
         ),
         r(
             "texture.craquelure",
             "Craquelure…",
             TEXTURE,
-            "{crackSpacing: pt 2..100 (15; how far apart the cracks are), crackDepth: 0..10 (6; how deep and wide the cracks are, and how high the plates and the tones stand), crackBrightness: 0..10 (9; how brightly the plaster is lit)} paints the object on relief plaster cracked into plates and along the contours of its tones",
+            "{crackSpacing: px 2..100 (15; how far apart the cracks are), crackDepth: 0..10 (6; how deep and wide the cracks are, and how high the plates and the tones stand), crackBrightness: 0..10 (9; how brightly the plaster is lit)} paints the object on relief plaster cracked into plates and along the contours of its tones",
             json!({"crackSpacing": 15.0, "crackDepth": 6.0, "crackBrightness": 9.0}),
         ),
         r(
             "texture.grain",
             "Grain…",
             TEXTURE,
-            "{intensity: 0..100 (40), contrast: 0..100 (50; the image's contrast, 50 leaves it as it is), grainType: \"regular\"|\"soft\"|\"sprinkles\"|\"clumped\"|\"contrasty\"|\"enlarged\"|\"stippled\"|\"horizontal\"|\"vertical\"|\"speckle\" (\"regular\")} adds grain in 1 pt grains (2 pt Enlarged, clumps Clumped, streaks Horizontal and Vertical); Sprinkles and Stippled use the background colour, white",
+            "{intensity: 0..100 (40), contrast: 0..100 (50; the image's contrast, 50 leaves it as it is), grainType: \"regular\"|\"soft\"|\"sprinkles\"|\"clumped\"|\"contrasty\"|\"enlarged\"|\"stippled\"|\"horizontal\"|\"vertical\"|\"speckle\" (\"regular\")} adds grain in 1 px grains (2 px Enlarged, clumps Clumped, streaks Horizontal and Vertical); Sprinkles and Stippled use the background colour, white",
             json!({"intensity": 40.0, "contrast": 50.0, "grainType": "regular"}),
         ),
         r(
             "texture.mosaicTiles",
             "Mosaic Tiles…",
             TEXTURE,
-            "{tileSize: pt 2..100 (12), groutWidth: 1..15 (3; the grout is half a point wide per step), lightenGrout: 0..10 (9; how light the grout is)} lays the object in irregular tiles bevelled at their edges, with sunken grout between them",
+            "{tileSize: px 2..100 (12), groutWidth: 1..15 (3; the grout is half a pixel wide per step), lightenGrout: 0..10 (9; how light the grout is)} lays the object in irregular tiles bevelled at their edges, with sunken grout between them",
             json!({"tileSize": 12.0, "groutWidth": 3.0, "lightenGrout": 9.0}),
         ),
         r(
             "texture.patchwork",
             "Patchwork…",
             TEXTURE,
-            "{squareSize: pt 0..10 (4; 0 draws 1 pt squares), relief: 0..25 (8)} redraws the object in squares of the colour around their centres, raised to heights that follow its highlights and shadows, a little more or less at random, lit from the top left",
+            "{squareSize: px 0..10 (4; 0 draws 1 px squares), relief: 0..25 (8)} redraws the object in squares of the colour around their centres, raised to heights that follow its highlights and shadows, a little more or less at random, lit from the top left",
             json!({"squareSize": 4.0, "relief": 8.0}),
         ),
         r(
             "texture.stainedGlass",
             "Stained Glass…",
             TEXTURE,
-            "{cellSize: pt 2..50 (10), borderThickness: 1..20 (4; the lead between the panes, half a point wide per step, in the foreground colour: black), lightIntensity: 0..10 (3; a light behind the object's centre, fading out towards its corners)} redraws the object as single-coloured panes around random points about cellSize apart",
+            "{cellSize: px 2..50 (10), borderThickness: 1..20 (4; the lead between the panes, half a pixel wide per step, in the foreground colour: black), lightIntensity: 0..10 (3; a light behind the object's centre, fading out towards its corners)} redraws the object as single-coloured panes around random points about cellSize apart",
             json!({"cellSize": 10.0, "borderThickness": 4.0, "lightIntensity": 3.0}),
         ),
         r(
             "texture.texturizer",
             "Texturizer…",
             TEXTURE,
-            "{texture: \"brick\"|\"burlap\"|\"canvas\"|\"sandstone\" (\"canvas\"; surfaces made in code), scaling: % 50..200 (100), relief: 0..50 (4), lightDirection: \"bottom\"|\"bottomLeft\"|\"left\"|\"topLeft\"|\"top\"|\"topRight\"|\"right\"|\"bottomRight\" (\"top\"), invert: bool (false; turns the surface's heights over)} paints the object on a surface in relief",
-            json!({"texture": "canvas", "scaling": 100.0, "relief": 4.0, "lightDirection": "top", "invert": false}),
+            "{texture: \"brick\"|\"burlap\"|\"canvas\"|\"sandstone\" (\"canvas\"; surfaces made in code), scaling: ratio 0.5..2 (1), relief: 0..50 (4), lightDirection: \"bottom\"|\"bottomLeft\"|\"left\"|\"topLeft\"|\"top\"|\"topRight\"|\"right\"|\"bottomRight\" (\"top\"), invert: bool (false; turns the surface's heights over)} paints the object on a surface in relief",
+            json!({"texture": "canvas", "scaling": 1.0, "relief": 4.0, "lightDirection": "top", "invert": false}),
         ),
         r(
             "video.deinterlace",
@@ -521,8 +520,8 @@ pub fn effect_catalog() -> Vec<EffectInfo> {
             "adjust.shiftToColor",
             "Shift to Color…",
             ADJUST,
-            "{color: \"#rrggbb\" (\"#ff8000\"), amount: 0..100 % (50), preserveLightness: bool (true: colours take the target's hue and saturation and keep their lightness; false: they mix with it)} recolours as Brightness/Contrast does",
-            json!({"color": {"rgb": "#FF8000"}, "amount": 50.0, "preserveLightness": true}),
+            "{color: kdm.Color or \"#RRGGBB\" (\"#FF8000\"), amount: ratio 0..1 (0.5), preserveLightness: bool (true: colours take the target's hue and saturation and keep their lightness; false: they mix with it)} recolours as Brightness/Contrast does",
+            json!({"color": {"rgb": "#FF8000"}, "amount": 0.5, "preserveLightness": true}),
         ),
         g(
             "adjust.temperatureTint",
@@ -550,7 +549,13 @@ pub fn effect_catalog() -> Vec<EffectInfo> {
             "squeeze" => "warp.squeeze",
             _ => "warp.twist",
         };
-        v.push(g(id, label, WARP, WARP_DOC, json!({"bend": 50.0, "horizontal": 0.0, "vertical": 0.0, "orientation": "horizontal"})));
+        v.push(g(
+            id,
+            label,
+            WARP,
+            WARP_DOC,
+            json!({"bend": 0.5, "horizontalDistortion": 0.0, "verticalDistortion": 0.0, "orientation": "horizontal"}),
+        ));
     }
     for (id, label, _) in PATHFINDER_EFFECTS {
         v.push(g(id, label, PATHFINDER, "{} (groups and layers: live Pathfinder over the members)", json!({})));
@@ -687,7 +692,7 @@ pub fn has_geometry(effects: &[Effect]) -> bool {
 pub struct GeomContext<'a> {
     /// The stroke `path.outlineStroke` outlines (its weight, caps, joins, dashes, alignment,
     /// profile and arrowheads): the stroke the effect sits on, else the object's top painted
-    /// stroke. `None` outlines a plain 1 pt stroke.
+    /// stroke. `None` outlines a plain 1 px stroke.
     pub stroke: Option<&'a StrokeLayer>,
     /// The object's fill rule (inside and outside alignment).
     pub rule: FillRule,

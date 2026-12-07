@@ -56,9 +56,9 @@ filled path:
 "props": { "opacity": 0.6, "blend": "multiply" }
 ```
 
-A **colour** is the shared `kdm.Color`: `{"rgb": "#RRGGBB"}`, `{"cmyk": [c, m, y, k]}` (fractions),
-`{"lab": [l, a, b]}` (CIE L\*a\*b\*, D50), and a grey `{"cmyk": [0, 0, 0, k], "mods": [["gray"]]}` (the
-black ink, marked grey). A
+A **colour** is the shared `kdm.Color`: `{"rgb": "#RRGGBB"}` (8 bits a channel: an RGB colour is
+kept to the 1/255 its hex form holds), `{"cmyk": [c, m, y, k]}` (fractions), `{"gray": level}` (0
+black to 1 white: a grey of 40% ink is `{"gray": 0.6}`) or `{"lab": [l, a, b]}` (CIE L\*a\*b\*, D50). A
 **paint** is `{"kind": "none"}`, `{"kind": "solid", "color": …}`,
 `{"kind": "gradient", "gradient": {"kind": "linear", "stops": […]}, "angle": 0}` or
 `{"kind": "pattern", "pattern": …}`. A paint, a gradient stop or an inline graphic that names a
@@ -78,7 +78,7 @@ with the mark `inline`. Its geometry (`textKind`, `xf`, area and path options) s
 
 ```json
 "data": { "kind": "text", "textKind": { "kind": "point" }, "xf": [1, 0, 0, 1, 20, 40] }
-"text": [{ "insert": "Hi", "attributes": { "fontFamily": "Source Sans 3", "fontStyle": "Regular", "fontSize": 12, "fill": { "kind": "solid", "color": { "cmyk": [0, 0, 0, 1], "mods": [["gray"]] } }, … } },
+"text": [{ "insert": "Hi", "attributes": { "fontFamily": "Source Sans 3", "fontStyle": "Regular", "fontSize": 12, "fill": { "kind": "solid", "color": { "gray": 0 } }, … } },
          { "insert": "\n", "attributes": { …, "paraJustify": "left", "paraSpaceAfter": 0 } }]
 ```
 
@@ -754,19 +754,6 @@ Told apart by `kind`:
 - `superscript`: [`ScriptMetrics`](#scriptmetrics)
 - `subscript`: [`ScriptMetrics`](#scriptmetrics)
 
-### `Color`
-
-A colour in the model `model` names.
-
-Value: object tagged by `model`: `rgb`, `cmyk`, `gray`, `lab`.
-
-Told apart by `model`:
-
-- `rgb`: `r`: number; `g`: number; `b`: number
-- `cmyk`: `c`: number; `m`: number; `y`: number; `k`: number
-- `gray`: `k`: number
-- `lab`: `l`: number; `a`: number; `b`: number
-
 ### `Colorization`
 
 Value: object tagged by `kind`: `none`, `tints`, `tintsAndShades`, `hueShift`.
@@ -776,7 +763,7 @@ Told apart by `kind`:
 - `none`: no further members
 - `tints`: no further members
 - `tintsAndShades`: no further members
-- `hueShift`: `key`: [`Color`](#color)
+- `hueShift`: `key`: [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor)
 
 ### `CompoundData`
 
@@ -836,7 +823,7 @@ Document Setup.
 | `highlightSubstitutedFonts` | boolean |  | required |  |
 | `highlightSubstitutedGlyphs` | boolean |  | required |  |
 | `gridSize` | one of `small`, `medium`, `large` |  | required |  |
-| `gridColors` | [[`Color`](#color), [`Color`](#color)] |  | required | The transparency grid's colours; the first is also the paper colour. |
+| `gridColors` | [[`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor), [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor)] |  | required | The transparency grid's colours; the first is also the paper colour. |
 | `simulatePaper` | boolean |  | required |  |
 | `flattenerPreset` | string |  |  |  |
 | `discardWhiteOverprint` | boolean |  | required |  |
@@ -895,7 +882,7 @@ Value: object tagged by `kind`: `warp`, `mesh`, `topObject`.
 
 Told apart by `kind`:
 
-- `warp`: `style`: string; `bend`: number; `horizontalDistortion`: number; `verticalDistortion`: number; `horizontal`: boolean
+- `warp`: `style`: string; `bend`: number; `horizontalDistortion`: number; `verticalDistortion`: number; `orientation`: one of `horizontal`, `vertical`
 - `mesh`: `rows`: integer; `cols`: integer; `points`: array of [`Point`](#point); `handles`: array of [[`Vec2`](#vec2), [`Vec2`](#vec2), [`Vec2`](#vec2), [`Vec2`](#vec2)] (optional)
 - `topObject`: `path`: [`PathData`](#pathdata)
 
@@ -944,7 +931,7 @@ A rectangle by its top-left corner and size, in the drawing's space (y down).
 | Member | Value | Unit | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `at` | [`Point`](#point) |  | required |  |
-| `color` | [`Color`](#color) |  | required |  |
+| `color` | [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor) |  | required |  |
 | `opacity` | number | fraction | required |  |
 | `spread` | number | fraction | required | The radius of the disc of pure colour around the point. |
 
@@ -971,7 +958,7 @@ A gradient's kind and colour stops.
 | Member | Value | Unit | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `offset` | number | fraction | required | Where along the gradient. |
-| `color` | [`Color`](#color) |  | required |  |
+| `color` | [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor) |  | required |  |
 | `opacity` | number | fraction | required |  |
 | `midpoint` | number | fraction | required | The midpoint to the next stop (0.13 to 0.87). |
 | `swatch` | [`NameRef`](#nameref) |  |  | The swatch the stop's colour is linked to. |
@@ -1083,20 +1070,11 @@ The kit's data kept beside the drawing, and foreign data kept as read.
 | --- | --- | --- | --- | --- |
 | `*` | [number, number] |  | required |  |
 
-### `LayerColor`
-
-Value: object tagged by `kind`: `preset`, `custom`.
-
-Told apart by `kind`:
-
-- `preset`: `index`: integer
-- `custom`: `color`: `#RRGGBB`
-
 ### `LayerData`
 
 | Member | Value | Unit | Default | Meaning |
 | --- | --- | --- | --- | --- |
-| `color` | [`LayerColor`](#layercolor) |  | required | The layer's highlight colour. |
+| `color` | [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor) |  | required | The layer's highlight colour. |
 | `template` | boolean |  | required |  |
 | `printable` | boolean |  | required |  |
 | `children` | array of [`Art`](#art) |  |  | The layer's contents, bottom first. Left out of a Node's `data`: there they are the node's children in the tree. |
@@ -1142,7 +1120,7 @@ Told apart by `kind`:
 | Member | Value | Unit | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `p` | [`Point`](#point) |  | required |  |
-| `color` | [`Color`](#color) |  | required |  |
+| `color` | [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor) |  | required |  |
 | `opacity` | number | fraction | required |  |
 | `handles` | [[`Vec2`](#vec2), [`Vec2`](#vec2), [`Vec2`](#vec2), [`Vec2`](#vec2)] |  | required | Tangent handles as offsets from `p`. |
 
@@ -1245,7 +1223,7 @@ Value: object tagged by `kind`: `none`, `solid`, `gradient`, `pattern`.
 Told apart by `kind`:
 
 - `none`: no further members
-- `solid`: `color`: [`Color`](#color); `swatch`: [`NameRef`](#nameref) (optional); `tint`: number (optional)
+- `solid`: `color`: [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor); `swatch`: [`NameRef`](#nameref) (optional); `tint`: number (optional)
 - `gradient`: `gradient`: [`Gradient`](#gradient); `geometry`: [`GradientGeom`](#gradientgeom) (optional); `angle`: number; `swatch`: [`NameRef`](#nameref) (optional); `freeform`: [`Freeform`](#freeform) (optional)
 - `pattern`: `pattern`: [`NameRef`](#nameref); `xf`: [`Affine`](#affine) (optional)
 
@@ -1321,9 +1299,9 @@ The perspective grid.
 | `angle` | number | degrees |  | The viewing angle. |
 | `units` | string |  | `"points"` | The unit Define Grid measures in. |
 | `scale` | [number, number] |  | `[1,1]` |  |
-| `leftColor` | `#RRGGBB` |  | required |  |
-| `rightColor` | `#RRGGBB` |  | required |  |
-| `groundColor` | `#RRGGBB` |  | required |  |
+| `leftColor` | [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor) |  | required |  |
+| `rightColor` | [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor) |  | required |  |
+| `groundColor` | [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor) |  | required |  |
 | `opacity` | number | fraction | required | Of the gridlines. |
 | `leftOffset` | number | pixels | `0` |  |
 | `rightOffset` | number | pixels | `0` |  |
@@ -1807,6 +1785,7 @@ Value: [number, number].
 The shared types this format stores, defined in kition-sdk:
 
 - [`kdm.AssetRef`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmassetref)
+- [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor)
 
 ## Not yet described
 

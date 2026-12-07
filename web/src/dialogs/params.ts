@@ -202,8 +202,8 @@ export function effectFields(effect: EffectEntry): ParamField[] {
     const note = noteOf(effect.params, key)
     if (typeof value === 'boolean') return [{ key, kind: 'check', initial: value }]
     if (typeof value === 'number') {
-      // An opacity is a percentage even where the note gives no range.
-      const range = rangeFromText(note) ?? (key === 'opacity' ? { min: 0, max: 100 } : null)
+      // An opacity is a ratio even where the note gives no range.
+      const range = rangeFromText(note) ?? (key === 'opacity' ? { min: 0, max: 1 } : null)
       return [numberField(key, Number.isInteger(value) && /integer|int\b/.test(note), range, value)]
     }
     if (typeof value === 'string') {
@@ -213,15 +213,24 @@ export function effectFields(effect: EffectEntry): ParamField[] {
       if (options.length >= 2) return [{ key, kind: 'choice', options: options.includes(value) ? options : [value, ...options], initial: value }]
       return [{ key, kind: 'text', initial: value }]
     }
+    // A colour (`kdm.Color`, `{rgb: '#RRGGBB'}`) is a colour field, sent back as `#rrggbb`.
+    const rgb = rgbOf(value)
+    if (rgb) return [{ key, kind: 'color', initial: rgb }]
     // Lists and objects (Free Distort's corners, a curve's points) need a control of their own.
     return []
   })
   return inNotesOrder(fields, effect.params)
 }
 
+/** The `#rrggbb` of an RGB `kdm.Color` (`{rgb: '#RRGGBB'}`), else null. */
+function rgbOf(value: unknown): string | null {
+  const rgb = value && typeof value === 'object' && !Array.isArray(value) ? (value as { rgb?: unknown }).rgb : null
+  return typeof rgb === 'string' && /^#[0-9a-f]{6}$/i.test(rgb) ? rgb.toLowerCase() : null
+}
+
 /** Whether an effect's dialog can ask everything it has: false when a value needs a control of its own. */
 export function effectAsksAll(effect: EffectEntry) {
-  return Object.entries(effect.defaults ?? {}).every(([key, value]) => SHARED_KEYS.has(key) || typeof value !== 'object' || value === null)
+  return Object.entries(effect.defaults ?? {}).every(([key, value]) => SHARED_KEYS.has(key) || typeof value !== 'object' || value === null || rgbOf(value) !== null)
 }
 
 export type ParamValues = Record<string, string | number | boolean | null>

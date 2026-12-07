@@ -86,7 +86,7 @@ fn dxf_info(_: &mut Session, p: &Value) -> Result<Value> {
         "units": i.units,
         "layouts": i.layouts,
         "layers": i.layers,
-        "unit": i.unit.label(),
+        "unit": i.unit,
         "scale": i.scale,
     }))
 }

@@ -495,7 +495,7 @@ mod tests {
         // A drag sets the centre and diameter; the options give the rest, rings off.
         let p = t.params(Point::new(10.0, 20.0), 40.0, None);
         assert_eq!((p["cx"].as_f64(), p["diameter"].as_f64(), p["rays"].as_u64(), p["rings"].as_u64()), (Some(10.0), Some(40.0), Some(8), Some(0)));
-        assert_eq!(p["longest"].as_f64(), Some(300.0));
+        assert_eq!(p["longest"].as_f64(), Some(3.0), "300% as shape.flare takes it, a ratio");
         t.set_option("raysOn", &json!(false));
         assert_eq!(t.params(Point::ZERO, 1.0, None)["rays"].as_u64(), Some(0));
     }

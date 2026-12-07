@@ -28,11 +28,11 @@ fn all_finite(p: &PathData) -> bool {
 fn geometry_cases() -> Vec<(&'static str, Value)> {
     let mut v = vec![
         ("distort.freeDistort", json!({"corners": [[0.1, 0.0], [0.9, 0.1], [1.0, 1.0], [0.0, 0.8]]})),
-        ("distort.puckerBloat", json!({"amount": 40})),
-        ("distort.puckerBloat", json!({"amount": -40})),
+        ("distort.puckerBloat", json!({"amount": 0.4})),
+        ("distort.puckerBloat", json!({"amount": -0.4})),
         ("distort.roughen", json!({})),
         ("distort.roughen", json!({"points": "corner", "size": 3, "relative": false})),
-        ("distort.transform", json!({"scaleH": 50, "rotate": 30, "moveH": 10})),
+        ("distort.transform", json!({"scaleH": 0.5, "rotation": -30, "moveH": 10})),
         ("distort.tweak", json!({})),
         ("distort.twist", json!({"angle": 90})),
         ("distort.zigZag", json!({})),
@@ -46,7 +46,7 @@ fn geometry_cases() -> Vec<(&'static str, Value)> {
     ];
     for (s, _) in WARP_STYLES {
         let id: &'static str = Box::leak(format!("warp.{s}").into_boxed_str());
-        v.push((id, json!({"bend": 50})));
+        v.push((id, json!({"bend": 0.5})));
     }
     v
 }
@@ -70,7 +70,7 @@ fn catalog_complete_and_unique() {
 #[test]
 fn defaults_match_dialogs() {
     let d = default_params("stylize.dropShadow").unwrap();
-    assert_eq!(d["opacity"], json!(75.0));
+    assert_eq!(d["opacity"], json!(0.75));
     assert_eq!(d["x"], json!(7.0));
     assert_eq!(d["mode"], json!("multiply"));
     let r = default_params("distort.roughen").unwrap();
@@ -125,9 +125,13 @@ fn warp_keeps_bounds_sane() {
     let sq = square();
     let d = 100.0f64.hypot(100.0);
     for (s, _) in WARP_STYLES {
-        for bend in [-100.0, -50.0, 50.0, 100.0] {
+        for bend in [-1.0, -0.5, 0.5, 1.0] {
             for orient in ["horizontal", "vertical"] {
-                let out = run(&format!("warp.{s}"), json!({"bend": bend, "horizontal": 30, "vertical": -30, "orientation": orient}), &sq);
+                let out = run(
+                    &format!("warp.{s}"),
+                    json!({"bend": bend, "horizontalDistortion": 0.3, "verticalDistortion": -0.3, "orientation": orient}),
+                    &sq,
+                );
                 let b = out.bounds().unwrap();
                 assert!(all_finite(&out), "warp.{s}");
                 assert!(b.width() > 1.0 && b.height() > 1.0, "warp.{s} collapsed: {b:?}");
@@ -150,11 +154,11 @@ fn warp_zero_bend_is_identity_ish() {
 
 #[test]
 fn warp_arc_bends_the_top_edge() {
-    let out = run("warp.arc", json!({"bend": 50}), &square());
+    let out = run("warp.arc", json!({"bend": 0.5}), &square());
     // The ends droop below the original bottom while the middle keeps the top.
     let b = out.bounds().unwrap();
     assert!(b.y1 > 101.0 && close(b.y0, 0.0, 0.5), "{b:?}");
-    let out = run("warp.arc", json!({"bend": 50, "orientation": "vertical"}), &square());
+    let out = run("warp.arc", json!({"bend": 0.5, "orientation": "vertical"}), &square());
     let b = out.bounds().unwrap();
     assert!(b.x0 < -1.0 || b.x1 > 101.0, "{b:?}");
 }
@@ -165,7 +169,7 @@ fn transform_copies_and_move() {
     assert_eq!(out.subpaths.len(), 4);
     let b = out.bounds().unwrap();
     assert!(close(b.x1, 160.0, 1e-9));
-    let r = run("distort.transform", json!({"scaleH": 50, "scaleV": 50}), &square()).bounds().unwrap();
+    let r = run("distort.transform", json!({"scaleH": 0.5, "scaleV": 0.5}), &square()).bounds().unwrap();
     assert!(close(r.width(), 50.0, 1e-9) && close(r.center().x, 50.0, 1e-9));
     let f = run("distort.transform", json!({"reflectX": true, "moveV": 5}), &square()).bounds().unwrap();
     assert!(close(f.y0, 5.0, 1e-9));
@@ -174,15 +178,15 @@ fn transform_copies_and_move() {
 #[test]
 fn transform_scales_and_rotates_about_its_reference_point() {
     // Bottom right (8) stays put while the square halves; the top left (0) while it rotates.
-    let r = run("distort.transform", json!({"scaleH": 50, "scaleV": 50, "reference": 8}), &square()).bounds().unwrap();
+    let r = run("distort.transform", json!({"scaleH": 0.5, "scaleV": 0.5, "reference": 8}), &square()).bounds().unwrap();
     assert!(close(r.x0, 50.0, 1e-9) && close(r.y0, 50.0, 1e-9) && close(r.x1, 100.0, 1e-9) && close(r.y1, 100.0, 1e-9), "{r:?}");
-    let r = run("distort.transform", json!({"rotate": 90, "reference": 0}), &square()).bounds().unwrap();
+    let r = run("distort.transform", json!({"rotation": -90, "reference": 0}), &square()).bounds().unwrap();
     assert!(close(r.x0, 0.0, 1e-9) && close(r.x1, 100.0, 1e-9) && close(r.y0, -100.0, 1e-9) && close(r.y1, 0.0, 1e-9), "{r:?}");
     // Reflect X about the right edge's middle (5): a mirrored copy beside the original.
     let out = run("distort.transform", json!({"reflectX": true, "reference": 5, "copies": 1}), &square());
     assert_eq!(out.bounds().map(|b| (b.x0.round(), b.x1.round())), Some((0.0, 200.0)));
     // A point off the grid clamps to it.
-    assert_eq!(run("distort.transform", json!({"scaleH": 50, "reference": 99}), &square()).bounds().map(|b| b.x0), Some(50.0));
+    assert_eq!(run("distort.transform", json!({"scaleH": 0.5, "reference": 99}), &square()).bounds().map(|b| b.x0), Some(50.0));
 }
 
 #[test]
@@ -191,7 +195,7 @@ fn random_transform_is_stable_per_object_and_within_the_values() {
     let bounds = |params: Value, seed| {
         apply_geometry_with(&[fx("distort.transform", params)], &square(), b, &GeomContext { seed, ..Default::default() }).bounds().unwrap()
     };
-    let random = |seed| bounds(json!({"scaleH": 50, "moveH": 40, "random": true}), seed);
+    let random = |seed| bounds(json!({"scaleH": 0.5, "moveH": 40, "random": true}), seed);
     let first = random(7);
     assert_eq!(random(7), first, "the same object always gets the same result");
     assert_ne!(random(8), first, "another object varies its own way");
@@ -202,22 +206,22 @@ fn random_transform_is_stable_per_object_and_within_the_values() {
         assert!(r.center().x >= 50.0 - 1e-9 && r.center().x <= 90.0 + 1e-9, "{r:?}");
     }
     // Without Random the values apply in full whatever the seed.
-    let r = bounds(json!({"scaleH": 50, "moveH": 40}), 3);
+    let r = bounds(json!({"scaleH": 0.5, "moveH": 40}), 3);
     assert!(close(r.width(), 50.0, 1e-9) && close(r.center().x, 90.0, 1e-9), "{r:?}");
 }
 
 #[test]
 fn transform_copies_stop_before_they_overflow() {
-    let out = run("distort.transform", json!({"scaleH": 100000, "scaleV": 100000, "copies": 1000}), &square());
+    let out = run("distort.transform", json!({"scaleH": 1000, "scaleV": 1000, "copies": 1000}), &square());
     assert!(all_finite(&out) && out.subpaths.len() < 10, "{}", out.subpaths.len());
 }
 
 #[test]
 fn pucker_bloat_moves_anchors_in_opposite_directions() {
-    let bloat = run("distort.puckerBloat", json!({"amount": 50}), &square());
+    let bloat = run("distort.puckerBloat", json!({"amount": 0.5}), &square());
     let a = bloat.subpaths[0].anchors[0].p;
     assert!(a.x > 0.0 && a.y > 0.0, "bloat pulls corners in: {a:?}");
-    let pucker = run("distort.puckerBloat", json!({"amount": -50}), &square());
+    let pucker = run("distort.puckerBloat", json!({"amount": -0.5}), &square());
     let a = pucker.subpaths[0].anchors[0].p;
     assert!(a.x < 0.0 && a.y < 0.0, "pucker pushes corners out: {a:?}");
     assert_eq!(run("distort.puckerBloat", json!({"amount": 0}), &square()), square());
@@ -309,7 +313,7 @@ fn scribble_produces_filled_outline_inside_bounds() {
 
 #[test]
 fn effects_chain_in_order_and_skip_hidden_and_raster() {
-    let chain = [fx("distort.transform", json!({"moveH": 10})), fx("distort.transform", json!({"scaleH": 200}))];
+    let chain = [fx("distort.transform", json!({"moveH": 10})), fx("distort.transform", json!({"scaleH": 2}))];
     let b = apply_geometry(&chain, &square(), Rect::new(0.0, 0.0, 100.0, 100.0)).bounds().unwrap();
     // Move first (10..110), then scale around the new centre (60): -40..160.
     assert!(close(b.x0, -40.0, 1e-9) && close(b.x1, 160.0, 1e-9), "{b:?}");
@@ -323,7 +327,7 @@ fn effects_chain_in_order_and_skip_hidden_and_raster() {
 #[test]
 fn raster_effects_parse_and_outset() {
     let list = [
-        fx("stylize.dropShadow", json!({"x": 10, "y": -4, "blur": 6, "color": "#ff0000", "opacity": 50})),
+        fx("stylize.dropShadow", json!({"x": 10, "y": -4, "blur": 6, "color": "#ff0000", "opacity": 0.5})),
         fx("stylize.outerGlow", json!({})),
         fx("stylize.innerGlow", json!({"source": "center"})),
         fx("stylize.feather", json!({})),

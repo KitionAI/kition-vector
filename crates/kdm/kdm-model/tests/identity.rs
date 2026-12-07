@@ -85,7 +85,7 @@ fn a_draft_creating_a_name_the_person_renamed_away_meanwhile_merges_and_keeps_th
     let mut a = first(&settled(), &blobs);
     let brand = uids(a.model().document()).into_iter().find(|(n, _)| n == "Brand").unwrap().1;
     let (mut b, base) = draft(&a, 2, &blobs);
-    edit(&mut b, &blobs, |d| add(d, "Brand", Color::rgb(0.1, 0.1, 0.9)));
+    edit(&mut b, &blobs, |d| add(d, "Brand", Color::rgb(0.2, 0.2, 0.8)));
     edit(&mut a, &blobs, |d| {
         d.swatches.iter_mut().find(|s| s.name == "Brand").unwrap().name = "Brand Red".into();
     });

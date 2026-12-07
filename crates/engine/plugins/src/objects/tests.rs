@@ -64,8 +64,7 @@ fn objects_round_trip_through_the_json_model() {
 fn outputs_update_add_and_delete_in_place() {
     let (mut d, ids, layer) = doc();
     let [a, b, c] = [ids[0].0, ids[1].0, ids[2].0];
-    let new =
-        |name: &str| json!({"name": name, "path": square(5.0), "fills": [{"kind": "solid", "color": {"cmyk": [0, 0, 0, 0.5], "mods": [["gray"]]}}]});
+    let new = |name: &str| json!({"name": name, "path": square(5.0), "fills": [{"kind": "solid", "color": {"gray": 0.5}}]});
     // A recoloured, B dropped, C kept; new objects around them.
     let out =
         json!({"objects": [new("n1"), {"id": a, "fills": [null, {"kind": "solid", "color": {"rgb": "#FF0000"}}]}, new("n2"), {"id": c}, new("n3")]});
@@ -128,7 +127,7 @@ fn changed_paints_lose_swatch_links_and_patterns_must_exist() {
     assert_eq!(d.node(a).unwrap().appearance.fill_paint(), Paint::solid(Color::rgb(0.0, 1.0, 0.0)));
     let pattern = json!({"objects": [{"id": a.0, "fills": [{"kind": "pattern", "pattern": "Dots"}]}]});
     assert!(apply_output(&mut d, &[a], decode_json(pattern.clone()).unwrap(), None).is_err());
-    d.patterns.push(serde_json::from_value(json!({"name": "Dots", "tile": {"x0": 0, "y0": 0, "x1": 10, "y1": 10}, "art": []})).unwrap());
+    d.patterns.push(serde_json::from_value(json!({"name": "Dots", "tile": {"x": 0, "y": 0, "width": 10, "height": 10}, "art": []})).unwrap());
     assert!(apply_output(&mut d, &[a], decode_json(pattern).unwrap(), None).is_ok());
 }
 

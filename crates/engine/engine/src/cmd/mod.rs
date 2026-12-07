@@ -400,8 +400,7 @@ pub fn matrix_param(p: &Value, key: &str) -> Option<Affine> {
     Some(Affine::new(c))
 }
 /// A colour a command is given: the shared `kdm.Color` a drawing stores and reads back
-/// (`{"rgb":"#RRGGBB"}`, `{"cmyk":[c, m, y, k]}`, `{"lab":[l, a, b]}`, Gray as
-/// `{"cmyk":[0, 0, 0, k],"mods":[["gray"]]}`), its shorthand `"#RRGGBB"` (as every kit's commands
+/// (`{"rgb":"#RRGGBB"}`, `{"cmyk":[c, m, y, k]}`, `{"gray": level}`, `{"lab":[l, a, b]}`), its shorthand `"#RRGGBB"` (as every kit's commands
 /// take it), or a colour key as Recolor Artwork lists colours (`"cmyk 0 100 100 0"`).
 pub fn color_value(v: &Value) -> Option<Color> {
     color_of(v).ok()

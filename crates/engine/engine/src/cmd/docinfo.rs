@@ -389,7 +389,7 @@ mod tests {
         let r = s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 10, "height": 10})).unwrap()["id"].clone();
         s.execute(
             "paint.setFill",
-            &json!({"gradient": {"kind": "linear", "stops": [{"offset": 0, "color": "#000"}, {"offset": 1, "color": "#fff"}]}}),
+            &json!({"gradient": {"kind": "linear", "stops": [{"offset": 0, "color": "#000000"}, {"offset": 1, "color": "#ffffff"}]}}),
         )
         .unwrap();
         s.execute("text.add", &json!({"x": 10, "y": 40, "text": "Hi"})).unwrap();

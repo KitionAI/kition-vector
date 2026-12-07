@@ -77,7 +77,7 @@ fn exports_that_draw_type_in_a_missing_font_say_it_is_the_fallback_font() {
     let mut s = Session::new();
     let r = open(&mut s, &pdf(&[page], None), json!({})).unwrap();
     let fonts = s.execute("text.fonts", &json!({})).unwrap();
-    let family = fonts[0]["family"].as_str().unwrap().to_string();
+    let family = fonts[0]["fontFamily"].as_str().unwrap().to_string();
     assert_eq!(fonts[0]["status"], "missing", "{fonts}");
     assert!(r["warnings"].to_string().contains(&family), "opening lists it: {r}");
     let warned = |s: &mut Session, p: Value| {

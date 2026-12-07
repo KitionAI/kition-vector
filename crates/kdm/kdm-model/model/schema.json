@@ -1073,7 +1073,7 @@
             "bend": { "unit": "ratio", "description": "-1 to 1." },
             "horizontalDistortion": { "unit": "ratio", "description": "-1 to 1." },
             "verticalDistortion": { "unit": "ratio", "description": "-1 to 1." },
-            "horizontal": { "kind": "boolean" }
+            "orientation": { "values": ["horizontal", "vertical"] }
           }
         },
         "mesh": {
@@ -1550,9 +1550,9 @@
         "angle": { "unit": "deg", "description": "The viewing angle.", "optional": true },
         "units": { "kind": "string", "description": "The unit Define Grid measures in.", "default": "points" },
         "scale": { "tuple": [{ "kind": "number", "description": "Artboard." }, { "kind": "number", "description": "Real world." }], "default": [1, 1] },
-        "leftColor": { "format": "rgb" },
-        "rightColor": { "format": "rgb" },
-        "groundColor": { "format": "rgb" },
+        "leftColor": { "type": "kdm.Color" },
+        "rightColor": { "type": "kdm.Color" },
+        "groundColor": { "type": "kdm.Color" },
         "opacity": { "unit": "ratio", "description": "Of the gridlines." },
         "leftOffset": { "unit": "px", "default": 0 },
         "rightOffset": { "unit": "px", "default": 0 },

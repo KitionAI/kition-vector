@@ -141,9 +141,12 @@ fn fit_to_artwork_bounds_leaves_out_the_hidden_art_and_guides_the_editing_data_h
     assert_eq!(kids.len(), 3, "{r}");
     assert!(!kids[1].visible && matches!(kids[2].kind, NodeKind::Path { guide: true, .. }));
     s.execute("artboard.fitToArt", &json!({})).unwrap();
-    // The square, 50 to 90 pt down the 100-point page, in pixels.
-    let px = 1.0 / kition_vector_doc::PT_PER_PX;
-    assert_eq!(s.doc().unwrap().doc.artboards[0].rect, kition_vector_geom::Rect::new(10.0 * px, 50.0 * px, 50.0 * px, 90.0 * px));
+    // The square, 50 to 90 pt down the 100-point page, in pixels (to a billionth: the points are
+    // scaled by 1 / 0.75, which no float holds exactly).
+    let nano = |v: f64| (v * 1e9).round() / 1e9;
+    let px = |pt: f64| nano(pt / kition_vector_doc::PT_PER_PX);
+    let r = s.doc().unwrap().doc.artboards[0].rect;
+    assert_eq!([r.x0, r.y0, r.x1, r.y1].map(nano), [px(10.0), px(50.0), px(50.0), px(90.0)]);
 }
 
 #[test]

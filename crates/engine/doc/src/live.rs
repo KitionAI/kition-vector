@@ -145,7 +145,8 @@ pub enum EnvelopeKind {
         /// Vertical distortion (stored as `verticalDistortion`).
         #[serde(default, rename = "verticalDistortion", with = "crate::stored::percent")]
         v: f64,
-        #[serde(default = "yes")]
+        /// Stored as `orientation`: `horizontal` or `vertical`.
+        #[serde(default = "yes", rename = "orientation", with = "crate::stored::orientation")]
         horizontal: bool,
     },
     /// A `(rows+1)×(cols+1)` grid of points (row-major) the content's bounding box maps onto.

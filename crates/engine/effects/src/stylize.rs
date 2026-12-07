@@ -100,7 +100,7 @@ pub fn scribble(path: &PathData, b: Rect, p: &Value) -> PathData {
     let angle = num(p, "angle", 30.0).to_radians();
     let overlap = num(p, "overlap", 0.0);
     let width = num(p, "strokeWidth", 3.0).clamp(0.01, 1000.0);
-    let curvy = num(p, "curviness", 5.0).clamp(0.0, 100.0) / 100.0;
+    let curvy = num(p, "curviness", 0.05).clamp(0.0, 1.0);
     let spacing = num(p, "spacing", 5.0).max(0.1);
     let variation = num(p, "variation", 0.5).clamp(0.0, 100.0);
     let seed = seed(p);

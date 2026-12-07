@@ -796,7 +796,7 @@ mod tests {
         let d = doc_with(
             Rect::new(20.0, 20.0, 60.0, 60.0),
             Color::BLACK,
-            vec![("stylize.outerGlow", json!({"color": "#ff0000", "opacity": 100, "blur": 6}))],
+            vec![("stylize.outerGlow", json!({"color": "#ff0000", "opacity": 1, "blur": 6}))],
         );
         let id = d.layers[0].children().unwrap()[0].id;
         let t = Renderer::new().render_thumbnail(&d, id, 48).unwrap();
@@ -813,8 +813,7 @@ mod tests {
         if let Some(kition_vector_doc::AppearanceItem::Stroke(s)) =
             n.appearance.items.iter_mut().find(|i| matches!(i, kition_vector_doc::AppearanceItem::Stroke(_)))
         {
-            s.effects =
-                vec![Effect { id: "stylize.outerGlow".into(), params: json!({"color": "#ff0000", "opacity": 100, "blur": 6}), visible: true }];
+            s.effects = vec![Effect { id: "stylize.outerGlow".into(), params: json!({"color": "#ff0000", "opacity": 1, "blur": 6}), visible: true }];
         }
         d.remove(id).unwrap();
         d.insert(Some(l), 0, n).unwrap();
@@ -828,7 +827,7 @@ mod tests {
         let r = Rect::new(20.0, 20.0, 60.0, 60.0);
         let plain = render(&doc_with(r, Color::rgb(1.0, 0.0, 0.0), vec![]));
         assert_eq!(lum(plain.pixel(66, 66)), WHITE);
-        let d = doc_with(r, Color::rgb(1.0, 0.0, 0.0), vec![("stylize.dropShadow", json!({"x": 10, "y": 10, "blur": 2, "opacity": 100}))]);
+        let d = doc_with(r, Color::rgb(1.0, 0.0, 0.0), vec![("stylize.dropShadow", json!({"x": 10, "y": 10, "blur": 2, "opacity": 1}))]);
         let img = render(&d);
         assert!(lum(img.pixel(66, 66)) < 200, "shadow below-right: {:?}", img.pixel(66, 66));
         // The object stays on top and unshadowed; the far side has no shadow.
@@ -841,7 +840,7 @@ mod tests {
         let d = doc_with(
             Rect::new(-60.0, 20.0, -5.0, 60.0),
             Color::WHITE,
-            vec![("stylize.dropShadow", json!({"x": 30, "y": 0, "blur": 0, "opacity": 100}))],
+            vec![("stylize.dropShadow", json!({"x": 30, "y": 0, "blur": 0, "opacity": 1}))],
         );
         let img = render(&d);
         let row: Vec<u32> = (0..10).map(|i| lum(img.pixel(i * 10, 40))).collect();
@@ -878,11 +877,11 @@ mod tests {
         let edge = lum(blur.pixel(29, 50));
         assert!(edge > 0 && edge < WHITE, "blur spreads over the edge: {edge}");
         let glow =
-            render(&doc_with(r, Color::BLACK, vec![("stylize.outerGlow", json!({"color": "#ff0000", "mode": "normal", "opacity": 100, "blur": 4}))]));
+            render(&doc_with(r, Color::BLACK, vec![("stylize.outerGlow", json!({"color": "#ff0000", "mode": "normal", "opacity": 1, "blur": 4}))]));
         let g = glow.pixel(27, 50);
         assert!(g[0] > g[1] + 20, "outer glow is red: {g:?}");
         let inner =
-            render(&doc_with(r, Color::BLACK, vec![("stylize.innerGlow", json!({"color": "#ffffff", "mode": "normal", "opacity": 100, "blur": 4}))]));
+            render(&doc_with(r, Color::BLACK, vec![("stylize.innerGlow", json!({"color": "#ffffff", "mode": "normal", "opacity": 1, "blur": 4}))]));
         assert!(lum(inner.pixel(31, 50)) > 60, "inner glow lightens the edge: {:?}", inner.pixel(31, 50));
         assert!(lum(inner.pixel(50, 50)) < 30, "centre stays dark");
         let feather = render(&doc_with(r, Color::BLACK, vec![("stylize.feather", json!({"radius": 8}))]));
@@ -917,8 +916,8 @@ mod tests {
     #[test]
     fn multithreaded_filters_match_single_threaded() {
         let cases: Vec<(Rect, Vec<(&str, serde_json::Value)>)> = vec![
-            (Rect::new(20.0, 20.0, 60.0, 60.0), vec![("stylize.dropShadow", json!({"x": 6, "y": 4, "blur": 5, "opacity": 75}))]),
-            (Rect::new(20.0, 20.0, 60.0, 60.0), vec![("stylize.outerGlow", json!({"color": "#ff00aa", "blur": 8, "opacity": 90}))]),
+            (Rect::new(20.0, 20.0, 60.0, 60.0), vec![("stylize.dropShadow", json!({"x": 6, "y": 4, "blur": 5, "opacity": 0.75}))]),
+            (Rect::new(20.0, 20.0, 60.0, 60.0), vec![("stylize.outerGlow", json!({"color": "#ff00aa", "blur": 8, "opacity": 0.9}))]),
             (
                 Rect::new(20.0, 20.0, 60.0, 60.0),
                 vec![
@@ -983,7 +982,7 @@ mod tests {
         // Zoomed in 200×: the 40 pt square covers 8000 × 8000 px around a 200 × 200 view.
         let opts = RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
         let view = Affine::translate((100.0, 100.0)) * Affine::scale(200.0) * Affine::translate((-70.0, -50.0));
-        for (id, p) in [("sharpen.unsharpMask", json!({"amount": 200})), ("blur.smart", json!({})), ("blur.radial", json!({"quality": "draft"}))] {
+        for (id, p) in [("sharpen.unsharpMask", json!({"amount": 2})), ("blur.smart", json!({})), ("blur.radial", json!({"quality": "draft"}))] {
             let d = doc_with(Rect::new(30.0, 30.0, 70.0, 70.0), Color::rgb(0.2, 0.4, 0.8), vec![(id, p)]);
             let img = Renderer::new().render(&d, 200, 200, view, &opts);
             // The view shows the square's right side half way down: inside left, outside right.

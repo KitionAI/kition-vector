@@ -79,7 +79,8 @@ fn preview_lists_pages_tiles_inks_and_warnings() {
     );
     assert!(v["warnings"].as_array().unwrap().iter().any(|w| w.as_str().unwrap().contains("RGB")), "{}", v["warnings"]);
     assert_eq!(v["settings"]["copies"], 2);
-    let v = s.execute("print.preview", &json!({"settings": {"scaling": "tileFull", "scale": {"width": 4, "height": 4}}})).unwrap();
+    // 400% of the art as it measured in points: 4 / 0.75 of its pixels.
+    let v = s.execute("print.preview", &json!({"settings": {"scaling": "tileFull", "scale": {"width": 16.0 / 3.0, "height": 16.0 / 3.0}}})).unwrap();
     let tiles = &v["tiles"][0];
     assert_eq!((tiles["columns"].clone(), tiles["rows"].clone()), (json!(2), json!(2)), "{v}");
     assert_eq!(v["pages"], 4);

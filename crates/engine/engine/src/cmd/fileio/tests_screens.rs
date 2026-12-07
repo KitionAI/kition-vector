@@ -63,7 +63,7 @@ fn a_width_or_height_row_gives_that_many_pixels() {
     let f = files(&r);
     assert_eq!(size(&f[0].1), (100, 75));
     assert_eq!(size(&f[1].1), (80, 60));
-    assert_eq!(size(&f[2].1), (44, 33));
+    assert_eq!(size(&f[2].1), (33, 25));
     // Width or height win over scale, and a bad size is refused.
     let r = export(&mut s, json!({"formats": [{"format": "png", "scale": 3, "width": 20}]}));
     assert_eq!(size(&files(&r)[0].1), (20, 15));

@@ -1238,7 +1238,7 @@ fn document_color_mode_separates_rgb_greys_through_the_profile() {
     // Gray colours stay Gray.
     let mut g = session();
     let a = rect(&mut g, 0.0, 0.0, 10.0, 10.0);
-    g.execute("paint.setFill", &json!({"ids": [a.0], "color": {"cmyk": [0, 0, 0, 0.3], "mods": [["gray"]]}})).unwrap();
+    g.execute("paint.setFill", &json!({"ids": [a.0], "color": {"gray": 0.7}})).unwrap();
     g.execute("file.documentColorMode", &json!({"mode": "cmyk"})).unwrap();
     assert_eq!(fill_of(&g, a), Color::gray(0.3));
 }

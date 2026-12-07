@@ -332,6 +332,13 @@ pub mod frame {
         if decimal != b && (decimal - b).abs() <= 4.0 * f64::EPSILON * b.abs().max(1.0) { decimal } else { b }
     }
 
+    /// `r` as a file gives it back: a rectangle the engine computes (bounds of art) can have edges
+    /// no `{x, y, width, height}` reads back to exactly, so one it keeps is first put on that form,
+    /// and what is saved and opened again is the very same rectangle.
+    pub fn stored(r: Rect) -> Rect {
+        from_value(&to_value(&r)).unwrap_or(r)
+    }
+
     /// `r` as `{x, y, width, height}`.
     pub fn to_value(r: &Rect) -> serde_json::Value {
         serde_json::json!({ "x": r.x0, "y": r.y0, "width": span(r.x0, r.x1), "height": span(r.y0, r.y1) })
@@ -383,6 +390,24 @@ pub mod hidden {
 
     pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<bool, D::Error> {
         bool::deserialize(d).map(|hidden| !hidden)
+    }
+}
+
+/// A warp's direction, kept as whether it is horizontal, stored as the word `orientation`:
+/// `"horizontal"` or `"vertical"`.
+pub mod orientation {
+    use super::*;
+
+    pub fn serialize<S: Serializer>(horizontal: &bool, s: S) -> Result<S::Ok, S::Error> {
+        (if *horizontal { "horizontal" } else { "vertical" }).serialize(s)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<bool, D::Error> {
+        match String::deserialize(d)?.as_str() {
+            "horizontal" => Ok(true),
+            "vertical" => Ok(false),
+            other => Err(serde::de::Error::custom(format!("orientation is horizontal or vertical, not {other}"))),
+        }
     }
 }
 

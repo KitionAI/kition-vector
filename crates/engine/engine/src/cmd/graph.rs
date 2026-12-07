@@ -809,7 +809,7 @@ fn regenerate(d: &mut Document, id: NodeId, mut spec: GraphSpec) -> Result<()> {
         spec.rect = a.transform_rect_bbox(spec.rect);
     }
     let children = generate(d, &spec);
-    spec.placed = children_bounds(&children);
+    spec.placed = children_bounds(&children).map(kition_vector_doc::stored::frame::stored);
     let n = d.node_mut(id).ok_or(EngineError::NoNode(id))?;
     if let Some(ch) = n.children_mut() {
         *ch = children;
@@ -1439,7 +1439,7 @@ mod tests {
         let id = graph(&mut s, "column");
         let first = group(s.doc().unwrap().doc.node(id).unwrap(), "2024").id;
         let second = group(s.doc().unwrap().doc.node(id).unwrap(), "2025").id;
-        s.execute("paint.setFill", &json!({"ids": [first.0], "color": "#f00"})).unwrap();
+        s.execute("paint.setFill", &json!({"ids": [first.0], "color": "#ff0000"})).unwrap();
         s.execute("paint.setFill", &json!({"ids": [second.0], "color": "#008080"})).unwrap();
         let dir = kition_vector_testkit::temp_dir("graph-palette");
         let path = dir.join("palette.kvector");

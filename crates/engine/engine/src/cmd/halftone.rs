@@ -153,7 +153,7 @@ fn halftone(s: &mut Session, p: &Value) -> Result<Value> {
         None => Color::BLACK,
     };
     let (invert, clip, keep) = (bool_or(p, "invert", false), bool_or(p, "clip", true), bool_or(p, "keepOriginal", false));
-    let cell = 72.0 / frequency;
+    let cell = kition_vector_doc::PX_PER_IN / frequency;
 
     let roots = selected_roots(s)?;
     let st = s.doc()?;

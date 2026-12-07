@@ -387,7 +387,7 @@ fn jittered(salt: u64, i: i64, j: i64, jitter: f64) -> Point {
 }
 
 /// Mosaic Tiles: the object laid in irregular tiles about `tile` across, bevelled at their edges,
-/// with sunken grout between them half a point wide per step of `grout` (1..15), as light as
+/// with sunken grout between them half a pixel wide per step of `grout` (1..15), as light as
 /// `lighten` (0..10) says.
 pub(super) fn mosaic_tiles(px: &mut [[u8; 4]], w: usize, h: usize, space: &PixelSpace, tile: f64, grout: f64, lighten: f64) {
     let Some(place) = Place::new(space, w, h) else { return };
@@ -455,7 +455,7 @@ pub(super) fn patchwork(px: &mut [[u8; 4]], w: usize, h: usize, space: &PixelSpa
 }
 
 /// Stained Glass: the object as panes of single colours around random points about `cell_size`
-/// apart, leaded in the foreground colour (black) half a point wide per step of `border` (1..20),
+/// apart, leaded in the foreground colour (black) half a pixel wide per step of `border` (1..20),
 /// lit from behind at its centre as strongly as `light` (0..10) says, fading out towards its
 /// corners.
 pub(super) fn stained_glass(px: &mut [[u8; 4]], w: usize, h: usize, space: &PixelSpace, cell_size: f64, border: f64, light: f64) {

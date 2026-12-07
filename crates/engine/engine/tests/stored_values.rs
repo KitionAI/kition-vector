@@ -267,7 +267,7 @@ fn a_path_text_gradient_and_image_are_stored_as_the_rules_give() {
             "$type": "Node",
             "id": path_id.0,
             "name": "Exact path",
-            "visible": true,
+            "hidden": false,
             "locked": false,
             "appearance": {"items": [{"kind": "fill", "paint": {"kind": "solid", "color": rgb(1, 0, 0)}}, no_stroke]},
             "data": {"kind": "path", "path": {"subpaths": [{"anchors": [
@@ -314,7 +314,7 @@ fn a_path_text_gradient_and_image_are_stored_as_the_rules_give() {
             "$type": "Node",
             "id": text_id.0,
             "name": "Words",
-            "visible": true,
+            "hidden": false,
             "locked": false,
             "data": {"kind": "text", "textKind": {"kind": "point"}, "xf": [1, 0, 0, 1, 20, 40]},
             "text": [
@@ -331,7 +331,7 @@ fn a_path_text_gradient_and_image_are_stored_as_the_rules_give() {
             "$type": "Node",
             "id": image_id.0,
             "name": "Picture",
-            "visible": true,
+            "hidden": false,
             "locked": false,
             "data": {"kind": "image", "key": "pixels", "width": 2, "height": 2, "xf": [1, 0, 0, 1, 300, 40]}
         })
@@ -414,28 +414,28 @@ fn every_feature() -> (Document, Vec<String>) {
     let tri = json!({"subpaths": [{"anchors": [{"p": [0, 0]}, {"p": [10, 0]}, {"p": [10, 10], "in": [10, 5], "out": [10, 15], "kind": "smooth"}], "closed": true}]});
     let red = json!({"rgb": "#FF0000"});
     let style = json!({
-        "fontFamily": "Source Sans 3", "fontVersion": "2.0", "size": 12, "leading": 15, "kerning": -20,
+        "fontFamily": "Source Sans 3", "fontVersion": "2.0", "fontSize": 12, "leading": 15, "kerning": -20,
         "fill": {"kind": "solid", "color": {"cmyk": [0, 0.5, 1, 0]}},
         "stroke": {"kind": "solid", "color": {"rgb": "#000000"}}, "strokeWidth": 0.5,
         "underline": true, "strikethrough": true, "allCaps": true, "features": ["dlig", "-liga"], "overprintFill": true, "overprintStroke": true,
         "strokeCap": "round", "strokeJoin": "round", "strokeMiterLimit": 4, "strokeDash": {"pattern": [1, 1]},
-        "position": {"kind": "superscript", "size": 58.3, "position": 33.3}, "smallCaps": 70, "charAlign": "emBoxCenter"
+        "position": {"kind": "superscript", "size": 0.583, "position": 0.333}, "smallCaps": 0.7, "charAlign": "emBoxCenter"
     });
     let nodes = json!([
         {
             "id": b, "name": "Every stroke option", "opacity": 0.5, "blend": "multiply", "isolate": true, "knockout": "on", "knockoutShape": true,
             "bboxAngle": 15,
             "attrs": {"showCenter": true, "imageMap": "rectangle", "url": "https://example.com", "note": "A note", "data": [{"name": "k", "value": "v"}]},
-            "slice": {"kind": "noImage", "text": "Cell", "background": "#336699", "hAlign": "center", "vAlign": "middle"},
+            "slice": {"kind": "noImage", "text": "Cell", "background": "#336699", "align": "center", "verticalAlign": "center"},
             "perspective": {"plane": "left", "depth": 4, "projection": [1, 0, 0, 0, 1, 0, 0, 0, 1]},
             "wrap": {"offset": 6, "invert": true},
             "appearance": {
                 "items": [
                     {"kind": "fill", "paint": {"kind": "solid", "color": {"lab": [50, 20, -30]}}, "opacity": 0.8, "blend": "screen",
-                     "visible": false, "overprint": true, "effects": [{"id": "distort.roughen", "params": {"size": 2}}]},
-                    {"kind": "stroke", "paint": {"kind": "solid", "color": {"cmyk": [0, 0, 0, 0.6], "mods": [["gray"]]}, "swatch": "Brand", "tint": 0.5}, "width": 3,
+                     "hidden": true, "overprint": true, "effects": [{"id": "distort.roughen", "params": {"size": 2}}]},
+                    {"kind": "stroke", "paint": {"kind": "solid", "color": {"gray": 0.4}, "swatch": "Brand", "tint": 0.5}, "width": 3,
                      "cap": "round", "join": "bevel", "miterLimit": 4, "align": "inside", "dash": {"pattern": [4, 2], "offset": 1, "alignCorners": true},
-                     "startArrow": "circle", "endArrow": "triangle", "arrowScale": [50, 150],
+                     "startArrow": "circle", "endArrow": "triangle", "arrowScale": [0.5, 1.5],
                      "profile": {"points": [{"at": 0, "left": 1, "right": 1}, {"at": 1, "left": 0.5, "right": 0.5}]}, "brush": "3 pt. Round",
                      "opacity": 0.9, "blend": "darken", "arrowAlign": "tip", "overprint": true, "gradientMode": "along",
                      "pressure": {"points": [{"at": 0, "pressure": 0.5}, {"at": 1, "pressure": 1}]}}
@@ -458,7 +458,7 @@ fn every_feature() -> (Document, Vec<String>) {
         {
             "id": b + 2, "name": "Columns",
             "kind": {"kind": "text", "textKind": {"kind": "area", "frame": tri}, "xf": [1, 0, 0, 1, 0, 0],
-                     "runs": [{"text": "Two columns", "style": {"fontFamily": "Source Sans 3", "size": 10, "fill": {"kind": "none"}}}],
+                     "runs": [{"text": "Two columns", "style": {"fontFamily": "Source Sans 3", "fontSize": 10, "fill": {"kind": "none"}}}],
                      "area": {"rows": 1, "columns": 2, "gutter": 6, "inset": 2, "firstBaseline": "fixed", "firstBaselineMin": 4, "verticalAlign": "justify",
                               "fit": {"kind": "autoHeight"}}}
         },
@@ -485,9 +485,9 @@ fn every_feature() -> (Document, Vec<String>) {
             "kind": {"kind": "group", "children": [small(b + 12, 520.0)], "clip": false}
         },
         {"id": b + 13, "name": "Pie", "appearance": {"items": [{"kind": "fill", "paint": {"kind": "pattern", "pattern": "Dots", "xf": [2, 0, 0, 2, 0, 0]}}]},
-         "kind": {"kind": "path", "path": tri, "live": {"kind": "ellipse", "w": 20, "h": 10, "pie": [0, 270], "xf": [1, 0, 0, 1, 0, 0]}}},
+         "kind": {"kind": "path", "path": tri, "live": {"kind": "ellipse", "width": 20, "height": 10, "pie": [0, 270], "xf": [1, 0, 0, 1, 0, 0]}}},
         {"id": b + 14, "name": "Rounded guide", "kind": {"kind": "path", "path": tri, "guide": true,
-         "live": {"kind": "rectangle", "w": 20, "h": 10, "radii": [1, 2, 3, 4], "kinds": ["round", "chamfer", "invertedRound", "round"], "xf": [1, 0, 0, 1, 0, 0]}}},
+         "live": {"kind": "rectangle", "width": 20, "height": 10, "radii": [1, 2, 3, 4], "kinds": ["round", "chamfer", "invertedRound", "round"], "xf": [1, 0, 0, 1, 0, 0]}}},
         {"id": b + 15, "name": "Live corners", "kind": {"kind": "path", "path": tri, "live": {"kind": "path", "base": tri, "radii": [1, 1, 1], "kinds": ["round", "round", "chamfer"]}}},
         {"id": b + 16, "name": "Live line", "kind": {"kind": "path", "path": tri, "live": {"kind": "line", "a": {"x": 0, "y": 0}, "b": {"x": 10, "y": 10}}}}
     ]);
@@ -497,8 +497,8 @@ fn every_feature() -> (Document, Vec<String>) {
         &mut v,
         "layers",
         json!({
-            "id": b + 20, "name": "Custom layer", "visible": false, "locked": true,
-            "kind": {"kind": "layer", "color": {"kind": "custom", "color": "#4F80FF"}, "template": false, "printable": false, "children": [], "clip": true, "preview": false,
+            "id": b + 20, "name": "Custom layer", "hidden": true, "locked": true,
+            "kind": {"kind": "layer", "color": {"rgb": "#4F80FF"}, "template": false, "printable": false, "children": [], "clip": true, "preview": false,
                      "dimImages": 0.5}
         }),
     );
@@ -506,7 +506,7 @@ fn every_feature() -> (Document, Vec<String>) {
         &mut v,
         "patterns",
         json!({
-            "name": "Bricks", "tile": {"x0": 0, "y0": 0, "x1": 10, "y1": 10}, "tileType": {"kind": "brickByColumn", "offset": 0.25}, "art": [small(b + 21, 0.0)],
+            "name": "Bricks", "tile": {"x": 0, "y": 0, "width": 10, "height": 10}, "tileType": {"kind": "brickByColumn", "offset": 0.25}, "art": [small(b + 21, 0.0)],
             "overlap": {"rightInFront": true, "bottomInFront": true}, "sizeTileToArt": true, "hSpacing": 1, "vSpacing": 2, "copies": 3, "dimCopies": 0.5,
             "showSwatchBounds": true
         }),
@@ -525,7 +525,7 @@ fn every_feature() -> (Document, Vec<String>) {
         "swatches",
         json!({"name": "Freeform", "paint": {
             "kind": "gradient",
-            "gradient": {"kind": "freeform", "stops": [{"offset": 0, "color": red, "swatch": "Brand", "tint": 0.5}, {"offset": 1, "color": {"cmyk": [0, 0, 0, 1], "mods": [["gray"]]}}]},
+            "gradient": {"kind": "freeform", "stops": [{"offset": 0, "color": red, "swatch": "Brand", "tint": 0.5}, {"offset": 1, "color": {"gray": 0}}]},
             "angle": 0, "geom": {"start": {"x": 0, "y": 0}, "end": {"x": 10, "y": 0}, "aspect": 2, "focal": {"x": 1, "y": 1}},
             "freeform": {"points": [{"at": {"x": 0, "y": 0}, "color": {"rgb": "#00FF00"}, "opacity": 0.5, "spread": 0.3},
                                     {"at": {"x": 5, "y": 5}, "color": {"rgb": "#0000FF"}}],
@@ -535,7 +535,7 @@ fn every_feature() -> (Document, Vec<String>) {
     push(
         &mut v,
         "slices",
-        json!({"id": b + 22, "rect": {"x0": 0, "y0": 0, "x1": 50, "y1": 50},
+        json!({"id": b + 22, "frame": {"x": 0, "y": 0, "width": 50, "height": 50},
         "options": {"kind": "htmlText", "name": "Top", "url": "https://example.com", "target": "_blank", "message": "Hi", "alt": "Alt"}}),
     );
     push(&mut v, "guides", json!({"vertical": false, "pos": 50, "layer": layer}));
@@ -674,7 +674,7 @@ fn embedded_profiles_are_asset_references_and_an_effect_without_parameters_has_n
         content["objects"]["drawing"]["settings"]["embeddedProfiles"],
         json!({"Studio RGB": {"asset": reference, "mime": "application/vnd.iccprofile"}})
     );
-    assert_eq!(node_named(&content, "Shadowed")["appearance"]["effects"], json!([{"id": "stylize.dropShadow", "visible": true}]));
+    assert_eq!(node_named(&content, "Shadowed")["appearance"]["effects"], json!([{"id": "stylize.dropShadow"}]));
     let back = kdm_model::file::load(&kdm_model::file::save(&doc)).unwrap();
     assert_eq!(back.embedded_profiles, doc.embedded_profiles);
 }

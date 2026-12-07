@@ -70,7 +70,7 @@ fn document_mode_conversion_is_idempotent() {
     let _g = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
     let mut s = session();
     rect(&mut s, 0.0, 0.0, 10.0, 10.0, json!("#336699"));
-    rect(&mut s, 20.0, 0.0, 10.0, 10.0, json!({"cmyk": [0, 0, 0, 0.4], "mods": [["gray"]]}));
+    rect(&mut s, 20.0, 0.0, 10.0, 10.0, json!({"gray": 0.6}));
     s.execute("file.documentColorMode", &json!({"mode": "cmyk"})).unwrap();
     let once = s.doc().unwrap().doc.clone();
     let r = s.execute("file.documentColorMode", &json!({"mode": "cmyk"})).unwrap();

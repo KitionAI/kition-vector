@@ -77,7 +77,7 @@ fn new_art_holds_the_layer_it_goes_into() {
     let (doc, ..) = drawing();
     let layer = doc.inspect().unwrap()["currentLayer"].as_u64().unwrap();
     let under = doc.under("shape.rectangle", &json!({"x":0,"y":0,"width":5,"height":5})).unwrap().unwrap();
-    assert_eq!(fields(premise(&under.premises, layer)), ["locked", "visible"]);
+    assert_eq!(fields(premise(&under.premises, layer)), ["locked", "hidden"]);
 }
 
 #[test]
@@ -117,7 +117,7 @@ fn two_premises_on_one_object_are_joined() {
     let unique: std::collections::BTreeSet<&String> = ids.iter().collect();
     assert_eq!(ids.len(), unique.len(), "one premise per object: {:?}", under.premises);
     let layer =
-        under.premises.iter().find(|premise| fields(premise).contains(&"visible".to_owned())).unwrap_or_else(|| panic!("{:?}", under.premises));
+        under.premises.iter().find(|premise| fields(premise).contains(&"hidden".to_owned())).unwrap_or_else(|| panic!("{:?}", under.premises));
     assert!(fields(layer).contains(&"name".to_owned()), "the name the write sets is still held: {layer:?}");
 }
 

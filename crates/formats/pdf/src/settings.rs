@@ -5,6 +5,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::PdfError;
+use kition_vector_doc::PT_PER_PX;
 use kition_vector_doc::setup::MAX_BLEED;
 
 /// A closed list of choices (a settings enum), for UIs that show it as a dropdown.
@@ -313,7 +314,15 @@ pub struct MarkSettings {
 
 impl Default for MarkSettings {
     fn default() -> Self {
-        Self { trim: false, registration: false, color_bars: false, page_info: false, kind: MarkKind::Roman, weight: 0.25, offset: 6.0 }
+        Self {
+            trim: false,
+            registration: false,
+            color_bars: false,
+            page_info: false,
+            kind: MarkKind::Roman,
+            weight: 0.25 / PT_PER_PX,
+            offset: 6.0 / PT_PER_PX,
+        }
     }
 }
 

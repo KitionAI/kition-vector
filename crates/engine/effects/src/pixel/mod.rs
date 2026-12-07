@@ -249,14 +249,14 @@ pub(crate) fn parse(id: &str, p: &Value) -> Option<PixelFx> {
             distortion: num(p, "distortion", 5.0).clamp(0.0, 20.0),
             smoothness: num(p, "smoothness", 3.0).clamp(1.0, 15.0),
             texture: GlassTexture::parse(text(p, "texture", "frosted")),
-            scaling: num(p, "scaling", 100.0).clamp(50.0, 200.0) / 100.0,
+            scaling: num(p, "scaling", 1.0).clamp(0.5, 2.0),
             invert: flag(p, "invert", false),
         },
         "distort.oceanRipple" => {
             PixelFx::OceanRipple { size: num(p, "rippleSize", 9.0).clamp(1.0, 15.0), magnitude: num(p, "rippleMagnitude", 9.0).clamp(0.0, 20.0) }
         }
         "sharpen.unsharpMask" => PixelFx::UnsharpMask {
-            amount: num(p, "amount", 50.0).clamp(1.0, 500.0) / 100.0,
+            amount: num(p, "amount", 0.5).clamp(0.01, 5.0),
             radius: num(p, "radius", 1.0).clamp(0.1, 250.0),
             threshold: num(p, "threshold", 0.0).clamp(0.0, 255.0),
         },
@@ -298,7 +298,7 @@ pub(crate) fn parse(id: &str, p: &Value) -> Option<PixelFx> {
         },
         "texture.texturizer" => PixelFx::Texturizer {
             texture: Texture::parse(text(p, "texture", "canvas")),
-            scaling: num(p, "scaling", 100.0).clamp(50.0, 200.0) / 100.0,
+            scaling: num(p, "scaling", 1.0).clamp(0.5, 2.0),
             relief: num(p, "relief", 4.0).clamp(0.0, 50.0),
             light: Light::parse(text(p, "lightDirection", "top")),
             invert: flag(p, "invert", false),

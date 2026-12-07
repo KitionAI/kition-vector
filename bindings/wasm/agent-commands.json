@@ -5836,15 +5836,15 @@
      "properties": {
       "color": {
        "additionalProperties": true,
-       "description": "A kdm.Color: {\"rgb\": \"#RRGGBB\"}, {\"cmyk\": [c, m, y, k]}, {\"lab\": [l, a, b]}; Gray is {\"cmyk\": [0, 0, 0, k], \"mods\": [[\"gray\"]]}.",
+       "description": "A kdm.Color: {\"rgb\": \"#RRGGBB\"}, {\"cmyk\": [c, m, y, k]}, {\"gray\": level} (0 black, 1 white), {\"lab\": [l, a, b]}.",
        "properties": {
         "cmyk": {
          "type": "array"
         },
-        "lab": {
-         "type": "array"
+        "gray": {
+         "type": "number"
         },
-        "mods": {
+        "lab": {
          "type": "array"
         },
         "rgb": {
@@ -5873,15 +5873,15 @@
      "properties": {
       "color": {
        "additionalProperties": true,
-       "description": "A kdm.Color: {\"rgb\": \"#RRGGBB\"}, {\"cmyk\": [c, m, y, k]}, {\"lab\": [l, a, b]}; Gray is {\"cmyk\": [0, 0, 0, k], \"mods\": [[\"gray\"]]}.",
+       "description": "A kdm.Color: {\"rgb\": \"#RRGGBB\"}, {\"cmyk\": [c, m, y, k]}, {\"gray\": level} (0 black, 1 white), {\"lab\": [l, a, b]}.",
        "properties": {
         "cmyk": {
          "type": "array"
         },
-        "lab": {
-         "type": "array"
+        "gray": {
+         "type": "number"
         },
-        "mods": {
+        "lab": {
          "type": "array"
         },
         "rgb": {
@@ -5916,15 +5916,15 @@
      "properties": {
       "color": {
        "additionalProperties": true,
-       "description": "A kdm.Color: {\"rgb\": \"#RRGGBB\"}, {\"cmyk\": [c, m, y, k]}, {\"lab\": [l, a, b]}; Gray is {\"cmyk\": [0, 0, 0, k], \"mods\": [[\"gray\"]]}.",
+       "description": "A kdm.Color: {\"rgb\": \"#RRGGBB\"}, {\"cmyk\": [c, m, y, k]}, {\"gray\": level} (0 black, 1 white), {\"lab\": [l, a, b]}.",
        "properties": {
         "cmyk": {
          "type": "array"
         },
-        "lab": {
-         "type": "array"
+        "gray": {
+         "type": "number"
         },
-        "mods": {
+        "lab": {
          "type": "array"
         },
         "rgb": {

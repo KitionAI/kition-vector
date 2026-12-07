@@ -182,7 +182,7 @@ fn editing_a_swatch_writes_that_swatch_only() {
     let index = before.swatches.iter().position(|s| s.name == "Brand").unwrap();
     let object = ids.swatch(index).cloned().unwrap();
     let mut after = before.clone();
-    after.swatches[index].paint = kition_vector_doc::color::Paint::solid(Color::rgb(0.5, 0.5, 0.5));
+    after.swatches[index].paint = kition_vector_doc::color::Paint::solid(Color::rgb(0.6, 0.6, 0.6));
     let changed = write(&mut replica, &mut ids, &blobs, &before, &after);
     assert_eq!(changed, BTreeSet::from([object]));
 }

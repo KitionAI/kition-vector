@@ -130,7 +130,7 @@ mod tests {
         g.right_color = super::super::Rgb([1, 2, 3]);
         assert_eq!(g.line_color(Plane::Right), [1, 2, 3, 102]);
         g.units = "inches".into();
-        g.cell = 72.0;
+        g.cell = 96.0;
         let labels: Vec<String> =
             g.ruler_overlays(1.0).into_iter().filter_map(|o| if let Overlay::Label { text, .. } = o { Some(text) } else { None }).collect();
         assert_eq!(labels.first().map(String::as_str), Some("0 in"));

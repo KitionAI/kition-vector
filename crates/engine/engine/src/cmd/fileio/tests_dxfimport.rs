@@ -159,7 +159,7 @@ fn dxf_info_lists_layouts_layers_and_units() {
     assert_eq!(r["units"], "millimeters");
     assert_eq!(r["layouts"], json!(["Model", "Layout1"]));
     assert_eq!(r["layers"], json!(["Walls", "Notes"]));
-    assert_eq!((r["unit"].as_str(), r["scale"].as_f64()), (Some("Millimeters"), Some(1.0)));
+    assert_eq!((r["unit"].as_str(), r["scale"].as_f64()), (Some("millimeters"), Some(1.0)));
 }
 
 #[test]

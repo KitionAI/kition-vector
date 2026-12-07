@@ -109,7 +109,7 @@ fn a_group_shadow_is_one_combined_shadow() {
     let a = rect(&mut d, Rect::new(10.0, 10.0, 40.0, 40.0), Paint::solid(Color::BLACK));
     let b = rect(&mut d, Rect::new(30.0, 10.0, 60.0, 40.0), Paint::solid(Color::BLACK));
     let mut g = Node::group(d.alloc_id(), vec![a, b]);
-    g.appearance.effects.push(fx("stylize.dropShadow", json!({"x": 30, "y": 0, "blur": 0, "opacity": 50, "mode": "normal"})));
+    g.appearance.effects.push(fx("stylize.dropShadow", json!({"x": 30, "y": 0, "blur": 0, "opacity": 0.5, "mode": "normal"})));
     let l = d.layers[0].id;
     d.insert(Some(l), 0, g).unwrap();
     for threads in [0, 3] {
@@ -153,7 +153,7 @@ fn a_layer_paints_its_own_fill_and_a_knockout_group_keeps_knocking_out() {
     let b = half(&mut d, Rect::new(30.0, 10.0, 70.0, 40.0), solid(0.0, 0.0, 1.0));
     let mut g = Node::group(d.alloc_id(), vec![a, b]);
     g.knockout = Knockout::On;
-    g.appearance.effects.push(fx("stylize.dropShadow", json!({"x": 0, "y": 40, "blur": 0, "opacity": 100, "mode": "normal"})));
+    g.appearance.effects.push(fx("stylize.dropShadow", json!({"x": 0, "y": 40, "blur": 0, "opacity": 1, "mode": "normal"})));
     let l = d.layers[0].id;
     d.insert(Some(l), 0, g).unwrap();
     let img = render(&d);

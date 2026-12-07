@@ -56,7 +56,7 @@ fn define_sets_the_grid_from_the_dialog_fields_in_one_undo_step() {
     let r = run(
         &mut s,
         "perspective.grid.define",
-        json!({"units": "inches", "gridline": 0.5, "angle": 30, "distance": 4, "horizonHeight": 2, "leftColor": "#00ff00", "opacity": 75}),
+        json!({"units": "inches", "gridline": 0.5, "angle": 30, "distance": 4, "horizonHeight": 2, "leftColor": "#00ff00", "opacity": 0.75}),
     );
     assert_eq!(undo_len(&s), n + 1);
     assert_eq!(r["units"], json!("inches"));
@@ -98,7 +98,7 @@ fn define_switches_the_type_around_the_station_point() {
 #[test]
 fn grid_definition_fields_survive_a_native_round_trip() {
     let mut s = session();
-    run(&mut s, "perspective.grid.define", json!({"units": "cm", "scale": [1, 4], "angle": 40, "groundColor": "#123456", "opacity": 20}));
+    run(&mut s, "perspective.grid.define", json!({"units": "cm", "scale": [1, 4], "angle": 40, "groundColor": "#123456", "opacity": 0.2}));
     let doc = s.doc().unwrap().doc.clone();
     kition_vector_testkit::invariants::check_native_roundtrip_exact(&doc).unwrap();
     let back = kdm_model::file::load(&kdm_model::file::save(&doc)).unwrap();
@@ -144,7 +144,7 @@ fn built_in_views_apply_by_name_or_type() {
 fn presets_save_rename_delete_and_protect_the_built_in_ones() {
     let mut s = session();
     run(&mut s, "perspective.grid.preset", json!({"kind": 3}));
-    run(&mut s, "perspective.grid.define", json!({"angle": 35, "opacity": 30}));
+    run(&mut s, "perspective.grid.define", json!({"angle": 35, "opacity": 0.3}));
     // Save Grid as Preset: the document's grid under a name, not an undo step.
     let n = undo_len(&s);
     let r = run(&mut s, "perspective.presets.save", json!({"name": "Tower"}));
@@ -157,9 +157,9 @@ fn presets_save_rename_delete_and_protect_the_built_in_ones() {
     run(&mut s, "perspective.grid.preset", json!({"name": "tower"}));
     assert_eq!(grid(&s).name, "Tower");
     assert!((grid(&s).viewing_angle() - 35.0).abs() < 1e-9);
-    run(&mut s, "perspective.grid.define", json!({"opacity": 31}));
+    run(&mut s, "perspective.grid.define", json!({"opacity": 0.31}));
     assert_eq!(grid(&s).name, "");
-    run(&mut s, "perspective.grid.define", json!({"name": "Tower", "opacity": 30}));
+    run(&mut s, "perspective.grid.define", json!({"name": "Tower", "opacity": 0.3}));
     assert_eq!(grid(&s).name, "Tower");
     // Edit, rename, start from another preset.
     let r = run(&mut s, "perspective.presets.save", json!({"name": "Tower", "newName": "Spire", "gridline": 12}));
@@ -321,7 +321,7 @@ fn snap_to_grid_lands_drawn_and_moved_art_on_gridlines() {
 fn grid_overlays_use_the_colours_opacity_and_rulers() {
     let mut s = session();
     run(&mut s, "perspective.grid.preset", json!({"kind": 2}));
-    run(&mut s, "perspective.grid.define", json!({"leftColor": "#102030", "opacity": 20}));
+    run(&mut s, "perspective.grid.define", json!({"leftColor": "#102030", "opacity": 0.2}));
     let ov = s.overlays(ViewInfo::default());
     assert!(ov.iter().any(|o| matches!(o, Overlay::GridLine { color: [0x10, 0x20, 0x30, 51], .. })));
     let labels = |ov: &[Overlay]| ov.iter().filter(|o| matches!(o, Overlay::Label { .. })).count();

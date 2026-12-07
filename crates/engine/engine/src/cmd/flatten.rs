@@ -950,7 +950,7 @@ fn region_fill(elems: &[Elem], sources: &[usize], o: &FlattenOptions, cmyk: bool
 /// again (so blend modes see the white page), or over nothing with Preserve Alpha. The image and
 /// its `clip` reach a pixel further. Fails when the image can't be encoded.
 fn render_raster(doc: &Document, art: &[Node], rect: Rect, ppi: f64, clip: Option<PathData>, o: &FlattenOptions) -> Result<Raster> {
-    let mut scale = ppi / 72.0;
+    let mut scale = ppi / kition_vector_doc::PX_PER_IN;
     scale = scale.min((MAX_PIXELS / (rect.width() * rect.height()).max(1.0)).sqrt());
     let px = 1.0 / scale;
     let rect = rect.inflate(px, px);

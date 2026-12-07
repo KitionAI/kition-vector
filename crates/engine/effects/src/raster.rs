@@ -89,7 +89,7 @@ pub(crate) fn color_param(p: &Value, default: Color) -> Color {
 }
 
 fn opacity(p: &Value) -> f32 {
-    (num(p, "opacity", 75.0) / 100.0).clamp(0.0, 1.0) as f32
+    num(p, "opacity", 0.75).clamp(0.0, 1.0) as f32
 }
 
 /// The visible raster effects of `effects`, in stack order.

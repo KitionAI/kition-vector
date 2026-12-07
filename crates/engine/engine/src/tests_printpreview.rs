@@ -34,13 +34,13 @@ fn pages_place_the_artboard_on_the_trim_box() {
     // Flipped, the artboard's top-left corner lands on the trim box's bottom-right one.
     let p = first_sheet(
         &mut s,
-        json!({"autoRotate": false, "orientation": "landscapeFlipped", "scaling": "custom", "scale": {"width": 50, "height": 50}}),
+        json!({"autoRotate": false, "orientation": "landscapeFlipped", "scaling": "custom", "scale": {"width": 0.5, "height": 0.5}}),
     );
     let t = &p["trim"];
     assert!(close(apply(&p["transform"], (0.0, 0.0)), (t[2].as_f64().unwrap(), t[3].as_f64().unwrap())), "{p}");
-    assert_eq!(p["scale"], json!([50.0, 50.0]));
+    assert_eq!(p["scale"], json!([0.5, 0.5]));
     // A tile prints its part of the artboard.
-    let v = s.execute("print.preview", &json!({"settings": {"scaling": "tileFull", "scale": {"width": 400, "height": 400}}})).unwrap();
+    let v = s.execute("print.preview", &json!({"settings": {"scaling": "tileFull", "scale": {"width": 4, "height": 4}}})).unwrap();
     let tiles = v["tiles"][0]["tiles"].as_array().unwrap();
     for (sheet, tile) in v["sheets"].as_array().unwrap().iter().zip(tiles) {
         let (a, t) = (&sheet["area"], tile);

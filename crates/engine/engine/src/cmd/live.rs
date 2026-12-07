@@ -155,7 +155,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Reset with Warp…",
             ["Object", "Envelope Distort"],
             None,
-            "{style?, bend?, horizontalDistortion?, verticalDistortion?, horizontal? | orientation? (as makeWithWarp; unset: the envelope's current warp, else arc at 0.5)} make the selected envelopes warp envelopes, keeping their content",
+            "{style?, bend?, horizontalDistortion?, verticalDistortion?, orientation? (as makeWithWarp; unset: the envelope's current warp, else arc at 0.5)} make the selected envelopes warp envelopes, keeping their content",
             has_envelope,
             env_reset_warp
         ),
@@ -173,7 +173,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Envelope Info",
             [],
             None,
-            "{} the selected envelope's settings, or with none selected the defaults new envelopes get → {id: n|null, type: warp|mesh|topObject, style, bend, h, v, horizontal, rows, cols, fidelity, antiAlias, preserveShape: clippingMask|transparency, distortAppearance, distortLinearGradients, distortPatternFills, editing}",
+            "{} the selected envelope's settings, or with none selected the defaults new envelopes get → {id: n|null, kind: warp|mesh|topObject, style, bend, horizontalDistortion, verticalDistortion, orientation, rows, cols, fidelity, antiAlias, preserveShape: clippingMask|transparency, distortAppearance, distortLinearGradients, distortPatternFills, editing}",
             has_doc,
             env_info
         ),
@@ -922,7 +922,8 @@ fn warp_kind(p: &Value, cmd: &str, cur: Option<&EnvelopeKind>) -> Result<Envelop
     horizontal = match str_param(p, "orientation") {
         Some("vertical") => false,
         Some("horizontal") => true,
-        _ => bool_or(p, "horizontal", horizontal),
+        Some(other) => return Err(bad(cmd, format!("orientation is horizontal or vertical, not `{other}`"))),
+        None => horizontal,
     };
     Ok(EnvelopeKind::Warp { style, bend, h, v, horizontal })
 }
@@ -1104,7 +1105,7 @@ fn env_info(s: &mut Session, _: &Value) -> Result<Value> {
     };
     let v = match kind {
         EnvelopeKind::Warp { style, bend, h, v, horizontal } => {
-            json!({"kind": "warp", "style": style, "bend": bend / 100.0, "horizontalDistortion": h / 100.0, "verticalDistortion": v / 100.0, "horizontal": horizontal})
+            json!({"kind": "warp", "style": style, "bend": bend / 100.0, "horizontalDistortion": h / 100.0, "verticalDistortion": v / 100.0, "orientation": if *horizontal { "horizontal" } else { "vertical" }})
         }
         EnvelopeKind::Mesh { rows, cols, .. } => json!({"kind": "mesh", "rows": rows, "cols": cols}),
         EnvelopeKind::TopObject { .. } => json!({"kind": "topObject"}),

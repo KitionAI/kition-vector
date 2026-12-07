@@ -27,8 +27,8 @@ use serde::{Deserialize, Serialize};
 /// A colour in its authoring model. Components are 0..=1, except Lab's.
 ///
 /// Stored, read and given to commands as the shared `kdm.Color` ([`Color::to_kdm`]): RGB as
-/// `{"rgb":"#RRGGBB"}`, CMYK as `{"cmyk":[c, m, y, k]}`, Lab as `{"lab":[l, a, b]}` and Gray as the
-/// black ink it is, marked grey: `{"cmyk":[0, 0, 0, k],"mods":[["gray"]]}`.
+/// `{"rgb":"#RRGGBB"}` (8 bits a channel), CMYK as `{"cmyk":[c, m, y, k]}`, Lab as `{"lab":[l, a, b]}`
+/// and Gray as its grey level `{"gray": 1 - k}` (0 black, 1 white; [`Color::Gray`] keeps the ink).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Color {
     Rgb {
@@ -315,7 +315,7 @@ impl Color {
     /// This colour as the shared `kdm.Color`. An RGB colour is written to the 8 bits of
     /// `#RRGGBB`; components outside their range are clamped to it.
     pub fn to_kdm(&self) -> kition_kdm::color::Color {
-        use kition_kdm::color::{Color as Kdm, ColorMod, Rgb};
+        use kition_kdm::color::{Color as Kdm, Rgb};
         let unit = |v: f32| wide(v).clamp(0.0, 1.0);
         match *self {
             Color::Rgb { .. } => {
@@ -323,45 +323,44 @@ impl Color {
                 Kdm::rgb(Rgb(r, g, b))
             }
             Color::Cmyk { c, m, y, k } => Kdm::cmyk(unit(c), unit(m), unit(y), unit(k)),
-            Color::Gray { k } => Kdm::cmyk(0.0, 0.0, 0.0, unit(k)).with(ColorMod::Gray),
+            // The level is the ink's complement, on a billionth so `0.6` ink is `0.4`, not `0.4000000000000001`.
+            Color::Gray { k } => Kdm::gray(((1.0 - unit(k)) * 1e9).round() / 1e9),
             Color::Lab { l, a, b } => Kdm::lab(wide(l).clamp(0.0, 100.0), wide(a).clamp(-128.0, 127.0), wide(b).clamp(-128.0, 127.0)),
         }
     }
 
     /// The colour a `kdm.Color` names, or why a drawing cannot hold it: a drawing's colours are
-    /// RGB, CMYK, Gray or Lab, opaque (an object's opacity is its own), without transforms (Gray
-    /// is CMYK black marked `["gray"]`); a spot colour is a swatch (`swatch`, `tint`).
+    /// RGB, CMYK, Gray or Lab, opaque (an object's opacity is its own), without transforms; a spot
+    /// colour is a swatch (`swatch`, `tint`).
     pub fn from_kdm(c: &kition_kdm::color::Color) -> Result<Color, String> {
-        use kition_kdm::color::{ColorBase, ColorMod};
+        use kition_kdm::color::ColorBase;
         if c.alpha.is_some() {
             return Err("a drawing's colour is opaque: give the opacity to the fill, stroke or object, not the colour's `alpha`".into());
         }
         #[allow(clippy::cast_possible_truncation)]
         let narrow = |v: f64| v as f32;
         let plain = || {
-            if c.mods.is_empty() {
-                Ok(())
-            } else {
-                Err("a drawing's colour has no `mods` (Gray is `{\"cmyk\":[0,0,0,k],\"mods\":[[\"gray\"]]}`)".to_string())
-            }
+            if c.mods.is_empty() { Ok(()) } else { Err("a drawing's colour has no `mods`".to_string()) }
         };
         match &c.base {
             ColorBase::Rgb(rgb) => plain().map(|()| Color::rgb8(rgb.0, rgb.1, rgb.2)),
-            ColorBase::Cmyk([cy, m, y, k]) if c.mods == [ColorMod::Gray] => {
-                if [cy, m, y].iter().any(|v| **v != 0.0) {
-                    return Err("a grey is CMYK black alone: `{\"cmyk\":[0,0,0,k],\"mods\":[[\"gray\"]]}`".into());
-                }
-                Ok(Color::gray(narrow(*k)))
-            }
+            ColorBase::Gray(level) => plain().map(|()| Color::gray(narrow(((1.0 - level) * 1e9).round() / 1e9))),
             ColorBase::Cmyk([cy, m, y, k]) => plain().map(|()| Color::cmyk(narrow(*cy), narrow(*m), narrow(*y), narrow(*k))),
             ColorBase::Lab([l, a, b]) => plain().map(|()| Color::lab(narrow(*l), narrow(*a), narrow(*b))),
             ColorBase::Spot { .. } => Err("a spot colour is a swatch in a drawing: give the swatch's name (`swatch`) and its `tint`".into()),
-            _ => Err("a drawing's colour is an `rgb`, `cmyk` or `lab` colour".into()),
+            _ => Err("a drawing's colour is an `rgb`, `cmyk`, `gray` or `lab` colour".into()),
         }
     }
 
+    /// This colour as a drawing keeps it: what saving and opening it gives back (an RGB colour on
+    /// the 8 bits a channel of `#RRGGBB`). A colour a command computes and stores (a freeform
+    /// point's, a blend step's) is put on it first, so the drawing holds what it reads back.
+    pub fn stored(self) -> Color {
+        Color::from_kdm(&self.to_kdm()).unwrap_or(self)
+    }
+
     /// [`Color::to_rgba8`] without colour management: the colour's own RGB numbers.
-    fn to_rgba8_uncalibrated(&self) -> [u8; 4] {
+    fn to_rgba8_uncalibrated(self) -> [u8; 4] {
         let [r, g, b] = self.to_rgb_uncalibrated();
         let q = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
         [q(r), q(g), q(b), 255]
@@ -577,7 +576,7 @@ mod tests {
     fn tints_serialize_only_below_full_and_read_old_files() {
         let full = serde_json::to_string(&Paint::Solid { color: Color::gray(1.0), swatch: Some("Ink".into()), tint: 1.0 }).unwrap();
         assert!(!full.contains("tint"), "{full}");
-        let read: Paint = serde_json::from_str(r#"{"kind":"solid","color":{"cmyk":[0,0,0,1],"mods":[["gray"]]},"swatch":"Ink"}"#).unwrap();
+        let read: Paint = serde_json::from_str(r#"{"kind":"solid","color":{"gray":0},"swatch":"Ink"}"#).unwrap();
         assert_eq!(read, Paint::Solid { color: Color::gray(1.0), swatch: Some("Ink".into()), tint: 1.0 });
         let t = Paint::Solid { color: Color::gray(0.4), swatch: Some("Ink".into()), tint: 0.4 };
         let s = serde_json::to_string(&t).unwrap();
@@ -625,7 +624,8 @@ mod tests {
         assert_eq!(json(Color::rgb8(255, 0, 128)), serde_json::json!({"rgb": "#FF0080"}));
         assert_eq!(json(Color::cmyk(0.0, 0.5, 1.0, 0.25)), serde_json::json!({"cmyk": [0.0, 0.5, 1.0, 0.25]}));
         assert_eq!(json(Color::cmyk(0.3, 0.0, 0.0, 0.0)), serde_json::json!({"cmyk": [0.3, 0.0, 0.0, 0.0]}));
-        assert_eq!(json(Color::gray(0.6)), serde_json::json!({"cmyk": [0.0, 0.0, 0.0, 0.6], "mods": [["gray"]]}));
+        assert_eq!(json(Color::gray(0.6)), serde_json::json!({"gray": 0.4}));
+        assert_eq!(json(Color::gray(1.0)), serde_json::json!({"gray": 0.0}), "full ink is black");
         for c in [
             Color::rgb8(255, 0, 128),
             Color::cmyk(0.1, 0.2, 0.3, 0.4),

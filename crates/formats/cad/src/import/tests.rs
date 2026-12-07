@@ -126,15 +126,15 @@ fn units_choose_the_default_scale() {
     let inch = open(&drawing(&[(9, "$INSUNITS"), (70, "1")], &[], &[], LINE), &ImportOptions::default()).document;
     assert!((inch.artboards[0].rect.width() - 9600.0).abs() < 1e-6);
     let um = info(&drawing(&[(9, "$INSUNITS"), (70, "13")], &[], &[], LINE)).unwrap();
-    assert_eq!((um.unit, um.units.as_str()), (Unit::Millimeters, "Microns"));
+    assert_eq!((um.unit, um.units.as_str()), (Unit::Millimeters, "microns"));
     assert!((um.scale - 1000.0).abs() < 1e-6);
     // US survey inches, yards and miles (from the survey foot, 1200/3937 m), not unitless.
     let survey_ft = 96.0 / 0.0254 * 1200.0 / 3937.0;
     for (code, name, pt) in [
-        ("21", "US survey feet", survey_ft),
-        ("22", "US survey inches", survey_ft / 12.0),
-        ("23", "US survey yards", survey_ft * 3.0),
-        ("24", "US survey miles", survey_ft * 5280.0),
+        ("21", "usSurveyFeet", survey_ft),
+        ("22", "usSurveyInches", survey_ft / 12.0),
+        ("23", "usSurveyYards", survey_ft * 3.0),
+        ("24", "usSurveyMiles", survey_ft * 5280.0),
     ] {
         let i = info(&drawing(&[(9, "$INSUNITS"), (70, code)], &[], &[], LINE)).unwrap();
         assert_eq!((i.unit, i.units.as_str()), (Unit::Millimeters, name));
@@ -902,7 +902,7 @@ fn info_lists_layers_layouts_and_version() {
     let tables = [(0, "TABLE"), (2, "LAYER"), (0, "LAYER"), (2, "0"), (62, "7"), (0, "LAYER"), (2, "Walls"), (62, "1"), (0, "ENDTAB")];
     let i = info(&drawing(&[(9, "$ACADVER"), (1, "AC1015"), (9, "$INSUNITS"), (70, "6")], &tables, &[], LINE)).unwrap();
     assert_eq!(i.version, "2000");
-    assert_eq!(i.units, "Meters");
+    assert_eq!(i.units, "meters");
     assert_eq!((i.unit, i.scale), (Unit::Meters, 1.0));
     assert_eq!(i.layers, ["0", "Walls"]);
     assert_eq!(i.layouts, ["Model"]);

@@ -44,14 +44,14 @@ fn undo_after_a_remote_edit_keeps_it() {
     sync(&mut a, &mut b);
     edit(&mut b, &blobs, |d| {
         let id = named_id(d, "C");
-        recolor(d, id, Color::rgb(0.1, 0.2, 0.3));
+        recolor(d, id, Color::rgb(0.4, 0.2, 0.6));
     });
     sync(&mut a, &mut b);
     let x = path_x(a.model().document(), "A");
     assert!(a.undo().unwrap().0);
     let d = a.model().document();
     assert_eq!(path_x(d, "A"), x - 50.0, "A's own move is undone");
-    assert_eq!(named(d, "C").appearance.fill_paint(), Paint::solid(Color::rgb(0.1, 0.2, 0.3)), "B's recolour stays");
+    assert_eq!(named(d, "C").appearance.fill_paint(), Paint::solid(Color::rgb(0.4, 0.2, 0.6)), "B's recolour stays");
     sync(&mut a, &mut b);
     assert_converged(&a, &b);
 }

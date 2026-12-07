@@ -28,7 +28,7 @@ test('CMYK follows RGB and keeps the numbers typed', () => {
 
 test('engine colours show as hex in every model', () => {
   assert.equal(colorHex({ rgb: '#FF0080' }), '#ff0080')
-  assert.equal(colorHex({ cmyk: [0, 0, 0, 0.4], mods: [['gray']] }), '#999999')
+  assert.equal(colorHex({ gray: 0.6 }), '#999999')
   assert.equal(colorHex({ cmyk: [0, 1, 1, 0] }), '#ff0000')
   assert.match(colorHex({ lab: [50, 0, 0] }), /^#7[67]7[67]7[67]$/)
   assert.equal(colorHex('#ABCDEF'), '#abcdef')
@@ -169,8 +169,8 @@ test('the panels\' pure parts', () => {
   assert.deepEqual(alignTo('selection', 1), { to: 'artboard' })
   assert.deepEqual(alignTo('selection', 3), {})
   assert.deepEqual(alignTo('key', 2), { to: 'key' })
-  assert.deepEqual(swatchView({ name: 'K=40', kind: 'color', group: 'Grays', color: { cmyk: [0, 0, 0, 0.4], mods: [['gray']] }, hex: '#999999' }), { kind: 'color', hex: '#999999' })
-  assert.deepEqual(swatchView({ name: 'K=40', kind: 'color', group: 'Grays', color: { cmyk: [0, 0, 0, 0.4], mods: [['gray']] } }), { kind: 'color', hex: '#999999' })
+  assert.deepEqual(swatchView({ name: 'K=40', kind: 'color', group: 'Grays', color: { gray: 0.6 }, hex: '#999999' }), { kind: 'color', hex: '#999999' })
+  assert.deepEqual(swatchView({ name: 'K=40', kind: 'color', group: 'Grays', color: { gray: 0.6 } }), { kind: 'color', hex: '#999999' })
   assert.equal(swatchView({ name: 'Sunset', kind: 'gradient', group: null, gradient: 'linear', stops: [{ offset: 0, color: '#ff0000' }, { offset: 1, color: '#0000ff' }] }).kind, 'gradient')
   assert.deepEqual(swatchView({ name: '[None]', kind: 'none', group: null }), { kind: 'none' })
   assert.deepEqual(boundsParams('x', 10, 4), { x: 10, reference: 4 })

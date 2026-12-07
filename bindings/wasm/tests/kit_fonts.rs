@@ -31,7 +31,7 @@ fn only_bundled_and_added_fonts_draw() {
     // Simplified Chinese no bundled font has: reported, not drawn from the machine.
     run(&mut doc, "text.add", json!({ "x": 20, "y": 100, "text": "Hello 你们开发", "fontSize": 40, "fontFamily": "Inter" }));
     let fonts = run(&mut doc, "text.fonts", json!({}));
-    let inter = fonts.as_array().unwrap().iter().find(|row| row["family"] == "Inter").cloned().unwrap();
+    let inter = fonts.as_array().unwrap().iter().find(|row| row["fontFamily"] == "Inter").cloned().unwrap();
     assert_eq!(inter["noGlyph"], json!(4), "four characters no font here has: {inter}");
     assert!(codes(&doc).contains(&"vector.missing-glyphs".to_owned()), "{:?}", codes(&doc));
 
@@ -42,7 +42,7 @@ fn only_bundled_and_added_fonts_draw() {
     let droid = std::fs::read(dir.join("fonts/droid-sans-fallback/DroidSansFallbackFull.ttf")).expect("needs the kition-fonts checkout");
     assert!(kition_vector_text::FontDb::global().add_font(droid) > 0);
     let fonts = run(&mut doc, "text.fonts", json!({}));
-    let inter = fonts.as_array().unwrap().iter().find(|row| row["family"] == "Inter").cloned().unwrap();
+    let inter = fonts.as_array().unwrap().iter().find(|row| row["fontFamily"] == "Inter").cloned().unwrap();
     assert_eq!(inter["noGlyph"], json!(0), "{inter}");
     assert!(!codes(&doc).contains(&"vector.missing-glyphs".to_owned()), "{:?}", codes(&doc));
 }

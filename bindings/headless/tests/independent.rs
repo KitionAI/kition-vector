@@ -424,7 +424,7 @@ async fn m5_a_group_rests_on_where_its_objects_are_and_merges_their_edits() {
         let mine = members.iter().find(|m| m["id"] == json!(r2)).unwrap_or_else(|| panic!("R2 not in the group: {saved}"));
         match what {
             "rename" => assert_eq!(mine["name"], "Theirs"),
-            "fill" => assert!(mine["appearance"].to_string().contains("0.666"), "{mine}"),
+            "fill" => assert!(mine["appearance"].to_string().contains(r##""rgb":"#00AA00""##), "{mine}"),
             // R2 was drawn at (100, 20): moved by (7, 3).
             _ => assert!(mine["kind"].to_string().contains("[107.0,23.0]"), "{mine}"),
         }

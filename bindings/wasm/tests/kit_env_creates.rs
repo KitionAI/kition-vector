@@ -133,7 +133,7 @@ fn a_batch_elsewhere_leaves_the_table_digests_alone() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/dusk-poster.kvector");
     let mut doc = VectorDocument::open("Digest.kvector", &std::fs::read(path).unwrap()).unwrap();
     let before = doc.derived(&[], &[]).unwrap();
-    let op = json!({"op":"create","type":"Node","in":"root.nodes","parent":"1","fields":{"visible":true,"locked":false}});
+    let op = json!({"op":"create","type":"Node","in":"root.nodes","parent":"1","fields":{"hidden":false,"locked":false}});
     Exchange::new().batch(&mut doc, &json!({"ops":[op]}), false).unwrap();
     let after = doc.derived(&[], &[]).unwrap();
     assert_eq!(before[0].values["graphicStyles"], after[0].values["graphicStyles"]);
@@ -156,7 +156,7 @@ fn a_node_goes_only_into_an_object_that_holds_others() {
         inspected["layers"][0]["children"].as_array().unwrap().iter().find(|n| n["kind"] == "Rounded Rectangle").unwrap()["id"].as_u64().unwrap();
     let into = |parent: u64| {
         json!({"ops":[
-            {"op":"create","type":"Node","in":"root.nodes","parent":parent.to_string(),"ref":"$new","fields":{"visible":true,"locked":false}},
+            {"op":"create","type":"Node","in":"root.nodes","parent":parent.to_string(),"ref":"$new","fields":{"hidden":false,"locked":false}},
             {"op":"tree.move","target":"root","field":"nodes","item":"$new","parent":parent.to_string()}
         ]})
     };

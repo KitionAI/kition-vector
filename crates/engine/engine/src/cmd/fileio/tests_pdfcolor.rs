@@ -11,11 +11,9 @@ fn cmyk_pdf() -> String {
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 100, "height": 50, "colorMode": "cmyk"})).unwrap();
     s.execute("swatch.new", &json!({"name": "Gold", "color": {"cmyk": [0.0, 0.2, 0.8, 0.1]}, "spot": true})).unwrap();
-    for (x, fill) in [
-        (0, json!({"color": {"cmyk": [0.6, 0.1, 0.0, 0.2]}})),
-        (20, json!({"color": {"cmyk": [0, 0, 0, 0.3], "mods": [["gray"]]}})),
-        (40, json!({"swatch": "Gold", "tint": 40})),
-    ] {
+    for (x, fill) in
+        [(0, json!({"color": {"cmyk": [0.6, 0.1, 0.0, 0.2]}})), (20, json!({"color": {"gray": 0.7}})), (40, json!({"swatch": "Gold", "tint": 0.4}))]
+    {
         s.execute("shape.rectangle", &json!({"x": x, "y": 0, "width": 10, "height": 10})).unwrap();
         s.execute("paint.setFill", &fill).unwrap();
     }

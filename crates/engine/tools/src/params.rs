@@ -91,6 +91,6 @@ mod tests {
         g.gradient.stops[1].tint = 0.25;
         let v = gradient_params(&g);
         assert_eq!((v["stops"][1]["swatch"].clone(), v["stops"][1]["tint"].clone()), (json!("Ink"), json!(0.25)));
-        assert_eq!(color_json(&Color::gray(0.25)), json!({"cmyk": [0.0, 0.0, 0.0, 0.25], "mods": [["gray"]]}));
+        assert_eq!(color_json(&Color::gray(0.25)), json!({"gray": 0.75}));
     }
 }

@@ -354,7 +354,7 @@ fn roughen_is_deterministic_and_seeded() {
 fn geometry_effects_render_without_panicking() {
     for (id, p) in [
         ("distort.zigZag", json!({"size": 5, "ridges": 4})),
-        ("distort.puckerBloat", json!({"amount": 50})),
+        ("distort.puckerBloat", json!({"amount": 0.5})),
         ("distort.twist", json!({"angle": 45})),
         ("distort.tweak", json!({"h": 10, "v": 10, "seed": 1})),
         ("stylize.roundCorners", json!({"radius": 8})),

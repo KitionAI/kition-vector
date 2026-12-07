@@ -793,7 +793,7 @@ fn not_merged(file: &Path, id: u64, (r7, r8): (u64, u64), change: Change) -> Opt
     let node = on_disk(file, id).unwrap_or_default();
     let ok = match change {
         Change::Rename => node["name"] == "Theirs",
-        Change::Fill => node["appearance"].to_string().contains("0.666"),
+        Change::Fill => node["appearance"].to_string().contains(r##""rgb":"#00AA00""##),
         // Moved by (7, 3) from where `spot` put it.
         Change::Move => {
             let n: usize = node["name"].as_str().and_then(|name| name.strip_prefix('R')).and_then(|n| n.parse().ok()).unwrap_or(0);

@@ -159,8 +159,9 @@ struct RasterOptions {
     colors: Option<u16>,
     reduction: Option<String>,
     dither: Option<String>,
-    dither_amount: Option<u8>,
-    transparency: Option<bool>,
+    /// A ratio, 0 to 1.
+    dither_amount: Option<f64>,
+    alpha_channel: Option<bool>,
     matte: Option<Value>,
     lossless: Option<bool>,
     lzw: Option<bool>,
@@ -212,8 +213,8 @@ impl RasterOptions {
                     "perceptual, selective, adaptive, web, blackWhite or gray",
                 )?,
                 dither: parse(self.dither.as_deref(), Dither::from_id, "dither", "none, diffusion, pattern or noise")?,
-                dither_amount: self.dither_amount.unwrap_or(100).min(100),
-                transparency: self.transparency.unwrap_or(true),
+                dither_amount: ratio_percent(self.dither_amount),
+                transparency: self.alpha_channel.unwrap_or(true),
                 matte: match &self.matte {
                     Some(v) => background(v).map_err(|e| bad(C, format!("matte: {e}")))?,
                     None => Some([255; 3]),
@@ -270,6 +271,13 @@ fn check_options(format: RasterFormat, o: &RasterExportOptions) -> Result<()> {
 /// An enum option by id (its default when absent).
 fn parse<T: Default>(v: Option<&str>, from_id: fn(&str) -> Option<T>, name: &str, ids: &str) -> Result<T> {
     v.map(|s| from_id(s).ok_or_else(|| bad(C, format!("{name} `{s}`: {ids}")))).transpose().map(Option::unwrap_or_default)
+}
+
+/// A dither amount given as a ratio (0 to 1, default 1) as the whole percent the quantizer takes.
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+fn ratio_percent(amount: Option<f64>) -> u8 {
+    let r = amount.filter(|a| a.is_finite()).unwrap_or(1.0).clamp(0.0, 1.0);
+    (r * 100.0).round() as u8
 }
 
 /// A raster background: `transparent` (also `none` or null), `white`, `black` or a colour (a

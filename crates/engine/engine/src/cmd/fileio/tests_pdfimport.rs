@@ -27,13 +27,19 @@ fn open(s: &mut Session, bytes: &[u8], extra: Value) -> crate::Result<Value> {
     s.execute("file.open", &p)
 }
 
-/// A page's `w` × `h` points as the drawing's pixels (0.75 pt each).
+/// `v` to a billionth: a page's points become pixels through a scale (1 / 0.75) no float holds
+/// exactly, so a size taken from the scaled edges can differ from the scaled size in its last bit.
+fn nano(v: f64) -> f64 {
+    (v * 1e9).round() / 1e9
+}
+
+/// A page's `w` × `h` points as the drawing's pixels (0.75 pt each), to a billionth.
 fn px((w, h): (f64, f64)) -> (f64, f64) {
-    (w / 0.75, h / 0.75)
+    (nano(w / 0.75), nano(h / 0.75))
 }
 
 fn sizes(s: &Session) -> Vec<(f64, f64)> {
-    s.active().unwrap().doc.artboards.iter().map(|a| (a.rect.width(), a.rect.height())).collect()
+    s.active().unwrap().doc.artboards.iter().map(|a| (nano(a.rect.width()), nano(a.rect.height()))).collect()
 }
 
 #[test]
@@ -133,8 +139,8 @@ fn file_place_crops_a_pdf_page_to_any_box_and_takes_its_password() {
         [("trim", (170.0, 370.0)), ("art", (100.0, 200.0)), ("media", (200.0, 400.0)), ("crop", (180.0, 380.0)), ("bounding", (40.0, 50.0))]
     {
         let r = place(&mut s, &bytes, json!({"page": 2, "crop": crop})).unwrap();
-        let size = (size.0 * (1.0 / 0.75), size.1 * (1.0 / 0.75));
-        assert_eq!((r["width"].as_f64(), r["height"].as_f64()), (Some(size.0), Some(size.1)), "{crop}");
+        let size = px(size);
+        assert_eq!((r["width"].as_f64().map(nano), r["height"].as_f64().map(nano)), (Some(size.0), Some(size.1)), "{crop}");
     }
     let info = s.execute("file.place.info", &json!({"name": "pages.pdf", "dataBase64": b64(&bytes), "page": 2, "crop": "bleed"})).unwrap();
     assert_eq!((info["width"].as_f64(), info["height"].as_f64()), (Some(190.0), Some(390.0)));

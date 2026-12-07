@@ -74,10 +74,35 @@ pub(super) fn half() -> f64 {
     50.0
 }
 
-/// A `#rrggbb` colour (gridline colours).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(try_from = "String", into = "String")]
+/// A gridline colour: stored, read and answered as the shared `kdm.Color` `{"rgb": "#RRGGBB"}`;
+/// a command may give the shorthand `"#RRGGBB"`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Rgb(pub [u8; 3]);
+
+impl Serialize for Rgb {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let [r, g, b] = self.0;
+        kition_vector_color::Color::rgb8(r, g, b).serialize(s)
+    }
+}
+
+impl<'de> Deserialize<'de> for Rgb {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        use serde::de::Error as _;
+        match serde_json::Value::deserialize(d)? {
+            serde_json::Value::String(s) if s.starts_with('#') => {
+                Self::parse(&s).ok_or_else(|| D::Error::custom(format!("`{s}` isn't a #RRGGBB colour")))
+            }
+            v => match kition_vector_color::Color::deserialize(v).map_err(D::Error::custom)? {
+                c @ kition_vector_color::Color::Rgb { .. } => {
+                    let [r, g, b] = c.to_rgb_uncalibrated().map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8);
+                    Ok(Self([r, g, b]))
+                }
+                _ => Err(D::Error::custom("a gridline colour is an `rgb` colour")),
+            },
+        }
+    }
+}
 
 impl Rgb {
     /// `#rrggbb` or `rrggbb`.
@@ -93,19 +118,6 @@ impl Rgb {
     pub fn hex(self) -> String {
         let [r, g, b] = self.0;
         format!("#{r:02x}{g:02x}{b:02x}")
-    }
-}
-
-impl TryFrom<String> for Rgb {
-    type Error = String;
-    fn try_from(s: String) -> Result<Self, String> {
-        Self::parse(&s).ok_or_else(|| format!("`{s}` isn't a #rrggbb colour"))
-    }
-}
-
-impl From<Rgb> for String {
-    fn from(c: Rgb) -> String {
-        c.hex()
     }
 }
 
@@ -142,7 +154,8 @@ pub struct GridDefinition {
     pub left_color: Rgb,
     pub right_color: Rgb,
     pub ground_color: Rgb,
-    /// Gridline opacity, 0–100 %.
+    /// Gridline opacity, 0–100 % (given and answered as a ratio).
+    #[serde(with = "kition_vector_doc::stored::percent")]
     pub opacity: f64,
 }
 
@@ -472,11 +485,12 @@ mod tests {
         };
         let n = g.with_definition(&d).unwrap();
         let st = n.station();
-        assert!((n.cell - 144.0).abs() < 1e-9);
-        assert!((st.distance - 360.0).abs() < 1e-6 && (st.x - g.station().x).abs() < 1e-6, "the viewer stays put");
+        // Inches of 96 px.
+        assert!((n.cell - 192.0).abs() < 1e-9);
+        assert!((st.distance - 480.0).abs() < 1e-6 && (st.x - g.station().x).abs() < 1e-6, "the viewer stays put");
         assert!((n.viewing_angle() - 30.0).abs() < 1e-9);
-        assert!((n.origin[1] - n.horizon - 216.0).abs() < 1e-9);
-        assert!((n.vp_vertical[0] - st.x - 72.0).abs() < 1e-6 && (n.horizon - n.vp_vertical[1] - 576.0).abs() < 1e-6);
+        assert!((n.origin[1] - n.horizon - 288.0).abs() < 1e-9);
+        assert!((n.vp_vertical[0] - st.x - 96.0).abs() < 1e-6 && (n.horizon - n.vp_vertical[1] - 768.0).abs() < 1e-6);
         assert_eq!(n.units, "inches");
         // Bad values are refused.
         for bad in [
@@ -484,7 +498,7 @@ mod tests {
             json!({"distance": 0}),
             json!({"units": "furlongs"}),
             json!({"scale": [1, 0]}),
-            json!({"opacity": 120}),
+            json!({"opacity": 1.2}),
             json!({"kind": 4}),
         ] {
             assert!(d.merged(&bad).is_err(), "{bad}");

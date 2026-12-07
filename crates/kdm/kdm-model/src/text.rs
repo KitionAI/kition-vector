@@ -335,7 +335,7 @@ mod tests {
     }
 
     fn bold() -> CharStyle {
-        CharStyle { font_style: "Bold".into(), fill: Paint::solid(Color::rgb(0.8, 0.1, 0.1)), ..CharStyle::default() }
+        CharStyle { font_style: "Bold".into(), fill: Paint::solid(Color::rgb(0.8, 0.2, 0.2)), ..CharStyle::default() }
     }
 
     #[test]

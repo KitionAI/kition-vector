@@ -157,7 +157,7 @@ fn inked_columns(img: &Rendered) -> Vec<u32> {
 fn a_shadow_on_an_image_paints_offset_pixels() {
     let plain = render(&image_doc(vec![]));
     assert_eq!(lum(plain.pixel(55, 55)), WHITE);
-    let d = image_doc(vec![fx("stylize.dropShadow", json!({"x": 10, "y": 10, "blur": 0, "opacity": 100, "mode": "normal"}))]);
+    let d = image_doc(vec![fx("stylize.dropShadow", json!({"x": 10, "y": 10, "blur": 0, "opacity": 1, "mode": "normal"}))]);
     let img = render(&d);
     assert!(lum(img.pixel(55, 55)) < 100, "shadow below-right: {:?}", img.pixel(55, 55));
     assert_eq!(img.pixel(35, 35), [255, 0, 0, 255], "the image stays on top");
@@ -211,7 +211,7 @@ fn a_strokes_own_glow_paints_around_that_stroke_only() {
         shapes::rectangle(Rect::new(30.0, 30.0, 70.0, 70.0)),
         Appearance::basic(Paint::solid(Color::WHITE), Paint::solid(Color::BLACK), 2.0),
     );
-    n.appearance.items[1].effects_mut().push(fx("stylize.outerGlow", json!({"color": "#00ff00", "mode": "normal", "opacity": 100, "blur": 6})));
+    n.appearance.items[1].effects_mut().push(fx("stylize.outerGlow", json!({"color": "#00ff00", "mode": "normal", "opacity": 1, "blur": 6})));
     d = doc_with(d, n);
     let img = render(&d);
     let g = img.pixel(27, 50);

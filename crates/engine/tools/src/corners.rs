@@ -423,7 +423,7 @@ mod tests {
             assert_eq!(a[0], Action::Begin("Corner Radius".into()));
             assert!((radius(&a[1]) - 15.0).abs() < 1e-9);
             assert!(matches!(&a[1], Action::Preview(_, v) if v["id"] == id.0));
-            assert!(t.overlays(&cx).iter().any(|o| matches!(o, Overlay::Measure { text, .. } if text == "Radius: 15.00 pt")));
+            assert!(t.overlays(&cx).iter().any(|o| matches!(o, Overlay::Measure { text, .. } if text == "Radius: 15.00 px")));
             // Past the middle the corner is fully round; back outside it is square.
             assert_eq!(radius(&t.pointer(&cx, &PointerEvent::new(PointerKind::Drag, 100.0, 100.0))[0]), 50.0);
             assert_eq!(radius(&t.pointer(&cx, &PointerEvent::new(PointerKind::Drag, 260.0, 260.0))[0]), 0.0);

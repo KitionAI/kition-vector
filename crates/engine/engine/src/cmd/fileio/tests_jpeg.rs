@@ -58,7 +58,7 @@ fn image_maps_list_the_objects_with_a_url() {
     s.execute("shape.rectangle", &json!({"x": 0, "y": 30, "width": 5, "height": 5})).unwrap();
     s.execute("attribute.set", &json!({"url": "https://example.com/none"})).unwrap();
 
-    let r = s.execute("file.export", &json!({"format": "jpg", "imageMap": "client", "dpi": 144})).unwrap();
+    let r = s.execute("file.export", &json!({"format": "jpg", "imageMap": "client", "dpi": 192})).unwrap();
     let linked = r["linked"].as_array().unwrap();
     assert_eq!(linked.len(), 1);
     assert_eq!(linked[0]["name"], "Untitled-1.html");

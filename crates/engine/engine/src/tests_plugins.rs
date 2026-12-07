@@ -81,7 +81,7 @@ fn object_filters_add_replace_and_generate_objects() {
     let b = rect(&mut s, 40.0, "#00ff00");
     run(&mut s, "edit.selectAll", json!({}));
     // Keeps A, drops B and adds a triangle above A.
-    let out = json!({"objects": [{"id": a.0}, {"path": triangle(), "fills": [{"kind": "solid", "color": {"cmyk": [0, 0, 0, 1], "mods": [["gray"]]}}], "name": "Tri"}]});
+    let out = json!({"objects": [{"id": a.0}, {"path": triangle(), "fills": [{"kind": "solid", "color": {"gray": 0}}], "name": "Tri"}]});
     install_wat(&mut s, &tpl::returning(&tpl::manifest("test.engine.replace", "filter", "{}"), &out.to_string()));
     let r = run(&mut s, "plugin.run", json!({"id": "test.engine.replace"}));
     let ids: Vec<NodeId> = r["ids"].as_array().unwrap().iter().map(|v| NodeId(v.as_u64().unwrap())).collect();

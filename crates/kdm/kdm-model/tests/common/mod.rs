@@ -70,7 +70,7 @@ pub fn drawing() -> Document {
     d.swatches.push(Swatch {
         uid: Default::default(),
         name: "Brand".into(),
-        paint: Paint::solid(Color::rgb(0.9, 0.1, 0.1)),
+        paint: Paint::solid(Color::rgb(0.8, 0.2, 0.2)),
         global: true,
         spot: false,
     });
@@ -78,7 +78,7 @@ pub fn drawing() -> Document {
         style.id = 7;
     }
     let mut a = rect_node(&mut d, "A", 10.0, 10.0);
-    a.appearance.set_fill(Paint::Solid { color: Color::rgb(0.9, 0.1, 0.1), swatch: Some("Brand".into()), tint: 1.0 });
+    a.appearance.set_fill(Paint::Solid { color: Color::rgb(0.8, 0.2, 0.2), swatch: Some("Brand".into()), tint: 1.0 });
     a.graphic_style = Some(7);
     let a_id = a.id;
     d.insert(Some(layer), usize::MAX, a).unwrap();

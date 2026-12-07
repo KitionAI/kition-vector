@@ -77,7 +77,7 @@ fn five_colours_reduce_to_two() {
 #[test]
 fn preserve_flags_leave_neutrals_out() {
     let mut s = session();
-    for c in [json!("#ffffff"), json!("#000000"), json!({"cmyk": [0, 0, 0, 0.5], "mods": [["gray"]]}), json!("#ff0000")] {
+    for c in [json!("#ffffff"), json!("#000000"), json!({"gray": 0.5}), json!("#ff0000")] {
         rect(&mut s, c);
     }
     select_all(&mut s);

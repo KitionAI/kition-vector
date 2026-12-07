@@ -103,6 +103,6 @@ mod tests {
         assert!((o["distance"].as_f64().unwrap() - 50.0).abs() < 1e-9);
         assert!((o["angle"].as_f64().unwrap() - 53.130102).abs() < 1e-4);
         let ov = t.overlays(&cx);
-        assert!(matches!(&ov[1], Overlay::Measure { text, .. } if text.starts_with("D: 50.00 pt")));
+        assert!(matches!(&ov[1], Overlay::Measure { text, .. } if text.starts_with("D: 50.00 px")));
     }
 }

@@ -388,7 +388,7 @@ fn new_type_takes_the_family_style_and_size_set_for_it() {
     tool.pointer(&c, &PointerEvent::new(PointerKind::Down, 400.0, 420.0));
     let acts = tool.pointer(&c, &PointerEvent::new(PointerKind::Up, 400.0, 420.0));
     assert!(
-        acts.iter().any(|a| matches!(a, Action::Exec(cmd, v) if cmd == "text.add" && v["font"] == "Source Serif 4" && v["style"] == "Regular" && v["size"] == 36.0)),
+        acts.iter().any(|a| matches!(a, Action::Exec(cmd, v) if cmd == "text.add" && v["fontFamily"] == "Source Serif 4" && v["fontStyle"] == "Regular" && v["fontSize"] == 36.0)),
         "{acts:?}"
     );
     tool.set_option("newSize", &Value::Null);
@@ -396,7 +396,7 @@ fn new_type_takes_the_family_style_and_size_set_for_it() {
     tool.pointer(&c, &PointerEvent::new(PointerKind::Down, 400.0, 460.0));
     let acts = tool.pointer(&c, &PointerEvent::new(PointerKind::Up, 400.0, 460.0));
     assert!(
-        acts.iter().any(|a| matches!(a, Action::Exec(cmd, v) if cmd == "text.add" && v.get("size").is_none() && v.get("font").is_none())),
+        acts.iter().any(|a| matches!(a, Action::Exec(cmd, v) if cmd == "text.add" && v.get("fontSize").is_none() && v.get("fontFamily").is_none())),
         "{acts:?}"
     );
     let stores: Vec<_> = crate::settings::stores("verticalAreaType").collect();

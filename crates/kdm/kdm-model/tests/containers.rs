@@ -204,13 +204,13 @@ fn editing_two_objects_of_one_symbol_keeps_both() {
         }
     });
     sync(&mut a, &mut b);
-    edit(&mut b, &blobs, |d| art_node_mut(d, "Star").appearance.set_fill(Paint::solid(Color::rgb(0.0, 0.5, 1.0))));
+    edit(&mut b, &blobs, |d| art_node_mut(d, "Star").appearance.set_fill(Paint::solid(Color::rgb(0.0, 0.4, 1.0))));
     sync(&mut a, &mut b);
     assert_converged(&a, &b);
     let d = a.model().document();
     let NodeKind::Path { path, .. } = &art_node(d, "Disc").kind else { panic!("Disc is a path") };
     assert_eq!(path.bounds().map(|r| r.x0), Some(5.0), "A's move is kept");
-    assert_eq!(art_node(d, "Star").appearance.fill_paint(), Paint::solid(Color::rgb(0.0, 0.5, 1.0)), "B's recolour is kept");
+    assert_eq!(art_node(d, "Star").appearance.fill_paint(), Paint::solid(Color::rgb(0.0, 0.4, 1.0)), "B's recolour is kept");
 }
 
 #[test]

@@ -118,7 +118,7 @@ fn every_effect_is_deterministic() {
         [((x * 8) as u8).min(a), ((y * 10) as u8).min(a), ((x * y % 256) as u8).min(a), a]
     });
     for id in PIXEL_EFFECTS {
-        let f = fx(id, json!({"amount": 40, "radius": 3, "threshold": 40}));
+        let f = fx(id, json!({"amount": 0.4, "radius": 3, "threshold": 40}));
         let (mut a, mut b) = (src.clone(), src.clone());
         f.apply(&mut a, w, h, &space(w, h));
         f.apply(&mut b, w, h, &space(w, h));
@@ -209,19 +209,19 @@ fn unsharp_mask_overshoots_at_edges() {
     let (w, h) = (40, 10);
     let src = image(w, h, |x, _| grey(if x < 20 { 100 } else { 150 }));
     let mut d = src.clone();
-    fx("sharpen.unsharpMask", json!({"amount": 100, "radius": 2})).apply(&mut d, w, h, &space(w, h));
+    fx("sharpen.unsharpMask", json!({"amount": 1, "radius": 2})).apply(&mut d, w, h, &space(w, h));
     assert!(at(&d, w, 19, 5)[0] < 95, "dark side darker: {:?}", at(&d, w, 19, 5));
     assert!(at(&d, w, 20, 5)[0] > 155, "light side lighter: {:?}", at(&d, w, 20, 5));
     assert_eq!(at(&d, w, 5, 5), grey(100), "flat areas stay");
     assert_eq!(at(&d, w, 35, 5), grey(150));
     // Differences under the threshold are left alone.
     let mut t = src.clone();
-    fx("sharpen.unsharpMask", json!({"amount": 100, "radius": 2, "threshold": 60})).apply(&mut t, w, h, &space(w, h));
+    fx("sharpen.unsharpMask", json!({"amount": 1, "radius": 2, "threshold": 60})).apply(&mut t, w, h, &space(w, h));
     assert_eq!(t, src);
     // Coverage stays, and a shape's edge against transparency doesn't darken.
     let shape = image(w, h, |x, _| if x < 20 { [200, 0, 0, 255] } else { [0, 0, 0, 0] });
     let mut s = shape.clone();
-    fx("sharpen.unsharpMask", json!({"amount": 300, "radius": 3})).apply(&mut s, w, h, &space(w, h));
+    fx("sharpen.unsharpMask", json!({"amount": 3, "radius": 3})).apply(&mut s, w, h, &space(w, h));
     assert_eq!(s, shape);
 }
 
@@ -240,7 +240,7 @@ fn lengths_are_document_units() {
             line: 1.0,
             extent: 0.0,
         };
-        fx("sharpen.unsharpMask", json!({"amount": 100, "radius": 2})).apply(&mut d, 40 * scale, 4, &s);
+        fx("sharpen.unsharpMask", json!({"amount": 1, "radius": 2})).apply(&mut d, 40 * scale, 4, &s);
         (0..40 * scale).filter(|x| at(&d, 40 * scale, *x, 2)[0] < 99).count()
     };
     let (one, two) = (run(1), run(2));
@@ -296,7 +296,7 @@ fn pixel_timings() {
         ("texture.mosaicTiles", json!({"tileSize": 2})),
         ("texture.patchwork", json!({"squareSize": 0})),
         ("texture.stainedGlass", json!({"cellSize": 2})),
-        ("texture.texturizer", json!({"texture": "sandstone", "scaling": 50})),
+        ("texture.texturizer", json!({"texture": "sandstone", "scaling": 0.5})),
         ("texture.texturizer", json!({"texture": "burlap"})),
     ];
     for (id, p) in cases {
@@ -583,7 +583,7 @@ fn texture_params_take_defaults_and_stay_in_range() {
     let canvas = PixelFx::Texturizer { texture: Texture::Canvas, scaling: 1.0, relief: 4.0, light: Light::Top, invert: false };
     assert_eq!(fx("texture.texturizer", json!({})), canvas);
     assert_eq!(
-        fx("texture.texturizer", json!({"texture": "Brick", "scaling": 10, "relief": 60, "lightDirection": "bottomRight", "invert": true})),
+        fx("texture.texturizer", json!({"texture": "Brick", "scaling": 0.1, "relief": 60, "lightDirection": "bottomRight", "invert": true})),
         PixelFx::Texturizer { texture: Texture::Brick, scaling: 0.5, relief: 50.0, light: Light::BottomRight, invert: true }
     );
     assert_eq!(
@@ -796,7 +796,7 @@ fn texturizer_lights_each_surface_from_its_side() {
     // Scaling enlarges the surface: 200 % at 2 points a pixel draws as 100 % at 1.
     let mut big = flat(w, mid);
     let coarse = PixelSpace { to_doc: Affine::scale(2.0), px: 2.0, center: Point::new(64.0, 64.0), ..space(w, w) };
-    fx("texture.texturizer", json!({"texture": "brick", "scaling": 200, "relief": 20})).apply(&mut big, w, w, &coarse);
+    fx("texture.texturizer", json!({"texture": "brick", "scaling": 2, "relief": 20})).apply(&mut big, w, w, &coarse);
     assert_eq!(big, run(json!({"texture": "brick", "relief": 20})));
 }
 
@@ -847,7 +847,7 @@ fn distort_params_take_defaults_and_stay_in_range() {
         PixelFx::Glass { distortion: 5.0, smoothness: 3.0, texture: GlassTexture::Frosted, scaling: 1.0, invert: false }
     );
     assert_eq!(
-        fx("distort.glass", json!({"distortion": 1e308, "smoothness": 0, "texture": "TINYLENS", "scaling": 1, "invert": true})),
+        fx("distort.glass", json!({"distortion": 1e308, "smoothness": 0, "texture": "TINYLENS", "scaling": 0.1, "invert": true})),
         PixelFx::Glass { distortion: 20.0, smoothness: 1.0, texture: GlassTexture::TinyLens, scaling: 0.5, invert: true }
     );
     assert_eq!(fx("distort.glass", json!({"texture": "bubbles"})), fx("distort.glass", json!({})));

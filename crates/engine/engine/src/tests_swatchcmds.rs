@@ -206,7 +206,7 @@ fn a_cmyk_document_starts_with_cmyk_swatches_and_stores_new_colours_as_cmyk() {
     let a = rect_filled(&mut s, json!({"color": "#ff0000"}));
     assert_eq!(fill(&s, a), Paint::solid(Color::cmyk(0.0, 1.0, 1.0, 0.0)));
     // Gray stays Gray; keepModel keeps RGB; gradient stops follow the document too.
-    run(&mut s, "paint.setFill", json!({"ids": [a.0], "color": {"cmyk": [0, 0, 0, 0.4], "mods": [["gray"]]}}));
+    run(&mut s, "paint.setFill", json!({"ids": [a.0], "color": {"gray": 0.6}}));
     assert_eq!(fill(&s, a), Paint::solid(Color::gray(0.4)));
     run(&mut s, "paint.setFill", json!({"ids": [a.0], "color": "#ff0000", "keepModel": true}));
     assert_eq!(fill(&s, a), Paint::solid(Color::rgb(1.0, 0.0, 0.0)));

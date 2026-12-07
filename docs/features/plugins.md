@@ -126,7 +126,7 @@ object, holding only geometry (`type`, `path`, `fillRule`, `bounds`).
    "fillRule": "nonzero",
    "fills": [{"kind": "solid", "color": {"rgb": "#E6331A"}}],
    "strokes": [{"paint": {"kind": "gradient", "gradient": {"kind": "linear", "stops": [
-       {"offset": 0, "color": {"cmyk": [0, 0, 0, 0], "mods": [["gray"]]}},
+       {"offset": 0, "color": {"gray": 1}},
        {"offset": 1, "color": {"cmyk": [0, 0.5, 1, 0]}}]}, "angle": 0},
      "width": 2}],
    "opacity": 1,
@@ -141,8 +141,7 @@ object, holding only geometry (`type`, `path`, `fillRule`, `bounds`).
   stored form: `{"kind": "solid", "color", "swatch"?, "tint"?}`, `{"kind": "gradient", "gradient":
   {"kind": "linear"|"radial"|"freeform", "stops": [{offset, color, opacity, midpoint}]}, "geom"?, "angle",
   "freeform"?}`, `{"kind": "pattern", "pattern", "xf"?}`. Colours are the shared `kdm.Color`: `{"rgb": "#RRGGBB"}`,
-  `{"cmyk": [c, m, y, k]}` (0–1), `{"lab": [l, a, b]}`, and a grey `{"cmyk": [0, 0, 0, k], "mods": [["gray"]]}` (ink: 0
-  white, 1 black).
+  `{"cmyk": [c, m, y, k]}` (0–1), `{"gray": level}` (0 black, 1 white) or `{"lab": [l, a, b]}`.
 - `bounds`: `[x0, y0, x1, y1]`, the geometric bounds (read only).
 
 ### Parameters

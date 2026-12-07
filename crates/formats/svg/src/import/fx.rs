@@ -216,7 +216,8 @@ pub(super) fn effects(filters: &[Arc<Filter>], ts: Affine, blends: &HashMap<Stri
     for f in filters {
         let blur = |sd: f64| num(2.0 * sd * k);
         let mode = blends.get(f.id()).map_or("normal", String::as_str);
-        let paint = |c: Color, o: f32| (c.to_hex(), num(o as f64 * 100.0));
+        // The colour as the shared kdm.Color, the opacity a ratio.
+        let paint = |c: Color, o: f32| (serde_json::to_value(c.stored()).unwrap_or_default(), num(f64::from(o)));
         let (id, params) = match eval(f)? {
             V::Graphic => continue,
             V::Blurred(sd) => ("blur.gaussian", json!({ "radius": blur(sd) })),
