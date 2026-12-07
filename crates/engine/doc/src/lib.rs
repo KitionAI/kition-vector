@@ -472,7 +472,7 @@ pub struct GraphicStyle {
     /// from older files get one when an object is first linked to them).
     #[serde(default, skip_serializing_if = "skip::is_default")]
     pub id: u32,
-    #[serde(default = "one", skip_serializing_if = "skip::is_one")]
+    #[serde(default = "one", skip_serializing_if = "skip::is_one", serialize_with = "kition_vector_color::short_f32::serialize")]
     pub opacity: f32,
     #[serde(default, skip_serializing_if = "skip::is_default")]
     pub blend: kition_vector_color::BlendMode,

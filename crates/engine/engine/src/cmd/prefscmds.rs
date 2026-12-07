@@ -372,14 +372,14 @@ fn validate_group(key: &str, current: &Value, v: &Value) -> std::result::Result<
                 .map(|o| json!(o))
                 .map_err(|e| e.to_string())
         }
-        _ => Err(format!("unknown preference `{key}`")),
+        _ => Err(format!("unknown preference `{key}` (prefs.list lists the preferences and their keys)")),
     }
 }
 
 /// Validate (and normalize) a value for `key`. Numbers may be given as strings; a boolean is a
 /// JSON boolean; a choice is one of its values, exactly.
 pub fn validate(key: &str, v: &Value) -> std::result::Result<Value, String> {
-    let sp = spec(key).ok_or_else(|| format!("unknown preference `{key}`"))?;
+    let sp = spec(key).ok_or_else(|| format!("unknown preference `{key}` (prefs.list lists the preferences and their keys)"))?;
     let num =
         || v.as_f64().or_else(|| v.as_str().and_then(|s| s.trim().trim_end_matches(|c: char| c.is_alphabetic() || c == '°').trim().parse().ok()));
     match sp.kind {
@@ -594,7 +594,7 @@ fn get(s: &mut Session, p: &Value) -> Result<Value> {
     let all = s.prefs.to_json();
     match str_param(p, "key") {
         Some(k) if spec(k).is_some() || PREF_GROUPS.contains(&k) => Ok(all[k].clone()),
-        Some(k) => Err(bad("prefs.get", format!("unknown preference `{k}`"))),
+        Some(k) => Err(bad("prefs.get", format!("unknown preference `{k}` (prefs.list lists the preferences and their keys)"))),
         None => Ok(json!({ "prefs": all })),
     }
 }
@@ -645,7 +645,7 @@ fn reset(s: &mut Session, p: &Value) -> Result<Value> {
     if let Some(c) = cat
         && !PREF_CATEGORIES.contains(&c)
     {
-        return Err(bad("prefs.reset", format!("unknown category `{c}`")));
+        return Err(bad("prefs.reset", format!("`category` must be one of {}, not `{c}`", PREF_CATEGORIES.join(", "))));
     }
     let mut next = s.prefs.clone();
     next.reset(cat);

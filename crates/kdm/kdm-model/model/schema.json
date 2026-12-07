@@ -1633,7 +1633,7 @@
             "colorBars": { "kind": "boolean", "optional": true },
             "pageInfo": { "kind": "boolean", "optional": true },
             "kind": { "values": ["roman", "japanese"], "optional": true },
-            "weight": { "unit": "px", "optional": true },
+            "strokeWidth": { "unit": "px", "optional": true },
             "offset": { "unit": "px", "optional": true }
           },
           "optional": true

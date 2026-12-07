@@ -306,8 +306,8 @@ pub struct MarkSettings {
     pub color_bars: bool,
     pub page_info: bool,
     pub kind: MarkKind,
-    /// Trim mark weight (px, the drawing's unit).
-    pub weight: f64,
+    /// The stroke width of the trim marks and registration targets (px, the drawing's unit).
+    pub stroke_width: f64,
     /// Distance of the marks from the artboard (px).
     pub offset: f64,
 }
@@ -320,7 +320,7 @@ impl Default for MarkSettings {
             color_bars: false,
             page_info: false,
             kind: MarkKind::Roman,
-            weight: 0.25 / PT_PER_PX,
+            stroke_width: 0.25 / PT_PER_PX,
             offset: 6.0 / PT_PER_PX,
         }
     }
@@ -507,9 +507,9 @@ impl PdfSettings {
 }
 
 impl MarkSettings {
-    /// Refuse a weight or offset out of range (PDF export and print).
+    /// Refuse a stroke width or offset out of range (PDF export and print).
     pub(crate) fn check(&self) -> Result<(), PdfError> {
-        within("marks.weight", self.weight, 0.05, 2.0, " px")?;
+        within("marks.strokeWidth", self.stroke_width, 0.05, 2.0, " px")?;
         within("marks.offset", self.offset, 0.0, 96.0, " px")
     }
 }

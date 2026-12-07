@@ -535,7 +535,7 @@ pub struct Node {
     pub visible: bool,
     #[serde(default, skip_serializing_if = "crate::skip::is_default")]
     pub locked: bool,
-    #[serde(default = "one", skip_serializing_if = "crate::skip::is_one")]
+    #[serde(default = "one", skip_serializing_if = "crate::skip::is_one", serialize_with = "kition_vector_color::short_f32::serialize")]
     pub opacity: f32,
     #[serde(default, skip_serializing_if = "crate::skip::is_default")]
     pub blend: BlendMode,

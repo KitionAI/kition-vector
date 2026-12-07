@@ -82,7 +82,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Transform Each…",
             ["Object", "Transform"],
             Some("Cmd+Alt+Shift+D"),
-            "{scaleH?: ratio (1), scaleV?: ratio (1), moveH?: px, moveV?: px (down = +), rotation?: deg (clockwise: from x+ toward y+), reflectX?: bool (flip vertically), reflectY?: bool (flip horizontally), random?: bool, seed?: n, origin?: \"topLeft\"|\"top\"|\"topRight\"|\"left\"|\"center\"|\"right\"|\"bottomLeft\"|\"bottom\"|\"bottomRight\" (the point of each object's box it turns and scales about, as object.setFrame's; default \"center\"), copy?: bool, strokes?: bool (Scale Strokes & Effects), corners?: bool (Scale Corners; both default to the preferences), patterns?: bool (Transform Patterns; default: prefs transformPatternTiles)} transform every selected object about its own reference point → {ids}",
+            "{scaleH?: ratio (1), scaleV?: ratio (1), moveH?: px, moveV?: px (down = +), rotation?: deg (clockwise: from x+ toward y+), reflectX?: bool (flip vertically), reflectY?: bool (flip horizontally), random?: bool, seed?: n, origin?: \"topLeft\"|\"top\"|\"topRight\"|\"left\"|\"center\"|\"right\"|\"bottomLeft\"|\"bottom\"|\"bottomRight\" (the point of each object's box it turns and scales about, as object.setFrame's; default \"center\") or [x, y] (px: one point of the page for every object), copy?: bool, strokes?: bool (Scale Strokes & Effects), corners?: bool (Scale Corners; both default to the preferences), patterns?: bool (Transform Patterns; default: prefs transformPatternTiles)} transform every selected object about its own reference point → {ids}",
             has_selection,
             transform_each
         ),
@@ -136,7 +136,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Create Trim Marks",
             ["Object"],
             None,
-            "{style?: \"roman\"|\"japanese\" (default: the japaneseCropMarks preference; japanese: double lines at the trim and bleed edges plus centre marks), allArtboards?: bool (default: true when nothing is selected), offset?: px (9, roman), length?: px (18), bleed?: px (8.5, japanese), weight?: px (0.3)} trim marks stroked in [Registration] (printing on every plate) around the selection, or around every artboard, one group each, as one undo step → {id: the first group, ids}",
+            "{style?: \"roman\"|\"japanese\" (default: the japaneseCropMarks preference; japanese: double lines at the trim and bleed edges plus centre marks), allArtboards?: bool (default: true when nothing is selected), offset?: px (9, roman), length?: px (18), bleed?: px (8.5, japanese), strokeWidth?: px (0.3)} trim marks stroked in [Registration] (printing on every plate) around the selection, or around every artboard, one group each, as one undo step → {id: the first group, ids}",
             has_doc,
             trim_marks
         ),
@@ -303,10 +303,12 @@ fn transform_each(s: &mut Session, p: &Value) -> Result<Value> {
         let words = super::object::ORIGINS.join("\"|\"");
         return Err(bad(
             "object.transformEach",
-            format!("the point each object turns and scales about is `origin`: \"{words}\" (default \"center\"), not `reference`"),
+            format!(
+                "the point each object turns and scales about is `origin`: \"{words}\" (default \"center\") or a point [x, y] in px, not `reference`"
+            ),
         ));
     }
-    let refi = super::object::origin_param(p, "object.transformEach", 4)?;
+    let origin = super::object::origin_param(p, "object.transformEach")?;
     let copy = bool_or(p, "copy", false);
     if sh == 0.0 || sv == 0.0 {
         return Err(bad("object.transformEach", "scale must be non-zero"));
@@ -326,7 +328,11 @@ fn transform_each(s: &mut Session, p: &Value) -> Result<Value> {
                 k_mv = mv * (rng.next() * 2.0 - 1.0);
                 k_rot = rot * (rng.next() * 2.0 - 1.0);
             }
-            let o = kition_vector_geom::reference_point(b, refi);
+            let o = match origin {
+                Some(super::object::Origin::Point(at)) => at,
+                Some(super::object::Origin::Grid(i)) => kition_vector_geom::reference_point(b, i),
+                None => b.center(),
+            };
             let refl = Affine::scale_non_uniform(if ry { -1.0 } else { 1.0 }, if rx { -1.0 } else { 1.0 });
             let m = Affine::translate((k_mh, k_mv)) * about(o, Affine::rotate(k_rot.to_radians()) * refl * Affine::scale_non_uniform(k_sh, k_sv));
             if let Some(n) = d.node_mut(*id) {
@@ -698,7 +704,7 @@ fn trim_marks(s: &mut Session, p: &Value) -> Result<Value> {
         offset: f64_or(p, "offset", d.offset).max(0.0),
         length: f64_or(p, "length", d.length).max(0.1),
         bleed: f64_or(p, "bleed", d.bleed).max(0.0),
-        weight: f64_or(p, "weight", d.weight).max(0.01),
+        stroke_width: f64_or(p, "strokeWidth", d.stroke_width).max(0.01),
     };
     let st = s.doc()?;
     let all = bool_or(p, "allArtboards", st.selection.is_empty());

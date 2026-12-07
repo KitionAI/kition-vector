@@ -88,7 +88,7 @@ fn defaults_and_json() {
     // Every field is optional.
     let s = settings(json!({"scaling": "tileFull", "placement": {"origin": "topLeft"}, "color": {"intent": "perceptual"}}));
     assert_eq!((s.scaling, s.placement.origin, s.copies), (PrintScaling::TileFull, Origin::TopLeft, 1));
-    for bad in [json!({"copies": 0}), json!({"scale": {"width": 0}}), json!({"media": "custom", "width": 10}), json!({"marks": {"weight": 9}})] {
+    for bad in [json!({"copies": 0}), json!({"scale": {"width": 0}}), json!({"media": "custom", "width": 10}), json!({"marks": {"strokeWidth": 9}})] {
         assert!(matches!(settings(bad.clone()).check(), Err(PdfError::BadSetting(_))), "{bad}");
     }
     assert_eq!(Media::A4.size().map(|(w, h)| (w.round(), h.round())), Some((794.0, 1123.0)));
@@ -338,7 +338,7 @@ fn expected_page_one() {
         Node::path(id, shapes::rectangle(Rect::new(10.0, 10.0, 290.0, 190.0)), Appearance::basic(Paint::None, rgb(0.0, 0.0, 0.0), 4.0)),
     )
     .unwrap();
-    let r = job(&d, json!({"marks": {"trim": true, "registration": true, "weight": 2}}));
+    let r = job(&d, json!({"marks": {"trim": true, "registration": true, "strokeWidth": 2}}));
     let back = import(&r.bytes).unwrap();
     let page = back.artboards[0].rect;
     assert_eq!((page.width(), page.height()), (1056.0, 816.0));

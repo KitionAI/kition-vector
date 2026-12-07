@@ -32,8 +32,8 @@ fn json_is_camel_case_and_partial_objects_keep_defaults() {
     assert_eq!(serde_json::from_value::<PdfSettings>(v).unwrap(), d, "round-trips");
     let s = settings(json!({"compatibility": "1.5", "marks": {"trim": true}, "compression": {"gray": {"downsample": "bicubic"}}}));
     assert_eq!(s.compatibility, Compatibility::Pdf15);
-    // The default weight is 0.25 pt, in the drawing's px.
-    assert!(s.marks.trim && s.marks.weight == 0.25 / kition_vector_doc::PT_PER_PX);
+    // The default stroke width is 0.25 pt, in the drawing's px.
+    assert!(s.marks.trim && s.marks.stroke_width == 0.25 / kition_vector_doc::PT_PER_PX);
     assert_eq!(s.compression.gray.downsample, Downsample::Bicubic);
     assert_eq!(s.compression.gray.ppi, 300.0);
     assert!(s.compression.compress_text);
@@ -63,7 +63,7 @@ fn checks_refuse_what_the_writer_cant_honour() {
     assert!(matches!(refused(json!({"standard": "pdfA2b", "security": {"openPassword": "x"}})), PdfError::BadSetting(_)));
     assert!(matches!(refused(json!({"compression": {"color": {"ppi": 5}}})), PdfError::BadSetting(m) if m.contains("compression.color.ppi")));
     assert!(matches!(refused(json!({"bleed": {"left": 100}})), PdfError::BadSetting(m) if m.contains("bleed.left")));
-    assert!(matches!(refused(json!({"marks": {"weight": 0}})), PdfError::BadSetting(_)));
+    assert!(matches!(refused(json!({"marks": {"strokeWidth": 0}})), PdfError::BadSetting(_)));
     assert!(matches!(refused(json!({"advanced": {"fontSubset": 1.2}})), PdfError::BadSetting(_)));
     // PDF/A-2 is a PDF 1.7 standard: earlier versions are fine, 2.0 is not.
     assert!(matches!(refused(json!({"standard": "pdfA2b", "compatibility": "2.0"})), PdfError::BadSetting(m) if m.contains("PDF/A-2b")));

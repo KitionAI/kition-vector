@@ -1586,6 +1586,10 @@
         },
         "type": "object"
        },
+       "id": {
+        "description": "the artboard's id, \"artboard:<n>\", as artboard.new and artboard.duplicate answer it",
+        "type": "string"
+       },
        "name": {
         "type": "string"
        }
@@ -2110,7 +2114,7 @@
         "trim": {
          "type": "boolean"
         },
-        "weight": {
+        "strokeWidth": {
          "type": "number"
         }
        },
@@ -5495,10 +5499,29 @@
     ]
    },
    "origin": {
-    "items": {
-     "type": "number"
-    },
-    "type": "array"
+    "description": "the fixed point: a point of the box by its word, or a point [x, y] of the page in px (default center)",
+    "oneOf": [
+     {
+      "enum": [
+       "topLeft",
+       "top",
+       "topRight",
+       "left",
+       "center",
+       "right",
+       "bottomLeft",
+       "bottom",
+       "bottomRight"
+      ],
+      "type": "string"
+     },
+     {
+      "items": {
+       "type": "number"
+      },
+      "type": "array"
+     }
+    ]
    }
   }
  },
@@ -5556,10 +5579,64 @@
   "description": "Squares the bounding box of rotated selected objects back to the page without changing their geometry."
  },
  "object.rotate": {
-  "description": "Rotates the selection by an angle (or to an absolute angle) about an origin, default its centre, optionally as a copy; answers the ids."
+  "description": "Rotates the selection by an angle (or to an absolute angle) about an origin, default its centre, optionally as a copy; answers the ids.",
+  "params": {
+   "origin": {
+    "description": "the fixed point: a point of the box by its word, or a point [x, y] of the page in px (default center)",
+    "oneOf": [
+     {
+      "enum": [
+       "topLeft",
+       "top",
+       "topRight",
+       "left",
+       "center",
+       "right",
+       "bottomLeft",
+       "bottom",
+       "bottomRight"
+      ],
+      "type": "string"
+     },
+     {
+      "items": {
+       "type": "number"
+      },
+      "type": "array"
+     }
+    ]
+   }
+  }
  },
  "object.scale": {
-  "description": "Scales the selection by the ratios sx and sy (1: the same size) about an origin, optionally as a copy and scaling strokes, corners and patterns."
+  "description": "Scales the selection by the ratios sx and sy (1: the same size) about an origin, optionally as a copy and scaling strokes, corners and patterns.",
+  "params": {
+   "origin": {
+    "description": "the fixed point: a point of the box by its word, or a point [x, y] of the page in px (default center)",
+    "oneOf": [
+     {
+      "enum": [
+       "topLeft",
+       "top",
+       "topRight",
+       "left",
+       "center",
+       "right",
+       "bottomLeft",
+       "bottom",
+       "bottomRight"
+      ],
+      "type": "string"
+     },
+     {
+      "items": {
+       "type": "number"
+      },
+      "type": "array"
+     }
+    ]
+   }
+  }
  },
  "object.setFrame": {
   "description": "Sets the box of the given objects (one object, or several as one box): its position, size and angle, as the frame file.inspect and file.node {summary: true} read for an object, or selectionFrame for the selection; x and y place the box's origin point (default its top-left), and measure visual sizes it with its strokes. A frame written back unchanged changes nothing.",
@@ -5614,19 +5691,29 @@
     "type": "string"
    },
    "origin": {
-    "description": "the point of the box that x and y place, and that a new width or height grows away from (default topLeft)",
-    "enum": [
-     "topLeft",
-     "top",
-     "topRight",
-     "left",
-     "center",
-     "right",
-     "bottomLeft",
-     "bottom",
-     "bottomRight"
-    ],
-    "type": "string"
+    "description": "the fixed point: a point of the box by its word, or a point [x, y] of the page in px (default topLeft)",
+    "oneOf": [
+     {
+      "enum": [
+       "topLeft",
+       "top",
+       "topRight",
+       "left",
+       "center",
+       "right",
+       "bottomLeft",
+       "bottom",
+       "bottomRight"
+      ],
+      "type": "string"
+     },
+     {
+      "items": {
+       "type": "number"
+      },
+      "type": "array"
+     }
+    ]
    },
    "strokes": {
     "type": "boolean"
@@ -5689,10 +5776,29 @@
   "description": "Shears the selection by an angle along a horizontal or vertical axis through an origin, optionally as a copy.",
   "params": {
    "origin": {
-    "items": {
-     "type": "number"
-    },
-    "type": "array"
+    "description": "the fixed point: a point of the box by its word, or a point [x, y] of the page in px (default center)",
+    "oneOf": [
+     {
+      "enum": [
+       "topLeft",
+       "top",
+       "topRight",
+       "left",
+       "center",
+       "right",
+       "bottomLeft",
+       "bottom",
+       "bottomRight"
+      ],
+      "type": "string"
+     },
+     {
+      "items": {
+       "type": "number"
+      },
+      "type": "array"
+     }
+    ]
    }
   }
  },
@@ -5793,7 +5899,34 @@
   "description": "Repeats the last move, scale, rotate, reflect, shear or transform on the current selection."
  },
  "object.transformEach": {
-  "description": "Scales, moves, rotates and reflects each selected object about its own reference point (optionally randomised or as copies), as Transform Each does."
+  "description": "Scales, moves, rotates and reflects each selected object about its own reference point (optionally randomised or as copies), as Transform Each does.",
+  "params": {
+   "origin": {
+    "description": "the fixed point: a point of the box by its word, or a point [x, y] of the page in px (default center)",
+    "oneOf": [
+     {
+      "enum": [
+       "topLeft",
+       "top",
+       "topRight",
+       "left",
+       "center",
+       "right",
+       "bottomLeft",
+       "bottom",
+       "bottomRight"
+      ],
+      "type": "string"
+     },
+     {
+      "items": {
+       "type": "number"
+      },
+      "type": "array"
+     }
+    ]
+   }
+  }
  },
  "arrange.ungroup": {
   "description": "Ungroups the selected groups, leaving their children selected in the same stacking position."
@@ -6661,7 +6794,7 @@
         "trim": {
          "type": "boolean"
         },
-        "weight": {
+        "strokeWidth": {
          "type": "number"
         }
        },
@@ -8477,7 +8610,7 @@
         "trim": {
          "type": "boolean"
         },
-        "weight": {
+        "strokeWidth": {
          "type": "number"
         }
        },
@@ -8713,7 +8846,7 @@
         "trim": {
          "type": "boolean"
         },
-        "weight": {
+        "strokeWidth": {
          "type": "number"
         }
        },

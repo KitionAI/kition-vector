@@ -32,11 +32,11 @@ pub struct FreeformPoint {
     /// Position in the paint's space (document coordinates; text space for type runs).
     pub at: Point,
     pub color: Color,
-    #[serde(default = "one")]
+    #[serde(default = "one", serialize_with = "crate::short_f32::serialize")]
     pub opacity: f32,
     /// Radius (0..=1) of the disc of pure colour around the point, as a fraction of
     /// [`spread_scale`].
-    #[serde(default = "default_spread")]
+    #[serde(default = "default_spread", serialize_with = "crate::short_f32::serialize")]
     pub spread: f32,
 }
 

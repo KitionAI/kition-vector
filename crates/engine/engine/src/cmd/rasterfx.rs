@@ -129,7 +129,14 @@ fn apply_settings(d: &mut Document, o: &Map<String, Value>) -> Result<()> {
             "clippingMask" => r.clipping_mask = flag(k, v)?,
             "addAround" => r.add_around = add_around(v, C, k)?,
             "preserveSpotColors" => r.preserve_spot_colors = flag(k, v)?,
-            _ => return Err(bad(C, format!("unknown setting `{k}`"))),
+            _ => {
+                return Err(bad(
+                    C,
+                    format!(
+                        "no setting `{k}`: the settings are resolution, colorModel, background, antiAlias, clippingMask, addAround and preserveSpotColors"
+                    ),
+                ));
+            }
         }
     }
     Ok(())

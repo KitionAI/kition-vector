@@ -40,7 +40,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Rotate…",
             ["Object", "Transform"],
             None,
-            "{angle: deg (clockwise: from x+ toward y+), absolute?: bool (angle is the bounding box's new angle, not an amount), origin?: [x,y] (default: the bounding box centre), copy?, patterns?: bool (Transform Patterns: pattern fills and strokes transform with the art; default: prefs transformPatternTiles)} → {ids}",
+            "{angle: deg (clockwise: from x+ toward y+), absolute?: bool (angle is the bounding box's new angle, not an amount), origin?: \"topLeft\"…\"bottomRight\" (a point of the box) or [x,y] (px) (default: the bounding box centre), copy?, patterns?: bool (Transform Patterns: pattern fills and strokes transform with the art; default: prefs transformPatternTiles)} → {ids}",
             has_selection,
             rotate
         ),
@@ -49,7 +49,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Scale…",
             ["Object", "Transform"],
             None,
-            "{sx: ratio (1: the same size, 0.5: half, negative: mirrored), sy?: ratio (default: sx), origin?: [x,y], copy?, strokes?: bool (Scale Strokes & Effects: stroke weights, dashes and effect distances scale; off keeps them, type strokes included), corners?: bool (Scale Corners: corner radii scale), patterns?: bool (Transform Patterns: pattern fills and strokes transform with the art; default: prefs transformPatternTiles)} (strokes/corners default to the preferences)",
+            "{sx: ratio (1: the same size, 0.5: half, negative: mirrored), sy?: ratio (default: sx), origin?: \"topLeft\"…\"bottomRight\" (a point of the box) or [x,y] (px) (default: the bounding box centre), copy?, strokes?: bool (Scale Strokes & Effects: stroke weights, dashes and effect distances scale; off keeps them, type strokes included), corners?: bool (Scale Corners: corner radii scale), patterns?: bool (Transform Patterns: pattern fills and strokes transform with the art; default: prefs transformPatternTiles)} (strokes/corners default to the preferences)",
             has_selection,
             scale
         ),
@@ -58,7 +58,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Reflect…",
             ["Object", "Transform"],
             None,
-            "{axis: \"vertical\"|\"horizontal\"|deg, origin?, copy?, patterns?: bool (Transform Patterns: pattern fills and strokes transform with the art; default: prefs transformPatternTiles)}",
+            "{axis: \"vertical\"|\"horizontal\"|deg, origin?: \"topLeft\"…\"bottomRight\" (a point of the box) or [x,y] (px) (default: the bounding box centre), copy?, patterns?: bool (Transform Patterns: pattern fills and strokes transform with the art; default: prefs transformPatternTiles)}",
             has_selection,
             reflect
         ),
@@ -67,7 +67,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Shear…",
             ["Object", "Transform"],
             None,
-            "{angle: deg, axis?: \"horizontal\"|\"vertical\", origin?, copy?, patterns?: bool (Transform Patterns: pattern fills and strokes transform with the art; default: prefs transformPatternTiles)}",
+            "{angle: deg, axis?: \"horizontal\"|\"vertical\", origin?: \"topLeft\"…\"bottomRight\" (a point of the box) or [x,y] (px) (default: the bounding box centre), copy?, patterns?: bool (Transform Patterns: pattern fills and strokes transform with the art; default: prefs transformPatternTiles)}",
             has_selection,
             shear
         ),
@@ -187,7 +187,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Set Frame",
             [],
             None,
-            "{id|ids, frame: {x?, y?, width?, height?, rotation?}, origin?: \"topLeft\"|\"top\"|\"topRight\"|\"left\"|\"center\"|\"right\"|\"bottomLeft\"|\"bottom\"|\"bottomRight\" (default \"topLeft\"), measure?: \"geometric\"|\"visual\" (default \"geometric\"), strokes?, corners?} set the box of the objects (`id`, or `ids` together as one box; one is required): frame is in px and degrees, an unturned width × height box with its `origin` point at x, y, turned clockwise (from x+ toward y+) about its centre by rotation; a member left out keeps its value (x, y: where the `origin` point of the unturned box is now, so a new width or height grows away from that point); measure \"visual\" sizes the box with its strokes; strokes and corners as object.scale. With origin and measure left out it takes the frame file.inspect and file.node {summary: true} read for an object (selectionFrame for the selection): written back unchanged it changes nothing → {ids}",
+            "{id|ids, frame: {x?, y?, width?, height?, rotation?}, origin?: \"topLeft\"|\"top\"|\"topRight\"|\"left\"|\"center\"|\"right\"|\"bottomLeft\"|\"bottom\"|\"bottomRight\" or [x, y] (px, a point of the page) (default \"topLeft\"), measure?: \"geometric\"|\"visual\" (default \"geometric\"), strokes?, corners?} set the box of the objects (`id`, or `ids` together as one box; one is required): frame is in px and degrees, an unturned width × height box with its `origin` point at x, y, turned clockwise (from x+ toward y+) about its centre by rotation; a member left out keeps its value (x, y: where the `origin` point of the unturned box is now, so a new width or height grows away from that point); measure \"visual\" sizes the box with its strokes; strokes and corners as object.scale. With origin and measure left out it takes the frame file.inspect and file.node {summary: true} read for an object (selectionFrame for the selection): written back unchanged it changes nothing → {ids}",
             has_doc,
             set_frame
         ),
@@ -204,11 +204,18 @@ pub fn specs() -> Vec<CommandSpec> {
     ]
 }
 
-fn origin_of(s: &Session, p: &Value, ids: &[NodeId]) -> Result<Point> {
-    if let Some(o) = point_param(p, "origin") {
+/// The fixed point of a transform of `ids` (`origin`: a point of their box or of the page; default
+/// the box's centre).
+fn origin_of(s: &Session, p: &Value, ids: &[NodeId], cmd: &str) -> Result<Point> {
+    let origin = origin_param(p, cmd)?;
+    if let Some(Origin::Point(o)) = origin {
         return Ok(o);
     }
-    s.transform_box(ids).map(|b| b.center()).ok_or_else(|| EngineError::Other("selection has no bounds".into()))
+    let b = s.transform_box(ids).ok_or_else(|| EngineError::Other("selection has no bounds".into()))?;
+    Ok(match origin {
+        Some(Origin::Grid(i)) => b.to_doc() * kition_vector_geom::reference_point(b.rect, i),
+        _ => b.center(),
+    })
 }
 
 /// What a transform command scales besides geometry: Scale Strokes & Effects and Scale Corners from
@@ -317,7 +324,7 @@ fn about(o: Point, a: Affine) -> Affine {
 
 fn rotate(s: &mut Session, p: &Value) -> Result<Value> {
     let ids = selected_roots(s)?;
-    let o = origin_of(s, p, &ids)?;
+    let o = origin_of(s, p, &ids, "object.rotate")?;
     // The angle is clockwise (from x+ toward y+, y down), as `Affine::rotate` turns; the bounding
     // box's angle is kept counter-clockwise.
     let mut angle = f64_or(p, "angle", 0.0);
@@ -330,7 +337,7 @@ fn rotate(s: &mut Session, p: &Value) -> Result<Value> {
 
 fn scale(s: &mut Session, p: &Value) -> Result<Value> {
     let ids = selected_roots(s)?;
-    let o = origin_of(s, p, &ids)?;
+    let o = origin_of(s, p, &ids, "object.scale")?;
     let sx = f64_req(p, "sx", "object.scale")?;
     let sy = f64_or(p, "sy", sx);
     if sx == 0.0 || sy == 0.0 {
@@ -341,7 +348,7 @@ fn scale(s: &mut Session, p: &Value) -> Result<Value> {
 
 fn reflect(s: &mut Session, p: &Value) -> Result<Value> {
     let ids = selected_roots(s)?;
-    let o = origin_of(s, p, &ids)?;
+    let o = origin_of(s, p, &ids, "object.reflect")?;
     let m = match p.get("axis") {
         Some(Value::String(a)) if a == "horizontal" => Affine::scale_non_uniform(1.0, -1.0),
         Some(Value::Number(n)) if n.as_f64().is_some_and(f64::is_finite) => {
@@ -357,7 +364,7 @@ fn reflect(s: &mut Session, p: &Value) -> Result<Value> {
 
 fn shear(s: &mut Session, p: &Value) -> Result<Value> {
     let ids = selected_roots(s)?;
-    let o = origin_of(s, p, &ids)?;
+    let o = origin_of(s, p, &ids, "object.shear")?;
     let t = f64_or(p, "angle", 0.0).clamp(-89.0, 89.0).to_radians().tan();
     let vertical = match p.get("axis") {
         None | Some(Value::Null) => false,
@@ -1074,15 +1081,29 @@ fn distribute_spacing(s: &mut Session, p: &Value) -> Result<Value> {
 /// [`kition_vector_geom::reference_point`] counts them).
 pub(crate) const ORIGINS: [&str; 9] = ["topLeft", "top", "topRight", "left", "center", "right", "bottomLeft", "bottom", "bottomRight"];
 
-/// The `origin` parameter of `cmd`: one of [`ORIGINS`], as its index (`default` when left out).
-pub(crate) fn origin_param(p: &Value, cmd: &str, default: usize) -> Result<usize> {
-    match p.get("origin").filter(|v| !v.is_null()) {
-        None => Ok(default),
-        Some(v) => v
-            .as_str()
-            .and_then(|w| ORIGINS.iter().position(|o| *o == w))
-            .ok_or_else(|| bad(cmd, format!("`origin` must be one of \"{}\", not {v}", ORIGINS.join("\", \"")))),
+/// The fixed point of a transform, as `origin` gives it: a point of the box by its word in
+/// [`ORIGINS`] (its index), or a point of the page.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Origin {
+    Grid(usize),
+    Point(Point),
+}
+
+/// The `origin` parameter of `cmd`: one of the nine words of [`ORIGINS`] or `[x, y]` in px;
+/// `None` when left out. Anything else is refused with the forms it takes.
+pub(crate) fn origin_param(p: &Value, cmd: &str) -> Result<Option<Origin>> {
+    let Some(v) = p.get("origin").filter(|v| !v.is_null()) else { return Ok(None) };
+    if let Some(i) = v.as_str().and_then(|w| ORIGINS.iter().position(|o| *o == w)) {
+        return Ok(Some(Origin::Grid(i)));
     }
+    if let Some([x, y]) = v.as_array().map(Vec::as_slice)
+        && let (Some(x), Some(y)) = (x.as_f64(), y.as_f64())
+        && x.is_finite()
+        && y.is_finite()
+    {
+        return Ok(Some(Origin::Point(Point::new(x, y))));
+    }
+    Err(bad(cmd, format!("`origin` must be a point of the box, \"{}\", or a point [x, y] in px, not {v}", ORIGINS.join("\", \""))))
 }
 
 /// `object.setFrame`: the box of `ids` (square to the angle they share, with their strokes for
@@ -1102,7 +1123,7 @@ fn set_frame(s: &mut Session, p: &Value) -> Result<Value> {
     if let Some(k) = f.keys().find(|k| !MEMBERS.contains(&k.as_str())) {
         return Err(bad(C, format!("`frame` has no member `{k}`: it takes {}", MEMBERS.join(", "))));
     }
-    let origin = origin_param(p, C, 0)?;
+    let origin = origin_param(p, C)?;
     let visual = match p.get("measure").filter(|v| !v.is_null()) {
         None => false,
         Some(v) => match v.as_str() {
@@ -1126,8 +1147,17 @@ fn set_frame(s: &mut Session, p: &Value) -> Result<Value> {
     let v = if visual { d.oriented_bounds(&ids, true).map_or(g, |vb| vb.rect) } else { g };
     let m = [g.x0 - v.x0, g.y0 - v.y0, v.x1 - g.x1, v.y1 - g.y1];
     let [fx, fy, w0, h0, r0] = OrientedBox { angle: b.angle, rect: v }.frame();
-    // Where the origin point sits in the box, as a fraction of its width and height.
-    let (ox, oy) = ((origin % 3) as f64 / 2.0, (origin / 3) as f64 / 2.0);
+    // Where the origin point sits in the box, as a fraction of its width and height (a page
+    // point: where it falls in the box's frame).
+    let fraction = |at: f64, from: f64, size: f64| if size.abs() > 1e-12 { (at - from) / size } else { 0.5 };
+    let (ox, oy) = match origin {
+        None => (0.0, 0.0),
+        Some(Origin::Grid(i)) => ((i % 3) as f64 / 2.0, (i / 3) as f64 / 2.0),
+        Some(Origin::Point(at)) => {
+            let at = b.to_local(at);
+            (fraction(at.x, v.x0, v.width()), fraction(at.y, v.y0, v.height()))
+        }
+    };
     let (x, y) = (num("x", fx + w0 * ox)?, num("y", fy + h0 * oy)?);
     let (w, h, r) = (num("width", w0)?, num("height", h0)?, num("rotation", r0)?);
     const EPS: f64 = 1e-9;

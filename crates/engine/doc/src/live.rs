@@ -250,7 +250,7 @@ pub const H_UP: usize = 3;
 pub struct MeshPoint {
     pub p: Point,
     pub color: Color,
-    #[serde(default = "one")]
+    #[serde(default = "one", serialize_with = "kition_vector_color::short_f32::serialize")]
     pub opacity: f32,
     /// Tangent handles as offsets from `p` (see [`H_RIGHT`] …).
     #[serde(default)]

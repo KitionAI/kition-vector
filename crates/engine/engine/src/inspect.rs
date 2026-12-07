@@ -189,7 +189,7 @@ pub fn document_opts(s: &Session, opts: SummaryOpts) -> Value {
         "revision": st.revision,
         "units": d.units.key(),
         "colorMode": d.color_mode,
-        "artboards": d.artboards.iter().map(|a| json!({"name": a.name, "frame": rect_json(Some(a.rect))})).collect::<Vec<_>>(),
+        "artboards": d.artboards.iter().map(|a| json!({"id": format!("artboard:{}", a.id), "name": a.name, "frame": rect_json(Some(a.rect))})).collect::<Vec<_>>(),
         // Top of the stack first, like the Layers panel.
         "layers": d.layers.iter().rev().map(|l| node_summary_opts(l, opts)).collect::<Vec<_>>(),
         "currentLayer": st.active_layer.map(|l| l.0),

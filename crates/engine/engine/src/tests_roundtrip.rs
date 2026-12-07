@@ -305,3 +305,67 @@ fn a_wrong_value_is_refused_with_the_values_to_write() {
     let e = err(&mut s, "file.new", json!({"units": "furlongs"}));
     assert!(e.contains("millimeters"), "{e}");
 }
+
+#[test]
+fn single_precision_values_read_as_written() {
+    let mut s = session();
+    let id = rect(&mut s);
+    s.execute("swatch.new", &json!({"name": "Spot", "color": {"cmyk": [0, 0.6, 1, 0]}, "global": true})).unwrap();
+    s.execute("paint.setFill", &json!({"ids": [id], "swatch": "Spot", "tint": 0.4})).unwrap();
+    let fill = summary(&mut s, id)["fill"].clone();
+    assert_eq!(fill["tint"], json!(0.4), "{fill}");
+    unchanged(&mut s, "paint.setFill", json!({"ids": [id], "paint": fill}), |s| summary(s, id)["fill"].clone());
+    let stops = json!([{"offset": 0.1, "color": {"rgb": "#ff0000"}, "opacity": 0.3, "midpoint": 0.35}, {"offset": 0.7, "color": {"gray": 0.2}, "opacity": 0.9}]);
+    s.execute("paint.setFill", &json!({"ids": [id], "gradient": {"kind": "linear", "stops": stops}})).unwrap();
+    let fill = summary(&mut s, id)["fill"].clone();
+    let read = &fill["gradient"]["stops"];
+    assert_eq!(
+        (&read[0]["offset"], &read[0]["opacity"], &read[1]["opacity"], &read[0]["midpoint"]),
+        (&json!(0.1), &json!(0.3), &json!(0.9), &json!(0.35)),
+        "{fill}"
+    );
+    unchanged(&mut s, "paint.setFill", json!({"ids": [id], "paint": fill}), |s| summary(s, id)["fill"].clone());
+    s.execute("object.setProps", &json!({"ids": [id], "opacity": 0.7})).unwrap();
+    assert_eq!(summary(&mut s, id)["opacity"], json!(0.7));
+}
+
+#[test]
+fn every_transform_takes_a_box_point_or_a_page_point_as_origin() {
+    let mut s = session();
+    let id = rect(&mut s);
+    s.execute("select.set", &json!({"ids": [id]})).unwrap();
+    // The box is x 40..160, y 30..110.
+    s.execute("object.scale", &json!({"sx": 0.5, "origin": "bottomRight"})).unwrap();
+    let f = summary(&mut s, id)["frame"].clone();
+    assert!(near(f["x"].as_f64(), 100.0) && near(f["y"].as_f64(), 70.0), "{f}");
+    s.execute("object.scale", &json!({"sx": 2, "origin": [160, 110]})).unwrap();
+    let f = summary(&mut s, id)["frame"].clone();
+    assert!(near(f["x"].as_f64(), 40.0) && near(f["width"].as_f64(), 120.0), "{f}");
+    s.execute("object.rotate", &json!({"angle": 180, "origin": "left"})).unwrap();
+    let f = summary(&mut s, id)["frame"].clone();
+    assert!(near(f["x"].as_f64(), -80.0), "{f}");
+    s.execute("object.rotate", &json!({"angle": 180, "origin": [40, 70]})).unwrap();
+    // setFrame: a page point is the point of the box that stays and that x, y place.
+    s.execute("object.setFrame", &json!({"id": id, "frame": {"width": 60}, "origin": [160, 70]})).unwrap();
+    let f = summary(&mut s, id)["frame"].clone();
+    assert!(near(f["x"].as_f64(), 100.0) && near(f["width"].as_f64(), 60.0), "{f}");
+    s.execute("object.transformEach", &json!({"scaleH": 2, "scaleV": 2, "origin": [100, 30]})).unwrap();
+    let f = summary(&mut s, id)["frame"].clone();
+    assert!(near(f["x"].as_f64(), 100.0) && near(f["y"].as_f64(), 30.0) && near(f["width"].as_f64(), 120.0), "{f}");
+    for command in ["object.rotate", "object.scale", "object.reflect", "object.shear", "object.transformEach"] {
+        let e = s.execute(command, &json!({"angle": 10, "sx": 2, "origin": "middle"})).unwrap_err().to_string();
+        assert!(e.contains("\"topLeft\"") && e.contains("[x, y]"), "{command}: {e}");
+    }
+    let e = s.execute("object.setFrame", &json!({"id": id, "frame": {}, "origin": [1]})).unwrap_err().to_string();
+    assert!(e.contains("[x, y]"), "{e}");
+}
+
+#[test]
+fn inspect_reads_each_artboards_id() {
+    let mut s = session();
+    let id = s.execute("artboard.new", &json!({"name": "Back"})).unwrap()["id"].clone();
+    let copy = s.execute("artboard.duplicate", &json!({"index": 1, "art": false})).unwrap()["id"].clone();
+    let boards = s.execute("file.inspect", &json!({})).unwrap()["artboards"].clone();
+    assert_eq!((&boards[1]["id"], &boards[2]["id"]), (&id, &copy), "{boards}");
+    assert!(boards[0]["id"].as_str().is_some_and(|b| b.starts_with("artboard:")), "{boards}");
+}

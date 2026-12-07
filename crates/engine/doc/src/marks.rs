@@ -45,13 +45,13 @@ pub struct TrimMarks {
     pub length: f64,
     /// Japanese: the bleed, between the trim lines and the outer lines (3 mm).
     pub bleed: f64,
-    /// Stroke weight.
-    pub weight: f64,
+    /// Stroke width.
+    pub stroke_width: f64,
 }
 
 impl Default for TrimMarks {
     fn default() -> Self {
-        Self { style: MarkStyle::Roman, offset: 9.0, length: 18.0, bleed: 3.0 * crate::PX_PER_IN / 25.4, weight: 0.3 }
+        Self { style: MarkStyle::Roman, offset: 9.0, length: 18.0, bleed: 3.0 * crate::PX_PER_IN / 25.4, stroke_width: 0.3 }
     }
 }
 
@@ -67,7 +67,7 @@ impl TrimMarks {
             MarkStyle::Roman => self.offset,
             MarkStyle::Japanese => self.bleed,
         };
-        gap + self.length + self.weight
+        gap + self.length + self.stroke_width
     }
 
     /// The marks' lines around `r`.
@@ -113,7 +113,7 @@ impl TrimMarks {
     /// The marks around `r` as a group named "Trim Marks" of lines stroked in Registration, with
     /// ids from `alloc` (the group's last).
     pub fn group(&self, r: Rect, alloc: &mut dyn FnMut() -> NodeId) -> Node {
-        let ap = Appearance::basic(Paint::None, Paint::registration(), self.weight);
+        let ap = Appearance::basic(Paint::None, Paint::registration(), self.stroke_width);
         let children = self.lines(r).into_iter().map(|(a, b)| Arc::new(Node::path(alloc(), shapes::line(a, b), ap.clone()))).collect();
         let mut g = Node::group(alloc(), children);
         g.name = Some("Trim Marks".into());
@@ -138,8 +138,8 @@ pub struct PrinterMarks {
     pub color_bars: bool,
     pub page_info: bool,
     pub style: MarkStyle,
-    /// Stroke weight of the trim marks and registration targets.
-    pub weight: f64,
+    /// Stroke width of the trim marks and registration targets.
+    pub stroke_width: f64,
     /// Roman: the gap between the trim box and the marks (at least the bleed).
     pub offset: f64,
 }
@@ -175,7 +175,13 @@ impl PrinterMarks {
     pub fn trim_marks(&self, bleed: [f64; 4]) -> TrimMarks {
         let most = bleed.iter().copied().fold(0.0, f64::max);
         let d = TrimMarks::of(self.style);
-        TrimMarks { offset: self.offset.max(most), length: Self::LENGTH, bleed: if most > 0.0 { most } else { d.bleed }, weight: self.weight, ..d }
+        TrimMarks {
+            offset: self.offset.max(most),
+            length: Self::LENGTH,
+            bleed: if most > 0.0 { most } else { d.bleed },
+            stroke_width: self.stroke_width,
+            ..d
+        }
     }
 
     /// The distance from the trim box to the band of marks.
@@ -193,7 +199,7 @@ impl PrinterMarks {
         if !self.any() {
             return [0.0; 4];
         }
-        let band = self.gap(bleed) + Self::LENGTH + self.weight;
+        let band = self.gap(bleed) + Self::LENGTH + self.stroke_width;
         let bottom = if self.page_info { band + Self::INFO_SIZE * 1.6 } else { band };
         [band, bottom, band, band]
     }
@@ -258,7 +264,7 @@ impl PrinterMarks {
             }
         }
         if self.page_info {
-            out.info = Some(Point::new(trim.x0, trim.y1 + gap + l + self.weight + Self::INFO_SIZE * 1.1));
+            out.info = Some(Point::new(trim.x0, trim.y1 + gap + l + self.stroke_width + Self::INFO_SIZE * 1.1));
         }
         out
     }
@@ -268,7 +274,7 @@ impl PrinterMarks {
     /// point type in Registration.
     pub fn art(&self, trim: Rect, bleed: [f64; 4], spots: &[Paint], info: &str, alloc: &mut dyn FnMut() -> NodeId) -> Node {
         let m = self.layout(trim, bleed, spots);
-        let reg = Appearance::basic(Paint::None, Paint::registration(), self.weight);
+        let reg = Appearance::basic(Paint::None, Paint::registration(), self.stroke_width);
         let shape = |id, path, ap: &Appearance| Arc::new(Node::path(id, path, ap.clone()));
         let mut children: Vec<Arc<Node>> =
             m.patches.into_iter().map(|(r, p)| shape(alloc(), shapes::rectangle(r), &Appearance::basic(p, Paint::None, 0.0))).collect();
@@ -313,7 +319,7 @@ mod tests {
     }
 
     fn all(style: MarkStyle) -> PrinterMarks {
-        PrinterMarks { trim: true, registration: true, color_bars: true, page_info: true, style, weight: 0.25, offset: 6.0 }
+        PrinterMarks { trim: true, registration: true, color_bars: true, page_info: true, style, stroke_width: 0.25, offset: 6.0 }
     }
 
     #[test]

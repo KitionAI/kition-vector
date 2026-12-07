@@ -80,7 +80,7 @@ fn trim_marks_print_on_every_plate() {
     run(&mut s, "swatch.setSpot", json!({"name": "Spot Ink"}));
     run(&mut s, "shape.rectangle", json!({"x": 30, "y": 30.125, "width": 40, "height": 40}));
     run(&mut s, "paint.setStroke", json!({"none": true}));
-    let g = id_of(&run(&mut s, "object.addTrimMarks", json!({"weight": 1})));
+    let g = id_of(&run(&mut s, "object.addTrimMarks", json!({"strokeWidth": 1})));
     let n = node(&s, g);
     assert_eq!(n.children().unwrap().len(), 8);
     assert!(n.children().unwrap().iter().all(|c| c.appearance.stroke().unwrap().paint.is_registration()));

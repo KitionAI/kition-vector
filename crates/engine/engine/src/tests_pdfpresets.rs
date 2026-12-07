@@ -113,7 +113,7 @@ fn presets_export_and_import_round_trip() {
     for bad in [
         json!({"data": "{}"}),
         json!({"data": "{\"format\": \"vcflattener\", \"presets\": []}"}),
-        json!({"data": "{\"format\": \"vcpdfpresets\", \"presets\": [{\"name\": \"X\", \"settings\": {\"marks\": {\"weight\": 99}}}]}"}),
+        json!({"data": "{\"format\": \"vcpdfpresets\", \"presets\": [{\"name\": \"X\", \"settings\": {\"marks\": {\"strokeWidth\": 99}}}]}"}),
         json!({"dataBase64": "!!"}),
         json!({}),
     ] {

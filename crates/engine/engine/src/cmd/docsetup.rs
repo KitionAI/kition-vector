@@ -139,7 +139,14 @@ fn apply(s: &mut DocSetup, units: &mut kition_vector_doc::Unit, k: &str, v: &Val
         "smallCapsSize" => s.small_caps_size = ratio(k, v, 0.01, 2.0)?,
         "exportText" => s.export_text = v.as_str().and_then(ExportText::parse).ok_or_else(|| bad(C, "exportText must be editable or appearance"))?,
         "backgroundContents" => s.background = background_param(v, C)?,
-        _ => return Err(bad(C, format!("unknown setting `{k}`"))),
+        _ => {
+            return Err(bad(
+                C,
+                format!(
+                    "no setting `{k}`: the settings are units, bleed, outlineImages, highlightSubstitutedFonts, highlightSubstitutedGlyphs, gridSize, gridColors, simulatePaper, flattenerPreset, discardWhiteOverprint, language, quotes, typographersQuotes, superscript, subscript, smallCapsSize, exportText and backgroundContents"
+                ),
+            ));
+        }
     }
     Ok(())
 }

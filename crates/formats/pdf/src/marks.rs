@@ -22,7 +22,7 @@ impl MarkSettings {
                 MarkKind::Roman => MarkStyle::Roman,
                 MarkKind::Japanese => MarkStyle::Japanese,
             },
-            weight: self.weight,
+            stroke_width: self.stroke_width,
             offset: self.offset,
         }
     }

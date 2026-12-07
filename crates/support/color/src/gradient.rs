@@ -36,18 +36,19 @@ impl GradientKind {
 #[serde(rename_all = "camelCase")]
 pub struct GradientStop {
     /// 0..=1 along the gradient.
+    #[serde(serialize_with = "crate::short_f32::serialize")]
     pub offset: f32,
     pub color: Color,
-    #[serde(default = "one")]
+    #[serde(default = "one", serialize_with = "crate::short_f32::serialize")]
     pub opacity: f32,
     /// Midpoint to the next stop, 0.13..=0.87 (the midpoint diamond), default 0.5.
-    #[serde(default = "half")]
+    #[serde(default = "half", serialize_with = "crate::short_f32::serialize")]
     pub midpoint: f32,
     /// The global or spot swatch this stop's colour is linked to (edits to the swatch recolour it).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub swatch: Option<String>,
     /// Tint of the linked swatch (0..1; 1 without a link), as on a solid paint.
-    #[serde(default = "crate::full_tint", skip_serializing_if = "crate::is_full_tint")]
+    #[serde(default = "crate::full_tint", skip_serializing_if = "crate::is_full_tint", serialize_with = "crate::short_f32::serialize")]
     pub tint: f32,
 }
 

@@ -461,7 +461,7 @@ fn one() -> f32 {
 #[serde(rename_all = "camelCase")]
 pub struct FillLayer {
     pub paint: Paint,
-    #[serde(default = "one", skip_serializing_if = "crate::skip::is_one")]
+    #[serde(default = "one", skip_serializing_if = "crate::skip::is_one", serialize_with = "kition_vector_color::short_f32::serialize")]
     pub opacity: f32,
     #[serde(default, skip_serializing_if = "crate::skip::is_default")]
     pub blend: BlendMode,
@@ -509,7 +509,7 @@ pub struct StrokeLayer {
     /// Brush applied to the stroke (by brush name).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub brush: Option<String>,
-    #[serde(default = "one", skip_serializing_if = "crate::skip::is_one")]
+    #[serde(default = "one", skip_serializing_if = "crate::skip::is_one", serialize_with = "kition_vector_color::short_f32::serialize")]
     pub opacity: f32,
     #[serde(default, skip_serializing_if = "crate::skip::is_default")]
     pub blend: BlendMode,

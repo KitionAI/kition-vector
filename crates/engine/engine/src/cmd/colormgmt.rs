@@ -351,7 +351,7 @@ fn convert_color(_: &mut Session, p: &Value) -> Result<Value> {
         "cmyk" => ("cmyk", c.convert(&col, Model::Cmyk, intent)),
         "gray" | "grayscale" => ("gray", c.convert(&col, Model::Gray, intent)),
         "lab" => ("lab", Color::lab(lab.l, lab.a, lab.b)),
-        other => return Err(bad(C, format!("unknown model `{other}`"))),
+        other => return Err(bad(C, format!("`to` must be rgb, cmyk, gray or lab, not `{other}`"))),
     };
     let vals = values(&converted);
     let de = c.gamut_error(&col);

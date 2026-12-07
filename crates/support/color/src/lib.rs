@@ -306,6 +306,15 @@ impl Color {
 }
 
 /// `v` as the `f64` its shortest decimal is (`0.3f32` is `0.3`, not `0.30000001192092896`).
+/// Writes an `f32` as the shortest decimal that reads back as it (`0.4`, not
+/// `0.4000000059604645`), so a value read out and written back is the same value, and a value
+/// written reads back as written: `#[serde(serialize_with = "short_f32::serialize")]`.
+pub mod short_f32 {
+    pub fn serialize<S: serde::Serializer>(v: &f32, s: S) -> Result<S::Ok, S::Error> {
+        if v.is_finite() { s.serialize_f64(super::wide(*v)) } else { s.serialize_f32(*v) }
+    }
+}
+
 fn wide(v: f32) -> f64 {
     let v = if v.is_finite() { v } else { 0.0 };
     v.to_string().parse().unwrap_or(f64::from(v))
@@ -405,7 +414,7 @@ pub enum Paint {
         swatch: Option<String>,
         /// Tint of the linked swatch (0..1; 1 without a link): a spot tint prints this much of its
         /// plate, and swatch edits keep it.
-        #[serde(default = "full_tint", skip_serializing_if = "is_full_tint")]
+        #[serde(default = "full_tint", skip_serializing_if = "is_full_tint", serialize_with = "crate::short_f32::serialize")]
         tint: f32,
     },
     Gradient(Box<GradientPaint>),
