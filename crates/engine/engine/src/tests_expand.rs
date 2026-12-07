@@ -59,7 +59,7 @@ fn two_fills_and_an_offset_stroke_become_three_paths_that_look_the_same() {
     // A second fill on top (half-transparent green) and an outset stroke.
     run(&mut s, "appearance.addFill", json!({}));
     run(&mut s, "appearance.setItem", json!({"index": 2, "color": "#00ff00", "opacity": 0.5}));
-    run(&mut s, "effect.apply", json!({"effect": "path.offsetPath", "params": {"offset": 10}, "item": 1}));
+    run(&mut s, "effect.apply", json!({"effect": "path.offsetPath", "params": {"offset": 10}, "row": 1}));
     assert!(expandable(&s));
     let before = render(&s);
     let r = run(&mut s, "effect.expandAppearance", json!({}));
@@ -145,7 +145,7 @@ fn a_targeted_layer_with_a_fill_expands_into_art_among_its_members() {
     let layer = s.doc().unwrap().doc.layers[0].id;
     run(&mut s, "layer.target", json!({"id": layer.0}));
     run(&mut s, "appearance.addStroke", json!({}));
-    run(&mut s, "stroke.set", json!({"item": 0, "weight": 6}));
+    run(&mut s, "stroke.set", json!({"row": 0, "weight": 6}));
     assert!(expandable(&s));
     let before = render(&s);
     run(&mut s, "effect.expandAppearance", json!({}));

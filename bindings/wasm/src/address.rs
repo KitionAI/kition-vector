@@ -99,10 +99,10 @@ pub fn apply(command: &mut KitCommand) {
     for (_, key, what) in STRINGS.iter().filter(|(id, _, _)| *id == command.id) {
         schema.insert((*key).to_owned(), json!({"type":"string","description":what}));
     }
-    // `target` beside `ids` chooses the objects themselves or what their groups and layers hold
+    // `scope` beside `ids` chooses the objects themselves or what their groups and layers hold
     // (`appearance_targets`); an object parameter of that name is declared, never retyped.
-    if !row.types.iter().any(|(path, _)| *path == "target")
-        && let Some(node) = schema.get_mut("target")
+    if !row.types.iter().any(|(path, _)| *path == "scope")
+        && let Some(node) = schema.get_mut("scope")
         && node.to_string().contains("\"integer\"")
     {
         *node = json!({"type":"string","description":"\"object\" (default) or \"contents\": the objects themselves, or what their groups and layers hold"});

@@ -43,7 +43,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Add to Graphic Styles",
             ["Window", "Graphic Style Libraries"],
             None,
-            "{library: id or name, name? | names?: [style names in the library] (default: all of it), apply?: false (also apply the first one to `ids` or the selection, if any, as graphicStyle.apply), add?: false (with apply: add its appearance on top, as Alt-click), ids?|id?, target?: \"object\"|\"contents\" (with apply, as graphicStyle.apply)} copy library styles into the document's Graphic Styles as one undo step (with the apply). A style the document already has (same name and look) isn't added again; a name taken by another style gets a number (\"Halo 2\"). The patterns they paint with come along (a name taken by another pattern or swatch gets a number) → {library, added: [names in the document], existing: [names already there], applied?: name}",
+            "{library: id or name, name? | names?: [style names in the library] (default: all of it), apply?: false (also apply the first one to `ids` or the selection, if any, as graphicStyle.apply), add?: false (with apply: add its appearance on top, as Alt-click), ids?|id?, scope?: \"object\"|\"contents\" (with apply, as graphicStyle.apply)} copy library styles into the document's Graphic Styles as one undo step (with the apply). A style the document already has (same name and look) isn't added again; a name taken by another style gets a number (\"Halo 2\"). The patterns they paint with come along (a name taken by another pattern or swatch gets a number) → {library, added: [names in the document], existing: [names already there], applied?: name}",
             has_doc,
             add
         ),
@@ -191,9 +191,9 @@ fn add(s: &mut Session, p: &Value) -> Result<Value> {
         "existing": existing.iter().map(|g| &g.name).collect::<Vec<_>>(),
     });
     let first = picked.first().map(|g| doc_name(&g.name));
-    // What graphicStyle.apply is given: the objects (`ids`, `id`) and `target`, as the caller gave them.
+    // What graphicStyle.apply is given: the objects (`ids`, `id`) and `scope`, as the caller gave them.
     let mut params = json!({"add": bool_or(p, "add", false)});
-    for k in ["ids", "id", "target"] {
+    for k in ["ids", "id", "scope"] {
         if let Some(v) = p.get(k).filter(|v| !v.is_null()) {
             params[k] = v.clone();
         }

@@ -77,7 +77,7 @@ fn an_adjustment_is_live_and_one_undo_step() {
         kition_vector_render::Renderer::new().render_region(&s.doc().unwrap().doc, kition_vector_geom::Rect::new(0.0, 0.0, 100.0, 100.0), 1.0, true);
     assert_eq!(img.pixel(50, 50), [0, 255, 0, 255]);
     // Editing the parameters changes it live.
-    s.execute("effect.setParams", &json!({"index": 0, "item": null, "params": {"hue": -120}})).unwrap();
+    s.execute("effect.setParams", &json!({"index": 0, "row": null, "params": {"hue": -120}})).unwrap();
     let img =
         kition_vector_render::Renderer::new().render_region(&s.doc().unwrap().doc, kition_vector_geom::Rect::new(0.0, 0.0, 100.0, 100.0), 1.0, true);
     assert_eq!(img.pixel(50, 50), [0, 0, 255, 255]);

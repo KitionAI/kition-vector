@@ -1,3 +1,4 @@
+appearance.copyFrom	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 appearance.duplicateItem	to	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 appearance.moveItem	contents	a value, no object: count of items painting below the Contents row
 appearance.moveItem	from	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
@@ -7,7 +8,8 @@ appearance.setItem	index	an appearance item (fill, stroke) inside the target; th
 appearance.setItem	opacity	a value, no object: an opacity ratio
 appearance.setItem	tint	a value, no object: a tint ratio
 artboard.rearrange	columns	a value, no object: a count of columns
-attribute.info	item	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
+attribute.info	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
+attribute.set	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 charStyle.apply	end	a value, no object: a byte offset in the text to end at
 charStyle.apply	start	a value, no object: a byte offset in the text to start from
 clipboard.conflicts	artboard	an artboard a command that changes no drawing content reads (clipboard import or conflict report)
@@ -24,17 +26,18 @@ edit.colors.adjustBalance	k	a value, no object: a black ratio
 edit.colors.adjustBalance	tint	a value, no object: a tint ratio
 edit.colors.overprintBlack	percentage	a value, no object: a ratio
 edit.colors.saturate	intensity	a value, no object: an effect strength
-effect.apply	item	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
-effect.duplicate	index	a position inside the target object's own geometry or paint, held by the target's premise (effects (0-based, list chosen by item))
-effect.duplicate	item	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
+effect.apply	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
+effect.duplicate	index	a position inside the target object's own geometry or paint, held by the target's premise (effects (0-based, list chosen by row))
+effect.duplicate	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 effect.move	from	a position inside the target object's own geometry or paint, held by the target's premise (effects (0-based, source list))
-effect.move	fromItem	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
+effect.move	fromRow	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 effect.move	to	a position inside the target object's own geometry or paint, held by the target's premise (effects (0-based position in destination list after th)
-effect.move	toItem	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
-effect.remove	index	a position inside the target object's own geometry or paint, held by the target's premise (effects (0-based, in the list chosen by item: object-l)
-effect.remove	item	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
-effect.setParams	index	a position inside the target object's own geometry or paint, held by the target's premise (effects (0-based, list chosen by item))
-effect.setParams	item	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
+effect.move	toRow	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
+effect.remove	index	a position inside the target object's own geometry or paint, held by the target's premise (effects (0-based, in the list chosen by row: object-l)
+effect.remove	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
+effect.setParams	index	a position inside the target object's own geometry or paint, held by the target's premise (effects (0-based, list chosen by row))
+effect.setParams	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
+eyedropper.setOptions	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 eyedropper.setOptions	sampleSize	a value, no object: a sample size in pixels
 file.activate	index	an open document tab, not drawing content
 file.close	index	an open document tab, not drawing content
@@ -48,8 +51,8 @@ file.export	scans	a value, no object: a count of scans
 file.exportForWeb	colors	a value, no object: a colour count
 file.exportForWeb	ditherAmount	a value, no object: a dither ratio
 file.exportForWeb	lossy	a value, no object: a lossy amount
-file.exportForWeb	scale	a value, no object: a ratio
 file.exportForWeb	quality	a value, no object: a JPEG quality
+file.exportForWeb	scale	a value, no object: a ratio
 file.exportForWeb	webSnap	a value, no object: a ratio
 file.exportForWeb.preview	slice	a slice's number in the export layout, read by a command that writes nothing
 file.find	limit	a value, no object: a count of matches
@@ -137,33 +140,35 @@ object.repeat.options	rows	a value, no object: a count of rows
 object.repeat.radial	instances	a value, no object: a count of instances
 object.setBounds	reference	a position inside the target object's own geometry or paint, held by the target's premise (9-point reference grid (0-based 0..8, default 4 = cent)
 object.setLiveShape	sides	a value, no object: a count of sides
-object.setOverprint	item	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
+object.setOverprint	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 object.setProps	opacity	a value, no object: an opacity ratio
+object.setProps	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 object.slice.divide	columns	a value, no object: a count of columns
 object.slice.divide	rows	a value, no object: a count of rows
 object.transformEach	reference	a position inside the target object's own geometry or paint, held by the target's premise (9-point reference grid (0-based 0..8, 4 = centre))
 object.transformEach	seed	a value, no object: a random seed
-paint.editGradient	item	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
+paint.complement	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
+paint.editGradient	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 paint.editGradient	stops[].tint	a value, no object: a tint ratio
-paint.freeform.addLine	item	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 paint.freeform.addLine	points	a position inside the target object's own geometry or paint, held by the target's premise (freeform gradient points (0-based))
-paint.freeform.addPoint	item	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
+paint.freeform.addLine	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
+paint.freeform.addPoint	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 paint.freeform.deletePoint	index	a position inside the target object's own geometry or paint, held by the target's premise (freeform gradient points (0-based))
-paint.freeform.deletePoint	item	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
+paint.freeform.deletePoint	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 paint.freeform.selectPoint	index	a position inside the target object's own geometry or paint, held by the target's premise (freeform gradient points (0-based) of the proxy gradie)
 paint.freeform.setPoint	index	a position inside the target object's own geometry or paint, held by the target's premise (freeform gradient points (0-based))
-paint.freeform.setPoint	item	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
-paint.freeform.splitLine	item	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
+paint.freeform.setPoint	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 paint.freeform.splitLine	line	a position inside the target object's own geometry or paint, held by the target's premise (freeform gradient lines (0-based))
+paint.freeform.splitLine	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 paint.freeform.splitLine	segment	a position inside the target object's own geometry or paint, held by the target's premise (points along that line (0-based; segment k = point k t)
+paint.invert	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 paint.sampleColor	stop	a position inside the target object's own geometry or paint, held by the target's premise (gradient stops (0-based) of the gradient behind the pr)
 paint.setFill	gradient.stops[].tint	a value, no object: a tint ratio
-paint.setFill	item	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
+paint.setFill	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 paint.setFill	tint	a value, no object: a tint ratio
-paint.setGradientGeom	index	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
-paint.setGradientGeom	item	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
+paint.setGradientGeom	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 paint.setStroke	gradient.stops[].tint	a value, no object: a tint ratio
-paint.setStroke	item	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
+paint.setStroke	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 paint.setStroke	tint	a value, no object: a tint ratio
 paraStyle.apply	end	a value, no object: a byte offset in the text to end at
 paraStyle.apply	start	a value, no object: a byte offset in the text to start from
@@ -201,7 +206,7 @@ recolor.randomize	seed	a value, no object: a random seed
 recolor.reduce	colors	a value, no object: row count
 recolor.reduce	map	a colour mapping: keys and values are colours, no object
 select.allOnArtboard	artboard	an artboard a command that changes no drawing content reads
-select.same.appearanceAttribute	item	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
+select.same.appearanceAttribute	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 shape.flare	rays	a value, no object: a count of rays
 shape.flare	rings	a value, no object: a count of rings
 shape.flare	seed	a value, no object: a random seed
@@ -212,8 +217,8 @@ shape.rectangularGrid	columns	a value, no object: a count of columns
 shape.rectangularGrid	rows	a value, no object: a count of rows
 shape.spiral	segments	a value, no object: a count of segments
 shape.star	points	a value, no object: a count of points
-stroke.set	item	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
-stroke.setAdvanced	item	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
+stroke.set	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
+stroke.setAdvanced	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 stroke.widthPoint.copy	index	a position inside the target object's own geometry or paint, held by the target's premise (width points of topmost stroke profile (0-based, requi)
 stroke.widthPoint.set	index	a position inside the target object's own geometry or paint, held by the target's premise (width points of the topmost stroke's width profile (0-)
 swatch.move	to	a destination position in the panel list the moved entries are named in by name
@@ -231,10 +236,12 @@ text.editRange	start	a value, no object: a page or number to start from
 text.findFontFiles	timeLimit	a value, no object: a time limit (ms)
 text.insertInline	at	a value, no object: read as a number
 text.setFormat	end	a position inside the target object's own geometry or paint, held by the target's premise (textBytes (0-based byte offset, exclusive))
+text.setFormat	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 text.setFormat	start	a position inside the target object's own geometry or paint, held by the target's premise (textBytes (0-based UTF-8 byte offset into the text run)
 text.setRangeStyle	end	a value, no object: a number to end at
 text.setRangeStyle	start	a value, no object: a page or number to start from
 text.setStyle	end	a value, no object: a number to end at
+text.setStyle	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 text.setStyle	start	a value, no object: a page or number to start from
 text.step	by	a value, no object: an amount to step by
 text.step	end	a value, no object: a number to end at
@@ -244,5 +251,5 @@ text.tabs.clear	start	a value, no object: a page or number to start from
 text.tabs.get	start	a value, no object: a page or number to start from
 text.tabs.set	end	a value, no object: a number to end at
 text.tabs.set	start	a value, no object: a page or number to start from
-transparency.set	item	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 transparency.set	opacity	a value, no object: an opacity ratio
+transparency.set	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance

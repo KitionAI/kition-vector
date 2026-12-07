@@ -8,7 +8,7 @@
  "appearance.addStroke": {
   "description": "Adds a new stroke on top of each selected object's appearance stack, copied from its top stroke.",
   "params": {
-   "target": {
+   "scope": {
     "enum": [
      "object",
      "contents"
@@ -20,7 +20,7 @@
  "appearance.clear": {
   "description": "Clears each selected object's appearance to one empty fill and stroke and resets its opacity and blend mode.",
   "params": {
-   "target": {
+   "scope": {
     "enum": [
      "object",
      "contents"
@@ -45,7 +45,7 @@
  "appearance.duplicateItem": {
   "description": "Duplicates appearance items (fills or strokes with their effects) in each target's stack, by default right above the original.",
   "params": {
-   "target": {
+   "scope": {
     "enum": [
      "object",
      "contents"
@@ -73,7 +73,7 @@
      }
     ]
    },
-   "target": {
+   "scope": {
     "enum": [
      "object",
      "contents"
@@ -125,7 +125,7 @@
  "appearance.reduceToBasic": {
   "description": "Keeps only the topmost visible fill and stroke of each selected object and drops extra items and effects.",
   "params": {
-   "target": {
+   "scope": {
     "enum": [
      "object",
      "contents"
@@ -137,7 +137,7 @@
  "appearance.removeItem": {
   "description": "Removes fills or strokes by index from each target object's appearance stack.",
   "params": {
-   "target": {
+   "scope": {
     "enum": [
      "object",
      "contents"
@@ -147,7 +147,7 @@
   }
  },
  "appearance.setActiveItem": {
-  "description": "Chooses which appearance item of the first selected object later paint, stroke and effect commands target when they omit item.",
+  "description": "Chooses which appearance item of the first selected object later paint, stroke and effect commands target when they omit row.",
   "output": {
    "additionalProperties": true,
    "properties": {
@@ -194,7 +194,7 @@
  "appearance.showAllHidden": {
   "description": "Makes every hidden fill, stroke and effect of the selected objects visible again; answers the ids changed.",
   "params": {
-   "target": {
+   "scope": {
     "enum": [
      "object",
      "contents"
@@ -2614,7 +2614,7 @@
  "effect.apply": {
   "description": "Applies a live effect (see effect.list for ids and parameters) to the selection, ids or one appearance item; the effect stays editable.",
   "params": {
-   "item": {
+   "row": {
     "oneOf": [
      {
       "type": "integer"
@@ -2632,7 +2632,7 @@
  "effect.duplicate": {
   "description": "Inserts a copy of the effect at index right after it.",
   "params": {
-   "item": {
+   "row": {
     "oneOf": [
      {
       "type": "integer"
@@ -2647,7 +2647,7 @@
  "effect.expandAppearance": {
   "description": "Expands each object's appearance into plain objects: every fill and stroke becomes its own object and geometry effects are baked in.",
   "params": {
-   "target": {
+   "scope": {
     "enum": [
      "object",
      "contents"
@@ -2721,7 +2721,7 @@
  "effect.move": {
   "description": "Moves an effect within an effect list or between appearance items.",
   "params": {
-   "fromItem": {
+   "fromRow": {
     "oneOf": [
      {
       "type": "integer"
@@ -2731,7 +2731,7 @@
      }
     ]
    },
-   "toItem": {
+   "toRow": {
     "oneOf": [
      {
       "type": "integer"
@@ -2746,7 +2746,7 @@
  "effect.remove": {
   "description": "Removes the effect at index from the selection's (or one appearance item's) effect list.",
   "params": {
-   "item": {
+   "row": {
     "oneOf": [
      {
       "type": "integer"
@@ -2761,7 +2761,7 @@
  "effect.setParams": {
   "description": "Changes the parameters or visibility of the effect at index on the selection or ids.",
   "params": {
-   "item": {
+   "row": {
     "oneOf": [
      {
       "type": "integer"
@@ -5479,7 +5479,7 @@
  "object.setOverprint": {
   "description": "Makes fills and/or strokes of the selection or one appearance item overprint, or knock out.",
   "params": {
-   "item": {
+   "row": {
     "oneOf": [
      {
       "type": "integer"
@@ -5656,7 +5656,7 @@
  "paint.editGradient": {
   "description": "Sets or edits the gradient on the fill or stroke of the selection: kind (linear, radial, freeform), stops, angle and aspect.",
   "params": {
-   "item": {
+   "row": {
     "oneOf": [
      {
       "type": "integer"
@@ -5671,7 +5671,7 @@
  "paint.freeform.addLine": {
   "description": "Joins freeform gradient points with a smooth line along which colour blends.",
   "params": {
-   "item": {
+   "row": {
     "oneOf": [
      {
       "type": "integer"
@@ -5686,7 +5686,7 @@
  "paint.freeform.addPoint": {
   "description": "Adds a colour point to the freeform gradient on the selection's fill or stroke at a position, with colour, opacity and spread.",
   "params": {
-   "item": {
+   "row": {
     "oneOf": [
      {
       "type": "integer"
@@ -5701,7 +5701,7 @@
  "paint.freeform.deletePoint": {
   "description": "Removes a point from a freeform gradient (never the last one).",
   "params": {
-   "item": {
+   "row": {
     "oneOf": [
      {
       "type": "integer"
@@ -5752,7 +5752,7 @@
  "paint.freeform.setPoint": {
   "description": "Edits a freeform gradient point: position, colour, opacity or spread.",
   "params": {
-   "item": {
+   "row": {
     "oneOf": [
      {
       "type": "integer"
@@ -5767,7 +5767,7 @@
  "paint.freeform.splitLine": {
   "description": "Splits a freeform gradient line by adding a point on one of its segments.",
   "params": {
-   "item": {
+   "row": {
     "oneOf": [
      {
       "type": "integer"
@@ -5952,7 +5952,7 @@
      }
     ]
    },
-   "item": {
+   "row": {
     "oneOf": [
      {
       "type": "integer"
@@ -5980,7 +5980,7 @@
      }
     ]
    },
-   "item": {
+   "row": {
     "oneOf": [
      {
       "type": "integer"
@@ -6006,7 +6006,7 @@
      }
     ]
    },
-   "item": {
+   "row": {
     "oneOf": [
      {
       "type": "integer"
@@ -9140,7 +9140,7 @@
    "type": "object"
   },
   "params": {
-   "item": {
+   "row": {
     "type": "integer"
    }
   }
@@ -9537,7 +9537,7 @@
      }
     ]
    },
-   "item": {
+   "row": {
     "oneOf": [
      {
       "type": "integer"
@@ -9585,7 +9585,7 @@
      }
     ]
    },
-   "item": {
+   "row": {
     "oneOf": [
      {
       "type": "integer"
@@ -10419,7 +10419,7 @@
    "isolate": {
     "type": "boolean"
    },
-   "item": {
+   "row": {
     "oneOf": [
      {
       "type": "integer"

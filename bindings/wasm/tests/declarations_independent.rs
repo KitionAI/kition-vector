@@ -1512,7 +1512,7 @@ const ROWS: &[Row] = &[
         &[("$G", "data.kind", false), ("children:$G", "-", false), ("$C1", "appearance", false), ("$C2", "appearance", false)],
     ),
     r("object.setOverprint", r#"{"fill":true,"ids":["$T"]}"#, &[], "", &[("$T", "appearance,data", false)]),
-    r("object.setOverprint", r#"{"fill":true,"item":0,"ids":["$R"]}"#, &[], "", &[("$R", "appearance", false)]),
+    r("object.setOverprint", r#"{"fill":true,"row":0,"ids":["$R"]}"#, &[], "", &[("$R", "appearance", false)]),
     // object.setProps: ids/id or the raw selection (layers too); sets only the fields given, each whole; data merges keys into the attrs.
     r("object.setProps", r#"{"ids":["$R"],"name":"N","opacity":0.5}"#, &[], "", &[("$R", "name,props.opacity", false)]),
     r("object.setProps", r#"{"hidden":true}"#, &["$G"], "selection", &[("$G", "hidden", false)]),
@@ -2235,7 +2235,7 @@ const ROWS: &[Row] = &[
     r("appearance.addFill", r#"{"ids":["$G"]}"#, &[], "mode", &[("$G", "appearance", false)]),
     r(
         "appearance.addFill",
-        r#"{"target":"contents"}"#,
+        r#"{"scope":"contents"}"#,
         &["$G"],
         "mode,selection",
         &[("children:$G", "-", false), ("$C1", "appearance", false), ("$C2", "appearance", false)],
@@ -2251,7 +2251,7 @@ const ROWS: &[Row] = &[
     r("appearance.reduceToBasic", r#"{}"#, &["$E"], "selection", &[("$E", "appearance", false)]),
     r(
         "appearance.reduceToBasic",
-        r#"{"target":"contents"}"#,
+        r#"{"scope":"contents"}"#,
         &["$G"],
         "selection",
         &[("children:$G", "-", false), ("$C1", "appearance", false), ("$C2", "appearance", false)],
@@ -3624,7 +3624,7 @@ const ROWS: &[Row] = &[
     r("transparency.set", r#"{"ids":["$R"],"opacity":0.5}"#, &[], "", &[("$R", "props.opacity", false)]),
     r("transparency.set", r#"{"ids":["$G"],"blend":"multiply","isolate":true}"#, &[], "", &[("$G", "props.blend,props.isolate", false)]),
     r("transparency.set", r#"{"opacity":0.5}"#, &["$R"], "selection", &[("drawing", "settings.maskEdit", false), ("$R", "props.opacity", false)]),
-    r("transparency.set", r#"{"ids":["$E"],"opacity":0.5,"item":0}"#, &[], "", &[("$E", "appearance", false)]),
+    r("transparency.set", r#"{"ids":["$E"],"opacity":0.5,"row":0}"#, &[], "", &[("$E", "appearance", false)]),
     // transparency.makeOpacityMask: ids in paint order (or selection roots); the topmost becomes the mask art (removed whole) of the object(s) below; one object gets an empty mask and enters mask editing; clip/invert default from the panel menu.
     r("transparency.makeOpacityMask", r#"{"ids":["$R","$E"]}"#, &[], "mode", &[("$R", "props.mask", true), ("$E", "*", true)]),
     r(
@@ -4114,7 +4114,7 @@ const ROWS: &[Row] = &[
     ),
     r(
         "graphicStyle.apply",
-        r#"{"name":"Style 1","target":"contents"}"#,
+        r#"{"name":"Style 1","scope":"contents"}"#,
         &["$G"],
         "mode,selection",
         &[
@@ -4223,7 +4223,7 @@ const ROWS: &[Row] = &[
     r("graphicStyle.breakLink", r#"{"ids":["$E"]}"#, &[], "", &[("$E", "props.graphicStyle", false)]),
     r(
         "graphicStyle.breakLink",
-        r#"{"target":"contents"}"#,
+        r#"{"scope":"contents"}"#,
         &["$G"],
         "selection",
         &[("children:$G", "-", false), ("$C1", "props.graphicStyle", false), ("$C2", "props.graphicStyle", false)],
@@ -4446,7 +4446,7 @@ const ROWS: &[Row] = &[
     r("effect.apply", r#"{"effect":"stylize.dropShadow"}"#, &["$G"], "selection", &[("$G", "appearance", false)]),
     r(
         "effect.apply",
-        r#"{"effect":"stylize.dropShadow","target":"contents"}"#,
+        r#"{"effect":"stylize.dropShadow","scope":"contents"}"#,
         &["$G"],
         "selection",
         &[("children:$G", "-", false), ("$C1", "appearance", false), ("$C2", "appearance", false)],

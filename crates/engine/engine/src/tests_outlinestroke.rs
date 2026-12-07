@@ -131,7 +131,7 @@ fn the_live_effect_outlines_the_stroke_it_sits_on() {
     s.execute("appearance.addStroke", &json!({})).unwrap();
     s.execute("appearance.setItem", &json!({"index": 2, "weight": 2})).unwrap();
     // The lower (20 pt) stroke gets the effect.
-    s.execute("effect.apply", &json!({"effect": "path.outlineStroke", "item": 1})).unwrap();
+    s.execute("effect.apply", &json!({"effect": "path.outlineStroke", "row": 1})).unwrap();
     let doc = &s.doc().unwrap().doc;
     let n = doc.node(id).unwrap();
     assert!(matches!(&n.appearance.items[1], AppearanceItem::Stroke(st) if st.width == 20.0 && st.effects.len() == 1), "{:?}", n.appearance.items);
@@ -140,7 +140,7 @@ fn the_live_effect_outlines_the_stroke_it_sits_on() {
     assert!(near(parts[1].geometric_bounds().unwrap().height(), 20.0, 0.01), "{:?}", parts[1].geometric_bounds());
     assert!(near(parts[2].geometric_bounds().unwrap().height(), 0.0, 1e-9), "the top stroke keeps the line");
     // On the object, the effect outlines the top stroke.
-    s.execute("effect.apply", &json!({"effect": "path.outlineStroke", "item": null})).unwrap();
+    s.execute("effect.apply", &json!({"effect": "path.outlineStroke", "row": null})).unwrap();
     let doc = &s.doc().unwrap().doc;
     let n = doc.node(id).unwrap();
     let ctx = kition_vector_render::effects::GeomContext::of(n);

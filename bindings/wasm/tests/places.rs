@@ -31,7 +31,7 @@ fn a_property_write_holds_the_fields_it_sets_and_no_place() {
     let held = premise(&under.premises, a);
     assert_eq!(fields(held), ["name", "props.opacity"]);
     assert_eq!(held.positions, Some(vec![]));
-    let under = doc.under("transparency.set", &json!({"ids":[a],"opacity":0.5,"item":0})).unwrap().unwrap();
+    let under = doc.under("transparency.set", &json!({"ids":[a],"opacity":0.5,"row":0})).unwrap().unwrap();
     assert_eq!(fields(premise(&under.premises, a)), ["appearance"]);
 }
 

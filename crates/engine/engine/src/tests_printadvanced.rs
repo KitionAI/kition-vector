@@ -22,7 +22,7 @@ fn session() -> (Session, [u64; 3]) {
         s.execute("paint.setStroke", &json!({"ids": [ids[i]], "none": true})).unwrap();
     }
     s.execute("object.setOverprint", &json!({"ids": [ids[1]], "fill": true})).unwrap();
-    s.execute("transparency.set", &json!({"ids": [ids[2]], "opacity": 0.5, "item": null})).unwrap();
+    s.execute("transparency.set", &json!({"ids": [ids[2]], "opacity": 0.5, "row": null})).unwrap();
     (s, ids)
 }
 

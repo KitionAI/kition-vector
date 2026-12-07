@@ -2,7 +2,7 @@
 //!
 //! Effects are stored on the object's appearance (`appearance.effects`) and evaluated at render
 //! time by `kition-vector-effects` (re-exported by the renderer). The commands edit the objects'
-//! own stacks, groups and layers included (layers through `ids`), or with `target: "contents"`
+//! own stacks, groups and layers included (layers through `ids`), or with `scope: "contents"`
 //! the objects inside them (see `appearance`).
 
 use std::sync::Arc;
@@ -23,7 +23,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Apply Last Effect",
             [],
             Some("Cmd+Shift+E"),
-            "{} apply the effect last applied in this session again (effect.apply), with the values it was applied with, to the selected objects → {ids, index, item, grouped?}",
+            "{} apply the effect last applied in this session again (effect.apply), with the values it was applied with, to the selected objects → {ids, index, row, grouped?}",
             has_selection,
             apply_last
         ),
@@ -32,7 +32,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Apply Effect",
             [],
             None,
-            "{effect: id (see effect.list, e.g. \"stylize.dropShadow\", \"distort.roughen\", \"warp.arc\", or \"plugin.<id>\" for an installed effect plug-in), params?: {…} (missing keys take the dialog defaults), item?: appearance item index|null (apply to that fill/stroke only; omitted: the Appearance panel's active item, else the whole object), ids?: [..] (layers too), target?: \"object\"|\"contents\" (contents: the objects inside groups and layers)} append a live effect to each selected object's appearance (a group's or layer's apply to its members as one piece: one combined shadow; a Pathfinder effect, which combines a group's contents, groups several loose selected objects first, in the same undo step) → {ids, index, item, grouped?}",
+            "{effect: id (see effect.list, e.g. \"stylize.dropShadow\", \"distort.roughen\", \"warp.arc\", or \"plugin.<id>\" for an installed effect plug-in), params?: {…} (missing keys take the dialog defaults), row?: appearance row index|null (apply to that fill/stroke only; omitted: the Appearance panel's active item, else the whole object), ids?: [..] (layers too), scope?: \"object\"|\"contents\" (contents: the objects inside groups and layers)} append a live effect to each selected object's appearance (a group's or layer's apply to its members as one piece: one combined shadow; a Pathfinder effect, which combines a group's contents, groups several loose selected objects first, in the same undo step) → {ids, index, row, grouped?}",
             has_doc,
             apply
         ),
@@ -50,7 +50,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Remove Effect",
             [],
             None,
-            "{index: int (position in the effect list), item?: appearance item index|null (that fill/stroke's effects; omitted: the active item, else the object's), ids?: [..]} → {ids}",
+            "{index: int (position in the effect list), row?: appearance row index|null (that fill/stroke's effects; omitted: the active item, else the object's), ids?: [..]} → {ids}",
             has_doc,
             remove
         ),
@@ -59,7 +59,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Effect Options",
             [],
             None,
-            "{index: int, params?: {…} (merged into the current parameters), hidden?: bool, item?: appearance item index|null (as effect.remove), ids?: [..]} → {ids}",
+            "{index: int, params?: {…} (merged into the current parameters), hidden?: bool, row?: appearance row index|null (as effect.remove), ids?: [..]} → {ids}",
             has_doc,
             set_params
         ),
@@ -68,7 +68,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Expand Appearance",
             ["Object"],
             None,
-            "{ids?: [..], target?} turn each object's appearance into objects: every fill and stroke becomes an object of its own (strokes outlined, brushed strokes their brush art) grouped in paint order under the object's id and transparency, geometry effects are baked, raster effects become an embedded image (shadows and outer glows below the art; blur, feather and inner glow replace it), type with effects or fills of its own is outlined; Crop Marks become a group of the object and its marks; a group's or layer's own fills and strokes become objects among its members, which are expanded too. Hidden fills, strokes and effects are dropped. Enabled when a selected or targeted object's appearance isn't basic (`ids` then pick which objects) → {ids}",
+            "{ids?: [..], scope?} turn each object's appearance into objects: every fill and stroke becomes an object of its own (strokes outlined, brushed strokes their brush art) grouped in paint order under the object's id and transparency, geometry effects are baked, raster effects become an embedded image (shadows and outer glows below the art; blur, feather and inner glow replace it), type with effects or fills of its own is outlined; Crop Marks become a group of the object and its marks; a group's or layer's own fills and strokes become objects among its members, which are expanded too. Hidden fills, strokes and effects are dropped. Enabled when a selected or targeted object's appearance isn't basic (`ids` then pick which objects) → {ids}",
             can_expand,
             expand_appearance
         ),
@@ -77,7 +77,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Duplicate Effect",
             [],
             None,
-            "{index: int, item?: appearance item index|null (as effect.remove), ids?: [..]} insert a copy of the effect right after it → {ids}",
+            "{index: int, row?: appearance row index|null (as effect.remove), ids?: [..]} insert a copy of the effect right after it → {ids}",
             has_doc,
             duplicate
         ),
@@ -86,7 +86,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Move Effect",
             [],
             None,
-            "{from: int (position in the source list), to: int (its position in the destination list afterwards), fromItem?: appearance item index|null (the source list: that fill/stroke's effects, null the object's; omitted: the active item, else the object's), toItem?: item index|null (the destination list; default: the source list), copy?: bool (copy instead of move, as Alt-dragging the row), ids?: [..]} reorder an effect or move it between the object and its fills/strokes, as one undo step → {ids, index, item}",
+            "{from: int (position in the source list), to: int (its position in the destination list afterwards), fromRow?: appearance row index|null (the source list: that fill/stroke's effects, null the object's; omitted: the active item, else the object's), toRow?: row index|null (the destination list; default: the source list), copy?: bool (copy instead of move, as Alt-dragging the row), ids?: [..]} reorder an effect or move it between the object and its fills/strokes, as one undo step → {ids, index, row}",
             has_doc,
             move_effect
         ),
@@ -184,7 +184,7 @@ fn apply_once(s: &mut Session, p: &Value) -> Result<Value> {
             sel.set([gid]);
             Ok(gid)
         })?;
-        return Ok(json!({ "ids": [gid.0], "index": 0, "item": null, "grouped": true }));
+        return Ok(json!({ "ids": [gid.0], "index": 0, "row": null, "grouped": true }));
     }
     let item = item_target(s, p, C)?;
     if id == effects::REVOLVE {
@@ -205,14 +205,14 @@ fn apply_once(s: &mut Session, p: &Value) -> Result<Value> {
     // The item the effect landed on in the first object (the active item applies where it fits).
     let first = ids.first().and_then(|id| s.doc().ok()?.doc.node(*id));
     let landed = first.and_then(|n| item.effects_item(&n.appearance, C).ok().flatten());
-    Ok(json!({ "ids": ids_json(&ids), "index": index, "item": landed }))
+    Ok(json!({ "ids": ids_json(&ids), "index": index, "row": landed }))
 }
 
 /// The selected objects a Pathfinder effect should group before it applies: it combines the
 /// contents of a group or layer, so on several loose objects (none a group) it would do nothing.
 /// `None` when the effect isn't one, objects are named (`ids`) or another target is asked for.
 fn loose_for_pathfinder(s: &Session, p: &Value, id: &str) -> Result<Option<Vec<NodeId>>> {
-    if !effects::is_pathfinder(id) || ["ids", "id", "item", "target"].iter().any(|k| p.get(k).is_some()) {
+    if !effects::is_pathfinder(id) || ["ids", "id", "row", "scope"].iter().any(|k| p.get(k).is_some()) {
         return Ok(None);
     }
     let roots = super::appearance::subject_roots(s)?;
@@ -277,8 +277,8 @@ fn move_effect(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "effect.move";
     let from = index_param(p, "from", C)?;
     let to = index_param(p, "to", C)?;
-    let src = item_target_at(s, p, "fromItem", C)?;
-    let dst = if p.get("toItem").is_some() { item_target_at(s, p, "toItem", C)? } else { src };
+    let src = item_target_at(s, p, "fromRow", C)?;
+    let dst = if p.get("toRow").is_some() { item_target_at(s, p, "toRow", C)? } else { src };
     let copy = p.get("copy").and_then(Value::as_bool).unwrap_or(false);
     let roots = appearance_targets(s, p)?;
     // Where the effect landed in the first object.
@@ -303,7 +303,7 @@ fn move_effect(s: &mut Session, p: &Value) -> Result<Value> {
         Ok(done)
     })?;
     let (index, item) = landed.unzip();
-    Ok(json!({ "ids": ids_json(&ids), "index": index, "item": item.flatten() }))
+    Ok(json!({ "ids": ids_json(&ids), "index": index, "row": item.flatten() }))
 }
 
 fn set_params(s: &mut Session, p: &Value) -> Result<Value> {
@@ -548,7 +548,7 @@ mod tests {
         let r = s.execute("path.add", &json!({"d":"M 150 40 L 180 60 L 180 140 L 150 160"})).unwrap();
         let id = NodeId(r["id"].as_u64().unwrap());
         let source = node(&s, id).path_data().unwrap().clone();
-        s.execute("effect.apply", &json!({"effect":"threeD.revolve","ids":[id.0],"item":null})).unwrap();
+        s.execute("effect.apply", &json!({"effect":"threeD.revolve","ids":[id.0],"row":null})).unwrap();
         let before = effects_for_test(&s, id);
         assert_eq!(node(&s, id).path_data(), Some(&source));
         let doc = &s.doc().unwrap().doc;
@@ -558,11 +558,11 @@ mod tests {
         let pdf = s.execute("file.export", &json!({"format":"pdf"})).unwrap();
         let bytes = kition_vector_format::base64_decode(pdf["dataBase64"].as_str().unwrap()).unwrap();
         assert!(bytes.starts_with(b"%PDF"));
-        assert!(s.execute("effect.apply", &json!({"effect":"threeD.revolve","ids":[id.0],"item":null})).is_err());
-        assert!(s.execute("effect.duplicate", &json!({"index":0,"ids":[id.0],"item":null})).is_err());
-        s.execute("effect.setParams", &json!({"index":0,"params":{"angle":180,"offset":10},"ids":[id.0],"item":null})).unwrap();
+        assert!(s.execute("effect.apply", &json!({"effect":"threeD.revolve","ids":[id.0],"row":null})).is_err());
+        assert!(s.execute("effect.duplicate", &json!({"index":0,"ids":[id.0],"row":null})).is_err());
+        s.execute("effect.setParams", &json!({"index":0,"params":{"angle":180,"offset":10},"ids":[id.0],"row":null})).unwrap();
         assert_ne!(effects_for_test(&s, id), before);
-        assert!(s.execute("effect.setParams", &json!({"index":0,"params":{"edge":"invalid"},"ids":[id.0],"item":null})).is_err());
+        assert!(s.execute("effect.setParams", &json!({"index":0,"params":{"edge":"invalid"},"ids":[id.0],"row":null})).is_err());
         s.execute("effect.expandAppearance", &json!({"ids":[id.0]})).unwrap();
         assert!(matches!(node(&s, id).kind, NodeKind::Group { .. }));
         assert!(!effects::has_revolve(&node(&s, id)));
@@ -582,7 +582,7 @@ mod tests {
         s.execute("file.new", &json!({"width":300,"height":300})).unwrap();
         let r = s.execute("path.add", &json!({"d":"M 150 40 L 180 60 L 180 140 L 150 160"})).unwrap();
         let id = NodeId(r["id"].as_u64().unwrap());
-        s.execute("effect.apply", &json!({"effect":"threeD.revolve","ids":[id.0],"item":null})).unwrap();
+        s.execute("effect.apply", &json!({"effect":"threeD.revolve","ids":[id.0],"row":null})).unwrap();
         let live = node(&s, id);
         let restored = kdm_model::file::load(&kdm_model::file::save(&s.doc().unwrap().doc)).unwrap();
         assert_eq!(restored.node(id).unwrap().appearance.effects[0].params["expandVisibleOnly"], json!(true));
@@ -591,7 +591,7 @@ mod tests {
         let visible = count(&node(&s, id));
         s.execute("edit.undo", &json!({})).unwrap();
         assert_eq!(node(&s, id), live);
-        s.execute("effect.setParams", &json!({"index":0,"item":null,"ids":[id.0],"params":{"expandVisibleOnly":false}})).unwrap();
+        s.execute("effect.setParams", &json!({"index":0,"row":null,"ids":[id.0],"params":{"expandVisibleOnly":false}})).unwrap();
         s.execute("effect.expandAppearance", &json!({"ids":[id.0]})).unwrap();
         assert!(count(&node(&s, id)) > visible);
         s.execute("edit.undo", &json!({})).unwrap();

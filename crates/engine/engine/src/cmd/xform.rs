@@ -26,7 +26,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Sample Color",
             [],
             None,
-            "{color, stroke?: bool (default: whichever proxy is active), ids?|id?, item?: appearance item index|null, focus?, keepModel? (as paint.setFill), stop?: index} sample a colour into the active fill/stroke (and the objects: `ids`, `id`, else the selection); with `stop`, recolour that stop of each object's own gradient instead (every object must have that stop; with no objects, the gradient of the defaults for new art) → {ids}. Other params are refused",
+            "{color, stroke?: bool (default: whichever proxy is active), ids?|id?, row?: appearance row index|null, focus?, keepModel? (as paint.setFill), stop?: index} sample a colour into the active fill/stroke (and the objects: `ids`, `id`, else the selection); with `stop`, recolour that stop of each object's own gradient instead (every object must have that stop; with no objects, the gradient of the defaults for new art) → {ids}. Other params are refused",
             has_doc,
             sample_color
         ),
@@ -347,8 +347,8 @@ fn sample_color(s: &mut Session, p: &Value) -> Result<Value> {
     let stop = p.get("stop").filter(|v| !v.is_null());
     // What the sampled colour goes on with: anything else given is refused, not dropped.
     let known: &[&str] = match stop {
-        Some(_) => &["color", "stroke", "ids", "id", "item", "stop"],
-        None => &["color", "stroke", "ids", "id", "item", "stop", "focus", "keepModel"],
+        Some(_) => &["color", "stroke", "ids", "id", "row", "stop"],
+        None => &["color", "stroke", "ids", "id", "row", "stop", "focus", "keepModel"],
     };
     if let Some(k) = p.as_object().and_then(|o| o.keys().find(|k| !known.contains(&k.as_str()))) {
         return Err(bad(C, format!("unknown parameter `{k}`{}", if stop.is_some() { " with `stop`" } else { "" })));

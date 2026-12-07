@@ -145,7 +145,7 @@ fn stroke_rejects_invalid_dash_components_and_preserves_defaults_on_error() {
     for params in [
         json!({"weight": 10, "dash": [6, "not a number", 3]}),
         json!({"weight": 10, "ids": "not an array"}),
-        json!({"weight": 10, "item": "invalid"}),
+        json!({"weight": 10, "row": "invalid"}),
         json!({"weight": 10, "arrowAlign": "unknown"}),
     ] {
         assert!(s.execute("stroke.set", &params).is_err(), "{params} must fail");
@@ -186,7 +186,7 @@ fn rejected_paint_edits_leave_new_art_defaults_and_focus_unchanged() {
         ("paint.default", json!({"ids": ["not an object id"]})),
         ("paint.setFill", json!({"color": "#123456", "ids": [false]})),
         ("paint.setStroke", json!({"color": "#123456", "ids": "not an array"})),
-        ("paint.setFill", json!({"color": "#123456", "item": "invalid"})),
+        ("paint.setFill", json!({"color": "#123456", "row": "invalid"})),
     ] {
         assert!(s.execute(command, &params).is_err(), "{command} should reject {params}");
         assert_eq!(s.paint, defaults, "{command} changed new-art defaults on failure");
@@ -602,7 +602,7 @@ fn inspect_reports_the_paint_of_types_characters() {
     assert_eq!((t["fill"].as_str(), t["stroke"].as_str(), t["strokeWidth"].as_f64()), (Some("#0000ff"), Some("#00ff00"), Some(3.0)), "{t}");
     // An object-level fill on the type stays distinguishable from its characters' paint.
     s.execute("appearance.addFill", &json!({"ids": [id]})).unwrap();
-    s.execute("paint.setFill", &json!({"color": "#ffff00", "item": 0, "ids": [id]})).unwrap();
+    s.execute("paint.setFill", &json!({"color": "#ffff00", "row": 0, "ids": [id]})).unwrap();
     let t = node(&mut s);
     assert_eq!(t["objectFill"], "#ffff00", "{t}");
     assert_eq!(t["fill"], "#0000ff", "{t}");

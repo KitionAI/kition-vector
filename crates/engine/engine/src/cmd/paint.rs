@@ -16,7 +16,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Fill",
             [],
             None,
-            "{color?: kdm.Color ({rgb: \"#RRGGBB\"}, {cmyk: [c, m, y, k]} 0..1, {lab: [l, a, b]} (CIE Lab), {gray: level} 0 black..1 white) or \"#RRGGBB\", none?: true, swatch?: name (a global or spot colour stays linked, so swatch edits recolour it; a tint swatch links to its base at its tint; a gradient swatch is recorded as the gradient's swatch and fits each object, keeping its aspect; the built-in \"[Registration]\" prints on every plate), tint?: 0..1 (of a global or spot `swatch`; default 1, or a tint swatch's own), gradient?: {kind?: linear|radial|freeform, stops?: [{offset 0..1, color, opacity? 0..1, midpoint? 0.13..0.87, swatch?: global or spot colour (or tint) swatch the stop links to (its colour comes from the swatch), tint?: 0..1}] (at least 2; default white→black), angle?: deg, start?: [x,y], end?: [x,y] (the vector in document coordinates, both or neither; type objects keep it in text space), aspect?: ratio (radial: height / width; without start/end the gradient is placed on each object's bounds), focal?: [x,y] (radial, with start/end: the focal point, where the first stop sits), swatch?: linked gradient swatch name}, item?: appearance item index|null (omitted: the Appearance panel's active item if it is a fill, else the top fill), ids?, focus?: true (false keeps the active proxy), keepModel?: false (in a CMYK document, RGB colours and gradient stops are stored as CMYK unless true; Gray stays Gray)} sets the selection's fill and the default (new art fits a gradient to itself)",
+            "{color?: kdm.Color ({rgb: \"#RRGGBB\"}, {cmyk: [c, m, y, k]} 0..1, {lab: [l, a, b]} (CIE Lab), {gray: level} 0 black..1 white) or \"#RRGGBB\", none?: true, swatch?: name (a global or spot colour stays linked, so swatch edits recolour it; a tint swatch links to its base at its tint; a gradient swatch is recorded as the gradient's swatch and fits each object, keeping its aspect; the built-in \"[Registration]\" prints on every plate), tint?: 0..1 (of a global or spot `swatch`; default 1, or a tint swatch's own), gradient?: {kind?: linear|radial|freeform, stops?: [{offset 0..1, color, opacity? 0..1, midpoint? 0.13..0.87, swatch?: global or spot colour (or tint) swatch the stop links to (its colour comes from the swatch), tint?: 0..1}] (at least 2; default white→black), angle?: deg, start?: [x,y], end?: [x,y] (the vector in document coordinates, both or neither; type objects keep it in text space), aspect?: ratio (radial: height / width; without start/end the gradient is placed on each object's bounds), focal?: [x,y] (radial, with start/end: the focal point, where the first stop sits), swatch?: linked gradient swatch name}, row?: appearance row index|null (omitted: the Appearance panel's active item if it is a fill, else the top fill), ids?, focus?: true (false keeps the active proxy), keepModel?: false (in a CMYK document, RGB colours and gradient stops are stored as CMYK unless true; Gray stays Gray)} sets the selection's fill and the default (new art fits a gradient to itself)",
             has_doc,
             |s, p| set_paint(s, p, true)
         ),
@@ -25,7 +25,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Stroke",
             [],
             None,
-            "{color?: kdm.Color ({rgb: \"#RRGGBB\"}, {cmyk: [c, m, y, k]} 0..1, {lab: [l, a, b]} (CIE Lab), {gray: level} 0 black..1 white) or \"#RRGGBB\", none?: true, swatch?: name (a global or spot colour stays linked, so swatch edits recolour it; a tint swatch links to its base at its tint; a gradient swatch is recorded as the gradient's swatch and fits each object, keeping its aspect; the built-in \"[Registration]\" prints on every plate), tint?: 0..1 (of a global or spot `swatch`; default 1, or a tint swatch's own), gradient?: {kind?: linear|radial|freeform, stops?: [{offset 0..1, color, opacity? 0..1, midpoint? 0.13..0.87, swatch?: global or spot colour (or tint) swatch the stop links to (its colour comes from the swatch), tint?: 0..1}] (at least 2; default white→black), angle?: deg, start?: [x,y], end?: [x,y] (the vector in document coordinates, both or neither; type objects keep it in text space), aspect?: ratio (radial: height / width; without start/end the gradient is placed on each object's bounds), focal?: [x,y] (radial, with start/end: the focal point, where the first stop sits), swatch?: linked gradient swatch name}, item?: appearance item index|null (omitted: the Appearance panel's active item if it is a stroke, else the top stroke), ids?, focus?: true (false keeps the active proxy), keepModel?: false (in a CMYK document, RGB colours and gradient stops are stored as CMYK unless true; Gray stays Gray)} sets the selection's stroke and the default",
+            "{color?: kdm.Color ({rgb: \"#RRGGBB\"}, {cmyk: [c, m, y, k]} 0..1, {lab: [l, a, b]} (CIE Lab), {gray: level} 0 black..1 white) or \"#RRGGBB\", none?: true, swatch?: name (a global or spot colour stays linked, so swatch edits recolour it; a tint swatch links to its base at its tint; a gradient swatch is recorded as the gradient's swatch and fits each object, keeping its aspect; the built-in \"[Registration]\" prints on every plate), tint?: 0..1 (of a global or spot `swatch`; default 1, or a tint swatch's own), gradient?: {kind?: linear|radial|freeform, stops?: [{offset 0..1, color, opacity? 0..1, midpoint? 0.13..0.87, swatch?: global or spot colour (or tint) swatch the stop links to (its colour comes from the swatch), tint?: 0..1}] (at least 2; default white→black), angle?: deg, start?: [x,y], end?: [x,y] (the vector in document coordinates, both or neither; type objects keep it in text space), aspect?: ratio (radial: height / width; without start/end the gradient is placed on each object's bounds), focal?: [x,y] (radial, with start/end: the focal point, where the first stop sits), swatch?: linked gradient swatch name}, row?: appearance row index|null (omitted: the Appearance panel's active item if it is a stroke, else the top stroke), ids?, focus?: true (false keeps the active proxy), keepModel?: false (in a CMYK document, RGB colours and gradient stops are stored as CMYK unless true; Gray stays Gray)} sets the selection's stroke and the default",
             has_doc,
             |s, p| { set_paint(s, p, false) }
         ),
@@ -68,7 +68,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Transparency",
             ["Window", "Transparency"],
             None,
-            "{ids?|id?, opacity?: 0..1, blend?: name, isolate?, knockout?: \"on\"|\"off\"|\"neutral\"|bool (true = on, false = neutral), knockoutShape?: bool, item?: appearance item index|null} for `ids`, the selection, or the object whose opacity mask is being edited; opacity and blend go to the targeted fill/stroke item (omitted: the Appearance panel's active item, else the objects)",
+            "{ids?|id?, opacity?: 0..1, blend?: name, isolate?, knockout?: \"on\"|\"off\"|\"neutral\"|bool (true = on, false = neutral), knockoutShape?: bool, row?: appearance row index|null} for `ids`, the selection, or the object whose opacity mask is being edited; opacity and blend go to the targeted fill/stroke item (omitted: the Appearance panel's active item, else the objects)",
             has_doc,
             transparency
         ),
@@ -376,7 +376,7 @@ fn apply_to_proxy(s: &mut Session, p: &Value, paint: Paint) -> Result<Value> {
     apply_paint(s, p, paint, fill)
 }
 
-/// Set the fill (or stroke) of the targets of `p` (the `item` and `ids` params, see
+/// Set the fill (or stroke) of the targets of `p` (the `row` and `ids` params, see
 /// `paint.setFill`) and of the defaults for new art, focus its proxy unless `focus` is false, and
 /// remember the paint.
 fn apply_paint(s: &mut Session, p: &Value, paint: Paint, fill: bool) -> Result<Value> {
@@ -453,10 +453,10 @@ fn apply_paint(s: &mut Session, p: &Value, paint: Paint, fill: bool) -> Result<V
 }
 
 /// The characters selected in the type the Type tool edits (`(id, start, end)`, bytes), when a
-/// paint command acts on the selection (no `ids` or `item` given) and some are selected: the paint
+/// paint command acts on the selection (no `ids` or `row` given) and some are selected: the paint
 /// goes to those characters.
 fn edited_range(s: &Session, p: &Value) -> Option<(NodeId, usize, usize)> {
-    if !s.tool_wants_text() || p.get("ids").is_some() || p.get("item").is_some() {
+    if !s.tool_wants_text() || p.get("ids").is_some() || p.get("row").is_some() {
         return None;
     }
     let options = s.tool_options();
@@ -573,7 +573,7 @@ fn transparency(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "transparency.set";
     // Only what the Transparency panel sets goes on to object.setProps: a name, visibility, lock
     // or data given here is refused, not applied as a side effect.
-    const KNOWN: [&str; 8] = ["ids", "id", "opacity", "blend", "isolate", "knockout", "knockoutShape", "item"];
+    const KNOWN: [&str; 8] = ["ids", "id", "opacity", "blend", "isolate", "knockout", "knockoutShape", "row"];
     if let Some(k) = p.as_object().and_then(|o| o.keys().find(|k| !KNOWN.contains(&k.as_str()))) {
         return Err(bad(C, format!("unknown parameter `{k}` (transparency.set takes {})", KNOWN.join(", "))));
     }
@@ -584,9 +584,9 @@ fn transparency(s: &mut Session, p: &Value) -> Result<Value> {
     // While an opacity mask is edited the selection is its art, so the Appearance panel's active
     // item (a row of that art) doesn't stand for the masked object.
     let editing_mask = p.get("ids").is_none() && p.get("id").is_none() && s.doc()?.doc.mask_edit.is_some();
-    let item = if editing_mask && p.get("item").is_none() { ItemTarget::Top } else { item_target(s, p, C)? };
+    let item = if editing_mask && p.get("row").is_none() { ItemTarget::Top } else { item_target(s, p, C)? };
     let mut q = p.as_object().cloned().unwrap_or_default();
-    q.remove("item");
+    q.remove("row");
     q.remove("id");
     q.insert("ids".into(), json!(ids.iter().map(|id| id.0).collect::<Vec<_>>()));
     let ItemTarget::Item { index, explicit } = item else {

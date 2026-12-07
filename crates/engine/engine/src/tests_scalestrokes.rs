@@ -81,7 +81,7 @@ fn relative_distances_and_fill_and_stroke_effects() {
     // Relative Roughen is a ratio of the size: it stays; an absolute one is a distance.
     run(&mut s, "effect.apply", json!({"effect": "distort.roughen", "params": {"relativeSize": 0.05, "relative": true}}));
     run(&mut s, "effect.apply", json!({"effect": "distort.zigZag", "params": {"size": 4, "relative": false}}));
-    run(&mut s, "effect.apply", json!({"effect": "path.offsetPath", "params": {"offset": 3}, "item": 1}));
+    run(&mut s, "effect.apply", json!({"effect": "path.offsetPath", "params": {"offset": 3}, "row": 1}));
     run(&mut s, "object.transformEach", json!({"scaleH": 3, "scaleV": 3, "strokes": true}));
     let a = node(&s, id).appearance;
     assert_eq!(a.effects[0].params["relativeSize"], json!(0.05));

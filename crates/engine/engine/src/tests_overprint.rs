@@ -139,11 +139,11 @@ fn set_overprint_reaches_groups_items_and_type() {
     let items = node(&s, a).appearance.items.len();
     let fills: Vec<usize> = (0..items).filter(|i| node(&s, a).appearance.items[*i].is_fill()).collect();
     s.execute("object.setOverprint", &json!({"fill": false, "ids": [a.0]})).unwrap();
-    s.execute("object.setOverprint", &json!({"fill": true, "item": fills[0], "ids": [a.0]})).unwrap();
+    s.execute("object.setOverprint", &json!({"fill": true, "row": fills[0], "ids": [a.0]})).unwrap();
     let ov: Vec<bool> = fills.iter().map(|i| node(&s, a).appearance.items[*i].overprint()).collect();
     assert_eq!(ov, [true, false]);
     let stroke = (0..items).find(|i| !node(&s, a).appearance.items[*i].is_fill()).unwrap();
-    assert!(s.execute("object.setOverprint", &json!({"fill": true, "item": stroke, "ids": [a.0]})).is_err(), "not a fill");
+    assert!(s.execute("object.setOverprint", &json!({"fill": true, "row": stroke, "ids": [a.0]})).is_err(), "not a fill");
 
     // Type: its characters.
     let t = NodeId(s.execute("text.add", &json!({"x": 10, "y": 50, "text": "Hi"})).unwrap()["id"].as_u64().unwrap());

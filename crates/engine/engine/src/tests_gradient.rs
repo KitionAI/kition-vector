@@ -209,10 +209,10 @@ fn gradient_vector_follows_the_active_proxy_or_an_item_index() {
     assert!(matches!(ap.fill_paint(), Paint::Solid { .. }), "the fill stays solid");
     let Paint::Gradient(g) = ap.stroke_paint() else { panic!("the stroke proxy is in front") };
     assert_eq!(g.geom.map(|g| (g.start, g.end)), Some((Point::new(0.0, 50.0), Point::new(100.0, 50.0))));
-    // `index` targets one appearance item (item 0 is the fill), whichever proxy is in front.
-    s.execute("paint.setGradientGeom", &json!({"start": [50, 0], "end": [50, 100], "index": 0})).unwrap();
+    // `row` targets one appearance item (item 0 is the fill), whichever proxy is in front.
+    s.execute("paint.setGradientGeom", &json!({"start": [50, 0], "end": [50, 100], "row": 0})).unwrap();
     assert_eq!(fill_geom(&s, id).start, Point::new(50.0, 0.0));
-    let err = s.execute("paint.setGradientGeom", &json!({"start": [0, 0], "end": [1, 1], "index": 7})).unwrap_err();
+    let err = s.execute("paint.setGradientGeom", &json!({"start": [0, 0], "end": [1, 1], "row": 7})).unwrap_err();
     assert!(err.to_string().contains("item 7"), "{err}");
 }
 

@@ -69,8 +69,8 @@ fn property_fields(command: &str, params: &Value) -> Vec<String> {
     if params.get("template").is_some() {
         fields.extend(strings(&["locked", "data.dimImages"]));
     }
-    // An opacity or blend set on a fill or stroke (`item`) is that item's, in the appearance.
-    if command == "transparency.set" && params.get("item").is_some_and(|item| !item.is_null()) {
+    // An opacity or blend set on a fill or stroke (`row`) is that row's, in the appearance.
+    if command == "transparency.set" && params.get("row").is_some_and(|row| !row.is_null()) {
         fields.retain(|field| !matches!(field.as_str(), "props.opacity" | "props.blend"));
         fields.push("appearance".to_owned());
     }

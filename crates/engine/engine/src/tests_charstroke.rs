@@ -67,7 +67,7 @@ fn an_object_stroke_on_type_is_still_reached_through_its_item() {
     let id = stroked_text(&mut s);
     run(&mut s, "appearance.addStroke", json!({}));
     let item = s.doc().unwrap().doc.node(id).unwrap().appearance.items.len() - 1;
-    run(&mut s, "stroke.set", json!({"item": item, "weight": 5, "dash": [3, 3]}));
+    run(&mut s, "stroke.set", json!({"row": item, "weight": 5, "dash": [3, 3]}));
     let n = s.doc().unwrap().doc.node(id).unwrap().clone();
     let st = n.appearance.stroke_at(Some(item)).unwrap();
     assert_eq!((st.width, st.dash.as_ref().map(|d| d.pattern.clone())), (5.0, Some(vec![3.0, 3.0])));

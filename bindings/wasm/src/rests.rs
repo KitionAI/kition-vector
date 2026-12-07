@@ -26698,7 +26698,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
     ),
     (
         "object.setOverprint",
-        &["fill=true", "item"],
+        &["fill=true", "row"],
         Rest {
             id: "object.setOverprint",
             leaf: Some(&["appearance"]),
@@ -31801,7 +31801,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
     ),
     (
         "transparency.set",
-        &["item", "opacity"],
+        &["opacity", "row"],
         Rest {
             id: "transparency.set",
             leaf: Some(&["appearance"]),

@@ -50,7 +50,7 @@ fn linked(s: &mut Session, name: &str) -> Vec<u64> {
 fn styles_carry_opacity_and_blend_through_a_save() {
     let mut s = session();
     let a = rect(&mut s, 10.0);
-    run(&mut s, "transparency.set", json!({"item": null, "opacity": 0.5, "blend": "multiply", "knockout": true}));
+    run(&mut s, "transparency.set", json!({"row": null, "opacity": 0.5, "blend": "multiply", "knockout": true}));
     run(&mut s, "graphicStyle.new", json!({"name": "Half"}));
     let g = style(&s, "Half");
     assert_eq!((g.opacity, g.blend, g.knockout), (0.5, BlendMode::Multiply, Knockout::On));
@@ -109,7 +109,7 @@ fn a_style_from_a_group_or_type_is_not_empty() {
     assert_eq!(node(&s, g).graphic_style, Some(style(&s, "Black Outline").id));
     assert_eq!(linked(&mut s, "Black Outline"), vec![g.0]);
     assert_ne!(node(&s, c).appearance, style(&s, "Black Outline").appearance);
-    run(&mut s, "graphicStyle.apply", json!({"name": "Black Outline", "ids": [g.0], "target": "contents"}));
+    run(&mut s, "graphicStyle.apply", json!({"name": "Black Outline", "ids": [g.0], "scope": "contents"}));
     assert_eq!(node(&s, a).appearance, style(&s, "Black Outline").appearance);
 }
 
@@ -244,7 +244,7 @@ fn select_same_appearance_attribute() {
     assert_eq!(s.doc().unwrap().selection.objects, vec![a, b]);
     // The shared stroke (item 1).
     run(&mut s, "select.set", json!({"ids": [a.0]}));
-    run(&mut s, "select.same.appearanceAttribute", json!({"item": 1}));
+    run(&mut s, "select.same.appearanceAttribute", json!({"row": 1}));
     assert_eq!(s.doc().unwrap().selection.objects, vec![a, b, c]);
 }
 

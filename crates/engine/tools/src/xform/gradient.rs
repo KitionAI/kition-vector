@@ -443,9 +443,9 @@ impl GradientTool {
                 let Some(v) = cx.selection.objects.contains(&id).then(|| click_vector(cx, id)).flatten() else { return vec![] };
                 let mut params = Self::geom_params(cx, p, p + v);
                 params["ids"] = json!([id.0]);
-                // With `ids` the engine edits the topmost fill or stroke unless an item is named.
+                // With `ids` the engine edits the topmost fill or stroke unless a row is named.
                 if let Some(i) = cx.doc.node(id).and_then(|n| n.appearance.item_of_kind(cx.appearance_item, cx.fill_active)) {
-                    params["item"] = json!(i);
+                    params["row"] = json!(i);
                 }
                 vec![Action::Exec("paint.setGradientGeom".into(), params)]
             }
@@ -897,7 +897,7 @@ mod tests {
         let mut t = GradientTool::default();
         t.pointer(&cx, &ev(PointerKind::Down, Point::new(150.0, 180.0)));
         let a = t.pointer(&cx, &ev(PointerKind::Up, Point::new(150.0, 180.0)));
-        assert_eq!(exec(&a[0]).1["item"], 1);
+        assert_eq!(exec(&a[0]).1["row"], 1);
     }
 
     #[test]

@@ -34,7 +34,7 @@ fn effects_reorder_within_a_list_and_undo_in_one_step() {
         run(&mut s, "effect.apply", json!({ "effect": e }));
     }
     let r = run(&mut s, "effect.move", json!({"from": 0, "to": 2}));
-    assert_eq!((r["index"].clone(), r["item"].clone()), (json!(2), Value::Null));
+    assert_eq!((r["index"].clone(), r["row"].clone()), (json!(2), Value::Null));
     assert_eq!(fx(&s, id, None), ["distort.roughen", "stylize.dropShadow", "distort.twist"]);
     // Past the end lands last.
     run(&mut s, "effect.move", json!({"from": 0, "to": 9}));
@@ -49,32 +49,32 @@ fn effects_reorder_within_a_list_and_undo_in_one_step() {
 fn effects_move_and_copy_between_the_object_and_its_items() {
     let (mut s, id) = session_with_rect();
     run(&mut s, "effect.apply", json!({"effect": "distort.twist"}));
-    run(&mut s, "effect.apply", json!({"effect": "path.offsetPath", "item": 1}));
+    run(&mut s, "effect.apply", json!({"effect": "path.offsetPath", "row": 1}));
     // Into the stroke, above its own effect.
-    let r = run(&mut s, "effect.move", json!({"from": 0, "fromItem": null, "to": 1, "toItem": 1}));
-    assert_eq!((r["index"].clone(), r["item"].clone()), (json!(1), json!(1)));
+    let r = run(&mut s, "effect.move", json!({"from": 0, "fromRow": null, "to": 1, "toRow": 1}));
+    assert_eq!((r["index"].clone(), r["row"].clone()), (json!(1), json!(1)));
     assert!(fx(&s, id, None).is_empty());
     assert_eq!(fx(&s, id, Some(1)), ["path.offsetPath", "distort.twist"]);
     // Out of the stroke onto the fill, as a copy (Alt-drag): the stroke keeps it.
-    run(&mut s, "effect.move", json!({"from": 0, "fromItem": 1, "to": 0, "toItem": 0, "copy": true}));
+    run(&mut s, "effect.move", json!({"from": 0, "fromRow": 1, "to": 0, "toRow": 0, "copy": true}));
     assert_eq!(fx(&s, id, Some(0)), ["path.offsetPath"]);
     assert_eq!(fx(&s, id, Some(1)), ["path.offsetPath", "distort.twist"]);
     // Back out to the object, one undo step each.
-    run(&mut s, "effect.move", json!({"from": 1, "fromItem": 1, "to": 0, "toItem": null}));
+    run(&mut s, "effect.move", json!({"from": 1, "fromRow": 1, "to": 0, "toRow": null}));
     assert_eq!(fx(&s, id, None), ["distort.twist"]);
     s.execute("edit.undo", &json!({})).unwrap();
     assert!(fx(&s, id, None).is_empty());
     s.execute("edit.undo", &json!({})).unwrap();
     assert!(fx(&s, id, Some(0)).is_empty());
     // A missing item is an error, not a silent no-op.
-    assert!(s.execute("effect.move", &json!({"from": 0, "fromItem": 1, "to": 0, "toItem": 7})).is_err());
+    assert!(s.execute("effect.move", &json!({"from": 0, "fromRow": 1, "to": 0, "toRow": 7})).is_err());
 }
 
 #[test]
 fn duplicate_selected_works_for_effects() {
     let (mut s, id) = session_with_rect();
-    run(&mut s, "effect.apply", json!({"effect": "distort.roughen", "item": 0}));
-    run(&mut s, "effect.duplicate", json!({"index": 0, "item": 0}));
+    run(&mut s, "effect.apply", json!({"effect": "distort.roughen", "row": 0}));
+    run(&mut s, "effect.duplicate", json!({"index": 0, "row": 0}));
     assert_eq!(fx(&s, id, Some(0)), ["distort.roughen", "distort.roughen"]);
 }
 
@@ -105,11 +105,11 @@ fn items_duplicate_to_a_position_and_several_remove_at_once() {
 fn show_all_hidden_attributes() {
     let (mut s, id) = session_with_rect();
     run(&mut s, "effect.apply", json!({"effect": "distort.twist"}));
-    run(&mut s, "effect.apply", json!({"effect": "distort.roughen", "item": 1}));
+    run(&mut s, "effect.apply", json!({"effect": "distort.roughen", "row": 1}));
     assert!(s.execute("appearance.showAllHidden", &json!({})).is_err(), "nothing hidden yet");
     run(&mut s, "appearance.setItem", json!({"index": 0, "hidden": true}));
-    run(&mut s, "effect.setParams", json!({"index": 0, "hidden": true, "item": null}));
-    run(&mut s, "effect.setParams", json!({"index": 0, "hidden": true, "item": 1}));
+    run(&mut s, "effect.setParams", json!({"index": 0, "hidden": true, "row": null}));
+    run(&mut s, "effect.setParams", json!({"index": 0, "hidden": true, "row": 1}));
     assert!(node(&s, id).appearance.has_hidden());
     let r = run(&mut s, "appearance.showAllHidden", json!({}));
     assert_eq!(r["ids"], json!([id.0]));

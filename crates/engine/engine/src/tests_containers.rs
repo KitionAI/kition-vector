@@ -48,7 +48,7 @@ fn a_group_fill_paints_both_members_and_the_contents_slot_moves() {
     let mut s = session();
     let (g, [a, _]) = group(&mut s);
     run(&mut s, "appearance.addFill", json!({}));
-    run(&mut s, "paint.setFill", json!({"color": "#00ff00", "item": 0}));
+    run(&mut s, "paint.setFill", json!({"color": "#00ff00", "row": 0}));
     let n = node(&s, g);
     assert_eq!((n.appearance.items.len(), n.appearance.contents_at()), (1, 0));
     // The members keep their own fill; the group's paints over both of them.
@@ -74,14 +74,14 @@ fn appearance_commands_target_the_object_or_its_contents() {
     let mut s = session();
     let (g, [a, b]) = group(&mut s);
     let before = node(&s, a).appearance.items.len();
-    run(&mut s, "appearance.addStroke", json!({"target": "contents"}));
+    run(&mut s, "appearance.addStroke", json!({"scope": "contents"}));
     assert_eq!((node(&s, a).appearance.items.len(), node(&s, b).appearance.items.len()), (before + 1, before + 1));
     assert!(node(&s, g).appearance.items.is_empty());
-    run(&mut s, "effect.apply", json!({"effect": "stylize.dropShadow", "target": "contents"}));
+    run(&mut s, "effect.apply", json!({"effect": "stylize.dropShadow", "scope": "contents"}));
     assert_eq!((node(&s, a).appearance.effects.len(), node(&s, g).appearance.effects.len()), (1, 0));
     run(&mut s, "effect.apply", json!({"effect": "stylize.dropShadow"}));
     assert_eq!(node(&s, g).appearance.effects.len(), 1);
-    assert!(s.execute("appearance.addFill", &json!({"target": "inside"})).is_err());
+    assert!(s.execute("appearance.addFill", &json!({"scope": "inside"})).is_err());
     // Target Contents selects the members (what double-clicking the Contents row does).
     assert_eq!(run(&mut s, "appearance.targetContents", json!({}))["ids"], json!([a.0, b.0]));
     assert_eq!(s.doc().unwrap().selection.objects, vec![a, b]);

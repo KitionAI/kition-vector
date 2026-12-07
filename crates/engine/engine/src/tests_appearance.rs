@@ -42,19 +42,19 @@ fn stroke_set_with_item_changes_only_that_stroke() {
     let mut s = session();
     let id = rect(&mut s, 100.0);
     run(&mut s, "appearance.addStroke", json!({})); // [Fill, Stroke, Stroke]
-    run(&mut s, "stroke.set", json!({"item": 1, "dash": [4, 2], "weight": 6}));
+    run(&mut s, "stroke.set", json!({"row": 1, "dash": [4, 2], "weight": 6}));
     let n = node(&s, id);
     assert_eq!(stroke(&n, 1).dash.as_ref().unwrap().pattern, vec![4.0, 2.0]);
     assert_eq!(stroke(&n, 1).width, 6.0);
     assert!(stroke(&n, 2).dash.is_none());
     assert_eq!(stroke(&n, 2).width, 1.0);
-    run(&mut s, "stroke.setAdvanced", json!({"item": 1, "arrowScale": [0.5, 2]}));
+    run(&mut s, "stroke.setAdvanced", json!({"row": 1, "arrowScale": [0.5, 2]}));
     let n = node(&s, id);
     assert_eq!((stroke(&n, 1).arrow_scale, stroke(&n, 2).arrow_scale), ((50.0, 200.0), (100.0, 100.0)));
     // An explicit item must be a stroke; nothing changes when it is not.
-    assert!(s.execute("stroke.set", &json!({"item": 0, "weight": 9})).is_err());
-    assert!(s.execute("stroke.set", &json!({"item": 7, "weight": 9})).is_err());
-    assert!(s.execute("stroke.set", &json!({"item": "top", "weight": 9})).is_err());
+    assert!(s.execute("stroke.set", &json!({"row": 0, "weight": 9})).is_err());
+    assert!(s.execute("stroke.set", &json!({"row": 7, "weight": 9})).is_err());
+    assert!(s.execute("stroke.set", &json!({"row": "top", "weight": 9})).is_err());
     assert_eq!(stroke(&node(&s, id), 2).width, 1.0);
     // Without an item the top stroke changes.
     run(&mut s, "stroke.set", json!({"weight": 3}));
@@ -67,7 +67,7 @@ fn edit_gradient_on_the_lower_fill() {
     let mut s = session();
     let id = rect(&mut s, 100.0);
     run(&mut s, "appearance.addFill", json!({})); // [Fill, Stroke, Fill]
-    run(&mut s, "paint.editGradient", json!({"item": 0, "kind": "radial"}));
+    run(&mut s, "paint.editGradient", json!({"row": 0, "kind": "radial"}));
     let n = node(&s, id);
     let Paint::Gradient(g) = fill_paint(&n, 0) else { panic!("lower fill is not a gradient") };
     assert_eq!(g.gradient.kind, GradientKind::Radial);
@@ -122,7 +122,7 @@ fn active_item_targets_paint_and_proxies_and_clears_on_selection_change() {
     run(&mut s, "appearance.setActiveItem", json!({"index": 0}));
     run(&mut s, "paint.setFill", json!({"color": "#222222", "ids": [id.0]}));
     assert_eq!(fill_paint(&node(&s, id), 2).color().unwrap().to_hex(), "#222222");
-    run(&mut s, "paint.setFill", json!({"color": "#111111", "item": null}));
+    run(&mut s, "paint.setFill", json!({"color": "#111111", "row": null}));
     let n = node(&s, id);
     assert_eq!(fill_paint(&n, 2).color().unwrap().to_hex(), "#111111");
     assert_eq!(fill_paint(&n, 0).color().unwrap().to_hex(), "#ff0000");
@@ -149,7 +149,7 @@ fn item_rows_follow_remove_and_move() {
 fn transparency_goes_to_the_targeted_item() {
     let mut s = session();
     let id = rect(&mut s, 100.0);
-    run(&mut s, "transparency.set", json!({"item": 1, "opacity": 0.4, "blend": "multiply"}));
+    run(&mut s, "transparency.set", json!({"row": 1, "opacity": 0.4, "blend": "multiply"}));
     let n = node(&s, id);
     assert_eq!((stroke(&n, 1).opacity, stroke(&n, 1).blend), (0.4, BlendMode::Multiply));
     assert_eq!((n.opacity, n.blend), (1.0, BlendMode::Normal));
@@ -160,9 +160,9 @@ fn transparency_goes_to_the_targeted_item() {
     assert!((n.appearance.items[0].opacity() - 0.01).abs() < 1e-6);
     assert!(n.isolate);
     assert_eq!(n.opacity, 1.0);
-    run(&mut s, "transparency.set", json!({"item": null, "opacity": 0.5}));
+    run(&mut s, "transparency.set", json!({"row": null, "opacity": 0.5}));
     assert_eq!(node(&s, id).opacity, 0.5);
-    assert!(s.execute("transparency.set", &json!({"item": 9, "opacity": 0.5})).is_err());
+    assert!(s.execute("transparency.set", &json!({"row": 9, "opacity": 0.5})).is_err());
 }
 
 #[test]
@@ -191,7 +191,7 @@ fn text_items_take_item_paint() {
     let t = NodeId(run(&mut s, "text.add", json!({"x": 10, "y": 50, "text": "Hi"}))["id"].as_u64().unwrap());
     run(&mut s, "select.set", json!({"ids": [t.0]}));
     run(&mut s, "appearance.addFill", json!({}));
-    run(&mut s, "paint.setFill", json!({"item": 0, "color": "#ff0000"}));
+    run(&mut s, "paint.setFill", json!({"row": 0, "color": "#ff0000"}));
     let n = node(&s, t);
     assert_eq!(fill_paint(&n, 0).color().unwrap().to_hex(), "#ff0000");
     let kition_vector_doc::NodeKind::Text(tx) = &n.kind else { panic!() };
@@ -202,15 +202,15 @@ fn text_items_take_item_paint() {
 fn effects_land_on_the_targeted_item() {
     let mut s = session();
     let id = rect(&mut s, 100.0);
-    let r = run(&mut s, "effect.apply", json!({"effect": "distort.roughen", "item": 1}));
-    assert_eq!((r["index"].clone(), r["item"].clone()), (json!(0), json!(1)));
+    let r = run(&mut s, "effect.apply", json!({"effect": "distort.roughen", "row": 1}));
+    assert_eq!((r["index"].clone(), r["row"].clone()), (json!(0), json!(1)));
     let n = node(&s, id);
     assert_eq!(stroke(&n, 1).effects.len(), 1);
     assert!(n.appearance.effects.is_empty() && n.appearance.items[0].effects().is_empty());
     run(&mut s, "edit.undo", json!({}));
     assert!(stroke(&node(&s, id), 1).effects.is_empty());
-    assert!(s.execute("effect.apply", &json!({"effect": "distort.roughen", "item": 9})).is_err());
-    assert!(s.execute("effect.apply", &json!({"effect": "distort.roughen", "item": -1})).is_err());
+    assert!(s.execute("effect.apply", &json!({"effect": "distort.roughen", "row": 9})).is_err());
+    assert!(s.execute("effect.apply", &json!({"effect": "distort.roughen", "row": -1})).is_err());
     // The active item takes the Effect menu's effects (and its alias).
     run(&mut s, "appearance.setActiveItem", json!({"index": 0}));
     run(&mut s, "effect.apply", json!({"effect": "distort.twist"}));
@@ -229,7 +229,7 @@ fn effects_land_on_the_targeted_item() {
     assert_eq!(fx.iter().map(|e| (e.id.as_str(), e.visible)).collect::<Vec<_>>(), [("distort.twist", true), ("distort.twist", true)]);
     assert!(s.execute("effect.remove", &json!({"index": 5})).is_err());
     // `item: null` addresses the object's own effects.
-    run(&mut s, "effect.apply", json!({"effect": "stylize.dropShadow", "item": null}));
+    run(&mut s, "effect.apply", json!({"effect": "stylize.dropShadow", "row": null}));
     assert_eq!(node(&s, id).appearance.effects.len(), 1);
 }
 
@@ -243,7 +243,7 @@ fn per_fill_offset_path_renders() {
         kition_vector_render::Renderer::new().render(&s.doc().unwrap().doc, 400, 400, kition_vector_geom::Affine::IDENTITY, &Default::default())
     };
     assert_eq!(render(&s).pixel(90, 150)[3], 0);
-    run(&mut s, "effect.apply", json!({"effect": "path.offsetPath", "params": {"offset": 20}, "item": 0}));
+    run(&mut s, "effect.apply", json!({"effect": "path.offsetPath", "params": {"offset": 20}, "row": 0}));
     assert_eq!(node(&s, id).appearance.items[0].effects().len(), 1);
     let px = render(&s).pixel(90, 150);
     assert!(px[0] > 200 && px[3] > 200, "{px:?}");
@@ -314,8 +314,8 @@ fn clear_and_reduce_to_basic() {
     run(&mut s, "appearance.addStroke", json!({}));
     run(&mut s, "appearance.setItem", json!({"index": 2, "hidden": true, "color": "#00ff00"}));
     run(&mut s, "appearance.setItem", json!({"index": 1, "opacity": 0.5}));
-    run(&mut s, "effect.apply", json!({"effect": "distort.roughen", "item": 1}));
-    run(&mut s, "effect.apply", json!({"effect": "stylize.dropShadow", "item": null}));
+    run(&mut s, "effect.apply", json!({"effect": "distort.roughen", "row": 1}));
+    run(&mut s, "effect.apply", json!({"effect": "stylize.dropShadow", "row": null}));
     run(&mut s, "transparency.set", json!({"opacity": 0.4, "blend": "multiply"}));
     // Reduce keeps the topmost visible fill and stroke, plain, and the object's transparency.
     run(&mut s, "appearance.reduceToBasic", json!({}));
