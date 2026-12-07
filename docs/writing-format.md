@@ -28,6 +28,7 @@ Themes, layouts and every other parameter that takes one of a fixed list of valu
 | Parameter | Values | Commands |
 |---|---|---|
 | `align` | `topLeft`, `top`, `topRight`, `left`, `center`, `right`, `bottomLeft`, `bottom`, `bottomRight` | `linkedFile.placementOptions` |
+| `align` | `default`, `left`, `center`, `right` | `object.slice.options` |
 | `align` | `center`, `inside`, `outside` | `stroke.set` |
 | `alignToPath` | `ascender`, `descender`, `center`, `baseline` | `text.pathOptions` |
 | `antiAlias` | `none`, `art`, `type` | `file.export`, `file.exportForScreens`, `file.exportForWeb`, `asset.export`, `asset.settings.set` |
@@ -37,13 +38,12 @@ Themes, layouts and every other parameter that takes one of a fixed list of valu
 | `axis` | `horizontal`, `vertical`, `both` | `path.average` |
 | `axis` | `vertical`, `horizontal`, `free` | `path.mirrorCut` |
 | `background` | `transparent`, `white` | `file.rasterEffectsSettings` |
-| `background` | ``, `matte`, `#rrggbb` | `object.slice.options` |
 | `burasagari` | `none`, `standard`, `forced` | `text.setFormat` |
 | `byteOrder` | `little`, `big` | `file.export` |
 | `cap` | `butt`, `round`, `square` | `stroke.set` |
 | `case` | `upper`, `lower`, `title`, `sentence` | `text.changeCase` |
 | `category` | `document`, `objects`, `graphicStyles`, `spotColors`, `patterns`, `gradients`, `symbols`, `fonts`, `fontDetails`, `linkedImages`, `embeddedImages` | `file.getInfo` |
-| `category` | `Recent`, `Saved`, `Mobile`, `Web`, `Print`, `Film & Video`, `Art & Illustration`, `Branding`, `Social` | `file.newPresets` |
+| `category` | `recent`, `saved`, `mobile`, `web`, `print`, `filmAndVideo`, `artAndIllustration`, `branding`, `social` | `file.newPresets` |
 | `categoryTickLength` | `none`, `short`, `full` | `graph.setType` |
 | `charAlign` | `romanBaseline`, `emBoxTop`, `emBoxCenter`, `emBoxBottom`, `icfTop`, `icfBottom` | `text.add`, `text.setRangeStyle`, `text.setFormat` |
 | `colorModel` | `rgb`, `cmyk`, `gray` | `file.export` |
@@ -54,7 +54,7 @@ Themes, layouts and every other parameter that takes one of a fixed list of valu
 | `dither` | `none`, `diffusion`, `pattern`, `noise` | `file.export`, `file.exportForWeb` |
 | `dx` | `-1`, `0`, `1` | `object.nudge` |
 | `dy` | `-1`, `0`, `1` | `object.nudge`, `perspective.nudge` |
-| `effect` | `rainbow`, `skew`, `3dRibbon`, `stairStep`, `gravity` | `text.pathOptions` |
+| `effect` | `rainbow`, `skew`, `ribbon3d`, `stairStep`, `gravity` | `text.pathOptions` |
 | `encoding` | `utf8`, `utf16`, `latin1` | `file.export` |
 | `end` | `start`, `end` | `path.curvatureEdit` |
 | `fileFormat` | `windows`, `os2` | `file.export` |
@@ -68,7 +68,6 @@ Themes, layouts and every other parameter that takes one of a fixed list of valu
 | `format` | `kvector`, `template` | `file.serialize` |
 | `from` | `keep`, `smooth`, `corner` | `path.curvatureEdit` |
 | `gridSize` | `small`, `medium`, `large` | `file.setup` |
-| `hAlign` | `default`, `left`, `center`, `right` | `object.slice.options` |
 | `handle` | `in`, `out` | `object.blend.moveSpineAnchor` |
 | `handle` | `0`, `1`, `2`, `3` | `object.envelope.setMeshPoint`, `object.mesh.movePoint` |
 | `highlight` | `none`, `rasterizedRegions`, `transparentObjects`, `allAffected`, `expandedPatterns`, `outlinedStrokes`, `outlinedText`, `allRasterized` | `flattener.preview` |
@@ -81,11 +80,13 @@ Themes, layouts and every other parameter that takes one of a fixed list of valu
 | `joins` | `miter`, `round`, `bevel` | `object.path.offsetPath` |
 | `justify` | `auto`, `left`, `center`, `right`, `justifyAll` | `text.setStyle` |
 | `keep` | `left`, `right`, `top`, `bottom` | `path.mirrorCut` |
+| `kind` | `calligraphic`, `scatter`, `art`, `pattern`, `bristle` | `brush.new` |
+| `kind` | `column`, `stackedColumn`, `bar`, `stackedBar`, `line`, `area`, `scatter`, `pie`, `radar` | `graph.add`, `graph.setType` |
 | `kind` | `graphic`, `fillColor`, `strokeColor`, `charStyle`, `paraStyle` | `library.add`, `library.use`, `library.removeItem`, `library.moveItem` |
 | `kind` | `round`, `invertedRound`, `chamfer` | `object.setLiveShape` |
 | `kind` | `image`, `noImage`, `htmlText` | `object.slice.options` |
 | `kind` | `linear`, `radial`, `freeform` | `paint.editGradient` |
-| `kind` | `1`, `2`, `3` | `perspective.grid.set`, `perspective.grid.preset`, `perspective.grid.define` |
+| `kind` | `onePoint`, `twoPoint`, `threePoint` | `perspective.grid.set`, `perspective.grid.preset`, `perspective.grid.define` |
 | `kind` | `text`, `visibility` | `variable.define` |
 | `kinsoku` | `none`, `hard`, `soft` | `text.setFormat` |
 | `layout` | `gridByRow`, `gridByColumn`, `row`, `column` | `artboard.rearrange` |
@@ -134,6 +135,7 @@ Themes, layouts and every other parameter that takes one of a fixed list of valu
 | `rule` | `complementary`, `complementary2`, `splitComplementary`, `leftComplement`, `rightComplement`, `analogous`, `analogous2`, `monochromatic`, `shades`, `triad`, `triad2`, `triad3`, `tetrad`, `tetrad2`, `tetrad3`, `compound`, `compound2`, `highContrast`, `highContrast2`, `highContrast3`, `pentagram` | `color.harmony` |
 | `rule` | `nonZero`, `evenOdd` | `path.setFillRule` |
 | `sampleSize` | `1`, `3`, `5` | `eyedropper.setOptions` |
+| `scope` | `object`, `contents` | `appearance.addFill`, `appearance.addStroke`, `appearance.clear`, `appearance.reduceToBasic`, `appearance.setItem`, `appearance.removeItem`, `appearance.duplicateItem`, `appearance.moveItem`, `appearance.showAllHidden`, `graphicStyle.apply`, `effect.expandAppearance` |
 | `scope` | `selection`, `all` | `css.export` |
 | `scope` | `person`, `agent` | `edit.undo`, `edit.redo` |
 | `scope` | `selection`, `document` | `text.smartPunctuation` |
@@ -147,7 +149,6 @@ Themes, layouts and every other parameter that takes one of a fixed list of valu
 | `style` | `arc`, `arcLower`, `arcUpper`, `arch`, `bulge`, `shellLower`, `shellUpper`, `flag`, `wave`, `fish`, `rise`, `fisheye`, `inflate`, `squeeze`, `twist` | `object.envelope.makeWithWarp` |
 | `style` | `pencil`, `brush` | `path.freehand` |
 | `styling` | `presentation`, `style`, `entities`, `css` | `file.export` |
-| `target` | `object`, `contents` | `appearance.addFill`, `appearance.addStroke`, `appearance.clear`, `appearance.reduceToBasic`, `appearance.setItem`, `appearance.removeItem`, `appearance.duplicateItem`, `appearance.moveItem`, `appearance.showAllHidden`, `graphicStyle.apply`, `effect.expandAppearance` |
 | `target` | `workingCmyk`, `cmyk:<profile>`, `legacyMacRgb`, `srgb`, `monitorRgb`, `protanopia`, `deuteranopia` | `view.proofSetup` |
 | `tickLength` | `none`, `short`, `full` | `graph.setType` |
 | `tileType` | `grid`, `brickByRow`, `brickByColumn`, `hexByColumn`, `hexByRow` | `object.pattern.make`, `pattern.options` |
@@ -157,15 +158,13 @@ Themes, layouts and every other parameter that takes one of a fixed list of valu
 | `to` | `corner`, `smooth` | `path.convertAnchors`, `path.convertAnchor` |
 | `tool` | `warp`, `twirl`, `pucker`, `bloat`, `scallop`, `crystallize`, `wrinkle` | `object.liquify` |
 | `tool` | `shift`, `scrunch`, `size`, `spin`, `stain`, `screen`, `style` | `symbol.adjust` |
-| `type` | `calligraphic`, `scatter`, `art`, `pattern`, `bristle` | `brush.new` |
-| `type` | `column`, `stackedColumn`, `bar`, `stackedBar`, `line`, `area`, `scatter`, `pie`, `radar` | `graph.add`, `graph.setType` |
 | `units` | `px`, `pt`, `mm`, `cm`, `in` | `css.selection` |
-| `units` | `Pixels`, `Points`, `Picas`, `Inches`, `Millimeters`, `Centimeters`, `Feet`, `Yards`, `Meters`, `Feet & Inches` | `file.new` |
-| `units` | `Points`, `Picas`, `Inches`, `Millimeters`, `Centimeters`, `Pixels`, `Feet & Inches`, `Meters`, `Yards`, `Feet` | `file.setUnits` |
-| `vAlign` | `default`, `top`, `middle`, `baseline`, `bottom` | `object.slice.options` |
+| `units` | `pixels`, `points`, `picas`, `inches`, `millimeters`, `centimeters`, `feet`, `yards`, `meters`, `feetInches` | `file.new` |
+| `units` | `points`, `picas`, `inches`, `millimeters`, `centimeters`, `pixels`, `feetInches`, `meters`, `yards`, `feet` | `file.setUnits` |
 | `valueAxis` | `left`, `right`, `both` | `graph.setType` |
 | `variation` | `tintsShades`, `warmCool`, `vividMuted` | `color.harmony` |
 | `vertical` | `top`, `center`, `bottom` | `object.align`, `object.distribute` |
+| `verticalAlign` | `default`, `top`, `center`, `baseline`, `bottom` | `object.slice.options` |
 | `verticalAlign` | `top`, `center`, `bottom`, `justify` | `text.areaOptions` |
 | `view` | `tracingResult`, `tracingResultWithOutlines`, `outlines`, `outlinesWithSourceImage`, `sourceImage` | `imageTrace.make`, `imageTrace.setView` |
 | `which` | `in`, `out` | `path.setHandle` |
@@ -176,7 +175,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
 
 | Command | Parameter | Default |
 |---|---|---|
-| `file.new` | `height` | `792` |
+| `file.new` | `height` | `1056` |
 | `clipboard.exportPng` | `scale` | `1` |
 | `clipboard.importPdf` | `page` | `1` |
 | `recolor.apply` | `includeImages` | `true` |
@@ -186,14 +185,15 @@ Defaults the engine states in its schemas (other defaults are named in the param
 | `recolor.randomize` | `seed` | `0` |
 | `file.serialize` | `selectedOnly` | `false` |
 | `file.export` | `acknowledgeLoss` | `false` |
+| `file.export` | `alphaChannel` | `true` |
 | `file.export` | `alterPaths` | `false` |
 | `file.export` | `cmykPostScript` | `true` |
 | `file.export` | `compatibleGradients` | `false` |
 | `file.export` | `compress` | `true` |
 | `file.export` | `decimals` | `3` |
 | `file.export` | `depth` | `24` |
-| `file.export` | `ditherAmount` | `100` |
-| `file.export` | `dpi` | `72` |
+| `file.export` | `ditherAmount` | `1` |
+| `file.export` | `dpi` | `96` |
 | `file.export` | `embedIcc` | `true` |
 | `file.export` | `fewerTspans` | `false` |
 | `file.export` | `flipRows` | `false` |
@@ -214,7 +214,6 @@ Defaults the engine states in its schemas (other defaults are named in the param
 | `file.export` | `scale` | `1` |
 | `file.export` | `scaleLineweights` | `false` |
 | `file.export` | `scans` | `3` |
-| `file.export` | `transparency` | `true` |
 | `file.export` | `transparentPreview` | `true` |
 | `file.exportForScreens` | `fullDocument` | `false` |
 | `file.exportForScreens` | `includeBleed` | `false` |
@@ -225,20 +224,19 @@ Defaults the engine states in its schemas (other defaults are named in the param
 | `file.save` | `separateArtboards` | `false` |
 | `file.saveCopy` | `embedProfiles` | `true` |
 | `file.saveCopy` | `includeLinked` | `false` |
-| `file.saveCopy` | `pdfCompatible` | `false` |
 | `file.saveCopy` | `separateArtboards` | `false` |
 | `shape.polygon` | `sides` | `6` |
 | `shape.star` | `points` | `5` |
-| `shape.flare` | `brightness` | `30` |
+| `shape.flare` | `brightness` | `0.3` |
 | `shape.flare` | `diameter` | `100` |
-| `shape.flare` | `direction` | `45` |
-| `shape.flare` | `fuzziness` | `50` |
-| `shape.flare` | `growth` | `20` |
-| `shape.flare` | `largest` | `50` |
-| `shape.flare` | `longest` | `300` |
-| `shape.flare` | `opacity` | `50` |
+| `shape.flare` | `direction` | `-45` |
+| `shape.flare` | `fuzziness` | `0.5` |
+| `shape.flare` | `growth` | `0.2` |
+| `shape.flare` | `largest` | `0.5` |
+| `shape.flare` | `longest` | `3` |
+| `shape.flare` | `opacity` | `0.5` |
 | `shape.flare` | `pathLength` | `300` |
-| `shape.flare` | `rayFuzziness` | `100` |
+| `shape.flare` | `rayFuzziness` | `1` |
 | `shape.flare` | `rays` | `15` |
 | `shape.flare` | `rings` | `10` |
 | `shape.spiral` | `decay` | `80` |
@@ -284,7 +282,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
 | `edit.colors.overprintBlack` | `fill` | `true` |
 | `edit.colors.overprintBlack` | `includeCmyBlacks` | `false` |
 | `edit.colors.overprintBlack` | `includeSpotBlacks` | `false` |
-| `edit.colors.overprintBlack` | `percentage` | `100` |
+| `edit.colors.overprintBlack` | `percentage` | `1` |
 | `edit.colors.overprintBlack` | `remove` | `false` |
 | `edit.colors.overprintBlack` | `stroke` | `true` |
 | `swatch.setSpot` | `spot` | `true` |
@@ -292,8 +290,8 @@ Defaults the engine states in its schemas (other defaults are named in the param
 | `text.smartPunctuation` | `ellipsis` | `true` |
 | `text.smartPunctuation` | `quotes` | `true` |
 | `text.addInPath` | `vertical` | `false` |
-| `text.findFontFiles` | `maxSeconds` | `60` |
 | `text.findFontFiles` | `stop` | `false` |
+| `text.findFontFiles` | `timeLimit` | `60000` |
 | `file.documentColorMode` | `convert` | `true` |
 | `symbol.delete` | `expandInstances` | `true` |
 | `symbol.spray` | `radius` | `40` |
@@ -323,19 +321,19 @@ Defaults the engine states in its schemas (other defaults are named in the param
 | `file.package` | `linksFolder` | `true` |
 | `file.package` | `relink` | `true` |
 | `file.package` | `report` | `true` |
+| `file.exportForWeb` | `alphaChannel` | `true` |
 | `file.exportForWeb` | `artboard` | `0` |
 | `file.exportForWeb` | `clipToArtboard` | `true` |
 | `file.exportForWeb` | `colors` | `128` |
 | `file.exportForWeb` | `convertToSrgb` | `true` |
-| `file.exportForWeb` | `ditherAmount` | `100` |
+| `file.exportForWeb` | `ditherAmount` | `1` |
 | `file.exportForWeb` | `embedProfile` | `false` |
 | `file.exportForWeb` | `interlaced` | `false` |
 | `file.exportForWeb` | `lossy` | `0` |
 | `file.exportForWeb` | `optimized` | `true` |
-| `file.exportForWeb` | `percent` | `100` |
 | `file.exportForWeb` | `progressive` | `false` |
 | `file.exportForWeb` | `quality` | `60` |
-| `file.exportForWeb` | `transparency` | `true` |
+| `file.exportForWeb` | `scale` | `1` |
 | `file.exportForWeb` | `webSnap` | `0` |
 | `file.exportForWeb.preview` | `image` | `false` |
 | `file.exportForWeb.preview` | `kbps` | `56.6` |
@@ -364,18 +362,17 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `bleed` number or array or object
   - `cmyk` json, a CMYK document starts with CMYK swatches and stores the colours applied to it as CMYK; one of several alternative parameters
   - `colorMode` string, like rgb; one of several alternative parameters
-  - `created` number or null
-  - `height` number, default `792`, points
+  - `created` string or null
+  - `height` number, default `1056`, pixels
   - `landscape` json, swaps width and height to match; one of several alternative parameters
   - `name` string
   - `orientation` string, like portrait; one of several alternative parameters
   - `preset` string
   - `previewMode` string, one of `default` | `pixel` | `overprint`, overprint turns Overprint Preview on, pixel Pixel Preview in the app; default leaves both
   - `rasterEffectsPpi` integer, one of `72` | `150` | `300`, 1–2400
-  - `title` string
-  - `units` string, one of `Pixels` | `Points` | `Picas` | `Inches` | `Millimeters` | `Centimeters` | `Feet` | `Yards` | `Meters` | `Feet & Inches`, default: prefs unitsGeneral, as print presets; screen presets: Pixels
+  - `units` string, one of `pixels` | `points` | `picas` | `inches` | `millimeters` | `centimeters` | `feet` | `yards` | `meters` | `feetInches`, default: prefs unitsGeneral, as print presets; screen presets: pixels
   - `white` json, a white artboard background, not an object; one of several alternative parameters
-  - `width` number, points; default 612|"210 mm"
+  - `width` number, pixels; default 816|"210 mm"
 - `file.close` (writes): Closes the document at index (default the active one) without saving; use file.save first to keep changes.
   - `index` integer, a position counted from 0 (the first is 0)
 - `file.saveAs` (writes): Saves the document to a new path and format, after which the document takes that path, name and format (a template is always a copy).
@@ -387,16 +384,13 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `path` file
   - `svg` object
 - `file.saveCopy` (reads): Writes a copy of the document in the kit's own format (.kvector) to path while the document keeps its own path, title and modified state; other formats are file.export.
-  - `compress` boolean, gzip, default: the useCompression preference
-  - `embedProfiles` boolean, default `true`
+  - `embedProfiles` boolean, default `true`, the native save options, as file.save
   - `includeLinked` boolean, default `false`
   - `path` file
-  - `pdfCompatible` boolean, default `false`, the native save options, as file.save
   - `range` string, the artboards separateArtboards saves
   - `separateArtboards` boolean, default `false`
 - `file.saveAsTemplate` (writes): Writes the document as a native template that opens as a new untitled document; the document itself is unchanged.
   - `acknowledgeLoss` boolean, read by the command beside its listed parameters
-  - `compress` boolean
   - `format` string, read by the command beside its listed parameters
   - `modified` integer or string, read by the command beside its listed parameters
   - `options` object, read by the command beside its listed parameters
@@ -413,16 +407,16 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `crop` string, one of `crop` | `bounding` | `art` | `trim` | `bleed` | `media`, clipped to that page or artboard, default; the art's bounds; a PDF page's boxes
   - `dataBase64` string
   - `dxf` object, a .dxf drawing: fit fills the artboard under at, else the first; fitted or uncentred art lands with its drawing's artboard on that artboard, else it is centred on at
+  - `frame` object, {x, y, width, height} in px
   - `ids` array, read by the command beside its listed parameters
   - `link` boolean, default `true`, a raster image keeps its file's path; a Kition Vector document at path becomes one locked placed document showing artboard `page`, linked to the file and read again when it changes (linkedFile.update; saving it in this app updates it at once), drawn as vectors in every output; false: an editable copy of its art, as from dataBase64; other files are embedded
   - `name` string
   - `page` integer, default `1`, PDF/.ai page, or a native document's artboard
   - `password` string
   - `path` file
-  - `rect` number[]
   - `replace` boolean, default `false`, swap the one selected object, keeping its stacking place and transform; no at/rect
   - `template` boolean, default `false`, onto a new locked template layer below the current layer
-  - `text` object, UTF-8, or UTF-16 with a byte-order mark; other bytes as the platform's 8-bit set; the platform's 8-bit set; Windows-1252; Mac Roman; each block of lines becomes one paragraph; blank lines end paragraphs; drop blank lines; runs of n ≥ 2 spaces become a tab; a .txt file, placed as area type filling rect, the replaced object's bounds, or else the artboard less a 36 pt margin
+  - `text` object, UTF-8, or UTF-16 with a byte-order mark; other bytes as the platform's 8-bit set; the platform's 8-bit set; Windows-1252; Mac Roman; each block of lines becomes one paragraph; blank lines end paragraphs; drop blank lines; runs of n ≥ 2 spaces become a tab; a .txt file, placed as area type filling rect, the replaced object's bounds, or else the artboard less a 36 px margin
   - `thumbnail` number, read by the command beside its listed parameters
 
 ### (no menu)
@@ -460,8 +454,8 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `center` array, read by the command beside its listed parameters
   - `dx` number, read by the command beside its listed parameters
   - `dy` number, read by the command beside its listed parameters
-- `clipboard.exportPng` (reads): Answers the clipboard's objects as a PNG cropped to their visual bounds with a transparent background, at scale pixels per point.
-  - `scale` integer, default `1`, pixels per point, up to 64
+- `clipboard.exportPng` (reads): Answers the clipboard's objects as a PNG cropped to their visual bounds with a transparent background, at scale image pixels per drawing pixel.
+  - `scale` integer, default `1`, image pixels per drawing pixel, up to 64
 - `clipboard.exportPdf` (reads): Answers the clipboard's objects as a one-page PDF sized to their visual bounds, or null when the clipboard is empty. No parameters.
 - `clipboard.exportText` (reads): Answers the copied type objects' text, one object per line, or null unless every copied object is type. No parameters.
 - `clipboard.flavours` (reads): Answers the MIME types Copy offers other applications for the current clipboard, best first, according to the clipboard preferences.
@@ -479,7 +473,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `center` number[]
   - `dx` number, read by the command beside its listed parameters
   - `dy` number, read by the command beside its listed parameters
-  - `text` string
+  - `text` json
 - `clipboard.importPdf` (reads): Replaces the kit's clipboard with the objects of one page of a PDF (with its images and swatches); run edit.paste afterwards.
   - `artboard` integer, read by the command beside its listed parameters
   - `center` number[]
@@ -520,6 +514,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `file.export` (reads): Writes the document, chosen artboards (`pages`) or objects (`ids`, with `perObject` a file each) in another format (SVG, PDF, PNG, JPEG, WebP, TIFF, PSD, DXF, EPS and more) with that format's options: to `path`, or without one as base64 `dataBase64` (with `files` when the export writes several) for the host to write. Without `pages` a PDF holds every artboard and the other formats the current one (the artboard the selection is on, else the first). A parameter that does not apply to the format is refused. Never changes the document.
   - `acknowledgeLoss` boolean, default `false`, with path: write over the file the document was read from although the format keeps less
   - `advanced` object, Formats: pdf, ai.
+  - `alphaChannel` boolean, default `true`, Formats: gif. Png with colors.
   - `alterPaths` boolean, default `false`, Formats: dxf.
   - `antiAlias` string, one of `none` | `art` | `type`, Formats: png, jpg, webp, gif, tiff, bmp, tga, psd. Art: smooth edges; type: text snapped to pixels.
   - `background` string, Formats: png, jpg, webp, gif, tiff, bmp, tga, psd.
@@ -536,8 +531,8 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `decimals` integer, default `3`, Formats: svg, svgz. 1–7.
   - `depth` integer, default `24`, Formats: bmp, tga. Bmp: 1 black and white, 4|8 a palette by reduction and dither, 16, 24, 32 with alpha; tga: 16 one-bit alpha, 24, 32 with alpha.
   - `dither` string, one of `none` | `diffusion` | `pattern` | `noise`, Formats: gif, bmp. Png with colors.
-  - `ditherAmount` integer, default `100`, Formats: gif, bmp. Png with colors.
-  - `dpi` number, default `72`, Formats: png, jpg, webp, gif, tiff, bmp, tga, psd. Pixels per inch, stored in the file; the same value as scale × 72, and wins over it.
+  - `ditherAmount` integer, default `1`, Formats: gif, bmp. A ratio; png with colors.
+  - `dpi` number, default `96`, Formats: png, jpg, webp, gif, tiff, bmp, tga, psd. Pixels per inch, stored in the file; the same value as scale × 96, and wins over it.
   - `embedFonts` boolean, Formats: svg, svgz, eps. The fonts inside the file.
   - `embedIcc` boolean, default `true`, Formats: jpg, tiff, psd. The colour profile.
   - `embedProfiles` boolean, Formats: ai.
@@ -586,7 +581,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `reduction` string, one of `perceptual` | `selective` | `adaptive` | `web` | `blackWhite` | `gray`, Formats: gif, bmp. The palette; png with colors.
   - `responsive` boolean, default `false`, Formats: svg, svgz. No width and height.
   - `rle` boolean, default `false`, Formats: bmp. 4 and 8 bits, windows.
-  - `scale` number, default `1`, Formats: png, jpg, webp, gif, tiff, bmp, tga, psd, dxf. Raster formats: pixels per point, 1 the document's own size; dxf: drawing units per unit.
+  - `scale` number, default `1`, Formats: png, jpg, webp, gif, tiff, bmp, tga, psd, dxf. Raster formats: image pixels per drawing pixel, 1 the document's own size; dxf: drawing units per unit.
   - `scaleLineweights` boolean, default `false`, Formats: dxf.
   - `scans` integer, default `3`, Formats: jpg. 3–5, progressive.
   - `security` object, Formats: pdf, ai.
@@ -594,7 +589,6 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `standard` string, one of `none` | `pdfA2b` | `pdfX1a` | `pdfX3` | `pdfX4`, Formats: pdf, ai.
   - `styling` string, one of `presentation` | `style` | `entities` | `css`, Formats: svg, svgz.
   - `thumbnails` boolean, Formats: pdf, ai, eps.
-  - `transparency` boolean, default `true`, Formats: gif. Png with colors.
   - `transparentPreview` boolean, default `true`, Formats: eps.
   - `unit` string, Formats: dxf. Mm by default.
   - `useArtboards` boolean, Formats: svg, svgz, pdf, png, jpg, webp, gif, tiff, bmp, tga, psd, dxf, eps, emf, wmf. False: the bounds of the visible art instead of artboards; with ids, the objects' bounds.
@@ -602,8 +596,8 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `viewAfterSaving` boolean, Formats: pdf, ai.
 - `file.render` (reads): Draws one artboard as a PNG picture for an agent to look at (the artboard the selection is on unless target names one), at a scale or fitted to a largest size; answers the picture as base64 with its pixel size. Changes nothing.
   - `maxSize` number, the most pixels of the picture's longer side, at least 16; the scale is lowered to fit
-  - `scale` number, pixels per point, at most 16 (default 1)
-  - `target` string, "object" (default) or "contents": the objects themselves, or what their groups and layers hold
+  - `scale` number, image pixels per drawing pixel, at most 16 (default 1)
+  - `target` object, what to draw: {artboard} (from 1)
 - `command.batch` (writes): Runs a list of commands as one undo step and stops at the first error, rolling everything back; use it for multi-step edits that must succeed together.
   - `commands` object[], [{command, params}]
   - `label` string
@@ -616,7 +610,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `ids` array, read by the command beside its listed parameters
 - `file.save` (writes): Saves the document to its own file or to path in a format (native, template, PDF, SVG, AI) with that format's options; without a known path it answers the data and stays modified.
   - `acknowledgeLoss` boolean, read by the command beside its listed parameters
-  - `compress` boolean, native: gzip, default: the useCompression preference; .ai: compression.compressText, default true
+  - `compress` boolean, .ai: compression.compressText, default true
   - `embedProfiles` boolean, default `true`, carry the ICC profiles loaded from files that the document is tagged with; opening the file installs them where missing
   - `format` string, one of `kvector` | `template` | `pdf` | `svg` | `svgz` | `ai`, default: the path's extension, else the document's own format
   - `ids` array, read by the command beside its listed parameters
@@ -634,7 +628,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `options` object, read by the command beside its listed parameters
 - `shape.rectangle` (writes): Draws a rectangle at x, y with width and height (optional corner radius and rotation about its centre) in the current layer with the current paint; answers its id.
   - `height` number
-  - `radius` number, points
+  - `radius` number, pixels
   - `rotation` number, degrees; about centre
   - `width` number
   - `x` number
@@ -659,18 +653,18 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `radius2` number
   - `rotation` number, degrees
 - `shape.flare` (writes): Draws a lens flare (centre, halo, rays and rings) with the Flare tool's options; answers its id.
-  - `brightness` number, default `30`, percent
+  - `brightness` number, default `0.3`
   - `cx` number
   - `cy` number
-  - `diameter` number, default `100`, points
-  - `direction` number, default `45`, degrees
-  - `fuzziness` number, default `50`, percent
-  - `growth` number, default `20`, percent
-  - `largest` number, default `50`, percent
-  - `longest` number, default `300`, percent
-  - `opacity` number, default `50`, percent
-  - `pathLength` number, default `300`, points
-  - `rayFuzziness` number, default `100`, percent
+  - `diameter` number, default `100`, pixels
+  - `direction` number, default `-45`, degrees; clockwise from x+
+  - `fuzziness` number, default `0.5`
+  - `growth` number, default `0.2`
+  - `largest` number, default `0.5`
+  - `longest` number, default `3`
+  - `opacity` number, default `0.5`
+  - `pathLength` number, default `300`, pixels
+  - `rayFuzziness` number, default `1`
   - `rays` integer, default `15`
   - `rings` integer, default `10`
   - `seed` integer
@@ -716,15 +710,15 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `view.drawMode` (reads): Sets where new objects go: drawn normally, behind the selection, or inside the one selected path (no mode cycles through them).
   - `mode` string, one of `normal` | `behind` | `inside`
 - `text.add` (writes): Creates point or area type at x, y with text, size, font, colour and alignment options; answers its id. Use text.setText to change existing type.
-  - `area` object, {width, height, fit?: none|autoHeight|shrinkText, fitMinPercent?}
+  - `area` object
   - `charAlign` string, one of `romanBaseline` | `emBoxTop` | `emBoxCenter` | `emBoxBottom` | `icfTop` | `icfBottom`, default: emBoxTop and emBoxCenter while the interface is in Japanese, else romanBaseline
-  - `color` string
-  - `font` string
+  - `color` json
+  - `fontFamily` string
+  - `fontSize` number, pixels
+  - `fontStyle` json
   - `leadingModel` string, one of `romanBaseline` | `emBoxTop`
   - `placeholder` boolean, fill it with placeholder text instead, as the Type tools do with prefs placeholderText
-  - `size` number, points
-  - `style` string
-  - `text` string
+  - `text` json
   - `vertical` boolean, default `false`
   - `x` number
   - `y` number
@@ -748,17 +742,17 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `blend` string
   - `data` object, {key: "value" | null (removes it)} (the object's own data, SVG data-* attributes: {pivot: "100,180"} is data-pivot; file.node → attrs.data); removes it; the object's own data, SVG data-* attributes: {pivot: "100,180"} is data-pivot; file.node → attrs.data
   - `dataBase64` string, read by the command beside its listed parameters
+  - `hidden` boolean
   - `id` integer, object ID
   - `ids` integer[], object IDs
   - `isolate` boolean
-  - `item` string, read by the command beside its listed parameters
   - `knockout` string or boolean
   - `knockoutShape` boolean
   - `locked` boolean
   - `name` string
-  - `opacity` integer, 0 to 100
-  - `target` string, "object" (default) or "contents": the objects themselves, or what their groups and layers hold
-  - `visible` boolean
+  - `opacity` number, 0 to 1
+  - `row` integer or null, appearance row index (paint order); null: the topmost fill or stroke
+  - `scope` string, read by the command beside its listed parameters
 - `object.setBounds` (writes): Sets the selection's position and size as the Transform panel does, about one of nine reference points, optionally keeping proportions and scaling strokes and corners.
   - `corners` boolean
   - `height` number
@@ -779,12 +773,12 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `items` object[], several objects, each with its own corners, in place of ids and corners: the canvas's corner widgets across a selection
   - `kind` string, one of `round` | `invertedRound` | `chamfer`
   - `makeSidesEqual` boolean, default `true`, a polygon scaled unevenly: drops the uneven scale and shear, keeping its centre, angle and mean radius
-  - `pieEnd` number, degrees; an ellipse's pie, counterclockwise from 3 o'clock; 0 to 360 is the whole ellipse
+  - `pieEnd` number, degrees; an ellipse's pie, running clockwise from pieStart to pieEnd, measured clockwise from 3 o'clock; 0 to 360 is the whole ellipse
   - `pieStart` number
-  - `polygonAngle` number, degrees; counterclockwise from its first vertex straight up
-  - `polygonRadius` number, points; centre to vertex
-  - `radius` number, points
-  - `sideLength` number, points; sets the radius
+  - `polygonAngle` number, degrees; clockwise from its first vertex straight up
+  - `polygonRadius` number, pixels; centre to vertex
+  - `radius` number, pixels
+  - `sideLength` number, pixels; sets the radius
   - `sides` integer
 - `path.appendAnchor` (writes): Appends an anchor with optional handles to the end of the last open subpath of path id, as the Pen tool does.
   - `id` integer, object ID
@@ -819,7 +813,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `dy` number
   - `id` integer, object ID
   - `radius` number
-  - `tol` number, default `3`, points
+  - `tol` number, default `3`, pixels
   - `x` number
   - `y` number
 - `path.insertAnchor` (writes): Inserts an anchor on segment segment of subpath subpath of path id at parameter t without changing the path's shape.
@@ -854,49 +848,49 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `reset` boolean, read by the command beside its listed parameters
 - `magicWand.options` (reads): Answers the current Magic Wand settings: which attributes it compares and their tolerances. No parameters.
 - `paint.setFill` (writes): Sets the fill of the selection or ids (or the default fill) to a colour, a swatch, a gradient, a pattern or none; a global or spot swatch stays linked.
-  - `color` string or array or object
+  - `color` string or object
   - `focus` boolean, default `true`, false keeps the active proxy
-  - `gradient` object, {kind?: linear|radial|freeform, stops?: [{offset 0..1, color, opacity? 0..1 (or 0..100), midpoint? 0.13..0.87, swatch?: global or spot colour (or tint) swatch the stop links to (its colour comes from the swatch), tint?: 0..100}] (at least 2; default white→black), angle?: deg, start?: [x,y], end?: [x,y] (the vector in document coordinates, both or neither; type objects keep it in text space), aspect?: % (radial; without start/end the gradient is placed on each object's bounds), focal?: [x,y] (radial, with start/end: the focal point, where the first stop sits), swatch?: linked gradient swatch name}; or 0..100; or tint; its colour comes from the swatch; at least 2; default white→black; the vector in document coordinates, both or neither; type objects keep it in text space; radial; without start/end the gradient is placed on each object's bounds; radial, with start/end: the focal point, where the first stop sits
+  - `gradient` object, {kind?: linear|radial|freeform, stops?: [{offset 0..1, color, opacity? 0..1, midpoint? 0.13..0.87, swatch?: global or spot colour (or tint) swatch the stop links to (its colour comes from the swatch), tint?: 0..1}] (at least 2; default white→black), angle?: deg, start?: [x,y], end?: [x,y] (the vector in document coordinates, both or neither; type objects keep it in text space), aspect?: ratio (radial: height / width; without start/end the gradient is placed on each object's bounds), focal?: [x,y] (radial, with start/end: the focal point, where the first stop sits), swatch?: linked gradient swatch name}; or tint; its colour comes from the swatch; at least 2; default white→black; the vector in document coordinates, both or neither; type objects keep it in text space; radial: height / width; without start/end the gradient is placed on each object's bounds; radial, with start/end: the focal point, where the first stop sits
   - `id` integer, object ID
   - `ids` integer[], object IDs
-  - `item` integer or null
   - `keepModel` boolean, default `false`, in a CMYK document, RGB colours and gradient stops are stored as CMYK unless true; Gray stays Gray
   - `none` boolean, default `true`
   - `paint` object, read by the command beside its listed parameters
+  - `row` integer or null
+  - `scope` string, read by the command beside its listed parameters
   - `swatch` string, a global or spot colour stays linked, so swatch edits recolour it; a tint swatch links to its base at its tint; a gradient swatch is recorded as the gradient's swatch and fits each object, keeping its aspect; the built-in "[Registration]" prints on every plate
-  - `target` string, "object" (default) or "contents": the objects themselves, or what their groups and layers hold
-  - `tint` integer, 0 to 100; % of a global or spot `swatch`; default 100, or a tint swatch's own
+  - `tint` number, 0 to 1; of a global or spot `swatch`; default 1, or a tint swatch's own
 - `paint.setStroke` (writes): Sets the stroke paint of the selection or ids (or the default stroke) to a colour, a swatch, a gradient, a pattern or none; use stroke.set for weight and dashes.
-  - `color` string or array or object
+  - `color` string or object
   - `focus` boolean, default `true`, false keeps the active proxy
-  - `gradient` object, {kind?: linear|radial|freeform, stops?: [{offset 0..1, color, opacity? 0..1 (or 0..100), midpoint? 0.13..0.87, swatch?: global or spot colour (or tint) swatch the stop links to (its colour comes from the swatch), tint?: 0..100}] (at least 2; default white→black), angle?: deg, start?: [x,y], end?: [x,y] (the vector in document coordinates, both or neither; type objects keep it in text space), aspect?: % (radial; without start/end the gradient is placed on each object's bounds), focal?: [x,y] (radial, with start/end: the focal point, where the first stop sits), swatch?: linked gradient swatch name}; or 0..100; or tint; its colour comes from the swatch; at least 2; default white→black; the vector in document coordinates, both or neither; type objects keep it in text space; radial; without start/end the gradient is placed on each object's bounds; radial, with start/end: the focal point, where the first stop sits
+  - `gradient` object, {kind?: linear|radial|freeform, stops?: [{offset 0..1, color, opacity? 0..1, midpoint? 0.13..0.87, swatch?: global or spot colour (or tint) swatch the stop links to (its colour comes from the swatch), tint?: 0..1}] (at least 2; default white→black), angle?: deg, start?: [x,y], end?: [x,y] (the vector in document coordinates, both or neither; type objects keep it in text space), aspect?: ratio (radial: height / width; without start/end the gradient is placed on each object's bounds), focal?: [x,y] (radial, with start/end: the focal point, where the first stop sits), swatch?: linked gradient swatch name}; or tint; its colour comes from the swatch; at least 2; default white→black; the vector in document coordinates, both or neither; type objects keep it in text space; radial: height / width; without start/end the gradient is placed on each object's bounds; radial, with start/end: the focal point, where the first stop sits
   - `id` integer, object ID
   - `ids` integer[], object IDs
-  - `item` integer or null
   - `keepModel` boolean, default `false`, in a CMYK document, RGB colours and gradient stops are stored as CMYK unless true; Gray stays Gray
   - `none` boolean, default `true`
   - `paint` object, read by the command beside its listed parameters
+  - `row` integer or null
+  - `scope` string, read by the command beside its listed parameters
   - `swatch` string, a global or spot colour stays linked, so swatch edits recolour it; a tint swatch links to its base at its tint; a gradient swatch is recorded as the gradient's swatch and fits each object, keeping its aspect; the built-in "[Registration]" prints on every plate
-  - `target` string, "object" (default) or "contents": the objects themselves, or what their groups and layers hold
-  - `tint` integer, 0 to 100; % of a global or spot `swatch`; default 100, or a tint swatch's own
+  - `tint` number, 0 to 1; of a global or spot `swatch`; default 1, or a tint swatch's own
 - `paint.swap` (writes): Swaps the fill and stroke of the selection or ids and of the default paint.
   - `id` integer, object ID
   - `ids` integer[], object IDs
-- `paint.default` (writes): Resets the selection or ids and the default paint to a white fill and a 1 pt black stroke (type: black fill, no stroke).
+- `paint.default` (writes): Resets the selection or ids and the default paint to a white fill and a 1 px black stroke (type: black fill, no stroke).
   - `id` integer, object ID
   - `ids` integer[], object IDs
 - `paint.toggleActive` (reads): Brings the Fill or the Stroke proxy forward (or swaps them), which decides what paint.none and swatch clicks change; answers which is active.
   - `fill` boolean, true: bring the Fill proxy forward, false: the Stroke proxy; omitted: swap which is in front
 - `paint.none` (writes): Sets whichever of fill or stroke is active to None on the selection and defaults. No parameters.
 - `stroke.setAdvanced` (writes): Sets the Stroke panel's extras: arrowhead scale and swap, width-profile flip, and an art or pattern brush on the stroke.
-  - `arrowScale` array, [start %, end %]
+  - `arrowScale` number[], [start, end]; ratios, 1 = 100%
   - `brush` string or null
   - `flipProfile` string, one of `along` | `across`
   - `id` integer, object ID
   - `ids` integer[], object IDs
-  - `item` integer or null
+  - `row` integer or null
+  - `scope` string, read by the command beside its listed parameters
   - `swapArrows` boolean
-  - `target` string, "object" (default) or "contents": the objects themselves, or what their groups and layers hold
 - `stroke.widthProfile.add` (writes): Saves the selected stroke's variable width as a named width profile in the profile list; answers its name.
   - `name` string
 - `stroke.widthProfile.delete` (writes): Removes a saved width profile from the list (built-ins can't be deleted); strokes keep their widths.
@@ -905,60 +899,60 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `stroke.widthProfile.list` (reads): Answers the width profiles (built-in and saved) with their width points, and which one the selected stroke uses. No parameters.
 - `appearance.setItem` (writes): Edits one fill or stroke item of the targets' appearance stacks by index: its paint, opacity, blend, visibility or weight.
   - `blend` string
-  - `color` string, as paint.setFill; one of several alternative parameters
+  - `color` json, as paint.setFill; one of several alternative parameters
   - `gradient` object
+  - `hidden` boolean
   - `id` integer, object ID
   - `ids` integer[], object IDs
   - `index` integer
   - `keepModel` boolean, read by the command beside its listed parameters
   - `none` boolean
-  - `opacity` integer, 0 to 100
+  - `opacity` number, 0 to 1
   - `paint` object, read by the command beside its listed parameters
+  - `scope` string, one of `object` | `contents`
   - `swatch` string
-  - `target` string, one of `object` | `contents`
-  - `tint` integer, read by the command beside its listed parameters
-  - `visible` boolean
-  - `weight` number, points; strokes
+  - `tint` number, read by the command beside its listed parameters
+  - `weight` number, pixels; strokes
 - `appearance.removeItem` (writes): Removes fills or strokes by index from each target object's appearance stack.
   - `id` integer, object ID
   - `ids` integer[], object IDs
   - `index` json[], [..] (paint-order item indices); paint-order item indices; one of several alternative parameters
   - `indices` json[], [..] (paint-order item indices); paint-order item indices; one of several alternative parameters
-  - `target` string, one of `object` | `contents`
+  - `scope` string, one of `object` | `contents`
 - `appearance.addEffect` (writes): Applies a live effect with its parameters to the targets or one of their appearance items (the same as effect.apply).
   - `contents` json, contents: the objects inside groups and layers; one of several alternative parameters
   - `effect` string, the effect's catalogue id (`stylize.dropShadow`)
   - `id` integer or string, an object ID, or the effect's catalogue name
   - `ids` integer[], object IDs
-  - `item` json, appearance item index|null (apply to that fill/stroke only; omitted: the Appearance panel's active item, else the whole object); apply to that fill/stroke only; omitted: the Appearance panel's active item, else the whole object
   - `params` object, missing keys take the dialog defaults
-  - `target` string, like object; one of several alternative parameters
+  - `row` json, appearance row index|null (apply to that fill/stroke only; omitted: the Appearance panel's active item, else the whole object); apply to that fill/stroke only; omitted: the Appearance panel's active item, else the whole object
+  - `scope` string, like object; one of several alternative parameters
 - `appearance.moveItem` (writes): Moves an appearance item to another position in the targets' paint order.
   - `contents` integer
   - `from` integer or string
   - `id` integer, object ID
   - `ids` integer[], object IDs
-  - `target` string, one of `object` | `contents`
+  - `scope` string, one of `object` | `contents`
   - `to` integer
 - `appearance.copyFrom` (writes): Copies the appearance of object source onto ids or the selection, as the Eyedropper does, with options for what is picked up and applied.
   - `append` boolean
   - `apply` object
   - `ids` integer[], object IDs
-  - `item` string, read by the command beside its listed parameters
   - `pickUp` object
   - `reverse` boolean
+  - `row` integer or null, appearance row index (paint order); null: the topmost fill or stroke
+  - `scope` string, read by the command beside its listed parameters
   - `source` integer, object ID
-  - `target` string, "object" (default) or "contents": the objects themselves, or what their groups and layers hold
-- `appearance.setActiveItem` (reads): Chooses which appearance item of the first selected object later paint, stroke and effect commands target when they omit item.
+- `appearance.setActiveItem` (reads): Chooses which appearance item of the first selected object later paint, stroke and effect commands target when they omit row.
   - `index` integer or null
 - `appearance.targetContents` (reads): Selects the members of the selected groups and layers so later appearance edits apply to them, as double-clicking Contents does; answers the ids.
   - `id` integer, object ID
   - `ids` integer[], object IDs
-  - `target` string, "object" (default) or "contents": the objects themselves, or what their groups and layers hold
-- `appearance.transfer` (writes): Gives target the appearance and transparency of source (moving it, or copying with copy), as dragging a Layers panel target circle does.
+  - `scope` string, read by the command beside its listed parameters
+- `appearance.transfer` (writes): Gives object id the appearance and transparency of source (moving it, or copying with copy), as dragging a Layers panel target circle does.
   - `copy` boolean
+  - `id` integer, object ID
   - `source` integer, object ID
-  - `target` integer, object ID
 - `graphicStyle.list` (reads): Answers every graphic style with its fills, strokes, effects, transparency and the ids of objects linked to it.
   - `linked` boolean, read by the command beside its listed parameters
 - `graphicStyle.move` (writes): Moves a graphic style to position to in the list.
@@ -969,16 +963,15 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `swatch.list` (reads): Answers the document's swatches (colours, tints, gradients, patterns) with their kind, group, global/spot flags and colour values.
   - `group` string, only that colour group's swatches
 - `paint.setGradientGeom` (writes): Moves the selected objects' gradient vector (start, end), radial aspect and focal point, as the Gradient tool does.
-  - `aspect` number, percent; radial: the extent ellipse's height / width; default: kept
+  - `aspect` number, radial: the extent ellipse's height / width; default: kept
   - `end` number[], document coordinates; both or neither: omitted, the vector stays
   - `focal` array or null
   - `id` integer, object ID
   - `ids` integer[], object IDs
-  - `index` integer, read by the command beside its listed parameters
-  - `item` integer or null
+  - `row` integer or null
+  - `scope` string, read by the command beside its listed parameters
   - `start` number[]
   - `stroke` boolean, default: the targeted item's kind, else the active proxy
-  - `target` string, "object" (default) or "contents": the objects themselves, or what their groups and layers hold
 - `gradient.selectStop` (reads): Selects a stop of the gradient behind the active paint proxy so later stop edits act on it; null clears it.
   - `index` integer or null
 - `transparency.setOpacityMask` (writes): Changes the opacity masks of ids or the selection: clipping, inverted, disabled or linked.
@@ -1002,13 +995,13 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `layer.selectAll` (reads): Selects the visible, unlocked art of a layer (or the object itself), or adds it to the selection, as the Layers panel's selection column does.
   - `add` boolean
   - `id` integer, object ID
-- `layer.move` (writes): Moves (or copies) Layers panel rows above, below or inside a target row, as dragging in the panel does.
+- `layer.move` (writes): Moves (or copies) Layers panel rows above, below or inside the row `to`, as dragging in the panel does.
   - `add` boolean, read by the command beside its listed parameters
   - `copy` boolean
   - `id` integer, object ID
   - `ids` integer[], object IDs
   - `place` string, one of `above` | `below` | `inside`, default inside
-  - `target` integer, object ID
+  - `to` integer, object ID
 - `node.move` (writes): Puts a row at an index (0 = bottom) inside a parent layer or group, or at the top level.
   - `id` integer, object ID
   - `index` integer, a position counted from 0 (the first is 0)
@@ -1019,7 +1012,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `path.freehand` (writes): Draws a freehand path through points (with optional pen pressure), smoothed by fidelity, as the Pencil or Paintbrush does; can extend an existing path.
   - `closed` boolean
   - `extend` object
-  - `fidelity` number, points; 1.5
+  - `fidelity` number, pixels; 1.5
   - `fill` boolean
   - `points` array, pen pressure 0..1: the stroke keeps it, for Calligraphic brushes with Pressure variation; a point without one presses fully
   - `pressure` number, read by the command beside its listed parameters
@@ -1075,33 +1068,33 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `path.eraseRegion` (writes): Erases a round-brush stroke along points from the selected (or all) paths, as the Eraser does; answers the resulting ids.
   - `points` array
   - `pressure` number, read by the command beside its listed parameters
-  - `size` number, points; 10
+  - `size` number, pixels; 10
   - `x` number, read by the command beside its listed parameters
   - `y` number, read by the command beside its listed parameters
 - `path.eraseSegments` (writes): Erases the parts of the selected paths under a drag along points, as the Path Eraser does.
   - `points` array
   - `pressure` number, read by the command beside its listed parameters
-  - `width` number, points; 8
+  - `width` number, pixels; 8
   - `x` number, read by the command beside its listed parameters
   - `y` number, read by the command beside its listed parameters
 - `path.smoothRegion` (writes): Smooths the selected paths near a drag along points, reducing anchors; answers before and after anchor counts.
-  - `fidelity` number, points; 2.5
+  - `fidelity` number, pixels; 2.5
   - `points` array
   - `pressure` number, read by the command beside its listed parameters
-  - `radius` number, points; 12
+  - `radius` number, pixels; 12
   - `x` number, read by the command beside its listed parameters
   - `y` number, read by the command beside its listed parameters
 - `path.joinScrub` (writes): Joins the open-path endpoints a scrub along points passes over, as the Join tool does; answers the joined path's id.
   - `points` array
   - `pressure` number, read by the command beside its listed parameters
-  - `tolerance` number, points; 12
+  - `tolerance` number, pixels; 12
   - `x` number, read by the command beside its listed parameters
   - `y` number, read by the command beside its listed parameters
 - `path.blob` (writes): Paints a filled brush shape along points and merges it with touching blobs of the same colour, as the Blob Brush does.
   - `merge` boolean, default `true`
   - `points` array
   - `pressure` number, read by the command beside its listed parameters
-  - `size` number, points; 10
+  - `size` number, pixels; 10
   - `x` number, read by the command beside its listed parameters
   - `y` number, read by the command beside its listed parameters
 - `object.distort` (writes): Warps the selection or ids projectively so its bounds' four corners land on the given points, as Free Distort does.
@@ -1113,21 +1106,21 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `orientation` string, read by the command beside its listed parameters
   - `vertical` number, read by the command beside its listed parameters
 - `paint.sampleColor` (writes): Samples a colour into the active fill or stroke (and the selection), or into one stop of the gradient behind the proxy.
-  - `color` string
+  - `color` json
   - `focus` json
   - `id` integer, object ID
   - `ids` integer[], object IDs
-  - `item` json, appearance item index|null
   - `keepModel` boolean, as paint.setFill
+  - `row` json, appearance row index|null
   - `stop` integer, a position counted from 0 (the first is 0)
   - `stroke` boolean, default: whichever proxy is active
 - `eyedropper.setOptions` (reads): Sets which attributes the Eyedropper picks up and applies and its image sample size; affects appearance.copyFrom.
   - `apply` object, {appearance?: {transparency?, fill?: {color?, transparency?, overprint?}, stroke?: {color?, transparency?, overprint?, weight?, cap?, join?, miter?, dash?}}, character?, paragraph?} (bools; a bool for a branch sets all of it); bools; a bool for a branch sets all of it
   - `ids` array, read by the command beside its listed parameters
-  - `item` string, read by the command beside its listed parameters
   - `pickUp` object
+  - `row` integer or null, appearance row index (paint order); null: the topmost fill or stroke
   - `sampleSize` integer, one of `1` | `3` | `5`, pixels square averaged when sampling an image: point, 3×3, 5×5
-  - `target` string, "object" (default) or "contents": the objects themselves, or what their groups and layers hold
+  - `scope` string, read by the command beside its listed parameters
 - `artboard.move` (writes): Moves an artboard by dx, dy with the art fully inside it (or leaves it and moves copies with copy).
   - `copy` boolean
   - `dx` number
@@ -1140,46 +1133,46 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `effect` string, the effect's catalogue id (`stylize.dropShadow`)
   - `id` integer or string, an object ID, or the effect's catalogue name
   - `ids` integer[], object IDs
-  - `item` integer or null
   - `params` object, missing keys take the dialog defaults
-  - `target` string, like object; one of several alternative parameters
+  - `row` integer or null
+  - `scope` string, like object; one of several alternative parameters
 - `effect.list` (reads): Answers the catalogue of live effects with their parameters and defaults, and the effects applied to the selection.
   - `id` integer, object ID
   - `ids` integer[], object IDs
-  - `target` string, "object" (default) or "contents": the objects themselves, or what their groups and layers hold
+  - `scope` string, read by the command beside its listed parameters
 - `effect.remove` (writes): Removes the effect at index from the selection's (or one appearance item's) effect list.
   - `id` integer, object ID
   - `ids` integer[], object IDs
   - `index` integer, position in the effect list
-  - `item` integer or null
-  - `target` string, "object" (default) or "contents": the objects themselves, or what their groups and layers hold
+  - `row` integer or null
+  - `scope` string, read by the command beside its listed parameters
 - `effect.setParams` (writes): Changes the parameters or visibility of the effect at index on the selection or ids.
+  - `hidden` boolean
   - `id` integer, object ID
   - `ids` integer[], object IDs
   - `index` integer
-  - `item` integer or null
   - `params` object, merged into the current parameters
-  - `target` string, "object" (default) or "contents": the objects themselves, or what their groups and layers hold
-  - `visible` boolean
+  - `row` integer or null
+  - `scope` string, read by the command beside its listed parameters
 - `effect.duplicate` (writes): Inserts a copy of the effect at index right after it.
   - `id` integer, object ID
   - `ids` integer[], object IDs
   - `index` integer
-  - `item` integer or null
-  - `target` string, "object" (default) or "contents": the objects themselves, or what their groups and layers hold
+  - `row` integer or null
+  - `scope` string, read by the command beside its listed parameters
 - `effect.move` (writes): Moves an effect within an effect list or between appearance items.
   - `copy` boolean, copy instead of move, as Alt-dragging the row
   - `from` integer, position in the source list
-  - `fromItem` integer or null
+  - `fromRow` integer or null
   - `id` integer, object ID
   - `ids` integer[], object IDs
-  - `target` string, "object" (default) or "contents": the objects themselves, or what their groups and layers hold
+  - `scope` string, read by the command beside its listed parameters
   - `to` integer, its position in the destination list afterwards
-  - `toItem` integer or null
+  - `toRow` integer or null
 - `text.setText` (writes): Replaces the contents of type objects id or ids with text, keeping the first run's style.
   - `id` integer, object ID
   - `ids` integer[], object IDs
-  - `text` string
+  - `text` json
 - `text.reshapeArea` (writes): Moves anchors of an area type frame by dx, dy so the text reflows, as dragging a frame corner does.
   - `anchors` array
   - `dx` number
@@ -1189,21 +1182,21 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `end` integer, 0 to 255
   - `features` string[]
   - `fill` string, a colour such as #rrggbb
-  - `font` string
+  - `fontFamily` string
+  - `fontSize` number, pixels
+  - `fontStyle` json
   - `id` integer, object ID
   - `ids` integer[], object IDs
-  - `item` string, read by the command beside its listed parameters
   - `justify` string, one of `auto` | `left` | `center` | `right` | `justifyAll`, the start of each paragraph's direction
   - `leading` number or string
-  - `size` number, points
+  - `row` integer or null, appearance row index (paint order); null: the topmost fill or stroke
+  - `scope` string, read by the command beside its listed parameters
   - `start` integer, 0 to 255
-  - `style` string
-  - `target` string, "object" (default) or "contents": the objects themselves, or what their groups and layers hold
   - `tracking` number
 - `object.maskImage` (writes): Clips the selected image with a rectangle around it and selects that clipping path for cropping by its handles. No parameters.
 - `object.blend.info` (reads): Answers the options of the first selected blend (spacing, steps, distance, orientation, keys, spine), else the defaults new blends get.
+  - `scope` string, read by the command beside its listed parameters
   - `starts` array, read by the command beside its listed parameters
-  - `target` string, "object" (default) or "contents": the objects themselves, or what their groups and layers hold
 - `object.blend.moveSpineAnchor` (writes): Moves a point of a blend's spine, or one of its handles, to x, y.
   - `anchor` integer, a position counted from 0 (the first is 0)
   - `handle` string, one of `in` | `out`
@@ -1228,7 +1221,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `x` number
   - `y` number
 - `object.mesh.setPointColor` (writes): Sets the colour and opacity of one point of a gradient mesh.
-  - `color` string
+  - `color` json
   - `id` integer, object ID
   - `index` integer, a position counted from 0 (the first is 0)
   - `opacity` number, 0 to 1
@@ -1239,7 +1232,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `x` number
   - `y` number
 - `object.mesh.addLine` (writes): Adds a mesh row and column through x, y to a gradient mesh or mesh envelope; answers the new point's index.
-  - `color` string
+  - `color` json
   - `id` integer, object ID
   - `x` number
   - `y` number
@@ -1247,16 +1240,16 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `id` integer, object ID
   - `index` integer, a position counted from 0 (the first is 0)
 - `color.harmony` (reads): Answers a colour harmony (complementary, triad, analogous, shades and more) built from a base colour, optionally snapped to a swatch library; changes nothing.
-  - `amount` integer, 0 to 100; 50; how far the outermost steps go
-  - `color` string
+  - `amount` json, ratio 0..1 (0.5; how far the outermost steps go); 0.5; how far the outermost steps go
+  - `color` json
   - `limitTo` string
-  - `rule` string, one of `complementary` | `complementary2` | `splitComplementary` | `leftComplement` | `rightComplement` | `analogous` | `analogous2` | `monochromatic` | `shades` | `triad` | `triad2` | `triad3` | `tetrad` | `tetrad2` | `tetrad3` | `compound` | `compound2` | `highContrast` | `highContrast2` | `highContrast3` | `pentagram`, or its label
+  - `rule` string, one of `complementary` | `complementary2` | `splitComplementary` | `leftComplement` | `rightComplement` | `analogous` | `analogous2` | `monochromatic` | `shades` | `triad` | `triad2` | `triad3` | `tetrad` | `tetrad2` | `tetrad3` | `compound` | `compound2` | `highContrast` | `highContrast2` | `highContrast3` | `pentagram`
   - `steps` integer, 1 to 20; 4
   - `variation` string, one of `tintsShades` | `warmCool` | `vividMuted`
 - `color.loadProfile` (writes): Registers an ICC colour profile from a file (native app only) so it can be used as a working space; answers its name and kind.
   - `path` file, .icc/.icm file
 - `color.convert` (reads): Converts a colour to RGB, CMYK, grey or Lab through the working spaces and answers its values, hex and whether it is out of gamut.
-  - `color` string
+  - `color` json
   - `intent` string, one of `perceptual` | `relative` | `saturation` | `absolute`
   - `to` string, one of `rgb` | `cmyk` | `gray` | `lab`
 - `color.gamutCheck` (reads): Answers the colours of the selection (or document) that can't print in the working CMYK, with how far out and how often used.
@@ -1276,50 +1269,50 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `end` integer, 0 to 255
   - `id` integer, object ID
   - `insert` string
-  - `runs` object[]
+  - `runs` object[], [{text, style}]
   - `start` integer, 0 to 255
 - `text.setRangeStyle` (writes): Sets character attributes on a byte range of one type object (default all its text): font, size, leading, tracking, kerning, scale, rotation, fill, stroke and more.
   - `allCaps` boolean
-  - `baselineShift` number, points
+  - `baselineShift` number, pixels
   - `charAlign` string, one of `romanBaseline` | `emBoxTop` | `emBoxCenter` | `emBoxBottom` | `icfTop` | `icfBottom`
   - `end` integer, 0 to 255; default: all text
   - `features` string[]
   - `fill` string, a colour such as #rrggbb
-  - `font` string
-  - `hScale` number, percent
+  - `fontFamily` string
+  - `fontSize` number, pixels
+  - `fontStyle` json
+  - `hScale` number
   - `id` integer, object ID
   - `kerning` number or string
   - `leading` number or string
   - `position` string, one of `normal` | `superscript` | `subscript`, sizes from Document Setup
-  - `rotation` number, degrees
-  - `size` number, points
+  - `rotation` number, degrees; clockwise: from x+ toward y+
   - `smallCaps` boolean
   - `start` integer, 0 to 255
   - `strikethrough` boolean
   - `stroke` string, a colour such as #rrggbb
   - `strokeOptions` object, {weight?, cap?, join?, miterLimit?, dash?, dashOffset?, alignDashes?} (as stroke.set: the character stroke); as stroke.set: the character stroke
-  - `strokeWidth` number, points
-  - `style` string
+  - `strokeWidth` number, pixels
   - `tracking` number
   - `underline` boolean
-  - `vScale` number, percent
+  - `vScale` number
 - `text.getRange` (reads): Answers a type object's text (or a byte range of it) with its styled runs and length; the document is unchanged.
-  - `end` number
+  - `end` json
   - `id` integer, object ID
-  - `start` number
+  - `start` json
 - `text.addInPath` (writes): Puts new type inside a closed path (area type) or along a path (type on a path) with text, font and fit options; answers its id.
   - `at` number[], on-path start: nearest point
   - `charAlign` string
-  - `color` string, as text.add
+  - `color` json, as text.add
   - `fit` string, one of `none` | `autoHeight` | `shrinkText`
-  - `fitMinPercent` number
-  - `font` string
+  - `fitMinScale` number
+  - `fontFamily` string
+  - `fontSize` number
+  - `fontStyle` json
   - `leadingModel` string, one of `romanBaseline` | `emBoxTop`
   - `mode` string, one of `area` | `onPath`
   - `path` integer, object ID
   - `placeholder` boolean, placeholder text instead, as text.add
-  - `size` number
-  - `style` string
   - `text` string, like
   - `vertical` boolean, default `false`
 - `text.step` (writes): Steps a type attribute (size, leading, tracking, kerning, baseline shift) up or down by the preference increments.
@@ -1374,16 +1367,16 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `text.fonts` (reads): Answers the fonts the document's type uses, with how they resolve (exact, substitute, missing) and missing glyphs.
   - `selectionOnly` boolean
 - `text.replaceFont` (writes): Replaces one font (family and optionally style) with another in all text or only the selection; answers runs changed.
-  - `family` string, read by the command beside its listed parameters
-  - `from` object
+  - `fontFamily` string, read by the command beside its listed parameters
+  - `fontStyle` string, read by the command beside its listed parameters
+  - `from` object, {fontFamily, fontStyle?}
   - `selectionOnly` boolean
-  - `style` string, read by the command beside its listed parameters
-  - `to` object, any of its names; stored as the font's own family name
+  - `to` object, {fontFamily (any of its names; stored as the font's own family name), fontStyle?}; any of its names; stored as the font's own family name
 - `select.font` (reads): Selects the type objects that use a font family (and style); answers the count.
-  - `family` string
-  - `style` string
+  - `fontFamily` string
+  - `fontStyle` json
 - `text.fontList` (reads): Answers the font families available to the kit (bundled, added and installed), by their canonical names for text.setStyle.
-  - `family` string
+  - `fontFamily` string
   - `selectionOnly` boolean, read by the command beside its listed parameters
 - `text.rescanFonts` (writes): Rescans the system font folders for fonts installed or removed since start; text in newly available fonts redraws.
   - `selectionOnly` boolean, read by the command beside its listed parameters
@@ -1392,10 +1385,10 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `text.findFontFiles` (reads): Searches a folder for font files matching the document's missing fonts (or given ones) and answers what it found.
   - `dataBase64` string, read by the command beside its listed parameters
   - `folder` file, an absolute path
-  - `fonts` object[], 1 to 1000; default: the active document's missing fonts, as text.missingFonts lists them
-  - `maxSeconds` integer, default `60`, 1 to 600
+  - `fonts` object[], [{fontFamily, fontStyle?}] (1 to 1000; default: the active document's missing fonts, as text.missingFonts lists them); 1 to 1000; default: the active document's missing fonts, as text.missingFonts lists them
   - `selectionOnly` boolean, read by the command beside its listed parameters
   - `stop` boolean, default `false`, true: stop the last search
+  - `timeLimit` integer, default `60000`, integer ms, 1000 to 600000
 - `text.addFontFiles` (reads): Copies font files found by text.findFontFiles into the kit's own Fonts folder so they become available.
   - `files` file[], [paths the last text.findFontFiles search found] (1 to 1000); 1 to 1000
   - `selectionOnly` boolean, read by the command beside its listed parameters
@@ -1404,9 +1397,9 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `categories` json[], [..]
   - `csv` string
   - `height` number
+  - `kind` string, one of `column` | `stackedColumn` | `bar` | `stackedBar` | `line` | `area` | `scatter` | `pie` | `radar`
   - `rows` array[], [[number|null]]
   - `series` json[], [..]
-  - `type` string, one of `column` | `stackedColumn` | `bar` | `stackedBar` | `line` | `area` | `scatter` | `pie` | `radar`
   - `width` number
   - `x` number
   - `y` number
@@ -1419,7 +1412,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `guide.add` (writes): Adds a vertical or horizontal ruler guide at a position, across the canvas or one artboard, on a layer.
   - `artboard` integer, a position counted from 0 (the first is 0); an artboard guide: it runs across that artboard only and moves, is copied and is deleted with it; default a canvas guide, across the whole canvas
   - `layer` integer, object ID
-  - `pos` number, points; x for vertical, y for horizontal
+  - `pos` number, pixels; x for vertical, y for horizontal
   - `vertical` boolean
 - `guide.list` (reads): Answers the ruler guides with their orientation, position, selection, artboard and layer. No parameters.
 - `guide.select` (writes): Selects ruler guides by index on their own (or toggles them), deselecting art.
@@ -1432,7 +1425,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `dx` number, read by the command beside its listed parameters
   - `dy` number, read by the command beside its listed parameters
   - `index` integer, a position counted from 0 (the first is 0)
-  - `pos` number, points
+  - `pos` number, pixels
 - `guide.setLayer` (writes): Moves ruler guides (by index or the selected ones) to a layer; answers how many.
   - `index` integer, a position counted from 0 (the first is 0)
   - `indexes` array
@@ -1452,7 +1445,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `index` integer, a position counted from 0 (the first is 0)
 - `text.setFormat` (writes): Sets character and paragraph formats on type: kerning, baseline shift, scaling, rotation, underline, caps, position, indents, spacing and alignment.
   - `allCaps` boolean
-  - `baselineShift` number, points
+  - `baselineShift` number, pixels
   - `burasagari` string, one of `none` | `standard` | `forced`, Paragraph panel menu › Burasagari None/Regular/Force: an East Asian comma or full stop ending an area type line hangs outside it: when it doesn't fit, or always; new type: "standard"
   - `charAlign` string, one of `romanBaseline` | `emBoxTop` | `emBoxCenter` | `emBoxBottom` | `icfTop` | `icfBottom`, where characters smaller than the largest on their line line up with it
   - `composer` string, like singleLine; one of several alternative parameters
@@ -1461,11 +1454,10 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `end` integer, 0 to 255
   - `everyLine` json, line breaking, Every-line by default; one of several alternative parameters
   - `firstLineIndent` number
-  - `hScale` number, percent
+  - `hScale` number
   - `hyphenate` boolean
   - `id` integer, object ID
   - `ids` integer[], object IDs
-  - `item` string, read by the command beside its listed parameters
   - `kerning` number or string
   - `kinsoku` string, one of `none` | `hard` | `soft`, Kinsoku Set: Soft lets 々, ー and small kana start a line
   - `leadingModel` string, like romanBaseline; one of several alternative parameters
@@ -1474,27 +1466,28 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `mojikumi` string, like none; one of several alternative parameters
   - `position` string, one of `normal` | `superscript` | `subscript`, sizes from Document Setup
   - `rightIndent` number
-  - `rotation` number, degrees
+  - `rotation` number, degrees; clockwise: from x+ toward y+
+  - `row` integer or null, appearance row index (paint order); null: the topmost fill or stroke
+  - `scope` string, read by the command beside its listed parameters
   - `smallCaps` boolean
-  - `spaceAfter` number, points; ±1296
+  - `spaceAfter` number, pixels; ±1296
   - `spaceBefore` number
   - `start` integer, 0 to 255
   - `strikethrough` boolean
-  - `target` string, "object" (default) or "contents": the objects themselves, or what their groups and layers hold
   - `underline` boolean
-  - `vScale` number, percent
+  - `vScale` number
 - `shapeBuilder.merge` (writes): Merges (or erases) the regions a drag along points passes through, as the Shape Builder does; see shapeBuilder.regions for the regions.
   - `erase` boolean, erase mode, Alt: deletes the regions touched, and the pieces of unfilled open paths and the edges (outline pieces between the points where paths meet; see shapeBuilder.regions) within tolerance; a deleted edge opens its path there, and edges bounding a deleted region go with it
   - `fill` string or object
   - `id` integer, object ID
   - `ids` integer[], object IDs
   - `points` array, drag path; one point = click
-  - `tolerance` number, points; 2, erase only
+  - `tolerance` number, pixels; 2, erase only
 - `shapeBuilder.regions` (reads): Answers the faces, line pieces and edges the Shape Builder sees among the selected or given paths, with their bounds and sources.
   - `id` integer, object ID
   - `ids` integer[], object IDs
 - `livePaint.fill` (writes): Fills the Region Paint face containing a point with a colour, swatch, gradient or none.
-  - `color` string, default: current fill; one of several alternative parameters
+  - `color` json, default: current fill; one of several alternative parameters
   - `gradient` object
   - `group` integer, object ID
   - `id` integer, object ID
@@ -1504,9 +1497,9 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `paint` object, read by the command beside its listed parameters
   - `point` number[]
   - `swatch` string
-  - `tint` integer, read by the command beside its listed parameters
+  - `tint` number, read by the command beside its listed parameters
 - `livePaint.strokeEdge` (writes): Paints the Region Paint edge nearest a point with a stroke colour, swatch or none and a width.
-  - `color` string, default: current stroke; one of several alternative parameters
+  - `color` json, default: current stroke; one of several alternative parameters
   - `gradient` string, read by the command beside its listed parameters
   - `group` integer, object ID
   - `keepModel` boolean, read by the command beside its listed parameters
@@ -1514,9 +1507,9 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `paint` object, read by the command beside its listed parameters
   - `point` number[]
   - `swatch` string
-  - `tint` integer, read by the command beside its listed parameters
-  - `tolerance` number, points; 4
-  - `width` number, points; default: current weight
+  - `tint` number, read by the command beside its listed parameters
+  - `tolerance` number, pixels; 4
+  - `width` number, pixels; default: current weight
 - `livePaint.info` (reads): Answers a Region Paint group's faces with their fills and edges with their strokes.
   - `group` integer, object ID
   - `id` integer, object ID
@@ -1529,7 +1522,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `shaper.scribble` (writes): Applies a Shaper tool scribble along points: removes fills, merges regions or erases stroke pieces of nearby art.
   - `ids` integer[], object IDs
   - `points` array
-  - `tolerance` number, points; 4
+  - `tolerance` number, pixels; 4
 - `shaper.select` (writes): Selects a Shaper group then a face at a point, or enters construction isolation to select an original path.
   - `point` number[]
   - `source` boolean
@@ -1548,19 +1541,19 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `brush.new` (writes): Creates a calligraphic, scatter, art, pattern or bristle brush, from parameters or the selected art; answers its name.
   - `id` integer, object ID
   - `ids` integer[], object IDs
+  - `kind` string, one of `calligraphic` | `scatter` | `art` | `pattern` | `bristle`
   - `name` string
   - `params` object
-  - `type` string, one of `calligraphic` | `scatter` | `art` | `pattern` | `bristle`
 - `brush.delete` (writes): Deletes a brush; strokes using it become plain strokes.
   - `name` string
 - `brush.duplicate` (writes): Duplicates a brush under a new name and answers it.
   - `name` string
   - `newName` string
 - `brush.options` (writes): Changes a brush's definition fields (see brush.get); out-of-range values are clamped.
+  - `kind` string, read by the command beside its listed parameters
   - `name` string
   - `newName` string
-  - `params` object, {…fields to change (brush.get shows them; values outside their ranges are clamped). calligraphic: angle −180..180°, roundness 0..100%, size 0..1296 pt, variation: [angle°, roundness%, size pt], modes: [fixed|random|pressure for angle, roundness, size] (pressure goes from value − variation at the lightest pen pressure to value + variation at the heaviest). scatter: size [a, b] 1..10000%, spacing [a, b] 1..10000%, scatter [a, b] −1000..1000%, rotation [a, b] −180..180°, modes: [fixed|random|pressure for size, spacing, scatter, rotation] (fixed: a; random: between a and b; pressure: a at the lightest pen pressure to b at the heaviest), rotation_relative_to_path. art: width 1..1000%, scale: {mode: proportional|stretch|betweenGuides, start, end: 0..1 of the art length}, direction: leftToRight|rightToLeft|topToBottom|bottomToTop, flip_along, flip_across. pattern: scale 1..10000%, spacing 0..10000%, fit: stretch|addSpace|approximate, flip_along, flip_across. scatter, art and pattern: colorization: {method: none|tints|tintsAndShades|hueShift, key: colour (hueShift: the art colour that becomes the stroke colour)}}; brush.get shows them; values outside their ranges are clamped; pressure goes from value − variation at the lightest pen pressure to value + variation at the heaviest; fixed: a; random: between a and b; pressure: a at the lightest pen pressure to b at the heaviest; hueShift: the art colour that becomes the stroke colour
-  - `type` string, read by the command beside its listed parameters
+  - `params` object, {…fields to change (brush.get shows them; values outside their ranges are clamped). calligraphic: angle −180..180° (clockwise), roundness 0..1, size 0..1296 px, variation: [angle°, roundness ratio, size px], modes: [fixed|random|pressure for angle, roundness, size] (pressure goes from value − variation at the lightest pen pressure to value + variation at the heaviest). scatter: size [a, b] 0.01..100, spacing [a, b] 0.01..100, scatter [a, b] −10..10 (ratios), rotation [a, b] −180..180°, modes: [fixed|random|pressure for size, spacing, scatter, rotation] (fixed: a; random: between a and b; pressure: a at the lightest pen pressure to b at the heaviest), rotationRelativeToPath. art: width 0.01..10 (a ratio), scale: {kind: proportional|stretch|betweenGuides, start, end: 0..1 of the art length}, direction: leftToRight|rightToLeft|topToBottom|bottomToTop, flipAlong, flipAcross. pattern: scale 0.01..100, spacing 0..100 (ratios), fit: stretch|addSpace|approximate, flipAlong, flipAcross. scatter, art and pattern: colorization: {kind: none|tints|tintsAndShades|hueShift, key: colour (hueShift: the art colour that becomes the stroke colour)}}; brush.get shows them; values outside their ranges are clamped; clockwise; pressure goes from value − variation at the lightest pen pressure to value + variation at the heaviest; ratios; fixed: a; random: between a and b; pressure: a at the lightest pen pressure to b at the heaviest; a ratio; ratios; hueShift: the art colour that becomes the stroke colour
 - `object.expandBrush` (writes): Replaces brushed paths in the selection with groups of their brush art.
   - `id` integer, object ID
   - `ids` integer[], object IDs
@@ -1612,7 +1605,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `scale` integer, default `1`
 - `symbol.adjust` (writes): Adjusts symbol instances near points with a symbolism tool: shift, scrunch, size, spin, stain, screen or style.
   - `alt` boolean
-  - `color` string
+  - `color` json
   - `intensity` integer, 1 to 10; 5
   - `points` array
   - `radius` integer, default `40`
@@ -1667,7 +1660,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `complexity` integer
   - `detail` integer
   - `diameter` json, one of several alternative parameters
-  - `height` number, pt, default 100
+  - `height` number, px, default 100
   - `horizontal` number
   - `id` integer, object ID
   - `ids` integer[], object IDs
@@ -1683,7 +1676,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `object.pinWarp` (writes): Warps the selected art by moving warp pins from their positions to targets (optionally turning around pins).
   - `angles` array, same length: the turn the art takes around each pin, as Alt-dragging around a pin does; null leaves it free
   - `bend` number, read by the command beside its listed parameters
-  - `expand` number, points
+  - `expand` number, pixels
   - `horizontal` number, read by the command beside its listed parameters
   - `id` integer, object ID
   - `ids` integer[], object IDs
@@ -1693,33 +1686,34 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `rest` boolean
   - `vertical` number, read by the command beside its listed parameters
 - `object.pinWarp.pins` (writes): Answers (and sets up) the warp pins on the selected art: where each started, where it is now and the turn it holds.
-  - `expand` number, points
+  - `expand` number, pixels
   - `id` integer, object ID
   - `ids` integer[], object IDs
 - `perspective.grid.set` (writes): Merges settings into the document's perspective grid: kind, origin, horizon, vanishing points, distance, cell size, extent and plane offsets.
   - `cell` number
   - `distance` number
   - `extent` number
-  - `groundOffset` number, points; planes moved along their normals
+  - `groundOffset` number, pixels; planes moved along their normals
   - `height` number
+  - `hidden` boolean
   - `horizon` number
-  - `kind` integer, one of `1` | `2` | `3`
+  - `kind` string, one of `onePoint` | `twoPoint` | `threePoint`
   - `leftOffset` number
+  - `opacity` number, 0 to 1; of the gridlines
   - `origin` number[]
   - `plane` string, one of `left` | `right` | `ground` | `none`
   - `reproject` boolean
   - `rightOffset` number
-  - `visible` boolean
   - `vpLeft` number[]
   - `vpRight` number[]
   - `vpVertical` number[]
 - `perspective.grid.preset` (writes): Resets the perspective grid to a 1-, 2- or 3-point preset fitted to the first artboard and shows it.
-  - `kind` integer, one of `1` | `2` | `3`
+  - `kind` string, one of `onePoint` | `twoPoint` | `threePoint`
   - `name` string, read by the command beside its listed parameters
   - `on` boolean, read by the command beside its listed parameters
 - `perspective.grid.show` (writes): Shows, hides or toggles the perspective grid; view state, not an undo step.
+  - `hidden` boolean
   - `on` boolean, read by the command beside its listed parameters
-  - `visible` boolean
 - `perspective.plane.set` (writes): Sets the active perspective plane (left, right, ground or none) that drawing and attaching use; not an undo step.
   - `plane` string, one of `left` | `right` | `ground` | `none`
 - `perspective.attach` (writes): Projects the selected or given objects onto a perspective plane (default the active one).
@@ -1759,7 +1753,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `dx` number
   - `dy` integer, one of `-1` | `0` | `1`
 - `perspective.plane.move` (writes): Moves a perspective plane along its normal, optionally moving or copying the objects on it.
-  - `by` number, points; one of several alternative parameters
+  - `by` number, pixels; one of several alternative parameters
   - `objects` string, one of `none` | `move` | `copy`, default none: the objects on the plane stay; move: they move with it, as Shift-dragging a plane widget does; copy: copies of them do, as Alt-dragging does
   - `offset` number
   - `plane` string, one of `left` | `right` | `ground`, default: the active plane
@@ -1771,15 +1765,15 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `paint.invert` (writes): Inverts the active proxy's (fill's or stroke's) colours of the selection, keeping each colour's model.
   - `id` integer, object ID
   - `ids` integer[], object IDs
-  - `item` string, read by the command beside its listed parameters
+  - `row` integer or null, appearance row index (paint order); null: the topmost fill or stroke
+  - `scope` string, read by the command beside its listed parameters
   - `stroke` boolean, default: the active proxy
-  - `target` string, "object" (default) or "contents": the objects themselves, or what their groups and layers hold
 - `paint.complement` (writes): Replaces the active proxy's colours of the selection with their complements, keeping each colour's model.
   - `id` integer, object ID
   - `ids` integer[], object IDs
-  - `item` string, read by the command beside its listed parameters
+  - `row` integer or null, appearance row index (paint order); null: the topmost fill or stroke
+  - `scope` string, read by the command beside its listed parameters
   - `stroke` boolean, default: the active proxy
-  - `target` string, "object" (default) or "contents": the objects themselves, or what their groups and layers hold
 - `paint.lastColor` (writes): Applies the last solid colour used to the active proxy of the selection and defaults.
   - `id` integer, object ID
   - `ids` integer[], object IDs
@@ -1795,14 +1789,14 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `fill` boolean
   - `id` integer, object ID
   - `ids` integer[], object IDs
-  - `item` integer or null
+  - `row` integer or null
+  - `scope` string, read by the command beside its listed parameters
   - `stroke` boolean
-  - `target` string, "object" (default) or "contents": the objects themselves, or what their groups and layers hold
 - `attribute.info` (reads): Answers the Attributes panel values of the selection: overprint, centre point, image map, URL, note, fill rule and path direction.
   - `id` integer, object ID
   - `ids` integer[], object IDs
-  - `item` integer
-  - `target` string, "object" (default) or "contents": the objects themselves, or what their groups and layers hold
+  - `row` integer
+  - `scope` string, read by the command beside its listed parameters
 - `swatch.library.list` (reads): Answers every swatch library (built-in, user and loaded) with its category and swatch count.
   - `data` string, read by the command beside its listed parameters
   - `dataBase64` string, read by the command beside its listed parameters
@@ -1812,43 +1806,43 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `library` string
 - `paint.freeform.addPoint` (writes): Adds a colour point to the freeform gradient on the selection's fill or stroke at a position, with colour, opacity and spread.
   - `at` number[], document coordinates
-  - `color` string, default: the gradient's colour there
+  - `color` json, default: the gradient's colour there
   - `id` integer, object ID
   - `ids` integer[], object IDs
-  - `item` integer or null
   - `line` boolean, default `true`, join it to the selected point: extends the line ending there, else starts one
-  - `opacity` number, 0..1, or 0..100
-  - `spread` number, 0..1, or 0..100 %; the radius of pure colour around the point, a fraction of half the object's larger side; default 0
+  - `opacity` number, 0..1
+  - `row` integer or null
+  - `scope` string, read by the command beside its listed parameters
+  - `spread` number, 0..1; the radius of pure colour around the point, a fraction of half the object's larger side; default 0
   - `stroke` boolean, default: the targeted item's kind, else the active proxy
-  - `target` string, "object" (default) or "contents": the objects themselves, or what their groups and layers hold
 - `paint.freeform.setPoint` (writes): Edits a freeform gradient point: position, colour, opacity or spread.
   - `at` number[], document coordinates
-  - `color` string
+  - `color` json
   - `id` integer, object ID
   - `ids` integer[], object IDs
   - `index` integer, a position counted from 0 (the first is 0); default: the selected point
-  - `item` integer or null
-  - `opacity` number, 0..1, or 0..100
-  - `spread` number, 0..1, or 0..100 %
+  - `opacity` number, 0..1
+  - `row` integer or null
+  - `scope` string, read by the command beside its listed parameters
+  - `spread` number, 0..1
   - `stroke` boolean, default: the targeted item's kind, else the active proxy
-  - `target` string, "object" (default) or "contents": the objects themselves, or what their groups and layers hold
 - `paint.freeform.deletePoint` (writes): Removes a point from a freeform gradient (never the last one).
   - `id` integer, object ID
   - `ids` integer[], object IDs
   - `index` integer, a position counted from 0 (the first is 0); default: the selected point
-  - `item` integer or null
+  - `row` integer or null
   - `stroke` boolean, default: the targeted item's kind, else the active proxy
 - `paint.freeform.addLine` (writes): Joins freeform gradient points with a smooth line along which colour blends.
   - `id` integer, object ID
   - `ids` integer[], object IDs
-  - `item` integer or null
   - `points` integer[], at least two
+  - `row` integer or null
   - `stroke` boolean, default: the targeted item's kind, else the active proxy
 - `paint.freeform.splitLine` (writes): Splits a freeform gradient line by adding a point on one of its segments.
   - `id` integer, object ID
   - `ids` integer[], object IDs
-  - `item` integer or null
   - `line` integer
+  - `row` integer or null
   - `segment` integer
   - `stroke` boolean, default: the targeted item's kind, else the active proxy
   - `t` number, 0 to 1; default 0.5
@@ -1905,7 +1899,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `kind` string, one of `graphic` | `fillColor` | `strokeColor` | `charStyle` | `paraStyle`
   - `library` string
   - `name` string
-  - `target` string, "object" (default) or "contents": the objects themselves, or what their groups and layers hold
+  - `scope` string, read by the command beside its listed parameters
 - `library.use` (writes): Uses a library item: places a graphic copy, or applies a colour or style to the selection.
   - `center` number[], graphic; default: the first artboard's centre
   - `item` string, graphic: id or name
@@ -1946,12 +1940,12 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `id` integer, object ID
   - `ids` integer[], object IDs
   - `imageMap` string, one of `none` | `rectangle` | `polygon`
-  - `item` string, read by the command beside its listed parameters
   - `note` string
   - `overprintFill` boolean
-  - `overprintStroke` boolean, aimed as object.setOverprint's fill and stroke, item? too
+  - `overprintStroke` boolean, aimed as object.setOverprint's fill and stroke, row? too
+  - `row` integer or null, appearance row index (paint order); null: the topmost fill or stroke
+  - `scope` string, read by the command beside its listed parameters
   - `showCenter` boolean, the canvas shows the selected object's centre point
-  - `target` string, "object" (default) or "contents": the objects themselves, or what their groups and layers hold
   - `url` string, "" removes it; SVG export links the object
 - `path.setFillRule` (writes): Sets the fill rule (non-zero or even-odd) of the selected or given paths and compound paths.
   - `id` integer, object ID
@@ -1960,8 +1954,8 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `appearance.newArt` (reads): Answers the appearance, opacity, blend and graphic style the next object drawn will get. No parameters.
 - `colorTheme.list` (reads): Answers the saved colour themes with their colours and harmony rules. No parameters.
 - `file.pdfSettings` (reads): Answers the PDF settings a preset gives with options applied and how they differ from it, without writing a file.
-  - `advanced` object, below 100 is accepted with a warning: fonts are always embedded as subsets; type as real, selectable and searchable text in embedded subset fonts with a ToUnicode map; fonts whose licence forbids embedding, or allows only whole fonts, stay outlines with a warning; true: every glyph as an outline; overprinting fills and strokes set /OP /op true, /OPM 1; white ones knock out with file.setup discardWhiteOverprint; they knock out
-  - `bleed` object, the document's bleed, file.setup; pt; art in the bleed is kept; each page: TrimBox = artboard, BleedBox = artboard + bleed, MediaBox = that + the marks' room, art clipped to the BleedBox
+  - `advanced` object, a ratio, 1: 100%; below 1 is accepted with a warning: fonts are always embedded as subsets; type as real, selectable and searchable text in embedded subset fonts with a ToUnicode map; fonts whose licence forbids embedding, or allows only whole fonts, stay outlines with a warning; true: every glyph as an outline; overprinting fills and strokes set /OP /op true, /OPM 1; white ones knock out with file.setup discardWhiteOverprint; they knock out
+  - `bleed` object, the document's bleed, file.setup; px; art in the bleed is kept; each page: TrimBox = artboard, BleedBox = artboard + bleed, MediaBox = that + the marks' room, art clipped to the BleedBox
   - `compatibility` number, default `1.3`, no transparency: it is flattened with flattenerPreset; images keep no see-through pixels; default; choosing a standard sets its version: 1.7 for pdfA2b, 1.6 for pdfX4, 1.3 for pdfX1a and pdfX3, which write 1.4 as 1.3 too; pdfA2b refuses 1.3
   - `compression` object, {color?, gray?: {downsample: none|average|subsample|bicubic, ppi: 300, abovePpi: 450, compression: none|zip|jpeg|jpeg2000|auto, quality: minimum|low|medium|high|maximum}, mono?: {downsample, ppi: 1200, abovePpi: 1800, compression: none|ccittG3|ccittG4|zip|runLength} (black-and-white images), compressText?: true} (images above abovePpi are resampled to ppi; auto keeps JPEGs JPEG, the others lossless; JPEG needs opaque images; none, jpeg2000, CCITT and runLength are written as ZIP with a warning); black-and-white images; images above abovePpi are resampled to ppi; auto keeps JPEGs JPEG, the others lossless; JPEG needs opaque images; none, jpeg2000, CCITT and runLength are written as ZIP with a warning
   - `createLayers` json, each layer and sublayer but template layers as a PDF layer, an optional content group listed under its layer's: hidden layers off, non-printing ones /PrintState /OFF, locked ones locked; needs 1.5 or later; they reopen as layers; choosing pdfX1a or pdfX3 turns it off; they refuse it
@@ -1970,7 +1964,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `flattenerPreset` json, "" (High Resolution) | high | medium | low | a saved preset (flattener.presets.list): what PDF 1.3 files flatten transparency with; High Resolution; flattener.presets.list
   - `includeDocument` boolean, default `false`
   - `includeNonPrinting` boolean, keep layers whose Print option is off; left out by default unless createLayers
-  - `marks` object, {trim, registration, colorBars, pageInfo, kind: roman|japanese, weight: 0.25 (trim marks and targets), offset: 6 (pt from the artboard, at least the bleed)} (printer's marks in [Registration], every plate: trim marks, registration targets mid-side, CMYK/spot/black-tint colour bars on top, page information (title, artboard, date UTC) below); trim marks and targets; pt from the artboard, at least the bleed; printer's marks in [Registration], every plate: trim marks, registration targets mid-side, CMYK/spot/black-tint colour bars on top, page information (title, artboard, date UTC) below
+  - `marks` object, {trim, registration, colorBars, pageInfo, kind: roman|japanese, weight: 0.25 (trim marks and targets), offset: 6 (px from the artboard, at least the bleed)} (printer's marks in [Registration], every plate: trim marks, registration targets mid-side, CMYK/spot/black-tint colour bars on top, page information (title, artboard, date UTC) below); trim marks and targets; px from the artboard, at least the bleed; printer's marks in [Registration], every plate: trim marks, registration targets mid-side, CMYK/spot/black-tint colour bars on top, page information (title, artboard, date UTC) below
   - `output` object, {conversion: none (default)|destination (every colour into the destination profile's model, CMYK or RGB, also colours of that model in another profile)|preserveNumbers (only colours of the other model and Lab; those in the destination's model keep their numbers) (grey stays grey; images are converted too, printer's marks are not), destination: profile name (edit.colorSettings lists them; default: the document's profile for its colour mode), profiles: none (device colours)|all|destination|taggedSource (documents assigned a profile: edit.assignProfile) (ICC-based colours: CMYK with the destination or document CMYK profile, RGB as sRGB, grey with the sRGB tone curve; PDF/A always), outputIntent: profile name (embedded as the catalog's /GTS_PDFX output intent; a name that isn't a profile is only named, which pdfX1a and pdfX3 allow only with a registry and pdfX4 refuses; pdfX1a needs a CMYK one), outputCondition, outputConditionId (default: outputIntent), registry, trapped (/Trapped /True; /False when an output intent is written)} (PDF/A files keep their own output intent); default; every colour into the destination profile's model, CMYK or RGB, also colours of that model in another profile; only colours of the other model and Lab; those in the destination's model keep their numbers; grey stays grey; images are converted too, printer's marks are not; edit.colorSettings lists them; default: the document's profile for its colour mode; device colours; documents assigned a profile: edit.assignProfile; ICC-based colours: CMYK with the destination or document CMYK profile, RGB as sRGB, grey with the sRGB tone curve; PDF/A always; embedded as the catalog's /GTS_PDFX output intent; a name that isn't a profile is only named, which pdfX1a and pdfX3 allow only with a registry and pdfX4 refuses; pdfX1a needs a CMYK one; default: outputIntent; /Trapped /True; /False when an output intent is written; PDF/A files keep their own output intent
   - `preserveEditing` boolean, on in Kition Vector Default: the native document as an embedded file, which file.open restores; choosing a standard turns it off, a standard refuses it
   - `preset` string, like Kition Vector Default; built-in or saved: pdf.preset.list
@@ -1985,7 +1979,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `discardWhiteOverprint` boolean
   - `exportText` string, like editable; one of several alternative parameters
   - `flattenerPreset` string
-  - `gridColors` string[]
+  - `gridColors` string or array
   - `gridSize` string, one of `small` | `medium` | `large`
   - `highlightSubstitutedFonts` boolean
   - `highlightSubstitutedGlyphs` boolean
@@ -1994,14 +1988,14 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `outlineImages` boolean, show images in Outline mode
   - `quotes` object, beside a language: only if they differ from the current ones
   - `simulatePaper` boolean
-  - `smallCapsSize` number, percent
+  - `smallCapsSize` number, of the type size
   - `subscript` object
   - `superscript` object
   - `typographersQuotes` boolean, typed straight quotes become the document's quotes
   - `units` string
   - `white` json, white: raster exports are white behind the art; one of several alternative parameters
 - `file.newPresets` (reads): Answers the New Document presets by category (recent, saved, mobile, web, print and more) with their sizes.
-  - `category` string, one of `Recent` | `Saved` | `Mobile` | `Web` | `Print` | `Film & Video` | `Art & Illustration` | `Branding` | `Social`
+  - `category` string, one of `recent` | `saved` | `mobile` | `web` | `print` | `filmAndVideo` | `artAndIllustration` | `branding` | `social`
 - `file.newPresets.save` (writes): Saves New Document settings as a user preset in the Saved category.
   - `name` string
   - `preset` string
@@ -2030,7 +2024,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `page` integer
   - `paths` file[]
   - `template` boolean
-  - `text` string
+  - `text` json
   - `thumbnail` number, pixels
 - `linkedFile.check` (reads): Answers whether each linked file is where it was and whether it changed since it was read.
   - `ids` integer[], object IDs
@@ -2111,7 +2105,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `slices` integer[], slice IDs
   - `toggle` boolean, Shift: add the unselected ones, drop the selected ones
 - `print.setup` (writes): Sets the document's print settings: copies, artboards, media, orientation, scaling, tiling, marks, bleed, output and separations.
-  - `settings` object, {copies: 1 (1–999), collate: true, reverse, artboards: all|range|ignore (all the art as one page), range: "1-3, 5" (1-based, with artboards: range), skipBlank (leave out artboards with no art that prints), media: letter|legal|tabloid|a3|a4|a5|b4|b5|custom, width, height (custom paper, 72–14400 pt), orientation: portrait|landscape|portraitFlipped|landscapeFlipped, autoRotate: true (turn the paper to each artboard; orientation ignored), transverse (the page a quarter turn on the paper), printLayers: visiblePrintable|visible|all (template layers never print), placement: {origin: topLeft|top|topRight|left|center|right|bottomLeft|bottom|bottomRight (the point of the printed area, the artboard with its bleed and marks, on the same point of the imageable area), x, y (pt, right and down)}, scaling: none|fit|custom|tileFull|tileImageable, scale: {width: 100, height: 100} (% with custom and tiling), overlap: 0 (pt between tiles), tileRange: "" (1-based tiles across then down; empty: all), margin: 0 (pt the device can't print around the paper: the imageable area is inside it), marks: {trim, registration, colorBars, pageInfo, kind: roman|japanese, weight: 0.25, offset: 6} (as file.export pdf, at the paper's scale; page information adds the tile and the ink), bleed: {useDocument: true (the document's bleed, file.setup), top, bottom, left, right} (pt), output: {mode: composite|separations (one grey page per ink that prints), emulsion: up|down (down mirrors), image: positive|negative, spotsToProcess, inks: [{name: "Cyan"|…|a spot swatch, print: true, frequency (lpi, default 60), angle (default C 15, M 75, Y 0, K 45, spots 45)}]}, graphics: {autoFlatness: true, flatness: 1 (0.2–100), fonts: none|subset|complete}, color: {intent: perceptual|relativeColorimetric|saturation|absoluteColorimetric, preserveNumbers: true (CMYK colours keep their values), profile: "" (the printer profile, an RGB or CMYK one: composite PDF colours are converted to it with the intent, separations separate with a CMYK one; empty: as they are)}, advanced: {printAsBitmap (composite pages print as one image each, at the document's raster effects resolution), overprints: preserve|discard|simulate (composite output; preserve writes them to overprint (/OP), simulate prints them as Overprint Preview shows them; separations always keep them), flattenerPreset: "" (a flattener preset, built-in or saved: transparency is flattened before printing; empty: it prints live; PostScript defaults to medium)}, tileOrigin: {placed: false, x, y} (where the Print Tiling tool put the pages: print.tiling.set)}; 1–999; all the art as one page; 1-based, with artboards: range; leave out artboards with no art that prints; custom paper, 72–14400 pt; turn the paper to each artboard; orientation ignored; the page a quarter turn on the paper; template layers never print; the point of the printed area, the artboard with its bleed and marks, on the same point of the imageable area; pt, right and down; % with custom and tiling; pt between tiles; 1-based tiles across then down; empty: all; pt the device can't print around the paper: the imageable area is inside it; as file.export pdf, at the paper's scale; page information adds the tile and the ink; the document's bleed, file.setup; pt; one grey page per ink that prints; down mirrors; lpi, default 60; default C 15, M 75, Y 0, K 45, spots 45; 0.2–100; CMYK colours keep their values; the printer profile, an RGB or CMYK one: composite PDF colours are converted to it with the intent, separations separate with a CMYK one; empty: as they are; composite pages print as one image each, at the document's raster effects resolution; composite output; preserve writes them to overprint (/OP), simulate prints them as Overprint Preview shows them; separations always keep them; a flattener preset, built-in or saved: transparency is flattened before printing; empty: it prints live; PostScript defaults to medium; where the Print Tiling tool put the pages: print.tiling.set
+  - `settings` object, {copies: 1 (1–999), collate: true, reverse, artboards: all|range|ignore (all the art as one page), range: "1-3, 5" (1-based, with artboards: range), skipBlank (leave out artboards with no art that prints), media: letter|legal|tabloid|a3|a4|a5|b4|b5|custom, width, height (custom paper, 96–19200 px), orientation: portrait|landscape|portraitFlipped|landscapeFlipped, autoRotate: true (turn the paper to each artboard; orientation ignored), transverse (the page a quarter turn on the paper), printLayers: visiblePrintable|visible|all (template layers never print), placement: {origin: topLeft|top|topRight|left|center|right|bottomLeft|bottom|bottomRight (the point of the printed area, the artboard with its bleed and marks, on the same point of the imageable area), x, y (px, right and down)}, scaling: none|fit|custom|tileFull|tileImageable, scale: {width: 1, height: 1} (ratios, 1: 100%, with custom and tiling), overlap: 0 (px between tiles), tileRange: "" (1-based tiles across then down; empty: all), margin: 0 (px the device can't print around the paper: the imageable area is inside it), marks: {trim, registration, colorBars, pageInfo, kind: roman|japanese, weight: 0.25, offset: 6} (as file.export pdf, at the paper's scale; page information adds the tile and the ink), bleed: {useDocument: true (the document's bleed, file.setup), top, bottom, left, right} (px), output: {mode: composite|separations (one grey page per ink that prints), emulsion: up|down (down mirrors), image: positive|negative, spotsToProcess, inks: [{name: "Cyan"|…|a spot swatch, print: true, frequency (lpi, default 60), angle (default C 15, M 75, Y 0, K 45, spots 45)}]}, graphics: {autoFlatness: true, flatness: 1 (0.2–100), fonts: none|subset|complete}, color: {intent: perceptual|relativeColorimetric|saturation|absoluteColorimetric, preserveNumbers: true (CMYK colours keep their values), profile: "" (the printer profile, an RGB or CMYK one: composite PDF colours are converted to it with the intent, separations separate with a CMYK one; empty: as they are)}, advanced: {printAsBitmap (composite pages print as one image each, at the document's raster effects resolution), overprints: preserve|discard|simulate (composite output; preserve writes them to overprint (/OP), simulate prints them as Overprint Preview shows them; separations always keep them), flattenerPreset: "" (a flattener preset, built-in or saved: transparency is flattened before printing; empty: it prints live; PostScript defaults to medium)}, tileOrigin: {placed: false, x, y} (where the Print Tiling tool put the pages: print.tiling.set)}; 1–999; all the art as one page; 1-based, with artboards: range; leave out artboards with no art that prints; custom paper, 96–19200 px; turn the paper to each artboard; orientation ignored; the page a quarter turn on the paper; template layers never print; the point of the printed area, the artboard with its bleed and marks, on the same point of the imageable area; px, right and down; ratios, 1: 100%, with custom and tiling; px between tiles; 1-based tiles across then down; empty: all; px the device can't print around the paper: the imageable area is inside it; as file.export pdf, at the paper's scale; page information adds the tile and the ink; the document's bleed, file.setup; px; one grey page per ink that prints; down mirrors; lpi, default 60; default C 15, M 75, Y 0, K 45, spots 45; 0.2–100; CMYK colours keep their values; the printer profile, an RGB or CMYK one: composite PDF colours are converted to it with the intent, separations separate with a CMYK one; empty: as they are; composite pages print as one image each, at the document's raster effects resolution; composite output; preserve writes them to overprint (/OP), simulate prints them as Overprint Preview shows them; separations always keep them; a flattener preset, built-in or saved: transparency is flattened before printing; empty: it prints live; PostScript defaults to medium; where the Print Tiling tool put the pages: print.tiling.set
 - `print.preview` (reads): Answers the print layout the settings give: page count and each sheet's artboard, tile, size, orientation and scale.
   - `settings` object, over the document's
 - `file.print` (writes): Prints the document by writing a print-ready PDF or PostScript file with the print settings.
@@ -2129,6 +2123,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `file.dxfInfo` (reads): Answers what a DXF drawing holds (version, units, layouts, layers, default scale) without opening it.
   - `path` file
 - `file.exportForWeb` (reads): Writes an optimised GIF, JPEG or PNG for the web with a preset and settings (colours, dither, quality, size), or answers the data.
+  - `alphaChannel` boolean, default `true`, keep transparent pixels: gif/png8/png24
   - `antiAlias` string, one of `none` | `art` | `type`, default
   - `artboard` integer, default `0`, 0-based
   - `clipToArtboard` boolean, default `true`, the artboard; false: the art and the slices
@@ -2136,10 +2131,9 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `colors` integer, default `128`, gif and png8: 2–256
   - `convertToSrgb` boolean, default `true`, PNG files say they are sRGB
   - `dither` string, one of `none` | `diffusion` | `pattern` | `noise`, default
-  - `ditherAmount` integer, default `100`
+  - `ditherAmount` integer, default `1`, ratio
   - `embedProfile` boolean, default `false`, jpg: the sRGB profile
   - `format` string, one of `gif` | `jpg` | `png8` | `png24`, default
-  - `height` number, pixels; one of several alternative parameters
   - `interlaced` boolean, default `false`, gif/png8/png24
   - `lossy` integer, default `0`, 0–100, gif
   - `matte` string
@@ -2147,15 +2141,15 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `optimized` boolean, default `true`, jpg
   - `output` string, one of `images` | `html`, default; an HTML page placing the image or slices, <stem>.html
   - `path` file
-  - `percent` integer, default `100`, the image size, proportional; width wins over height, height over percent; one of several alternative parameters
+  - `pixelHeight` number, pixels; one of several alternative parameters
+  - `pixelWidth` number
   - `preset` string
   - `progressive` boolean, default `false`, jpg
   - `quality` integer, default `60`, jpg: 0–100
   - `reduction` string, one of `perceptual` | `selective` | `adaptive` | `web` | `blackWhite` | `gray`, default; gif and png8
+  - `scale` integer, default `1`, ratio of the art's size; the image size, proportional; pixelWidth wins over pixelHeight, pixelHeight over scale; one of several alternative parameters
   - `slices` string, one of `all` | `selected` | `none`, default; one image per slice: images/<slice name>.<ext>
-  - `transparency` boolean, default `true`, gif/png8/png24
-  - `webSnap` integer, default `0`, 0–100 %: colours that close to a web-safe one become it
-  - `width` number
+  - `webSnap` integer, default `0`, ratio 0..1: colours that close to a web-safe one become it
 - `file.exportForWeb.preview` (reads): Answers what Save for Web would write: file size, colours and download time, optionally with the image data.
   - `image` boolean, default `false`, also the optimised file as dataBase64
   - `kbps` number, default `56.6`, connection speed for the download time
@@ -2269,8 +2263,8 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `from` number[]
   - `to` number[]
 - `path.rectCut` (writes): Crops the selected paths to a rectangle as real geometry (not a clipping mask).
+  - `frame` object
   - `from` integer, read by the command beside its listed parameters
-  - `rect` array, [x, y, width, height]
   - `to` integer, read by the command beside its listed parameters
 - `perspective.grid.get` (reads): Answers the document's perspective grid model, its Define Grid fields and the station point.
   - `kind` string, read by the command beside its listed parameters
@@ -2279,13 +2273,13 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `angle` number
   - `distance` number
   - `gridline` number
-  - `groundColor` string, like #rrggbb
+  - `groundColor` json, kdm.Color or "#RRGGBB"
   - `horizonHeight` number
-  - `kind` integer, one of `1` | `2` | `3`
-  - `leftColor` string
+  - `kind` string, one of `onePoint` | `twoPoint` | `threePoint`
+  - `leftColor` string or object
   - `name` string
   - `opacity` number
-  - `rightColor` string
+  - `rightColor` string or object
   - `scale` array, [artboard, real world]
   - `thirdVp` number[]
   - `units` string
@@ -2324,8 +2318,8 @@ Defaults the engine states in its schemas (other defaults are named in the param
 
 ### File > Document Setup
 
-- `file.setUnits` (writes): Sets the document's units, which every length the editor shows and reads uses; drawing coordinates passed to commands stay in points.
-  - `units` string, one of `Points` | `Picas` | `Inches` | `Millimeters` | `Centimeters` | `Pixels` | `Feet & Inches` | `Meters` | `Yards` | `Feet`
+- `file.setUnits` (writes): Sets the document's display units, which every length the editor shows and reads uses; drawing coordinates passed to commands stay in pixels.
+  - `units` string, one of `points` | `picas` | `inches` | `millimeters` | `centimeters` | `pixels` | `feetInches` | `meters` | `yards` | `feet`
 
 ### Edit
 
@@ -2429,12 +2423,12 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `includeImages` boolean
   - `includePatterns` boolean
   - `stroke` boolean
-- `edit.colors.saturate` (writes): Increases or decreases the saturation of the selection's colours by an intensity percentage; answers how many changed.
+- `edit.colors.saturate` (writes): Increases or decreases the saturation of the selection's colours by an intensity ratio from -1 to 1; answers how many changed.
   - `fill` boolean
   - `ids` integer[], object IDs
   - `includeImages` boolean
   - `includePatterns` boolean
-  - `intensity` integer, -100 to 100; %
+  - `intensity` number, -1.0 to 1.0; a ratio
   - `stroke` boolean
 - `edit.colors.adjustBalance` (writes): Shifts the selection's colours by per-channel amounts in RGB, CMYK, grey or global tint mode; answers how many changed.
   - `b` json, one of several alternative parameters
@@ -2442,16 +2436,16 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `convert` boolean, default `false`, true: the results stay in the adjusted model; false: each colour keeps its own
   - `fill` boolean
   - `g` number
-  - `gray` integer, -100 to 100; % added per channel, default 0; `tint` is global mode: it shifts the tints of colours and gradient stops linked to global and spot swatches, which stay linked, and leaves other colours and images alone; one of several alternative parameters
+  - `gray` number, -1.0 to 1.0; a ratio added per channel, default 0; `tint` is global mode: it shifts the tints of colours and gradient stops linked to global and spot swatches, which stay linked, and leaves other colours and images alone; one of several alternative parameters
   - `ids` integer[], object IDs
   - `includeImages` boolean
   - `includePatterns` boolean
-  - `k` integer, -100 to 100; % added per channel, default 0; `tint` is global mode: it shifts the tints of colours and gradient stops linked to global and spot swatches, which stay linked, and leaves other colours and images alone; one of several alternative parameters
+  - `k` number, -1.0 to 1.0; a ratio added per channel, default 0; `tint` is global mode: it shifts the tints of colours and gradient stops linked to global and spot swatches, which stay linked, and leaves other colours and images alone; one of several alternative parameters
   - `m` number
   - `mode` string, one of `rgb` | `cmyk` | `gray` | `global`, default: from the channels given
   - `r` number
   - `stroke` boolean
-  - `tint` integer, -100 to 100; % added per channel, default 0; `tint` is global mode: it shifts the tints of colours and gradient stops linked to global and spot swatches, which stay linked, and leaves other colours and images alone; one of several alternative parameters
+  - `tint` number, -1.0 to 1.0; a ratio added per channel, default 0; `tint` is global mode: it shifts the tints of colours and gradient stops linked to global and spot swatches, which stay linked, and leaves other colours and images alone; one of several alternative parameters
   - `y` number
 - `edit.colors.blendFrontToBack` (writes): Grades the fills of three or more selected objects between the frontmost and backmost colours. No parameters.
 - `edit.colors.blendHorizontally` (writes): Grades the fills of three or more selected objects between the leftmost and rightmost colours. No parameters.
@@ -2461,7 +2455,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `ids` integer[], object IDs
   - `includeCmyBlacks` boolean, default `false`
   - `includeSpotBlacks` boolean, default `false`
-  - `percentage` integer, default `100`
+  - `percentage` integer, default `1`, a ratio: the least K
   - `remove` boolean, default `false`
   - `stroke` boolean, default `true`
 
@@ -2494,11 +2488,11 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `patterns` boolean, Transform Patterns: pattern fills and strokes transform with the art; default: prefs transformPatternTiles
 - `object.rotate` (writes): Rotates the selection by an angle (or to an absolute angle) about an origin, default its centre, optionally as a copy; answers the ids.
   - `absolute` boolean, angle is the bounding box's new angle, not an amount
-  - `angle` number, degrees; counter-clockwise
+  - `angle` number, degrees; clockwise: from x+ toward y+
   - `copy` boolean
   - `origin` number[], default: the bounding box centre
   - `patterns` boolean, Transform Patterns: pattern fills and strokes transform with the art; default: prefs transformPatternTiles
-- `object.scale` (writes): Scales the selection by sx and sy percent about an origin, optionally as a copy and scaling strokes, corners and patterns.
+- `object.scale` (writes): Scales the selection by the ratios sx and sy (1: the same size) about an origin, optionally as a copy and scaling strokes, corners and patterns.
   - `copy` boolean
   - `corners` boolean, Scale Corners: corner radii scale
   - `ids` array, read by the command beside its listed parameters
@@ -2506,8 +2500,8 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `origin` number[]
   - `patterns` boolean, Transform Patterns: pattern fills and strokes transform with the art; default: prefs transformPatternTiles
   - `strokes` boolean, Scale Strokes & Effects: stroke weights, dashes and effect distances scale; off keeps them, type strokes included
-  - `sx` number, percent
-  - `sy` number, percent
+  - `sx` number, 1: the same size, 0.5: half, negative: mirrored
+  - `sy` number, default: sx
   - `typeAreas` boolean, read by the command beside its listed parameters
 - `object.reflect` (writes): Mirrors the selection across a vertical, horizontal or angled axis through an origin, optionally as a copy.
   - `axis` string or number
@@ -2524,16 +2518,16 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `object.transformEach` (writes): Scales, moves, rotates and reflects each selected object about its own reference point (optionally randomised or as copies), as Transform Each does.
   - `copy` boolean
   - `corners` boolean, Scale Corners; both default to the preferences
-  - `moveH` number, points
-  - `moveV` number, points; down = +
+  - `moveH` number, pixels
+  - `moveV` number, pixels; down = +
   - `patterns` boolean, Transform Patterns; default: prefs transformPatternTiles
   - `random` boolean
   - `reference` integer, 0 to 8; 9-point grid, 4 = centre
   - `reflectX` boolean, flip vertically
   - `reflectY` boolean, flip horizontally
-  - `rotate` number, degrees; counter-clockwise
-  - `scaleH` number, percent; 100
-  - `scaleV` number, percent; 100
+  - `rotation` number, degrees; clockwise: from x+ toward y+
+  - `scaleH` number, 1
+  - `scaleV` number, 1
   - `seed` integer
   - `strokes` boolean, Scale Strokes & Effects
 - `object.resetBoundingBox` (writes): Squares the bounding box of rotated selected objects back to the page without changing their geometry. No parameters.
@@ -2555,41 +2549,41 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `effect.expandAppearance` (writes): Expands each object's appearance into plain objects: every fill and stroke becomes its own object and geometry effects are baked in.
   - `id` integer, object ID
   - `ids` integer[], object IDs
-  - `target` string, one of `object` | `contents`
+  - `scope` string, one of `object` | `contents`
 - `object.rasterize` (writes): Replaces the selected objects with an embedded raster image at a resolution, background, anti-aliasing and colour model.
-  - `addAround` number, points; 0–1000; one of several alternative parameters
+  - `addAround` number, pixels; 0–1000; one of several alternative parameters
   - `antiAlias` string or boolean
   - `background` string
   - `clippingMask` boolean, a clip group with the art's outline
   - `colorModel` string, one of `rgb` | `cmyk` | `grayscale` | `bitmap`
-  - `padding` number, points; 0–1000; one of several alternative parameters
+  - `padding` number, pixels; 0–1000; one of several alternative parameters
   - `ppi` number
 - `object.addObjectMosaic` (writes): Builds a group of rectangles coloured by the selected image's tile colours (a mosaic), optionally deleting the image.
   - `columns` integer, default `10`
   - `deleteRaster` boolean
   - `gray` boolean
-  - `height` number, new size in pt; default the image's
+  - `height` number, new size in px; default the image's
   - `rows` integer, default `10`
-  - `spacingX` number, default `0`, points
-  - `spacingY` number, default `0`, points; between tiles
+  - `spacingX` number, default `0`, pixels
+  - `spacingY` number, default `0`, pixels; between tiles
   - `width` number
 - `object.cropImage` (writes): Crops the selected embedded image to a rectangle, its artboard or its non-transparent pixels.
-  - `rect` number[]
+  - `frame` object, {x, y, width, height} in px
   - `trim` boolean, default `true`, to the pixels that aren't fully transparent, pixel for pixel; an image with none to cut is left as it is, trimmed: false; one of several alternative parameters
 - `object.addTrimMarks` (writes): Draws trim marks around the selection or every artboard, in Roman or Japanese style.
   - `allArtboards` boolean, default: true when nothing is selected
-  - `bleed` number, points; 8.5, japanese
+  - `bleed` number, pixels; 8.5, japanese
   - `japanese` json, default: the japaneseCropMarks preference; japanese: double lines at the trim and bleed edges plus centre marks; one of several alternative parameters
-  - `length` number, points; 18
-  - `offset` number, points; 9, roman
+  - `length` number, pixels; 18
+  - `offset` number, pixels; 9, roman
   - `style` string, like roman; one of several alternative parameters
-  - `weight` number, points; 0.3
+  - `weight` number, pixels; 0.3
 - `object.mesh.add` (writes): Converts the selected filled paths into gradient meshes of rows by columns, flat or highlighted at the centre or edge.
   - `appearance` string, one of `flat` | `center` | `edge`
   - `at` number[]
   - `cols` integer, 4
   - `columns` number, read by the command beside its listed parameters
-  - `highlight` number, percent; 100
+  - `highlight` json, ratio 0..1 (1); 1
   - `ids` integer[], object IDs
   - `rows` integer, 4
 - `object.mesh.expand` (writes): Replaces the selected gradient meshes with groups of flat-coloured pieces; answers the ids. No parameters.
@@ -2597,7 +2591,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `ids` integer[], object IDs
 - `object.flattenTransparency` (writes): Flattens transparency in the selected art into opaque vector and raster pieces with a flattener preset or options.
   - `antiAlias` boolean
-  - `balance` integer, 0 to 100; raster/vector balance; 0 rasterizes everything
+  - `balance` json, ratio 0..1 (raster/vector balance; 0 rasterizes everything); raster/vector balance; 0 rasterizes everything
   - `clipComplexRegions` boolean
   - `gradientPpi` integer, 1 to 2400; areas only gradients and meshes reach
   - `id` integer, object ID
@@ -2671,7 +2665,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `bounds` string, like preview; one of several alternative parameters
   - `geometric` json, default: the Use Preview Bounds preference; preview bounds take in strokes; one of several alternative parameters
   - `ids` array, read by the command beside its listed parameters
-  - `spacing` number, points; the key object, select.key, stays put and the others are spaced from it
+  - `spacing` number, pixels; the key object, select.key, stays put and the others are spaced from it
 
 ### Object > Shape
 
@@ -2680,10 +2674,10 @@ Defaults the engine states in its schemas (other defaults are named in the param
 
 ### Object > Path
 
-- `path.reverse` (writes): Reverses the direction of the selected or given paths, or sets every subpath clockwise or counter-clockwise.
+- `path.reverse` (writes): Reverses the direction of the selected or given paths, or sets every subpath's direction: positive (from x+ toward y+) or negative.
   - `id` integer, object ID
   - `ids` integer[], object IDs
-  - `reversed` boolean, true: every subpath runs counter-clockwise on screen, false: clockwise, the Attributes panel's Reverse Path Direction On / Off; omitted: flip each path
+  - `reversed` boolean, true: every subpath runs in the negative angle direction, from y+ toward x+; false: in the positive one, from x+ toward y+; the Attributes panel's Reverse Path Direction On / Off; omitted: flip each path
 - `path.join` (writes): Joins two open paths at their nearest (or chosen) ends into one path, or closes a single open path.
   - `ends` string[], which end of each path to join, as the Pen joins them; default: the nearest pair
   - `ids` integer[], object IDs
@@ -2696,16 +2690,16 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `object.path.offsetPath` (writes): Adds offset copies of the selected paths, grown (or inset for negative offset) with the chosen joins; answers the new ids.
   - `joins` string, one of `miter` | `round` | `bevel`
   - `miterLimit` integer, default `4`
-  - `offset` number, points; negative insets
+  - `offset` number, pixels; negative insets
 - `object.path.simplify` (writes): Reduces the anchors of the selected paths within a tolerance, keeping corners; answers anchor counts before and after.
   - `cornerAngle` number, degrees; 30
   - `straightLines` boolean
-  - `tolerance` number, points; 1
+  - `tolerance` number, pixels; 1
 - `object.path.addAnchorPoints` (writes): Adds an anchor midway along every segment of the selected paths without changing their shape. No parameters.
 - `object.path.divideObjectsBelow` (writes): Cuts the objects below with the selected path, which is removed; answers the resulting ids. No parameters.
 - `object.path.splitIntoGrid` (writes): Splits each selected shape into a grid of rectangles with rows, columns and gutters; answers the new ids.
   - `columns` integer, default `2`
-  - `gutter` number, points; 12
+  - `gutter` number, pixels; 12
   - `rows` integer, default `2`
 - `object.path.cleanUp` (writes): Deletes stray points, unpainted objects and empty text paths from the document; answers how many were removed.
   - `emptyTextPaths` boolean, default `true`
@@ -2728,7 +2722,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `name` string
 - `select.recall` (reads): Selects the objects of a saved selection (deleted ones are skipped); answers the count.
   - `name` string
-- `select.editSaved` (reads): Renames or deletes saved selections in one undo step.
+- `select.editSaved` (writes): Renames or deletes saved selections in one undo step.
   - `delete` boolean, in one of several forms of the parameters
   - `edits` array, in one of several forms of the parameters
   - `name` string, in one of several forms of the parameters
@@ -2746,7 +2740,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `select.same.shapeType` (reads): Selects every live shape of the same kind as the first selected one (rectangles, ellipses, polygons). No parameters.
 - `select.same.graphicStyle` (reads): Selects every object linked to the graphic style the first selected object is linked to. No parameters.
 - `select.same.appearanceAttribute` (reads): Selects every object sharing one appearance attribute (a fill, stroke or effect) with the first selected object.
-  - `item` integer
+  - `row` integer
 - `select.same.symbolInstance` (reads): Selects every instance of the symbol the first selected instance uses; answers the count. No parameters.
 - `select.same.fontFamily` (reads): Selects every type object in the first selected type's font family; answers the count. No parameters.
 - `select.same.fontFamilyStyle` (reads): Selects every type object in the first selected type's font family and style; answers the count. No parameters.
@@ -2778,12 +2772,12 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `fillColor` boolean
   - `fillTolerance` integer
   - `opacity` number
-  - `opacityTolerance` number, percent
+  - `opacityTolerance` number, 0 to 1
   - `reset` boolean
   - `strokeColor` boolean
   - `strokeTolerance` integer
   - `strokeWeight` boolean
-  - `weightTolerance` number, points
+  - `weightTolerance` number, pixels
 
 ### Window > Transparency
 
@@ -2792,11 +2786,11 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `id` integer, object ID
   - `ids` integer[], object IDs
   - `isolate` boolean
-  - `item` integer or null
   - `knockout` string or boolean
   - `knockoutShape` boolean
-  - `opacity` integer, 0 to 100
-  - `target` string, "object" (default) or "contents": the objects themselves, or what their groups and layers hold
+  - `opacity` number, 0 to 1
+  - `row` integer or null
+  - `scope` string, read by the command beside its listed parameters
 - `transparency.makeOpacityMask` (writes): Makes the topmost selected object the opacity mask of the others (grouped if several); a single object gets an empty mask and enters mask editing.
   - `clip` boolean
   - `ids` integer[], object IDs
@@ -2849,43 +2843,43 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `endArrow` string or null
   - `id` integer, object ID
   - `ids` integer[], object IDs
-  - `item` integer or null
   - `join` string, one of `miter` | `round` | `bevel`
   - `miterLimit` number
   - `profile` string or null
+  - `row` integer or null
   - `startArrow` string or null
   - `tip` json, tip on the end point; the stroke is shortened; one of several alternative parameters
-  - `weight` number, points
+  - `weight` number, pixels
 
 ### Window > Appearance
 
 - `appearance.addFill` (writes): Adds a new fill on top of each selected object's appearance stack, copied from its top fill.
   - `id` integer, object ID
   - `ids` integer[], object IDs
-  - `target` string, one of `object` | `contents`
+  - `scope` string, one of `object` | `contents`
 - `appearance.addStroke` (writes): Adds a new stroke on top of each selected object's appearance stack, copied from its top stroke.
   - `id` integer, object ID
   - `ids` integer[], object IDs
-  - `target` string, one of `object` | `contents`
+  - `scope` string, one of `object` | `contents`
 - `appearance.clear` (writes): Clears each selected object's appearance to one empty fill and stroke and resets its opacity and blend mode.
   - `id` integer, object ID
   - `ids` integer[], object IDs
-  - `target` string, one of `object` | `contents`
+  - `scope` string, one of `object` | `contents`
 - `appearance.reduceToBasic` (writes): Keeps only the topmost visible fill and stroke of each selected object and drops extra items and effects.
   - `id` integer, object ID
   - `ids` integer[], object IDs
-  - `target` string, one of `object` | `contents`
+  - `scope` string, one of `object` | `contents`
 - `appearance.duplicateItem` (writes): Duplicates appearance items (fills or strokes with their effects) in each target's stack, by default right above the original.
   - `id` integer, object ID
   - `ids` integer[], object IDs
   - `index` json[], [..] (paint-order item indices); paint-order item indices; one of several alternative parameters
   - `indices` json[], [..] (paint-order item indices); paint-order item indices; one of several alternative parameters
-  - `target` string, one of `object` | `contents`
+  - `scope` string, one of `object` | `contents`
   - `to` integer
 - `appearance.showAllHidden` (writes): Makes every hidden fill, stroke and effect of the selected objects visible again; answers the ids changed.
   - `id` integer, object ID
   - `ids` integer[], object IDs
-  - `target` string, one of `object` | `contents`
+  - `scope` string, one of `object` | `contents`
 - `graphicStyle.redefine` (writes): Replaces a graphic style with the look of object id or the first selected object; every linked object updates.
   - `id` integer, object ID
   - `name` string
@@ -2900,7 +2894,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `id` integer, object ID
   - `ids` integer[], object IDs
   - `name` string
-  - `target` string, one of `object` | `contents`
+  - `scope` string, one of `object` | `contents`
 - `graphicStyle.new` (writes): Creates a graphic style from object id or the first selected object's appearance and transparency; answers its name.
   - `id` integer, object ID
   - `name` string
@@ -2912,7 +2906,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `graphicStyle.breakLink` (writes): Unlinks the selection or ids from their graphic style while keeping their look.
   - `id` integer, object ID
   - `ids` integer[], object IDs
-  - `target` string, "object" (default) or "contents": the objects themselves, or what their groups and layers hold
+  - `scope` string, read by the command beside its listed parameters
 - `graphicStyle.rename` (writes): Renames a graphic style; linked objects stay linked.
   - `name` string
   - `to` string
@@ -2931,7 +2925,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
 ### Window > Swatches
 
 - `swatch.new` (writes): Adds swatches from a colour, a list of colours, the current fill, a gradient, a pattern or a tint, optionally global or spot and in a group.
-  - `color` string, one of several alternative parameters
+  - `color` json, one of several alternative parameters
   - `colors` string[], one swatch each, in one undo step; one of several alternative parameters
   - `global` boolean
   - `gradient` json, one of several alternative parameters
@@ -2944,7 +2938,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `pattern` string, default: the current fill; one of several alternative parameters
   - `spot` boolean
   - `swatch` json, one of several alternative parameters
-  - `tint` integer, 0 to 100; % of the global or spot `swatch`, or of the one the current fill links to
+  - `tint` number, 0 to 1; of the global or spot `swatch`, or of the one the current fill links to
 - `swatch.delete` (writes): Deletes swatches or colour groups by name in one undo step; art using a deleted global swatch keeps its colour unlinked.
   - `name` json[], [swatch or colour group names] (a group goes with its swatches); a group goes with its swatches; one of several alternative parameters
   - `names` json[], [swatch or colour group names] (a group goes with its swatches); a group goes with its swatches; one of several alternative parameters
@@ -2960,7 +2954,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `name` string
 - `swatch.sortByName` (writes): Sorts the swatches by name. No parameters.
 - `swatch.edit` (writes): Changes a swatch: its name, colour or colour mode, global and spot flags, or replaces its paint; linked art updates.
-  - `color` string, e.g. {l, a, b} for a Lab colour
+  - `color` json, kdm.Color, e.g. {lab: [l, a, b]} for a Lab colour
   - `global` boolean
   - `ids` array, read by the command beside its listed parameters
   - `mode` string, one of `gray` | `rgb` | `hsb` | `lab` | `cmyk` | `web`, convert the colour
@@ -2989,7 +2983,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `on` boolean, read by the command beside its listed parameters
   - `useLab` boolean, omitted: unchanged
 - `swatch.editGroup` (writes): Rewrites a colour group's colours in order (adding or removing swatches as needed) and optionally renames it.
-  - `colors` string[], hex, key, {c,m,y,k} or {l,a,b}; the group's swatches take them in order, extra colours become new swatches, swatches past the end are removed; built-in swatches can't change
+  - `colors` string[], kdm.Color, "#RRGGBB" or a key; the group's swatches take them in order, extra colours become new swatches, swatches past the end are removed; built-in swatches can't change
   - `group` string
   - `ids` array, read by the command beside its listed parameters
   - `rename` string
@@ -3007,41 +3001,41 @@ Defaults the engine states in its schemas (other defaults are named in the param
 ### Window > Gradient
 
 - `paint.editGradient` (writes): Sets or edits the gradient on the fill or stroke of the selection: kind (linear, radial, freeform), stops, angle and aspect.
-  - `angle` number, degrees
-  - `aspect` number, percent
+  - `angle` number, degrees; clockwise: from x+ toward y+
+  - `aspect` number, height / width
   - `id` integer, object ID
   - `ids` integer[], object IDs
-  - `item` integer or null
   - `kind` string, one of `linear` | `radial` | `freeform`, freeform places points on each object, coloured along the stops
   - `mode` string, one of `points` | `lines`, freeform: how the Gradient tool adds points
   - `reverse` boolean
-  - `stops` object[], [{offset 0..1, color? (needed without swatch), opacity? 0..1 (or 0..100), midpoint? 0.13..0.87, swatch?: colour swatch name (a global or spot colour or tint swatch links the stop, so swatch edits recolour it and a spot stop prints on its plate; a process colour just gives its colour), tint?: 0..100 (% of the linked swatch; default 100, or a tint swatch's own)}] (at least 2; a freeform gradient's points are recoloured along them); needed without swatch; or 0..100; a global or spot colour or tint swatch links the stop, so swatch edits recolour it and a spot stop prints on its plate; a process colour just gives its colour; % of the linked swatch; default 100, or a tint swatch's own; at least 2; a freeform gradient's points are recoloured along them
+  - `row` integer or null
+  - `scope` string, read by the command beside its listed parameters
+  - `stops` object[], [{offset 0..1, color? (needed without swatch), opacity? 0..1, midpoint? 0.13..0.87, swatch?: colour swatch name (a global or spot colour or tint swatch links the stop, so swatch edits recolour it and a spot stop prints on its plate; a process colour just gives its colour), tint?: 0..1 (of the linked swatch; default 1, or a tint swatch's own)}] (at least 2; a freeform gradient's points are recoloured along them); needed without swatch; a global or spot colour or tint swatch links the stop, so swatch edits recolour it and a spot stop prints on its plate; a process colour just gives its colour; of the linked swatch; default 1, or a tint swatch's own; at least 2; a freeform gradient's points are recoloured along them
   - `stroke` boolean, default: the targeted item's kind, else the active proxy
   - `strokeMode` string, one of `within` | `along` | `across`, strokes only: the gradient lies on the page and shows through the stroke, runs from the start of each subpath to its end, or runs from the stroke's left edge to its right all along it; with nothing selected, for the next object drawn; type characters' own strokes always paint within
-  - `target` string, "object" (default) or "contents": the objects themselves, or what their groups and layers hold
 
 ### Window > Layers
 
 - `layer.new` (writes): Adds a layer directly above the current layer (or on top of all layers) with optional name, colour, template, lock, visibility and print options; answers its id.
-  - `color` string
+  - `color` json
   - `dimImages` number or boolean
+  - `hidden` boolean
   - `locked` boolean
   - `name` string
   - `preview` boolean
   - `printable` boolean
   - `template` boolean
   - `top` boolean
-  - `visible` boolean
 - `layer.newSublayer` (writes): Adds a sublayer on top of a layer's contents (default the current layer); answers its id.
-  - `color` string
+  - `color` json
   - `dimImages` json
+  - `hidden` boolean
   - `locked` boolean
   - `name` string
   - `parent` integer, object ID
   - `preview` json
   - `printable` json
   - `template` json
-  - `visible` boolean
 - `layer.delete` (writes): Deletes Layers panel rows (layers, sublayers, groups or objects) with what they hold; the last layer always stays.
   - `id` integer, object ID
   - `ids` integer[], object IDs
@@ -3051,6 +3045,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `layer.setProps` (writes): Sets layer options on rows: name, visibility, lock, template, printing, preview, image dimming and colour.
   - `color` integer or string
   - `dimImages` number or boolean
+  - `hidden` boolean
   - `id` integer, object ID
   - `ids` integer[], object IDs
   - `locked` boolean
@@ -3058,7 +3053,6 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `preview` boolean
   - `printable` boolean
   - `template` boolean
-  - `visible` boolean
 - `layer.collectInNew` (writes): Moves the given rows (or the selected objects) into a new layer where the topmost of them was; answers its id.
   - `ids` integer[], object IDs
 - `layer.clippingMask.toggle` (writes): Makes (or releases) a layer-level clipping mask: the layer's or group's top object clips the rest of it.
@@ -3136,12 +3130,11 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `index` integer, a position counted from 0 (the first is 0); a person's menu: the first artboard; an agent gives it
 - `artboard.convertToArtboards` (writes): Turns each selected object's bounds into a new artboard, removing the objects. No parameters.
 - `artboard.rearrange` (writes): Rearranges all artboards in a grid, row or column with an order, column count and spacing, optionally moving their art.
-  - `byColumn` boolean, read by the command beside its listed parameters
   - `columns` integer, 2; the rows for gridByColumn; row and column ignore it
-  - `layout` string, one of `gridByRow` | `gridByColumn` | `row` | `column`, gridByRow; byColumn?: true is gridByColumn
+  - `layout` string, one of `gridByRow` | `gridByColumn` | `row` | `column`, gridByRow
   - `moveArtwork` boolean, default `true`, locked and hidden art only with prefs moveLockedWithArtboard
   - `order` string, one of `leftToRight` | `rightToLeft`, leftToRight: right-to-left mirrors the order along the rows
-  - `spacing` number, points; 20
+  - `spacing` number, pixels; 20
 
 ### Window > Pathfinder
 
@@ -3171,17 +3164,17 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `text.areaOptions` (writes): Sets area type options of the selected type: frame size, rows, columns, gutter, inset, first baseline, vertical alignment and auto-fit.
   - `columns` integer
   - `firstBaseline` string, one of `ascent` | `capHeight` | `xHeight` | `leading` | `fixed`
-  - `firstBaselineMin` number, points
+  - `firstBaselineMin` number, pixels
   - `fit` string, one of `none` | `autoHeight` | `shrinkText`
-  - `fitMinPercent` integer, 10 to 100
-  - `gutter` number, points
-  - `height` number, points
+  - `fitMinScale` number, 0.1 to 1
+  - `gutter` number, pixels
+  - `height` number, pixels
   - `id` integer, object ID
   - `ids` integer[], object IDs
-  - `inset` number, points
+  - `inset` number, pixels
   - `rows` integer
   - `verticalAlign` string, one of `top` | `center` | `bottom` | `justify`
-  - `width` number, points
+  - `width` number, pixels
 - `text.fitHeadline` (writes): Tracks the first line of area type so it fills the frame width; answers the tracking used.
   - `id` integer, object ID
   - `ids` integer[], object IDs
@@ -3217,7 +3210,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
 ### Object > Blend
 
 - `object.blend.make` (writes): Blends the selected objects with a number of steps or a distance (or smooth colour) along the page or a path.
-  - `distance` number, points; one of several alternative parameters
+  - `distance` number, pixels; one of several alternative parameters
   - `ids` integer[], object IDs
   - `orientation` string, one of `page` | `path`
   - `smooth` boolean, one of several alternative parameters
@@ -3225,8 +3218,8 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `starts` array, [anchor index | null, …] (per object of `ids`, else of the selection in paint order: the anchor of its first subpath the blend starts from; an open path's last anchor runs it the other way); per object of `ids`, else of the selection in paint order: the anchor of its first subpath the blend starts from; an open path's last anchor runs it the other way
   - `steps` integer
 - `object.blend.release` (writes): Releases the selected blends: the key objects come back and the spine stays as an unpainted path below them. No parameters.
-- `object.blend.options` (reads): Sets spacing (smooth, steps or distance) and orientation of the selected blends, or the defaults for new blends when none is selected.
-  - `distance` number, points
+- `object.blend.options` (writes): Sets spacing (smooth, steps or distance) and orientation of the selected blends, or the defaults for new blends when none is selected.
+  - `distance` number, pixels
   - `orientation` string, one of `page` | `path`
   - `smooth` boolean, read by the command beside its listed parameters
   - `spacing` string, one of `smooth` | `steps` | `distance`
@@ -3241,15 +3234,13 @@ Defaults the engine states in its schemas (other defaults are named in the param
 
 - `object.envelope.makeWithWarp` (writes): Wraps the selected objects in a warp envelope of a style (arc, wave, flag, fisheye…) with bend and distortion; answers the envelope's id.
   - `bend` number
-  - `h` number
   - `horizontal` boolean
-  - `horizontalDistortion` number, read by the command beside its listed parameters
+  - `horizontalDistortion` number
   - `ids` integer[], object IDs
   - `orientation` string, read by the command beside its listed parameters
   - `style` string, one of `arc` | `arcLower` | `arcUpper` | `arch` | `bulge` | `shellLower` | `shellUpper` | `flag` | `wave` | `fish` | `rise` | `fisheye` | `inflate` | `squeeze` | `twist`, arc
-  - `v` number
   - `vertical` number, read by the command beside its listed parameters
-  - `verticalDistortion` number, read by the command beside its listed parameters
+  - `verticalDistortion` number
 - `object.envelope.makeWithMesh` (writes): Wraps the selected objects in a mesh envelope of rows by columns patches; answers its id.
   - `cols` integer, 1 to 50; 4
   - `columns` number, read by the command beside its listed parameters
@@ -3259,14 +3250,11 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `ids` integer[], object IDs
 - `object.envelope.resetWithWarp` (writes): Turns the selected envelopes into warp envelopes with a style and bend, keeping their content.
   - `bend` number
-  - `h` number
-  - `horizontal` boolean
-  - `horizontalDistortion` number, read by the command beside its listed parameters
+  - `horizontalDistortion` json
   - `orientation` string, one of `horizontal` | `vertical`
   - `style` string
-  - `v` number
   - `vertical` number, read by the command beside its listed parameters
-  - `verticalDistortion` number, read by the command beside its listed parameters
+  - `verticalDistortion` number
 - `object.envelope.resetWithMesh` (writes): Turns the selected envelopes into mesh envelopes of rows by columns, keeping their content.
   - `cols` integer, 1 to 50; unset: a mesh envelope's own, else 4
   - `columns` number, read by the command beside its listed parameters
@@ -3284,15 +3272,13 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `distortLinearGradients` boolean
   - `distortPatternFills` boolean, the last two work with distortAppearance
   - `fidelity` integer, 0 to 100
-  - `h` number
   - `horizontal` boolean
-  - `horizontalDistortion` number, read by the command beside its listed parameters
+  - `horizontalDistortion` json
   - `orientation` string, read by the command beside its listed parameters
   - `preserveShape` string, one of `clippingMask` | `transparency`
   - `style` string
-  - `v` number
   - `vertical` number, read by the command beside its listed parameters
-  - `verticalDistortion` number, read by the command beside its listed parameters
+  - `verticalDistortion` number
 - `object.envelope.expand` (writes): Replaces the selected envelopes with groups of their distorted content (type outlined); answers the ids. No parameters.
 - `object.envelope.editContents` (writes): Switches the selected envelopes between editing their contents and editing the envelope itself.
   - `editing` boolean
@@ -3340,12 +3326,12 @@ Defaults the engine states in its schemas (other defaults are named in the param
 
 - `text.pathOptions` (writes): Sets type-on-a-path options: start and end brackets, flip, effect (rainbow, skew, ribbon, stair step, gravity), alignment and spacing.
   - `alignToPath` string, one of `ascender` | `descender` | `center` | `baseline`
-  - `effect` string, one of `rainbow` | `skew` | `3dRibbon` | `stairStep` | `gravity`
+  - `effect` string, one of `rainbow` | `skew` | `ribbon3d` | `stairStep` | `gravity`
   - `end` number or null
   - `flip` boolean
   - `id` integer, object ID
   - `ids` integer[], object IDs
-  - `spacing` number, points
+  - `spacing` number, pixels
   - `start` number, 0 to 1
 
 ### Window > Type > Character Styles
@@ -3357,7 +3343,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `charStyle.redefine` (writes): Redefines a character style from the selected text; text using it updates and keeps its overrides.
   - `id` integer, object ID
   - `name` string
-  - `start` number
+  - `start` json
 - `charStyle.duplicate` (writes): Duplicates a character style under a new name and answers it.
   - `name` string
 - `charStyle.delete` (writes): Deletes a character style; text using it keeps its look.
@@ -3372,7 +3358,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `paraStyle.redefine` (writes): Redefines a paragraph style from the selected text; paragraphs using it update.
   - `id` integer, object ID
   - `name` string
-  - `start` number
+  - `start` json
 - `paraStyle.duplicate` (writes): Duplicates a paragraph style under a new name and answers it.
   - `name` string
 - `paraStyle.delete` (writes): Deletes a paragraph style; text using it keeps its look.
@@ -3389,13 +3375,13 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `object.textWrap.make` (writes): Makes area type below the selected objects wrap around them with an offset; answers the ids.
   - `ids` integer[], object IDs
   - `invert` boolean
-  - `offset` number, points; 6
+  - `offset` number, pixels; 6
 - `object.textWrap.release` (writes): Stops the selected objects from making text wrap around them; answers the ids.
   - `ids` integer[], object IDs
 - `object.textWrap.options` (writes): Sets the offset and inversion of the selected text-wrap objects, or answers the current options.
   - `ids` integer[], object IDs
   - `invert` boolean
-  - `offset` number, points
+  - `offset` number, pixels
 
 ### Object > Graph
 
@@ -3411,11 +3397,12 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `axisMin` number
   - `categoryTickLength` string, one of `none` | `short` | `full`
   - `categoryTickMarks` integer
-  - `clusterWidth` number, percent
-  - `columnWidth` number, percent
+  - `clusterWidth` number
+  - `columnWidth` number
   - `connectPoints` boolean
   - `edgeToEdge` boolean, line graphs: true runs the lines across the whole plot, false puts the points at the centres of their categories
   - `id` integer, object ID
+  - `kind` string, one of `column` | `stackedColumn` | `bar` | `stackedBar` | `line` | `area` | `scatter` | `pie` | `radar`
   - `legend` boolean
   - `markPoints` boolean
   - `prefix` string
@@ -3433,13 +3420,12 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `tickMarks` integer
   - `ticks` integer
   - `ticksBetweenLabels` boolean
-  - `type` string, one of `column` | `stackedColumn` | `bar` | `stackedBar` | `line` | `area` | `scatter` | `pie` | `radar`
   - `valueAxis` string, one of `left` | `right` | `both`, the bar graphs' value axis stays along the bottom
 
 ### Effect
 
 - `file.rasterEffectsSettings` (writes): Sets the document's raster effects settings: resolution, colour model, background, anti-aliasing and clipping mask.
-  - `addAround` number, points; 0–1000, room around the art
+  - `addAround` number, pixels; 0–1000, room around the art
   - `antiAlias` boolean, off: hard edges
   - `background` string, one of `transparent` | `white`
   - `clippingMask` boolean, white background only under the art; Rasterize clips to the art
@@ -3603,7 +3589,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `pattern.options` (writes): Sets a pattern's options: name, tile type, brick offset, size, spacing, overlap and editing display.
   - `brickOffset` number
   - `copies` integer, one of `3` | `5` | `7` | `9`
-  - `dimCopies` number, percent
+  - `dimCopies` json, ratio 0..1
   - `hSpacing` number
   - `height` number
   - `name` string, default: the pattern being edited
@@ -3621,17 +3607,17 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `object.repeat.radial` (writes): Makes a radial repeat of the selection with a number of instances and radius; answers its id.
   - `ids` integer[], object IDs
   - `instances` integer, 8
-  - `radius` number, points
+  - `radius` number, pixels
 - `object.repeat.grid` (writes): Makes a grid repeat of the selection with rows, columns and spacing; answers its id.
   - `cols` integer, 3
-  - `hSpacing` number, points
+  - `hSpacing` number, pixels
   - `ids` integer[], object IDs
   - `rows` integer, 3
-  - `vSpacing` number, points; ¼ of the art size
+  - `vSpacing` number, pixels; ¼ of the art size
 - `object.repeat.mirror` (writes): Makes a mirror repeat of the selection about an axis angle and offset; answers its id.
   - `angle` number, degrees; 90 = vertical axis
   - `ids` integer[], object IDs
-  - `offset` number, points; 10
+  - `offset` number, pixels; 10
 - `object.repeat.release` (writes): Releases the selected repeats back to their source art. No parameters.
 - `object.repeat.options` (writes): Sets the options of the selected repeats (radial instances and angles, grid spacing and flips, mirror angle).
   - `angle` number, one of several alternative parameters
@@ -3683,7 +3669,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `library` string
   - `name` json[], [style names in the library] (default: all of it); default: all of it; one of several alternative parameters
   - `names` json[], [style names in the library] (default: all of it); default: all of it; one of several alternative parameters
-  - `target` string, like object; one of several alternative parameters
+  - `scope` string, like object; one of several alternative parameters
 - `graphicStyle.loadLibrary` (writes): Loads a .vcstyles library or another document's graphic styles so the library panel lists it.
   - `data` json, file text; one of several alternative parameters
   - `dataBase64` string, one of several alternative parameters
@@ -3714,8 +3700,8 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `id` integer, object ID
   - `ids` integer[], object IDs
 - `object.slice.duplicate` (writes): Duplicates the selected slices as user slices, offset by dx, dy.
-  - `dx` number, points; default 10
-  - `dy` number, points; default 10
+  - `dx` number, pixels; default 10
+  - `dy` number, pixels; default 10
   - `htmlText` string, read by the command beside its listed parameters
 - `object.slice.combine` (writes): Combines two or more selected slices into one user slice over their bounds.
   - `htmlText` string, read by the command beside its listed parameters
@@ -3727,9 +3713,9 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `object.slice.deleteAll` (writes): Deletes every user slice and releases every object slice.
   - `slices` array, read by the command beside its listed parameters
 - `object.slice.options` (writes): Sets the selected slices' web options: kind, name, URL, target, message, alt text, cell text, background and alignment.
+  - `align` string, one of `default` | `left` | `center` | `right`
   - `alt` string
-  - `background` string, one of `` | `matte` | `#rrggbb`
-  - `hAlign` string, one of `default` | `left` | `center` | `right`
+  - `background` object
   - `htmlText` string, read by the command beside its listed parameters
   - `kind` string, one of `image` | `noImage` | `htmlText`, object slices of type only
   - `message` string
@@ -3737,7 +3723,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `target` string
   - `text` string
   - `url` string
-  - `vAlign` string, one of `default` | `top` | `middle` | `baseline` | `bottom`
+  - `verticalAlign` string, one of `default` | `top` | `center` | `baseline` | `bottom`
 - `object.slice.clipToArtboard` (writes): Sets or toggles whether slices are clipped to the artboards.
   - `on` boolean
 
@@ -3765,7 +3751,7 @@ From [`agent/guide.md`](../agent/guide.md).
 ```json
 vector_run {"path": "Badge.kvector", "steps": [
   {"command": "shape.rectangle", "params": {"x": 10, "y": 10, "width": 180, "height": 80, "radius": 12}},
-  {"command": "text.add", "params": {"x": 100, "y": 58, "text": "Kition", "size": 28, "color": "#ffffff"}}
+  {"command": "text.add", "params": {"x": 100, "y": 58, "text": "Kition", "fontSize": 28, "color": "#ffffff"}}
 ]}
 ```
 
@@ -3797,7 +3783,7 @@ vector_check {"path": "Poster.kvector"}
   "message": "Object 4 lies outside every artboard, so exports and prints leave it out."}]}
 ```
 
-No `fix` is given, so move the object yourself (its bounds are in `vector_inspect`):
+No `fix` is given, so move the object yourself (its `frame` is in `vector_inspect`):
 
 ```json
 vector_run {"path": "Poster.kvector", "steps": [
