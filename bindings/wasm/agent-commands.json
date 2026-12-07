@@ -2364,7 +2364,7 @@
   "description": "Makes the black fills and/or strokes of the selection overprint (or stops them), optionally including rich and spot blacks."
  },
  "edit.colors.saturate": {
-  "description": "Increases or decreases the saturation of the selection's colours by an intensity percentage; answers how many changed.",
+  "description": "Increases or decreases the saturation of the selection's colours by an intensity ratio from -1 to 1; answers how many changed.",
   "params": {
    "fill": {
     "type": "boolean"

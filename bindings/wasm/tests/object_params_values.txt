@@ -19,11 +19,7 @@ clipboard.importPdf	artboard	an artboard a command that changes no drawing conte
 clipboard.importPdf	page	a position inside the file being read (PDF pages (1-based))
 clipboard.importText	artboard	an artboard a command that changes no drawing content reads (clipboard import or conflict report)
 color.harmony	steps	a value, no object: a count of steps
-edit.colors.adjustBalance	gray	a value, no object: a grey level
-edit.colors.adjustBalance	k	a value, no object: a black ratio
-edit.colors.adjustBalance	tint	a value, no object: a tint ratio
 edit.colors.overprintBlack	percentage	a value, no object: a ratio
-edit.colors.saturate	intensity	a value, no object: an effect strength
 effect.apply	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 effect.duplicate	index	a position inside the target object's own geometry or paint, held by the target's premise (effects (0-based, list chosen by row))
 effect.duplicate	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
@@ -94,8 +90,6 @@ guide.setLayer	index	a ruler guide: guides are the drawing's settings, held by t
 image.info	page	a page of the linked file being read, not drawing content
 layer.setProps	color	a layer colour preset (0..26), no object
 library.addGroup	items[].item	an item of a user library (its graphic number or name), not drawing content
-livePaint.fill	tint	a value, no object: a tint ratio
-livePaint.strokeEdge	tint	a value, no object: a tint ratio
 magicWand.set	fillTolerance	a value, no object: a colour tolerance
 magicWand.set	strokeTolerance	a value, no object: a colour tolerance
 object.addObjectMosaic	columns	a value, no object: a count of columns
