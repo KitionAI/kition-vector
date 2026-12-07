@@ -105,6 +105,6 @@ fn inspect_reports_stroke_options() {
     run(&mut s, "text.add", json!({"x": 10, "y": 200, "text": "Hi"}));
     run(&mut s, "stroke.set", json!({"join": "round"}));
     let doc = run(&mut s, "file.inspect", json!({}));
-    let text = doc["layers"][0]["children"].as_array().unwrap().iter().find(|c| c["kind"] == "Text" || c.get("text").is_some()).unwrap().clone();
+    let text = doc["layers"][0]["children"].as_array().unwrap().iter().find(|c| c["kind"] == "text" || c.get("text").is_some()).unwrap().clone();
     assert_eq!(text["strokeOptions"]["join"], "round", "{text}");
 }

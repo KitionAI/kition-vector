@@ -72,7 +72,7 @@ fn ids_where(doc: &VectorDocument, keep: impl Fn(&Value) -> bool) -> Vec<u64> {
 }
 
 fn is_leaf(node: &Value) -> bool {
-    !matches!(node["kind"].as_str(), Some("Layer" | "Group" | "Sublayer")) && node.get("children").is_none()
+    !matches!(node["kind"].as_str(), Some("layer" | "group")) && node.get("children").is_none()
 }
 
 /// Objects that are not layers or groups, in document order: the same on every replica that
@@ -82,7 +82,7 @@ fn leaves(doc: &VectorDocument) -> Vec<u64> {
 }
 
 fn groups(doc: &VectorDocument) -> Vec<u64> {
-    ids_where(doc, |node| node["kind"].as_str() == Some("Group"))
+    ids_where(doc, |node| node["kind"].as_str() == Some("group"))
 }
 
 fn layers(doc: &VectorDocument) -> Vec<u64> {
@@ -96,7 +96,7 @@ fn probe(doc: &VectorDocument) -> Result<u64> {
 
 /// The first text object and its text.
 fn text_object(doc: &VectorDocument) -> Option<(u64, String)> {
-    nodes(doc).iter().find(|node| node["kind"].as_str() == Some("Type") || node.get("text").is_some()).and_then(|node| {
+    nodes(doc).iter().find(|node| node["kind"].as_str() == Some("text") || node.get("text").is_some()).and_then(|node| {
         let text = node["text"].as_str()?.to_owned();
         Some((node["id"].as_u64()?, text))
     })

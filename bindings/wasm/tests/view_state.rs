@@ -55,7 +55,7 @@ fn x_of(doc: &VectorDocument, id: &Value) -> f64 {
     let inspected = doc.inspect().unwrap();
     let layers = inspected["layers"].as_array().unwrap();
     let node = layers.iter().flat_map(|layer| layer["children"].as_array().unwrap()).find(|node| node["id"] == *id).unwrap();
-    node["bounds"]["x"].as_f64().unwrap()
+    node["frame"]["x"].as_f64().unwrap()
 }
 
 #[test]

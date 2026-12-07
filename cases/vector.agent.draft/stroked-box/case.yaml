@@ -26,7 +26,8 @@ expected:
     compare: values
     value:
       details.layers.0.children: { count: 3 }
-      details.layers.0.children.0.kind: Rectangle
+      details.layers.0.children.0.kind: path
+      details.layers.0.children.0.live.kind: rectangle
       details.layers.0.children.0.strokeWidth: 4
   - actual: out:after
     compare: values

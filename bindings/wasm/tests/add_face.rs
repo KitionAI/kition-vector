@@ -25,7 +25,7 @@ fn kition_fonts() -> PathBuf {
 fn a_font_given_joins_the_families_and_the_type_is_laid_out_in_it() {
     let mut doc = VectorDocument::create("fonts.kvector", 600, 200).unwrap();
     let id = run(&mut doc, "text.add", json!({ "x": 20, "y": 100, "text": "Serif 你好", "fontSize": 40, "fontFamily": "Lora" }))["id"].clone();
-    let width = |doc: &mut VectorDocument| run(doc, "file.inspect", json!({}))["layers"][0]["children"][0]["bounds"]["width"].as_f64().unwrap();
+    let width = |doc: &mut VectorDocument| run(doc, "file.inspect", json!({}))["layers"][0]["children"][0]["frame"]["width"].as_f64().unwrap();
     let before = width(&mut doc);
     let steps = run(&mut doc, "file.inspect", json!({}))["history"].as_array().unwrap().len();
     // Laid out with characters no face has: the engine asks for more fonts, once.

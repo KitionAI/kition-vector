@@ -1511,20 +1511,26 @@
      "items": {
       "additionalProperties": true,
       "properties": {
-       "height": {
-        "type": "number"
+       "frame": {
+        "additionalProperties": true,
+        "properties": {
+         "height": {
+          "type": "number"
+         },
+         "width": {
+          "type": "number"
+         },
+         "x": {
+          "type": "number"
+         },
+         "y": {
+          "type": "number"
+         }
+        },
+        "type": "object"
        },
        "name": {
         "type": "string"
-       },
-       "width": {
-        "type": "number"
-       },
-       "x": {
-        "type": "number"
-       },
-       "y": {
-        "type": "number"
        }
       },
       "type": "object"
@@ -1553,7 +1559,7 @@
      "items": {
       "additionalProperties": true,
       "properties": {
-       "bounds": {
+       "frame": {
         "additionalProperties": true,
         "type": "object"
        },
@@ -1564,7 +1570,8 @@
         "type": "boolean"
        },
        "color": {
-        "type": "string"
+        "additionalProperties": true,
+        "type": "object"
        },
        "dimImages": {
         "type": "json"
@@ -1608,13 +1615,15 @@
        "type": "json"
       },
       "fill": {
-       "type": "string"
+       "additionalProperties": true,
+       "type": "object"
       },
       "fillActive": {
        "type": "boolean"
       },
       "stroke": {
-       "type": "string"
+       "additionalProperties": true,
+       "type": "object"
       },
       "strokeWidth": {
        "type": "number"
@@ -1640,7 +1649,7 @@
      },
      "type": "array"
     },
-    "selectionBounds": {
+    "selectionFrame": {
      "additionalProperties": true,
      "properties": {
       "height": {
@@ -1661,7 +1670,7 @@
     "selectionRotation": {
      "type": "number"
     },
-    "target": {
+    "targetObject": {
      "type": "json"
     },
     "title": {

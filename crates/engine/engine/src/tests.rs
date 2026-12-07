@@ -457,7 +457,8 @@ fn inspect_lists_everything() {
     let mut s = session();
     rect(&mut s, 0.0, 0.0, 10.0, 10.0);
     let v = s.execute("file.inspect", &json!({})).unwrap();
-    assert_eq!(v["layers"][0]["children"][0]["kind"], "Rectangle");
+    assert_eq!(v["layers"][0]["children"][0]["kind"], "path");
+    assert_eq!(v["layers"][0]["children"][0]["live"], json!({"kind": "rectangle"}));
     assert!(s.commands().len() > 100);
 }
 
@@ -571,7 +572,7 @@ fn document_find_searches_names_kinds_and_text() {
     assert_eq!(v["matches"][0]["id"], group);
 
     // `limit: 0` counts without listing; a missing filter is rejected, not a full dump.
-    let v = find(json!({"kind": "rectangle", "limit": 0}));
+    let v = find(json!({"kind": "path", "limit": 0}));
     assert_eq!(v["matches"].as_array().map(Vec::len), Some(0));
     assert_eq!(v["total"], 2);
     assert!(s.execute("file.find", &json!({})).is_err());
@@ -593,25 +594,26 @@ fn inspect_reports_the_paint_of_types_characters() {
         v["layers"][0]["children"].as_array().unwrap().iter().find(|n| n["id"] == id).cloned().unwrap()
     };
     let t = node(&mut s);
-    assert_eq!((t["fill"].as_str(), t["stroke"].as_str(), t["strokeWidth"].as_f64()), (Some("#ff0000"), Some("None"), Some(0.0)), "{t}");
+    let solid = |hex: &str| json!({"kind": "solid", "color": {"rgb": hex}});
+    assert_eq!((&t["fill"], &t["stroke"], t["strokeWidth"].as_f64()), (&solid("#FF0000"), &json!({"kind": "none"}), Some(0.0)), "{t}");
     assert!(t.get("objectFill").is_none(), "no object-level paint: {t}");
     s.execute("paint.setFill", &json!({"color": "#0000ff", "ids": [id]})).unwrap();
     s.execute("paint.setStroke", &json!({"color": "#00ff00", "ids": [id]})).unwrap();
     s.execute("stroke.set", &json!({"weight": 3, "ids": [id]})).unwrap();
     let t = node(&mut s);
-    assert_eq!((t["fill"].as_str(), t["stroke"].as_str(), t["strokeWidth"].as_f64()), (Some("#0000ff"), Some("#00ff00"), Some(3.0)), "{t}");
+    assert_eq!((&t["fill"], &t["stroke"], t["strokeWidth"].as_f64()), (&solid("#0000FF"), &solid("#00FF00"), Some(3.0)), "{t}");
     // An object-level fill on the type stays distinguishable from its characters' paint.
     s.execute("appearance.addFill", &json!({"ids": [id]})).unwrap();
     s.execute("paint.setFill", &json!({"color": "#ffff00", "row": 0, "ids": [id]})).unwrap();
     let t = node(&mut s);
-    assert_eq!(t["objectFill"], "#ffff00", "{t}");
-    assert_eq!(t["fill"], "#0000ff", "{t}");
+    assert_eq!(t["objectFill"], solid("#FFFF00"), "{t}");
+    assert_eq!(t["fill"], solid("#0000FF"), "{t}");
     // A path keeps reporting its own appearance.
     let r = s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 10, "height": 10})).unwrap()["id"].as_u64().unwrap();
     s.execute("paint.setFill", &json!({"color": "#ff0000", "ids": [r]})).unwrap();
     let v = s.execute("file.inspect", &json!({})).unwrap();
     let rect = v["layers"][0]["children"].as_array().unwrap().iter().find(|n| n["id"] == r).cloned().unwrap();
-    assert_eq!(rect["fill"], "#ff0000");
+    assert_eq!(rect["fill"], solid("#FF0000"));
     assert!(rect.get("objectFill").is_none());
 }
 

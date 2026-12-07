@@ -248,7 +248,7 @@ test('a new drawing saves as an SVG carrying its editing data, which opens again
     assert.ok(text.includes('<svg') && text.includes('urn:kition-vector:editing'), 'an SVG carrying the drawing')
     const again = sdk.VectorDocument.open('Untitled vector.svg', bytes)
     try {
-      const shapes = (doc) => JSON.parse(doc.inspect()).layers.flatMap((layer) => layer.children ?? []).map((node) => ({ kind: node.kind, bounds: node.bounds }))
+      const shapes = (doc) => JSON.parse(doc.inspect()).layers.flatMap((layer) => layer.children ?? []).map((node) => ({ kind: node.kind, live: node.live, frame: node.frame }))
       assert.deepEqual(shapes(again), shapes(made))
       assert.equal(ownFormat(again), 'svg')
       assert.deepEqual([...again.save()], [...bytes], 'saved again unchanged, the same bytes')

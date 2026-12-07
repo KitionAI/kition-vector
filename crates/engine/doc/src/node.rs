@@ -734,7 +734,27 @@ impl Node {
             && !self.knockout_shape
             && self.mask.is_none()
     }
-    /// Kind name as the Layers panel / Properties panel shows it.
+    /// The node's kind as the drawing stores it (its `kind` tag: `layer`, `group`, `path`,
+    /// `compound`, `text`, ...). Reads (`file.inspect`, `file.find`) give this word; a live shape,
+    /// a clip group or a guide is a `path` or `group` with its own stored member.
+    pub fn kind_word(&self) -> &'static str {
+        match &self.kind {
+            NodeKind::Layer { .. } => "layer",
+            NodeKind::Group { .. } => "group",
+            NodeKind::Path { .. } => "path",
+            NodeKind::Compound { .. } => "compound",
+            NodeKind::Text(_) => "text",
+            NodeKind::Image(_) => "image",
+            NodeKind::SymbolInstance { .. } => "symbolInstance",
+            NodeKind::Blend { .. } => "blend",
+            NodeKind::Envelope { .. } => "envelope",
+            NodeKind::Mesh(_) => "mesh",
+            NodeKind::Repeat(_) => "repeat",
+            NodeKind::PlacedDocument(_) => "placedDocument",
+        }
+    }
+    /// Kind name as the Layers panel / Properties panel shows it (the interface's label, not a
+    /// stored word: reads use [`Node::kind_word`]).
     pub fn kind_label(&self) -> &'static str {
         match &self.kind {
             NodeKind::Layer { .. } => "Layer",
@@ -1436,6 +1456,17 @@ mod tests {
         let l = LiveShape::Rectangle { w: 10.0, h: 20.0, radii: [0.0; 4], kinds: Default::default(), xf: Affine::translate((5.0, 5.0)) };
         assert_eq!(l.to_path().bounds(), Some(Rect::new(5.0, 5.0, 15.0, 25.0)));
         assert_eq!(l.label(), "Rectangle");
+    }
+
+    /// `kind_word` is the `kind` tag the node's data is stored under.
+    #[test]
+    fn kind_word_is_the_stored_tag() {
+        let path = Node::path(NodeId(2), shapes::rectangle(Rect::new(0.0, 0.0, 10.0, 10.0)), Appearance::default_art());
+        let group = Node::group(NodeId(3), vec![Arc::new(path.clone())]);
+        let layer = Node::layer(NodeId(1), "Layer 1", LayerColor::Preset(0));
+        for n in [path, group, layer] {
+            assert_eq!(serde_json::to_value(&n).unwrap()["kind"]["kind"], n.kind_word());
+        }
     }
 
     #[test]

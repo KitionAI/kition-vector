@@ -5,11 +5,23 @@ use serde_json::{Value, json};
 
 use crate::Session;
 
+/// A rectangle as a `frame` (`{x, y, width, height}`, px), or null.
 fn rect_json(r: Option<kition_vector_geom::Rect>) -> Value {
     match r {
         Some(r) => json!({ "x": r.x0, "y": r.y0, "width": r.width(), "height": r.height() }),
         None => Value::Null,
     }
+}
+
+/// A paint as the drawing stores it (`{"kind": "solid", "color": {"rgb": "#ff0000"}}`,
+/// `{"kind": "none"}`, a gradient, a pattern).
+fn paint_json(p: &kition_vector_color::Paint) -> Value {
+    serde_json::to_value(p).unwrap_or(Value::Null)
+}
+
+/// Only the `kind` tag of a stored kind-tagged value (`{"kind": "rectangle"}` for a live shape).
+fn kind_only<T: serde::Serialize>(v: &T) -> Value {
+    json!({ "kind": serde_json::to_value(v).ok().and_then(|v| v.get("kind").cloned()).unwrap_or(Value::Null) })
 }
 
 /// How much of the subtree a node summary carries.
@@ -22,7 +34,9 @@ pub struct SummaryOpts {
     pub child_limit: Option<u64>,
 }
 
-/// Compact tree summary of a node (for `file.inspect`): the whole subtree.
+/// Compact tree summary of a node (for `file.inspect`): the whole subtree. Its names and values
+/// are the stored ones (`kind` is the stored word, a paint and a colour are stored values), with
+/// fewer members; `frame` is the object's geometric bounds.
 pub fn node_summary(n: &Node) -> Value {
     node_summary_opts(n, SummaryOpts::default())
 }
@@ -32,10 +46,10 @@ pub fn node_summary_opts(n: &Node, opts: SummaryOpts) -> Value {
     let mut v = json!({
         "id": n.id.0,
         "name": n.display_name(),
-        "kind": n.kind_label(),
+        "kind": n.kind_word(),
         "hidden": !n.visible,
         "locked": n.locked,
-        "bounds": rect_json(n.geometric_bounds()),
+        "frame": rect_json(n.geometric_bounds()),
     });
     if n.opacity < 1.0 {
         v["opacity"] = json!(n.opacity);
@@ -50,18 +64,18 @@ pub fn node_summary_opts(n: &Node, opts: SummaryOpts) -> Value {
         // characters, come separately so the two stay apart.
         let default = kition_vector_doc::CharStyle::default();
         let style = t.runs.first().map_or(&default, |r| &r.style);
-        v["fill"] = json!(style.fill.label());
-        v["stroke"] = json!(style.stroke.label());
+        v["fill"] = paint_json(&style.fill);
+        v["stroke"] = paint_json(&style.stroke);
         v["strokeWidth"] = json!(if style.stroke.is_none() { 0.0 } else { style.stroke_width });
         if n.appearance.fill().is_some() || n.appearance.stroke().is_some() {
-            v["objectFill"] = json!(n.appearance.fill_paint().label());
-            v["objectStroke"] = json!(n.appearance.stroke_paint().label());
+            v["objectFill"] = paint_json(&n.appearance.fill_paint());
+            v["objectStroke"] = paint_json(&n.appearance.stroke_paint());
             v["objectStrokeWidth"] = json!(n.appearance.stroke_width());
         }
     } else if !n.is_container() || matches!(n.kind, NodeKind::Compound { .. }) {
         // A compound path is painted as one shape, with its own appearance.
-        v["fill"] = json!(n.appearance.fill_paint().label());
-        v["stroke"] = json!(n.appearance.stroke_paint().label());
+        v["fill"] = paint_json(&n.appearance.fill_paint());
+        v["stroke"] = paint_json(&n.appearance.stroke_paint());
         v["strokeWidth"] = json!(n.appearance.stroke_width());
     }
     if let Some(st) = node_stroke(n) {
@@ -69,20 +83,29 @@ pub fn node_summary_opts(n: &Node, opts: SummaryOpts) -> Value {
     }
     match &n.kind {
         NodeKind::Layer { color, template, printable, preview, dim_images, clip, .. } => {
-            let [r, g, b] = color.rgb();
-            v["color"] = json!(format!("#{r:02x}{g:02x}{b:02x}"));
+            v["color"] = json!(color);
             v["template"] = json!(template);
             v["printable"] = json!(printable);
             v["preview"] = json!(preview);
             v["dimImages"] = json!(dim_images.map(|d| f64::from(d) / 100.0));
             v["clip"] = json!(clip);
         }
-        NodeKind::Path { path, .. } => {
+        NodeKind::Group { clip, .. } => v["clip"] = json!(clip),
+        NodeKind::Path { path, live, guide, .. } => {
             v["anchors"] = json!(path.anchor_count());
             v["closed"] = json!(path.is_closed());
+            if let Some(live) = live {
+                v["live"] = kind_only(live);
+            }
+            if *guide {
+                v["guide"] = json!(true);
+            }
         }
+        NodeKind::Envelope { kind, .. } => v["envelopeKind"] = kind_only(kind),
+        NodeKind::Repeat(r) => v["repeatKind"] = kind_only(&r.kind),
         NodeKind::Text(t) => {
             v["text"] = json!(t.plain_text());
+            v["textKind"] = kind_only(&t.kind);
             // Area type and type on a path: does the text fit (the red overflow "+")? Area type
             // also reports its fit and Shrink Text's factor (1 unshrunk).
             if !matches!(t.kind, kition_vector_doc::TextKind::Point) {
@@ -144,7 +167,7 @@ pub fn document_opts(s: &Session, opts: SummaryOpts) -> Value {
         "revision": st.revision,
         "units": d.units.key(),
         "colorMode": d.color_mode,
-        "artboards": d.artboards.iter().map(|a| json!({"name": a.name, "x": a.rect.x0, "y": a.rect.y0, "width": a.rect.width(), "height": a.rect.height()})).collect::<Vec<_>>(),
+        "artboards": d.artboards.iter().map(|a| json!({"name": a.name, "frame": rect_json(Some(a.rect))})).collect::<Vec<_>>(),
         // Top of the stack first, like the Layers panel.
         "layers": d.layers.iter().rev().map(|l| node_summary_opts(l, opts)).collect::<Vec<_>>(),
         "currentLayer": st.active_layer.map(|l| l.0),
@@ -152,7 +175,7 @@ pub fn document_opts(s: &Session, opts: SummaryOpts) -> Value {
         "layerRows": st.highlighted_rows().iter().map(|i| i.0).collect::<Vec<_>>(),
         "isolation": st.isolation.map(|l| l.0),
         "selection": st.selection.objects.iter().map(|i| i.0).collect::<Vec<_>>(),
-        "selectionBounds": rect_json(d.bounds_of(&st.selection.objects, false)),
+        "selectionFrame": rect_json(d.bounds_of(&st.selection.objects, false)),
         // The angle the selection's bounding box stands at (clockwise degrees, from x+ toward y+).
         "selectionRotation": 0.0 - d.bbox_angle(&st.selection.objects),
         // The layer, group or object targeted through the Layers panel (`layer.target`).
@@ -161,14 +184,14 @@ pub fn document_opts(s: &Session, opts: SummaryOpts) -> Value {
         "redo": st.history.redo.iter().rev().map(|h| h.label.clone()).collect::<Vec<_>>(),
         "objects": d.node_count(),
         "tool": s.tool_id(),
-        "paint": {"fill": s.paint.fill.label(), "stroke": s.paint.stroke.label(), "strokeWidth": s.paint.stroke_width, "fillActive": s.fill_active, "appearanceItem": s.appearance_item()},
+        "paint": {"fill": paint_json(&s.paint.fill), "stroke": paint_json(&s.paint.stroke), "strokeWidth": s.paint.stroke_width, "fillActive": s.fill_active, "appearanceItem": s.appearance_item()},
         "pasteRemembersLayers": d.paste_remembers_layers,
     })
 }
 
-/// What `file.find` matches: every given filter must hit (AND). All matching is
-/// case-insensitive; `name` and `text` are substrings, `kind` is the exact panel label
-/// (`Layer`, `Group`, `Path`, `Type`, `Image`, ...).
+/// What `file.find` matches: every given filter must hit (AND). `name` and `text` are
+/// case-insensitive substrings; `kind` is the stored word (`layer`, `group`, `path`, `text`,
+/// `image`, ...).
 pub struct FindFilter {
     pub name: Option<String>,
     pub kind: Option<String>,
@@ -188,7 +211,7 @@ impl FindFilter {
             return false;
         }
         if let Some(kind) = &self.kind
-            && !n.kind_label().eq_ignore_ascii_case(kind)
+            && n.kind_word() != kind.as_str()
         {
             return false;
         }
@@ -215,7 +238,7 @@ pub fn find_nodes(doc: &Document, filter: &FindFilter, limit: u64) -> (Vec<Value
             if filter.hits(n) {
                 *total += 1;
                 if (out.len() as u64) < limit {
-                    out.push(json!({"id": n.id.0, "name": n.display_name(), "kind": n.kind_label(), "path": ancestors}));
+                    out.push(json!({"id": n.id.0, "name": n.display_name(), "kind": n.kind_word(), "path": ancestors}));
                 }
             }
             if let Some(ch) = n.children() {

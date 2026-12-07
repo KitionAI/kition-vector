@@ -108,9 +108,13 @@ fn sections(d: &Document, info: &Value, fonts: &BTreeSet<super::fonts::UsedFont>
         .map(|&(id, title)| {
             let rows = match id {
                 "document" => {
+                    let mode = match d.color_mode {
+                        ColorMode::Rgb => "RGB",
+                        ColorMode::Cmyk => "CMYK",
+                    };
                     let mut rows = vec![
                         ("Name".to_string(), info["document"]["name"].as_str().unwrap_or_default().to_string()),
-                        ("Color Mode".into(), info["document"]["colorMode"].as_str().unwrap_or_default().into()),
+                        ("Color Mode".into(), mode.into()),
                         ("Units".into(), u.label().into()),
                         ("Artboards".into(), d.artboards.len().to_string()),
                     ];
@@ -330,13 +334,14 @@ fn info(s: &mut Session, p: &Value) -> Result<Value> {
     Ok(out)
 }
 
+/// The document's summary in stored names: `colorMode` as the drawing stores it, each artboard's
+/// `frame` in px.
 fn document_summary(d: &Document) -> Value {
-    let u = d.units.px();
     json!({
         "title": d.title,
-        "colorMode": match d.color_mode { ColorMode::Rgb => "RGB", ColorMode::Cmyk => "CMYK" },
+        "colorMode": d.color_mode,
         "units": d.units.key(),
-        "artboards": d.artboards.iter().map(|a| json!({ "name": a.name, "width": a.rect.width() / u, "height": a.rect.height() / u })).collect::<Vec<_>>(),
+        "artboards": d.artboards.iter().map(|a| json!({ "name": a.name, "frame": { "x": a.rect.x0, "y": a.rect.y0, "width": a.rect.width(), "height": a.rect.height() } })).collect::<Vec<_>>(),
         "rasterEffectsPpi": d.raster_effects_ppi,
     })
 }
@@ -399,7 +404,7 @@ mod tests {
             (Some(1), Some(1), Some(1))
         );
         assert_eq!(i["fonts"][0], "Source Sans 3 Regular");
-        assert_eq!(i["document"]["artboards"][0]["width"], 200.0);
+        assert_eq!(i["document"]["artboards"][0]["frame"]["width"], 200.0);
         s.execute("select.set", &json!({"ids": [r]})).unwrap();
         let i = s.execute("file.getInfo", &json!({"selectionOnly": true})).unwrap();
         assert!(i["objects"]["textObjects"].is_null() && i["objects"]["paths"] == 1);

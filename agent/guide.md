@@ -12,7 +12,7 @@ The kit's prefix is `vector`. Its tools are:
 
 | Tool | Does |
 |---|---|
-| `vector_inspect` | The drawing as JSON (artboards, layers, and objects with ids, bounds, fill and stroke), with a preview on request |
+| `vector_inspect` | The drawing as JSON (artboards, layers, and objects with ids, kinds, frames, fill and stroke), with a preview on request |
 | `vector_query` | Reads objects of the drawing's object model by id, or by following fields from the root |
 | `vector_commands` | Finds commands by keywords, each with its parameter schema |
 | `vector_run` | Runs a list of command steps |
@@ -28,12 +28,14 @@ your draft of the drawing and leave the file as it is; only the person merges or
 ## Addressing and coordinates
 
 - A drawing has **artboards** (the pages that export and print) and **layers**. Layers hold
-  **objects**: paths and shapes (`Rectangle`, `Ellipse`, `Path`), type (`Type`), groups, images and
-  symbol instances.
+  **objects**: paths (`kind: "path"`; a live shape also has `live: {"kind": "rectangle"}`,
+  `"ellipse"`, `"polygon"` or `"line"`), compound paths (`"compound"`), type (`"text"`), groups
+  (`"group"`; a clip group has `clip: true`), images (`"image"`) and symbol instances
+  (`"symbolInstance"`). `vector_inspect` reads every name and value as the drawing stores it.
 - Coordinates are **pixels** (`px`, SVG user units: 96 per inch, so 1 pt is 4/3 px) in the
   drawing's space: `x` grows to the right, `y` grows **down**, and `(0, 0)` is the top-left corner
-  of the first artboard. `vector_inspect` lists each artboard's `x`, `y`, `width` and `height`.
-  Every length a command takes or answers (sizes, stroke weights, font sizes, offsets) is in px.
+  of the first artboard. `vector_inspect` lists each artboard's `frame` (`x`, `y`, `width`,
+  `height`) and each object's `frame` (its bounds). Every length a command takes or answers (sizes, stroke weights, font sizes, offsets) is in px.
 - **Angles** are degrees, positive from `x+` toward `y+`: clockwise on the page.
   **Ratios** (an object's opacity, a tint, scales, gradient positions) run from 0 to 1 (`0.5` is
   50%); a time is integer milliseconds. A live effect's `params` are in the units its entry in
@@ -130,12 +132,14 @@ Commands that pick objects by a point or a stroke when nothing is selected (`pat
 unlocked into it, or the object under it moved out, refuses them; a change elsewhere does not.
 With nothing selected, a colleague's delete of an object anywhere refuses them too (the kit
 cannot tell whether it lay under the point): give them `on`, or inspect again.
-- Colours are `"#rrggbb"` strings; CMYK, grey and Lab objects are accepted too (see each command's
-  parameters).
+- A colour is a `kdm.Color`: `{"rgb": "#RRGGBB"}`, `{"cmyk": [c, m, y, k]}`, `{"gray": level}` or
+  `{"lab": [l, a, b]}`; commands also take the shorthand `"#RRGGBB"`. A fill or stroke reads as the
+  stored paint: `{"kind": "solid", "color": {"rgb": "#FF0000"}}`, `{"kind": "none"}`, a gradient or a
+  pattern.
 
 ## Workflow
 
-1. `vector_inspect {path}`: artboards, layers, and objects with ids, bounds, fill and stroke. Add
+1. `vector_inspect {path}`: artboards, layers, and objects with ids, kinds, frames, fill and stroke. Add
    `preview: true` for a picture.
 2. `vector_commands {path, query}`: find commands by keywords (`"rectangle"`, `"align"`,
    `"setFill"`). Each result has the command `id` and its parameter schema; the `description` says
@@ -186,7 +190,7 @@ vector_check {"path": "Poster.kvector"}
   "message": "Object 4 lies outside every artboard, so exports and prints leave it out."}]}
 ```
 
-No `fix` is given, so move the object yourself (its bounds are in `vector_inspect`):
+No `fix` is given, so move the object yourself (its `frame` is in `vector_inspect`):
 
 ```json
 vector_run {"path": "Poster.kvector", "steps": [

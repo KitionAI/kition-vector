@@ -152,8 +152,9 @@ fn a_node_goes_only_into_an_object_that_holds_others() {
     let mut doc = VectorDocument::open("Into.kvector", &file).unwrap();
     // A rectangle of the drawing (a path, holding nothing).
     let inspected = doc.inspect().unwrap();
-    let rectangle =
-        inspected["layers"][0]["children"].as_array().unwrap().iter().find(|n| n["kind"] == "Rounded Rectangle").unwrap()["id"].as_u64().unwrap();
+    // A rounded rectangle: a live rectangle with eight anchors.
+    let rounded = |n: &&Value| n["live"]["kind"] == "rectangle" && n["anchors"] == 8;
+    let rectangle = inspected["layers"][0]["children"].as_array().unwrap().iter().find(rounded).unwrap()["id"].as_u64().unwrap();
     let into = |parent: u64| {
         json!({"ops":[
             {"op":"create","type":"Node","in":"root.nodes","parent":parent.to_string(),"ref":"$new","fields":{"hidden":false,"locked":false}},

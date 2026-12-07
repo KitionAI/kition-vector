@@ -16,7 +16,7 @@ export type VectorNode = {
   widthPoints: number[][] | null
   /** The Stroke panel's options of the object (cap, join, dashes, arrowheads, profile), or null for a layer. */
   strokeOptions: StrokeOptions | null
-  /** The object's bounds in the drawing's points, or null. */
+  /** The object's frame (its bounds) in the drawing's px, or null. */
   bounds: Bounds | null
   /** A layer's options (Layer Options): template, printable, preview (off: outline), images dimmed to a percentage or null. */
   template: boolean
@@ -78,7 +78,51 @@ export type VectorInfo = {
   typing: Typing
 }
 
-type InspectedNode = { id?: number; name?: string; kind?: string; hidden?: boolean; locked?: boolean; color?: string; template?: boolean; printable?: boolean; preview?: boolean; dimImages?: number | null; text?: string; fill?: string | null; stroke?: string | null; strokeWidth?: number; strokeOptions?: Partial<StrokeOptions> & { widthPoints?: number[][] | null }; bounds?: Bounds; children?: InspectedNode[] }
+/** A `kdm.Color` as the engine reads it out (`{"rgb": "#RRGGBB"}`, `{"cmyk": [...]}`, ...). */
+type InspectedColor = { rgb?: string; cmyk?: number[]; gray?: number; lab?: number[] }
+/** A paint as the drawing stores it (`{"kind": "solid", "color": {...}}`, `{"kind": "none"}`, ...). */
+type InspectedPaint = { kind?: string; color?: InspectedColor; swatch?: string; tint?: number; pattern?: string; gradient?: { kind?: string } }
+
+/** A node as `file.inspect` reads it: the stored names (`kind` is the stored word, a live shape's `live.kind`, a group's `clip`). */
+type InspectedNode = { id?: number; name?: string; kind?: string; live?: { kind?: string }; guide?: boolean; clip?: boolean; repeatKind?: { kind?: string }; hidden?: boolean; locked?: boolean; color?: InspectedColor; template?: boolean; printable?: boolean; preview?: boolean; dimImages?: number | null; text?: string; fill?: InspectedPaint | null; stroke?: InspectedPaint | null; strokeWidth?: number; strokeOptions?: Partial<StrokeOptions> & { widthPoints?: number[][] | null }; frame?: Bounds; children?: InspectedNode[] }
+
+const KIND_LABELS: Record<string, string> = { layer: 'Layer', group: 'Group', path: 'Path', compound: 'Compound Path', text: 'Type', image: 'Image', symbolInstance: 'Symbol', blend: 'Blend', envelope: 'Envelope', mesh: 'Mesh', repeat: 'Repeat', placedDocument: 'Placed Document' }
+const LIVE_LABELS: Record<string, string> = { rectangle: 'Rectangle', ellipse: 'Ellipse', polygon: 'Polygon', line: 'Line', path: 'Path' }
+const REPEAT_LABELS: Record<string, string> = { radial: 'Radial Repeat', grid: 'Grid Repeat', mirror: 'Mirror Repeat' }
+
+/** The label the Layers panel shows for a node's stored kind (`Clip Group`, `Ellipse`, `Type`). */
+export function kindLabel(node: Pick<InspectedNode, 'kind' | 'live' | 'guide' | 'clip' | 'repeatKind'>): string {
+  const kind = node.kind ?? ''
+  if (kind === 'group') return node.clip === true ? 'Clip Group' : 'Group'
+  if (kind === 'path') return (node.live?.kind && LIVE_LABELS[node.live.kind]) || (node.guide === true ? 'Guide' : 'Path')
+  if (kind === 'repeat') return (node.repeatKind?.kind && REPEAT_LABELS[node.repeatKind.kind]) || 'Repeat'
+  return KIND_LABELS[kind] ?? kind
+}
+
+/** A colour's `#rrggbb` (an RGB colour), else its stored form as text. */
+function colorText(color: InspectedColor | undefined): string | null {
+  if (!color) return null
+  return typeof color.rgb === 'string' ? color.rgb.toLowerCase() : JSON.stringify(color)
+}
+
+/** A paint as a short text: `None`, `#rrggbb`, `<swatch> (#rrggbb)`, `<kind> gradient`, `pattern <name>`. */
+export function paintText(paint: InspectedPaint | null | undefined): string | null {
+  if (!paint || typeof paint !== 'object') return null
+  switch (paint.kind) {
+    case 'none':
+      return 'None'
+    case 'solid': {
+      const color = colorText(paint.color) ?? ''
+      return paint.swatch ? `${paint.swatch} (${color})` : color
+    }
+    case 'gradient':
+      return `${paint.gradient?.kind ?? ''} gradient`.trim()
+    case 'pattern':
+      return `pattern ${paint.pattern ?? ''}`
+    default:
+      return null
+  }
+}
 
 /** The stroke options of `node`, with the engine's defaults where it leaves one out. */
 function strokeOptionsOf(options: InspectedNode['strokeOptions']): StrokeOptions | null {
@@ -102,16 +146,16 @@ function nodeOf(node: InspectedNode): VectorNode {
   return {
     id: node.id ?? -1,
     name: node.name ?? '',
-    kind: node.kind ?? '',
+    kind: kindLabel(node),
     visible: node.hidden !== true,
     locked: node.locked === true,
-    color: typeof node.color === 'string' ? node.color : null,
-    fill: typeof node.fill === 'string' ? node.fill : null,
-    stroke: typeof node.stroke === 'string' ? node.stroke : null,
+    color: colorText(node.color),
+    fill: paintText(node.fill),
+    stroke: paintText(node.stroke),
     strokeWidth: typeof node.strokeWidth === 'number' ? node.strokeWidth : null,
     widthPoints: Array.isArray(node.strokeOptions?.widthPoints) ? node.strokeOptions.widthPoints : null,
     strokeOptions: strokeOptionsOf(node.strokeOptions),
-    bounds: node.bounds && typeof node.bounds.x === 'number' ? node.bounds : null,
+    bounds: node.frame && typeof node.frame.x === 'number' ? node.frame : null,
     template: node.template === true,
     printable: node.printable !== false,
     preview: node.preview !== false,
@@ -128,9 +172,9 @@ export function describe(info: KitEngineInfo): VectorInfo {
   const inspected = info.inspected as {
     layers?: InspectedNode[]
     selection?: number[]
-    selectionBounds?: Bounds | null
-    artboards?: Array<Bounds & { name: string }>
-    paint?: Partial<VectorInfo['paint']>
+    selectionFrame?: Bounds | null
+    artboards?: Array<{ name: string; frame: Bounds }>
+    paint?: { fill?: InspectedPaint | null; stroke?: InspectedPaint | null; strokeWidth?: number; fillActive?: boolean }
     units?: string
     exportText?: string
     backgroundContents?: string
@@ -157,12 +201,12 @@ export function describe(info: KitEngineInfo): VectorInfo {
     return null
   }
   const selected = find(layers)
-  const paint = { fill: inspected.paint?.fill ?? null, stroke: inspected.paint?.stroke ?? null, strokeWidth: inspected.paint?.strokeWidth ?? 1, fillActive: inspected.paint?.fillActive !== false }
+  const paint = { fill: paintText(inspected.paint?.fill), stroke: paintText(inspected.paint?.stroke), strokeWidth: inspected.paint?.strokeWidth ?? 1, fillActive: inspected.paint?.fillActive !== false }
   return {
     layers,
     selection,
-    selectionBounds: inspected.selectionBounds ?? null,
-    artboards: inspected.artboards ?? [],
+    selectionBounds: inspected.selectionFrame ?? null,
+    artboards: (inspected.artboards ?? []).map((board) => ({ name: board.name, ...board.frame })),
     objects: count(layers),
     paint: selected ? { ...paint, fill: selected.fill, stroke: selected.stroke, strokeWidth: selected.strokeWidth ?? paint.strokeWidth } : paint,
     units: inspected.units ?? 'pixels',

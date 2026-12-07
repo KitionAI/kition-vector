@@ -131,9 +131,9 @@ pub const EDITOR_STATE: &[&str] = &[
     "/layerRows",
     "/isolation",
     "/selection",
-    "/selectionBounds",
+    "/selectionFrame",
     "/selectionRotation",
-    "/target",
+    "/targetObject",
     "/tool",
     "/toolKeys",
     "/paint",
@@ -1736,7 +1736,7 @@ mod tests {
         assert_eq!(inspected["origin"][1].as_f64(), Some(0.0), "nothing above the artboard: the top stays");
         assert!(x0 <= -150.0 - PASTEBOARD_MARGIN && (x0 / PASTEBOARD_STEP).fract() == 0.0, "the origin moved left by whole steps: {x0}");
         assert_eq!(doc.width(), (200.0 - x0) as u32);
-        assert_eq!(inspected["selectionBounds"]["x"].as_f64(), Some(-150.0), "the drawing's coordinates are its own");
+        assert_eq!(inspected["selectionFrame"]["x"].as_f64(), Some(-150.0), "the drawing's coordinates are its own");
         // The rectangle is drawn on the pasteboard; around it nothing is (the backdrop shows).
         let (cx, cy) = (-130.0 - x0, 40.0);
         let pixels = doc.render(cx - 1.0, cy - 1.0, 1.0, 2, 2).unwrap();
@@ -1758,7 +1758,7 @@ mod tests {
         press(&mut doc, PointerAction::Drag, -100.0, 25.0);
         assert_eq!(doc.origin(), Point::new(0.0, 0.0), "the origin holds while the drag lasts");
         press(&mut doc, PointerAction::Up, -100.0, 25.0);
-        let bounds = doc.inspect().unwrap()["selectionBounds"].clone();
+        let bounds = doc.inspect().unwrap()["selectionFrame"].clone();
         assert_eq!(bounds["x"].as_f64().map(f64::round), Some(-125.0), "moved by the drag: {bounds}");
         assert!(doc.origin().x < -125.0, "after the release the extent takes the rectangle in: {:?}", doc.origin());
     }

@@ -194,7 +194,7 @@ test('Smart Guides off leave a dragged object where the pointer puts it', { skip
     at('down', 70, 60)
     for (let step = 1; step <= 10; step += 1) at('drag', 70 + 9.75 * step, 60)
     at('up', 167.5, 60)
-    return inspect().layers[0].children.find((node) => node.id === a).bounds.x
+    return inspect().layers[0].children.find((node) => node.id === a).frame.x
   }
   assert.ok(Math.abs(dragged(true) - 120) < 1e-6, `on: ${dragged(true)}`)
   assert.ok(Math.abs(dragged(false) - 117.5) < 1e-6, `off: ${dragged(false)}`)

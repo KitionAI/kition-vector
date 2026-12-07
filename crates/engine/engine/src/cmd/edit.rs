@@ -26,7 +26,7 @@ pub fn specs() -> Vec<CommandSpec> {
         cmd!("file.activate", "Activate Document", [], None, "{index}", always, doc_activate),
         cmd!(query "file.inspect", "Inspect Document", [], None, "{depth?, childLimit?} → layer tree, artboards, selection, history (a sliced tree reports childCount)", has_doc, |s, p| Ok(inspect::document_opts(s, slice_opts(p, "file.inspect")?))),
         cmd!(query "file.node", "Inspect Object", [], None, "{id, summary?: compact summary, depth?: child levels in the summary (default all), childLimit?: children shown per node (default all; a level that shows fewer reports childCount)} → one object", has_doc, doc_node),
-        cmd!(query "file.find", "Find Objects", [], None, "{name?: substring of the Layers panel name, kind?: string (the exact panel label, such as Group, Path, Type or Image), text?: substring of type content, limit?: max matches (default 100, 0 counts only)} → {matches: [{id, name, kind, path}], total}", has_doc, doc_find),
+        cmd!(query "file.find", "Find Objects", [], None, "{name?: substring of the Layers panel name, kind?: the stored kind word (layer, group, path, compound, text, image, ...), text?: substring of type content, limit?: max matches (default 100, 0 counts only)} → {matches: [{id, name, kind, path}], total}", has_doc, doc_find),
         cmd!(query "file.json", "Document JSON", [], None, "{} → complete document model", has_doc, |s, _| Ok(serde_json::to_value(&*s.doc()?.doc).unwrap_or(Value::Null))),
         cmd!(
             "file.setUnits",
@@ -142,12 +142,13 @@ fn opt_u64(p: &Value, cmd: &str, key: &str) -> Result<Option<u64>> {
 
 fn doc_find(s: &mut Session, p: &Value) -> Result<Value> {
     // A filter of the wrong type is an error, not dropped: dropping it would widen the search.
-    let needle = |key: &str| match p.get(key) {
+    // `name` and `text` match whatever their case; `kind` is a stored word, matched as written.
+    let filter_of = |key: &str, fold: bool| match p.get(key) {
         None | Some(Value::Null) => Ok(None),
-        Some(Value::String(v)) => Ok(Some(v.to_lowercase()).filter(|v| !v.is_empty())),
+        Some(Value::String(v)) => Ok(Some(if fold { v.to_lowercase() } else { v.clone() }).filter(|v| !v.is_empty())),
         Some(_) => Err(bad("file.find", format!("`{key}` must be a string"))),
     };
-    let filter = inspect::FindFilter { name: needle("name")?, kind: needle("kind")?, text: needle("text")? };
+    let filter = inspect::FindFilter { name: filter_of("name", true)?, kind: filter_of("kind", false)?, text: filter_of("text", true)? };
     if filter.is_empty() {
         return Err(bad("file.find", "give at least one of `name`, `kind`, `text`"));
     }
