@@ -34,7 +34,7 @@ fn make(s: &mut Session, name: &str, fill: &str, stroke: &str, width: f64, opaci
     let id = id_of(&run(s, "shape.rectangle", json!({"x": 10, "y": 10, "width": 50, "height": 50})));
     run(s, "paint.setFill", json!({"color": fill, "ids": [id.0]}));
     run(s, "paint.setStroke", json!({"color": stroke, "ids": [id.0]}));
-    run(s, "stroke.set", json!({"weight": width}));
+    run(s, "stroke.set", json!({"strokeWidth": width}));
     run(s, "transparency.set", json!({"opacity": opacity / 100.0, "blend": if opacity < 100.0 { "multiply" } else { "normal" }}));
     if let Some(e) = effect {
         run(s, "effect.apply", json!({ "effect": e }));

@@ -220,7 +220,7 @@ fn pin_warp_works_on_groups_compound_paths_and_open_strokes() {
         let id = match kind {
             "open" => {
                 let r = s.execute("shape.line", &json!({"x1": 100, "y1": 200, "x2": 400, "y2": 200})).unwrap();
-                s.execute("stroke.set", &json!({"weight": 8})).unwrap();
+                s.execute("stroke.set", &json!({"strokeWidth": 8})).unwrap();
                 NodeId(r["id"].as_u64().unwrap())
             }
             _ => {

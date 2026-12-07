@@ -26,7 +26,7 @@ fn square(s: &mut Session) -> NodeId {
     let id = NodeId(run(s, "shape.rectangle", json!({"x": 50, "y": 50, "width": 100, "height": 100}))["id"].as_u64().unwrap());
     run(s, "paint.setFill", json!({"color": "#ff0000"}));
     run(s, "paint.setStroke", json!({"color": "#0000ff"}));
-    run(s, "stroke.set", json!({"weight": 4}));
+    run(s, "stroke.set", json!({"strokeWidth": 4}));
     id
 }
 
@@ -145,7 +145,7 @@ fn a_targeted_layer_with_a_fill_expands_into_art_among_its_members() {
     let layer = s.doc().unwrap().doc.layers[0].id;
     run(&mut s, "layer.target", json!({"id": layer.0}));
     run(&mut s, "appearance.addStroke", json!({}));
-    run(&mut s, "stroke.set", json!({"row": 0, "weight": 6}));
+    run(&mut s, "stroke.set", json!({"row": 0, "strokeWidth": 6}));
     assert!(expandable(&s));
     let before = render(&s);
     run(&mut s, "effect.expandAppearance", json!({}));

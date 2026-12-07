@@ -182,7 +182,7 @@ fn eyedropper_copies_appearance_to_selection_and_defaults() {
     let mut s = session();
     let src = rect(&mut s, 300.0, 300.0, 50.0, 50.0);
     s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
-    s.execute("stroke.set", &json!({"weight": 4})).unwrap();
+    s.execute("stroke.set", &json!({"strokeWidth": 4})).unwrap();
     s.execute("object.setProps", &json!({"opacity": 0.5})).unwrap();
     let dst = rect(&mut s, 100.0, 100.0, 50.0, 50.0);
     s.execute("paint.default", &json!({})).unwrap();
@@ -331,7 +331,7 @@ fn guide_positions(s: &Session) -> Vec<f64> {
 fn artboard_set_props_scales_the_art_and_guides_with_the_artboard() {
     let mut s = session();
     let inside = rect(&mut s, 100.0, 100.0, 200.0, 100.0);
-    s.execute("stroke.set", &json!({"weight": 4})).unwrap();
+    s.execute("stroke.set", &json!({"strokeWidth": 4})).unwrap();
     let partly = rect(&mut s, 700.0, 500.0, 200.0, 200.0);
     for (vertical, pos, artboard) in [(true, 400.0, json!(0)), (false, 300.0, json!(0)), (true, 400.0, json!(null))] {
         s.execute("guide.add", &json!({"vertical": vertical, "pos": pos, "artboard": artboard})).unwrap();
@@ -377,7 +377,7 @@ fn artboard_set_props_scales_art_only_when_asked_and_resized() {
 fn coordinate_moves_honor_move_art_and_keep_resize_behavior() {
     let mut s = session();
     let inside = rect(&mut s, 100.0, 100.0, 200.0, 100.0);
-    s.execute("stroke.set", &json!({"weight": 4})).unwrap();
+    s.execute("stroke.set", &json!({"strokeWidth": 4})).unwrap();
     let partly = rect(&mut s, 700.0, 500.0, 200.0, 200.0);
     s.execute("guide.add", &json!({"vertical": true, "pos": 400, "artboard": 0})).unwrap();
     s.execute("guide.add", &json!({"vertical": true, "pos": 400})).unwrap();

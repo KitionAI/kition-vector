@@ -40,7 +40,7 @@ fn stroke_options_on_type_style_every_run_and_add_no_object_stroke() {
     run(&mut s, "text.setRangeStyle", json!({"id": id.0, "start": 0, "end": 2, "fontSize": 60}));
     assert_eq!(text(&s, id).runs.len(), 2);
     let undo = s.doc().unwrap().history.undo.len();
-    run(&mut s, "stroke.set", json!({"weight": 3, "join": "round", "cap": "round", "miterLimit": 4, "dash": [6, 2]}));
+    run(&mut s, "stroke.set", json!({"strokeWidth": 3, "join": "round", "cap": "round", "miterLimit": 4, "dash": [6, 2]}));
     let t = text(&s, id);
     for r in &t.runs {
         let st = &r.style;
@@ -67,7 +67,7 @@ fn an_object_stroke_on_type_is_still_reached_through_its_item() {
     let id = stroked_text(&mut s);
     run(&mut s, "appearance.addStroke", json!({}));
     let item = s.doc().unwrap().doc.node(id).unwrap().appearance.items.len() - 1;
-    run(&mut s, "stroke.set", json!({"row": item, "weight": 5, "dash": [3, 3]}));
+    run(&mut s, "stroke.set", json!({"row": item, "strokeWidth": 5, "dash": [3, 3]}));
     let n = s.doc().unwrap().doc.node(id).unwrap().clone();
     let st = n.appearance.stroke_at(Some(item)).unwrap();
     assert_eq!((st.width, st.dash.as_ref().map(|d| d.pattern.clone())), (5.0, Some(vec![3.0, 3.0])));
@@ -95,7 +95,7 @@ fn range_stroke_options_split_runs() {
 fn eyedropper_and_outlines_carry_the_character_stroke() {
     let mut s = session();
     let id = stroked_text(&mut s);
-    run(&mut s, "stroke.set", json!({"weight": 2, "join": "round", "dash": [4, 2]}));
+    run(&mut s, "stroke.set", json!({"strokeWidth": 2, "join": "round", "dash": [4, 2]}));
     // Type → path: the path takes the characters' stroke options.
     let rect = run(&mut s, "shape.rectangle", json!({"x": 10, "y": 150, "width": 50, "height": 50}))["id"].as_u64().unwrap();
     run(&mut s, "appearance.copyFrom", json!({"source": id.0, "ids": [rect]}));

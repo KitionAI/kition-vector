@@ -42,7 +42,7 @@ fn stroke_set_with_item_changes_only_that_stroke() {
     let mut s = session();
     let id = rect(&mut s, 100.0);
     run(&mut s, "appearance.addStroke", json!({})); // [Fill, Stroke, Stroke]
-    run(&mut s, "stroke.set", json!({"row": 1, "dash": [4, 2], "weight": 6}));
+    run(&mut s, "stroke.set", json!({"row": 1, "dash": [4, 2], "strokeWidth": 6}));
     let n = node(&s, id);
     assert_eq!(stroke(&n, 1).dash.as_ref().unwrap().pattern, vec![4.0, 2.0]);
     assert_eq!(stroke(&n, 1).width, 6.0);
@@ -52,12 +52,12 @@ fn stroke_set_with_item_changes_only_that_stroke() {
     let n = node(&s, id);
     assert_eq!((stroke(&n, 1).arrow_scale, stroke(&n, 2).arrow_scale), ((50.0, 200.0), (100.0, 100.0)));
     // An explicit item must be a stroke; nothing changes when it is not.
-    assert!(s.execute("stroke.set", &json!({"row": 0, "weight": 9})).is_err());
-    assert!(s.execute("stroke.set", &json!({"row": 7, "weight": 9})).is_err());
-    assert!(s.execute("stroke.set", &json!({"row": "top", "weight": 9})).is_err());
+    assert!(s.execute("stroke.set", &json!({"row": 0, "strokeWidth": 9})).is_err());
+    assert!(s.execute("stroke.set", &json!({"row": 7, "strokeWidth": 9})).is_err());
+    assert!(s.execute("stroke.set", &json!({"row": "top", "strokeWidth": 9})).is_err());
     assert_eq!(stroke(&node(&s, id), 2).width, 1.0);
     // Without an item the top stroke changes.
-    run(&mut s, "stroke.set", json!({"weight": 3}));
+    run(&mut s, "stroke.set", json!({"strokeWidth": 3}));
     let n = node(&s, id);
     assert_eq!((stroke(&n, 1).width, stroke(&n, 2).width), (6.0, 3.0));
 }
@@ -276,7 +276,7 @@ fn add_fill_and_stroke_copy_the_top_ones() {
     let mut s = session();
     let id = rect(&mut s, 100.0);
     run(&mut s, "paint.setFill", json!({"color": "#ff0000"}));
-    run(&mut s, "stroke.set", json!({"weight": 4}));
+    run(&mut s, "stroke.set", json!({"strokeWidth": 4}));
     run(&mut s, "appearance.addFill", json!({}));
     run(&mut s, "appearance.addStroke", json!({})); // [Fill, Stroke, Fill, Stroke]
     let n = node(&s, id);
@@ -292,7 +292,7 @@ fn add_fill_and_stroke_copy_the_top_ones() {
 fn set_item_and_remove_item() {
     let mut s = session();
     let id = rect(&mut s, 100.0);
-    run(&mut s, "appearance.setItem", json!({"index": 1, "opacity": 0.5, "blend": "screen", "weight": 3, "color": "#0000ff"}));
+    run(&mut s, "appearance.setItem", json!({"index": 1, "opacity": 0.5, "blend": "screen", "width": 3, "color": "#0000ff"}));
     let n = node(&s, id);
     let st = stroke(&n, 1);
     assert_eq!((st.opacity, st.blend, st.width), (0.5, BlendMode::Screen, 3.0));
@@ -355,7 +355,7 @@ fn an_active_row_of_the_other_kind_leaves_edits_on_the_painted_leaves() {
     run(&mut s, "appearance.addFill", json!({}));
     // The group's own fill row is active: stroke edits still go to the members' strokes.
     run(&mut s, "appearance.setActiveItem", json!({"index": 0}));
-    run(&mut s, "stroke.set", json!({"weight": 5}));
+    run(&mut s, "stroke.set", json!({"strokeWidth": 5}));
     run(&mut s, "paint.setStroke", json!({"color": "#00ff00"}));
     assert_eq!(node(&s, g).appearance.items.len(), 1, "no stroke row added to the group");
     for id in [a, b] {

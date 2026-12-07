@@ -42,7 +42,7 @@ fn refused(s: &mut Session, command: &str, params: Value) -> String {
 fn expand_with_a_step_that_fails_changes_nothing() {
     let mut s = session();
     let r = rect(&mut s, 10.0);
-    s.execute("stroke.set", &json!({"weight": 4})).unwrap();
+    s.execute("stroke.set", &json!({"strokeWidth": 4})).unwrap();
     s.execute("effect.apply", &json!({"effect": "distort.transform", "params": {"moveH": 5.0e6, "copies": 1}})).unwrap();
     s.execute("select.set", &json!({"ids": [r.0]})).unwrap();
     assert!(s.execute("effect.expandAppearance", &json!({})).is_err(), "the effect alone cannot be expanded");

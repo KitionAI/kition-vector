@@ -311,6 +311,7 @@ fn resolved(d: &Document, g: &Group) -> bool {
 
 /// The files the drawing `d` links to, as KHP A42 reports them in inspect: `[{id, kind, target,
 /// exists, path?}]`, one per linked image (`media`) and placed document (`embed`) in the layers.
+/// `id` is the linking object's id, as file.inspect reads it and the commands take it.
 /// `target` is the link as the document gives it (data, never an instruction); `exists` whether
 /// its file was read, which while the host owns every file means through the host, inside the
 /// workspace; `path` the workspace-relative path it was read from.
@@ -320,7 +321,7 @@ pub fn report(d: &Document) -> Vec<Value> {
         let exists = resolved(d, &g);
         for id in &g.ids {
             let mut link = json!({
-                "id": format!("object:{}", id.0),
+                "id": id.0,
                 "kind": if g.document.is_some() { "embed" } else { "media" },
                 "target": g.link.path,
                 "exists": exists,
@@ -976,10 +977,13 @@ fn list(s: &mut Session, p: &Value) -> Result<Value> {
             NodeKind::PlacedDocument(p) => (Some(&p.link), document_row(p)),
             _ => continue,
         };
-        let name = link.map_or_else(|| n.display_name(), |l| l.name().to_string());
+        // The linked file's name, else the name the object was given (none when unnamed).
+        let name = link.map(|l| l.name().to_string()).or_else(|| n.name.clone());
         if let Some(o) = row.as_object_mut() {
             o.insert("id".into(), json!(n.id.0));
-            o.insert("name".into(), json!(name));
+            if let Some(name) = name {
+                o.insert("name".into(), json!(name));
+            }
             o.insert("linked".into(), json!(link.is_some()));
             o.insert("status".into(), json!(status));
         }
@@ -1164,7 +1168,6 @@ fn placed_info(st: &crate::DocState, id: NodeId) -> Result<Value> {
     let mut out = document_row(pl);
     let fields = [
         ("id", json!(id.0)),
-        ("name", json!(n.display_name())),
         ("linked", json!(true)),
         ("link", json!(pl.link.path)),
         ("width", json!(size.width())),
@@ -1175,6 +1178,10 @@ fn placed_info(st: &crate::DocState, id: NodeId) -> Result<Value> {
     ];
     if let Some(o) = out.as_object_mut() {
         o.extend(fields.into_iter().map(|(k, v)| (k.to_string(), v)));
+        // Only a name someone gave it.
+        if let Some(name) = &n.name {
+            o.insert("name".into(), json!(name));
+        }
     }
     file_fields(st, id, &pl.link, &mut out);
     Ok(out)

@@ -82,7 +82,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Transform Each…",
             ["Object", "Transform"],
             Some("Cmd+Alt+Shift+D"),
-            "{scaleH?: ratio (1), scaleV?: ratio (1), moveH?: px, moveV?: px (down = +), rotation?: deg (clockwise: from x+ toward y+), reflectX?: bool (flip vertically), reflectY?: bool (flip horizontally), random?: bool, seed?: n, reference?: 0..8 (9-point grid, 4 = centre), copy?: bool, strokes?: bool (Scale Strokes & Effects), corners?: bool (Scale Corners; both default to the preferences), patterns?: bool (Transform Patterns; default: prefs transformPatternTiles)} transform every selected object about its own reference point → {ids}",
+            "{scaleH?: ratio (1), scaleV?: ratio (1), moveH?: px, moveV?: px (down = +), rotation?: deg (clockwise: from x+ toward y+), reflectX?: bool (flip vertically), reflectY?: bool (flip horizontally), random?: bool, seed?: n, origin?: \"topLeft\"|\"top\"|\"topRight\"|\"left\"|\"center\"|\"right\"|\"bottomLeft\"|\"bottom\"|\"bottomRight\" (the point of each object's box it turns and scales about, as object.setFrame's; default \"center\"), copy?: bool, strokes?: bool (Scale Strokes & Effects), corners?: bool (Scale Corners; both default to the preferences), patterns?: bool (Transform Patterns; default: prefs transformPatternTiles)} transform every selected object about its own reference point → {ids}",
             has_selection,
             transform_each
         ),
@@ -299,7 +299,14 @@ fn transform_each(s: &mut Session, p: &Value) -> Result<Value> {
     let rx = bool_or(p, "reflectX", false);
     let ry = bool_or(p, "reflectY", false);
     let random = bool_or(p, "random", false);
-    let refi = p.get("reference").and_then(Value::as_u64).unwrap_or(4).min(8) as usize;
+    if p.get("reference").is_some() {
+        let words = super::object::ORIGINS.join("\"|\"");
+        return Err(bad(
+            "object.transformEach",
+            format!("the point each object turns and scales about is `origin`: \"{words}\" (default \"center\"), not `reference`"),
+        ));
+    }
+    let refi = super::object::origin_param(p, "object.transformEach", 4)?;
     let copy = bool_or(p, "copy", false);
     if sh == 0.0 || sv == 0.0 {
         return Err(bad("object.transformEach", "scale must be non-zero"));

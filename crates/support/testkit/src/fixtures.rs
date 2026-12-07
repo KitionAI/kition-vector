@@ -107,11 +107,11 @@ pub fn rich_session() -> Session {
     );
     let b = ellipse(&mut s, 100.0, 60.0, 120.0, 120.0);
     exec(&mut s, "transparency.set", json!({"opacity": 0.6, "blend": "multiply"}));
-    exec(&mut s, "stroke.set", json!({"weight": 4, "dash": [6, 3], "cap": "round"}));
+    exec(&mut s, "stroke.set", json!({"strokeWidth": 4, "dash": [6, 3], "cap": "round"}));
     let c = star(&mut s, 300.0, 100.0, 60.0, 30.0);
     exec(&mut s, "effect.apply", json!({"effect": "distort.roughen", "params": {"relativeSize": 0.03, "detail": 5, "seed": 7}}));
     let l = id_of(&exec(&mut s, "shape.line", json!({"x1": 20, "y1": 300, "x2": 200, "y2": 350})));
-    exec(&mut s, "stroke.set", json!({"weight": 3, "endArrow": "arrow"}));
+    exec(&mut s, "stroke.set", json!({"strokeWidth": 3, "endArrow": "arrow"}));
     let tx = id_of(&exec(&mut s, "text.add", json!({"x": 250, "y": 300, "text": "Kition Vector", "fontSize": 30})));
     // A non-default paragraph composer, so format round trips cover it.
     exec(&mut s, "text.setFormat", json!({"ids": [tx.0], "composer": "singleLine"}));

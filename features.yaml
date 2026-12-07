@@ -392,7 +392,7 @@ features:
     dimension: [function]
     priority: P1
     status: partial
-    commands: [select.same.fillColor, select.same.strokeColor, select.same.strokeWeight, select.same.fillAndStroke, select.same.opacity, select.same.blendingMode, select.same.appearance, select.same.shapeType, select.same.graphicStyle, select.same.appearanceAttribute, select.same.symbolInstance, select.same.fontFamily, select.same.fontFamilyStyle, select.same.fontFamilyStyleSize, select.same.fontSize, select.same.textFillColor, select.same.textStrokeColor]
+    commands: [select.same.fillColor, select.same.strokeColor, select.same.strokeWidth, select.same.fillAndStroke, select.same.opacity, select.same.blendingMode, select.same.appearance, select.same.shapeType, select.same.graphicStyle, select.same.appearanceAttribute, select.same.symbolInstance, select.same.fontFamily, select.same.fontFamilyStyle, select.same.fontFamilyStyleSize, select.same.fontSize, select.same.textFillColor, select.same.textStrokeColor]
     paths: [crates/engine/engine/src/cmd/select.rs, crates/engine/engine/src/cmd/docmenu.rs, web/src/commandIcons.ts]
     target: "Illustrator"
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."

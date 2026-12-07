@@ -143,7 +143,7 @@ test('each dialog a tool asks for runs in the engine with its starting values', 
     const run = (command, params) => JSON.parse(doc.execute(command, JSON.stringify(params)))
     // What each request finds when the tool sends it: a selected ellipse, a gradient, a width point.
     run('select.set', { ids: [ellipse] })
-    run('stroke.set', { weight: 6 })
+    run('stroke.set', { strokeWidth: 6 })
     run('paint.setStroke', { color: '#000000' })
     run('stroke.widthPoint.set', { id: ellipse, t: 0.3, left: 2, right: 3 })
     run('paint.setFill', { gradient: { kind: 'linear' } })

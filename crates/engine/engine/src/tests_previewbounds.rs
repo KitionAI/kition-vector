@@ -22,7 +22,7 @@ fn run(s: &mut Session, id: &str, p: Value) -> Value {
 fn rect(s: &mut Session, x: f64, w: f64, weight: f64) -> NodeId {
     let id = NodeId(run(s, "shape.rectangle", json!({"x": x, "y": 100, "width": w, "height": 50}))["id"].as_u64().unwrap());
     if weight > 0.0 {
-        run(s, "stroke.set", json!({"weight": weight}));
+        run(s, "stroke.set", json!({"strokeWidth": weight}));
     } else {
         run(s, "paint.setStroke", json!({"none": true}));
     }

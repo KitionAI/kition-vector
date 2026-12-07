@@ -72,7 +72,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Appearance Item",
             [],
             None,
-            "{index: paint-order item index, ids? (default: the selection), scope?: \"object\"|\"contents\", opacity?: 0..1, blend?: name, hidden?: bool, weight?: px (strokes), color?|none?|swatch?|gradient? (as paint.setFill)} edit one fill/stroke of each target object's own appearance stack",
+            "{index: paint-order item index, ids? (default: the selection), scope?: \"object\"|\"contents\", opacity?: 0..1, blend?: name, hidden?: bool, width?: px (a stroke item's width), color?|none?|swatch?|gradient? (as paint.setFill)} edit one fill/stroke of each target object's own appearance stack",
             has_doc,
             set_item
         ),
@@ -518,6 +518,9 @@ fn set_item(s: &mut Session, p: &Value) -> Result<Value> {
     if ids.is_empty() {
         return Err(bad("appearance.setItem", "select objects or give ids"));
     }
+    if let Some(w) = p.get("weight") {
+        return Err(bad("appearance.setItem", format!("a stroke item's width is `width` (px): write {{\"width\": {w}}}, not `weight`")));
+    }
     let blend = match str_param(p, "blend") {
         None => None,
         Some(b) => Some(BlendMode::parse(b).ok_or_else(|| bad("appearance.setItem", format!("unknown blend mode `{b}`")))?),
@@ -538,7 +541,7 @@ fn set_item(s: &mut Session, p: &Value) -> Result<Value> {
             let (pp, op, bl, vis, bounds) = match item {
                 AppearanceItem::Fill(f) => (&mut f.paint, &mut f.opacity, &mut f.blend, &mut f.visible, bounds),
                 AppearanceItem::Stroke(st) => {
-                    if let Some(w) = p.get("weight").and_then(Value::as_f64) {
+                    if let Some(w) = p.get("width").and_then(Value::as_f64) {
                         st.width = w.max(0.0);
                     }
                     let bounds = bounds.map(|b| st.paint_bounds(b));
@@ -793,7 +796,7 @@ impl Picked {
         if a.stroke.color {
             s.paint.stroke = super::gradient::unplaced(&self.appearance.stroke_paint());
         }
-        if a.stroke.weight && self.appearance.stroke().is_some() {
+        if a.stroke.width && self.appearance.stroke().is_some() {
             s.paint.stroke_width = self.appearance.stroke_width();
         }
     }
@@ -874,7 +877,7 @@ fn focal_attrs(to: &mut Appearance, from: &Appearance, a: &AppearanceAttrs) {
         if s.overprint {
             t.overprint = k.overprint;
         }
-        if s.weight {
+        if s.width {
             t.width = k.width;
         }
         if s.cap {

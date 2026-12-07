@@ -104,7 +104,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Make",
             ["Object", "Compound Path"],
             Some("Cmd+8"),
-            "{} combine the selected paths into one compound path → {id: the compound path}",
+            "{ids? (default: the selection)} combine the paths into one compound path, which is selected → {id: the compound path}",
             has_selection,
             compound_make
         ),
@@ -573,8 +573,8 @@ fn show_all(s: &mut Session, _: &Value) -> Result<Value> {
     Ok(json!({ "count": ids.len() }))
 }
 
-fn compound_make(s: &mut Session, _: &Value) -> Result<Value> {
-    let ids = selected_roots(s)?;
+fn compound_make(s: &mut Session, p: &Value) -> Result<Value> {
+    let ids = super::edit::given_or_selected_roots(s, p, "object.compoundPath.make")?;
     let Some(top) = ids.last().copied() else { return Err(EngineError::Other("nothing selected".into())) };
     let id = s.edit("Make Compound Path", |d, sel| {
         let appearance = d.node(top).map(|n| n.appearance.clone()).unwrap_or_default();
@@ -1075,6 +1075,17 @@ fn distribute_spacing(s: &mut Session, p: &Value) -> Result<Value> {
 /// [`kition_vector_geom::reference_point`] counts them).
 pub(crate) const ORIGINS: [&str; 9] = ["topLeft", "top", "topRight", "left", "center", "right", "bottomLeft", "bottom", "bottomRight"];
 
+/// The `origin` parameter of `cmd`: one of [`ORIGINS`], as its index (`default` when left out).
+pub(crate) fn origin_param(p: &Value, cmd: &str, default: usize) -> Result<usize> {
+    match p.get("origin").filter(|v| !v.is_null()) {
+        None => Ok(default),
+        Some(v) => v
+            .as_str()
+            .and_then(|w| ORIGINS.iter().position(|o| *o == w))
+            .ok_or_else(|| bad(cmd, format!("`origin` must be one of \"{}\", not {v}", ORIGINS.join("\", \"")))),
+    }
+}
+
 /// `object.setFrame`: the box of `ids` (square to the angle they share, with their strokes for
 /// `measure: "visual"`) becomes `frame`, whose x, y place its `origin` point. Its size scales along
 /// the box's own sides, then it turns about its centre to the new angle, then it moves into place;
@@ -1092,13 +1103,7 @@ fn set_frame(s: &mut Session, p: &Value) -> Result<Value> {
     if let Some(k) = f.keys().find(|k| !MEMBERS.contains(&k.as_str())) {
         return Err(bad(C, format!("`frame` has no member `{k}`: it takes {}", MEMBERS.join(", "))));
     }
-    let origin = match p.get("origin").filter(|v| !v.is_null()) {
-        None => 0,
-        Some(v) => v
-            .as_str()
-            .and_then(|w| ORIGINS.iter().position(|o| *o == w))
-            .ok_or_else(|| bad(C, format!("`origin` must be one of \"{}\", not {v}", ORIGINS.join("\", \""))))?,
-    };
+    let origin = origin_param(p, C, 0)?;
     let visual = match p.get("measure").filter(|v| !v.is_null()) {
         None => false,
         Some(v) => match v.as_str() {

@@ -142,7 +142,7 @@ fn a_batch_step_records_what_it_took_from_the_preferences() {
     s.prefs.scale_strokes = true;
     let steps = json!([
         {"command": "shape.rectangle", "params": {"x": 10, "y": 10, "width": 50, "height": 40}},
-        {"command": "stroke.set", "params": {"weight": 2}},
+        {"command": "stroke.set", "params": {"strokeWidth": 2}},
         {"command": "object.scale", "params": {"sx": 3}},
     ]);
     s.execute("command.batch", &json!({ "commands": steps })).unwrap();

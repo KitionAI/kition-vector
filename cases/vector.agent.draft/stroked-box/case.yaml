@@ -38,6 +38,6 @@ solution:
   - tool: vector_run
     args: { path: shapes.kvector, draft: true, steps: [{ command: shape.rectangle, params: { x: 40, y: 75, width: 30, height: 15 } }] }
   - tool: vector_run
-    args: { path: shapes.kvector, draft: true, steps: [{ command: stroke.set, params: { ids: [4], weight: 4 } }] }
+    args: { path: shapes.kvector, draft: true, steps: [{ command: stroke.set, params: { ids: [4], strokeWidth: 4 } }] }
 since: "2026-11-17"
 timeout_s: 600

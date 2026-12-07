@@ -29849,7 +29849,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
     ),
     (
         "stroke.set",
-        &["join=round", "weight"],
+        &["join=round", "strokeWidth"],
         Rest {
             id: "stroke.set",
             leaf: Some(&["appearance", "data.kind"]),
@@ -29923,7 +29923,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
     ),
     (
         "stroke.set",
-        &["@kinds=", "weight"],
+        &["@kinds=", "strokeWidth"],
         Rest {
             id: "stroke.set",
             leaf: Some(&[]),
@@ -29960,7 +29960,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
     ),
     (
         "stroke.set",
-        &["@kinds=group", "weight"],
+        &["@kinds=group", "strokeWidth"],
         Rest {
             id: "stroke.set",
             leaf: Some(&[]),
@@ -29997,7 +29997,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
     ),
     (
         "stroke.set",
-        &["@kinds=instance", "weight"],
+        &["@kinds=instance", "strokeWidth"],
         Rest {
             id: "stroke.set",
             leaf: Some(&["data.kind"]),
@@ -30034,7 +30034,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
     ),
     (
         "stroke.set",
-        &["@kinds=leaf", "weight"],
+        &["@kinds=leaf", "strokeWidth"],
         Rest {
             id: "stroke.set",
             leaf: Some(&["appearance", "data.kind"]),
@@ -30071,7 +30071,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
     ),
     (
         "stroke.set",
-        &["@kinds=text", "weight"],
+        &["@kinds=text", "strokeWidth"],
         Rest {
             id: "stroke.set",
             leaf: Some(&[]),

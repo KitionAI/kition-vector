@@ -18,7 +18,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Stroke Options",
             ["Window", "Stroke"],
             None,
-            "{weight?: px, cap?: butt|round|square, join?: miter|round|bevel, miterLimit?, align?: center|inside|outside, dash?: [d,g,…]|null (a 0 dash with a round or square cap draws dots or squares; a new pattern keeps the current offset and alignment), dashOffset? (exact dashes only), alignDashes?: bool (true: dashes fitted to corners and path ends, every run between them holding whole periods with a dash centred on each corner and end; false, the default for a new pattern: exact lengths), startArrow?, endArrow?: arrow|arrowOpen|barbed|concave|doubleArrow|halfArrowLeft|halfArrowRight|chevron|feather|swallowtail|triangle|triangleOpen|triangleReverse|triangleBar|kite|leaf|drop|circle|circleOpen|halfCircle|oval|target|square|squareOpen|tag|tagOpen|diamond|diamondOpen|hexagon|hexagonOpen|star|cross|plus|bar|doubleBar|dotOnBar|slash|doubleSlash|bracket|fork|null (halfArrowLeft/Right: one barb, left or right of the direction the head points), arrowAlign?: \"extend\" (tip past the end point, default)|\"tip\" (tip on the end point; the stroke is shortened), profile?: \"uniform\"|\"lens\"|\"taperStart\"|\"taperEnd\"|\"pinch\"|\"teardrop\"|\"wave\"|a saved profile's name (stroke.widthProfile.list), row?: stroke row index|null (omitted: the Appearance panel's active item if it is a stroke, else the top stroke, created when missing), ids?} Without a stroke item, type takes weight, cap, join, miterLimit and the dash options as its characters' stroke (every run; text.setRangeStyle `strokeOptions` styles a range), and images and symbol instances (also in groups) are left alone. With nothing selected (and no ids) they set up the next object drawn (appearance.newArt; weight always does)",
+            "{strokeWidth?: px (as file.inspect reads it), cap?: butt|round|square, join?: miter|round|bevel, miterLimit?, align?: center|inside|outside, dash?: [d,g,…]|null (a 0 dash with a round or square cap draws dots or squares; a new pattern keeps the current offset and alignment), dashOffset? (exact dashes only), alignDashes?: bool (true: dashes fitted to corners and path ends, every run between them holding whole periods with a dash centred on each corner and end; false, the default for a new pattern: exact lengths), startArrow?, endArrow?: arrow|arrowOpen|barbed|concave|doubleArrow|halfArrowLeft|halfArrowRight|chevron|feather|swallowtail|triangle|triangleOpen|triangleReverse|triangleBar|kite|leaf|drop|circle|circleOpen|halfCircle|oval|target|square|squareOpen|tag|tagOpen|diamond|diamondOpen|hexagon|hexagonOpen|star|cross|plus|bar|doubleBar|dotOnBar|slash|doubleSlash|bracket|fork|null (halfArrowLeft/Right: one barb, left or right of the direction the head points), arrowAlign?: \"extend\" (tip past the end point, default)|\"tip\" (tip on the end point; the stroke is shortened), profile?: \"uniform\"|\"lens\"|\"taperStart\"|\"taperEnd\"|\"pinch\"|\"teardrop\"|\"wave\"|a saved profile's name (stroke.widthProfile.list), row?: stroke row index|null (omitted: the Appearance panel's active item if it is a stroke, else the top stroke, created when missing), ids?} Without a stroke item, type takes strokeWidth, cap, join, miterLimit and the dash options as its characters' stroke (every run; text.setRangeStyle `strokeOptions` styles a range), and images and symbol instances (also in groups) are left alone. With nothing selected (and no ids) they set up the next object drawn (appearance.newArt; strokeWidth always does)",
             has_doc,
             stroke_set
         ),
@@ -74,7 +74,7 @@ pub fn specs() -> Vec<CommandSpec> {
 /// (also the `strokeOptions` of `text.setRangeStyle`).
 #[derive(Debug, Default)]
 pub(crate) struct StrokeChange {
-    pub(crate) weight: Option<f64>,
+    pub(crate) stroke_width: Option<f64>,
     cap: Option<LineCap>,
     join: Option<LineJoin>,
     miter_limit: Option<f64>,
@@ -95,6 +95,12 @@ fn named<T: Copy>(table: &[(T, &str)], p: &Value, key: &str, cmd: &str) -> Resul
 
 impl StrokeChange {
     pub(crate) fn parse(p: &Value, cmd: &str) -> Result<Self> {
+        if let Some(w) = p.get("weight") {
+            return Err(bad(
+                cmd,
+                format!("the stroke width is `strokeWidth` (px), as file.inspect reads it: write {{\"strokeWidth\": {w}}}, not `weight`"),
+            ));
+        }
         let num = |k: &str| p.get(k).and_then(Value::as_f64);
         let dash = match p.get("dash") {
             None => None,
@@ -108,7 +114,7 @@ impl StrokeChange {
             Some(v) => return Err(bad(cmd, format!("dash must be a list of lengths or null, got {v}"))),
         };
         Ok(Self {
-            weight: num("weight").map(|w| w.clamp(0.0, 1000.0)),
+            stroke_width: num("strokeWidth").map(|w| w.clamp(0.0, 1000.0)),
             cap: named(&CAPS, p, "cap", cmd)?,
             join: named(&JOINS, p, "join", cmd)?,
             miter_limit: num("miterLimit").map(|m| m.clamp(1.0, 500.0)),
@@ -119,7 +125,7 @@ impl StrokeChange {
     }
 
     pub(crate) fn is_empty(&self) -> bool {
-        self.weight.is_none()
+        self.stroke_width.is_none()
             && self.cap.is_none()
             && self.join.is_none()
             && self.miter_limit.is_none()
@@ -129,7 +135,7 @@ impl StrokeChange {
     }
 
     pub(crate) fn apply(&self, st: &mut StrokeLayer) {
-        if let Some(w) = self.weight {
+        if let Some(w) = self.stroke_width {
             st.width = w;
         }
         if let Some(c) = self.cap {
@@ -233,7 +239,7 @@ fn stroke_set(s: &mut Session, p: &Value) -> Result<Value> {
     })?;
     // Commit the new-art template only after the complete request is validated
     // and the selected artwork edit has succeeded.
-    if let Some(w) = change.weight {
+    if let Some(w) = change.stroke_width {
         s.paint.stroke_width = w;
     }
     if new_art && let Some(st) = s.new_art_stroke_mut() {

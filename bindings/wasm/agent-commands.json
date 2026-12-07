@@ -171,7 +171,7 @@
   }
  },
  "appearance.setItem": {
-  "description": "Edits one fill or stroke item of the targets' appearance stacks by index: its paint, opacity, blend, visibility or weight.",
+  "description": "Edits one fill or stroke item of the targets' appearance stacks by index: its paint, opacity, blend, visibility or (a stroke) width.",
   "params": {
    "gradient": {
     "additionalProperties": true,
@@ -266,10 +266,6 @@
      "type": "integer"
     }
    },
-   "required": [
-    "id",
-    "index"
-   ],
    "type": "object"
   },
   "params": {
@@ -1647,6 +1643,7 @@
         "type": "boolean"
        },
        "name": {
+        "description": "the name it was given; absent when it has none",
         "type": "string"
        },
        "preview": {
@@ -4829,10 +4826,10 @@
     "strokeTolerance": {
      "type": "number"
     },
-    "strokeWeight": {
+    "strokeWidth": {
      "type": "boolean"
     },
-    "weightTolerance": {
+    "strokeWidthTolerance": {
      "type": "number"
     }
    },
@@ -4865,10 +4862,10 @@
     "strokeTolerance": {
      "type": "number"
     },
-    "strokeWeight": {
+    "strokeWidth": {
      "type": "boolean"
     },
-    "weightTolerance": {
+    "strokeWidthTolerance": {
      "type": "number"
     }
    },
@@ -4890,7 +4887,7 @@
    "strokeTolerance": {
     "type": "integer"
    },
-   "strokeWeight": {
+   "strokeWidth": {
     "type": "boolean"
    }
   }
@@ -5342,7 +5339,7 @@
   "description": "Locks every layer that holds no selected object; answers the count."
  },
  "object.makePixelPerfect": {
-  "description": "Snaps each selected object's edges to the pixel grid and rounds stroke weights."
+  "description": "Snaps each selected object's edges to the pixel grid and rounds stroke widths."
  },
  "object.maskImage": {
   "description": "Clips the selected image with a rectangle around it and selects that clipping path for cropping by its handles."
@@ -5576,9 +5573,6 @@
      "type": "array"
     }
    },
-   "required": [
-    "ids"
-   ],
    "type": "object"
   },
   "params": {
@@ -6110,7 +6104,7 @@
   "description": "Samples a colour into the active fill or stroke (and the selection), or into one stop of the gradient behind the proxy."
  },
  "paint.setFill": {
-  "description": "Sets the fill of the selection or ids (or the default fill) to a colour, a swatch, a gradient, a pattern or none; a global or spot swatch stays linked.",
+  "description": "Sets the fill of the selection or ids (or the default fill) to a colour, a swatch, a gradient, a pattern or none, or to a paint as file.inspect reads it (which writes back unchanged); a global or spot swatch stays linked.",
   "params": {
    "color": {
     "oneOf": [
@@ -6122,6 +6116,11 @@
       "type": "object"
      }
     ]
+   },
+   "paint": {
+    "additionalProperties": true,
+    "description": "a paint as file.inspect reads `fill` (solid, gradient, pattern or none), set as given",
+    "type": "object"
    },
    "row": {
     "oneOf": [
@@ -6164,7 +6163,7 @@
   }
  },
  "paint.setStroke": {
-  "description": "Sets the stroke paint of the selection or ids (or the default stroke) to a colour, a swatch, a gradient, a pattern or none; use stroke.set for weight and dashes.",
+  "description": "Sets the stroke paint of the selection or ids (or the default stroke) to a colour, a swatch, a gradient, a pattern or none, or to a paint as file.inspect reads it (which writes back unchanged); use stroke.set for strokeWidth and dashes.",
   "params": {
    "color": {
     "oneOf": [
@@ -6176,6 +6175,11 @@
       "type": "object"
      }
     ]
+   },
+   "paint": {
+    "additionalProperties": true,
+    "description": "a paint as file.inspect reads `stroke` (solid, gradient, pattern or none), set as given",
+    "type": "object"
    },
    "row": {
     "oneOf": [
@@ -9118,7 +9122,7 @@
   }
  },
  "select.magicWand": {
-  "description": "Selects objects similar to object id by the Magic Wand settings (fill, stroke, weight, opacity, blend), replacing, adding to or subtracting from the selection; answers the count.",
+  "description": "Selects objects similar to object id by the Magic Wand settings (fill, stroke, stroke width, opacity, blend), replacing, adding to or subtracting from the selection; answers the count.",
   "output": {
    "additionalProperties": true,
    "properties": {
@@ -9452,8 +9456,8 @@
    "type": "object"
   }
  },
- "select.same.strokeWeight": {
-  "description": "Selects every object with the first selected object's stroke weight.",
+ "select.same.strokeWidth": {
+  "description": "Selects every object with the first selected object's stroke width.",
   "output": {
    "additionalProperties": true,
    "properties": {
@@ -9676,7 +9680,7 @@
   }
  },
  "stroke.set": {
-  "description": "Sets stroke options of the selection or ids: weight, cap, join, miter limit, alignment, dashes, arrowheads and width profile.",
+  "description": "Sets stroke options of the selection or ids: strokeWidth, cap, join, miter limit, alignment, dashes, arrowheads and width profile.",
   "params": {
    "dash": {
     "oneOf": [

@@ -133,7 +133,6 @@ object.setOverprint	row	an appearance item (fill, stroke) inside the target; the
 object.setProps	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 object.slice.divide	columns	a value, no object: a count of columns
 object.slice.divide	rows	a value, no object: a count of rows
-object.transformEach	reference	a position inside the target object's own geometry or paint, held by the target's premise (9-point reference grid (0-based 0..8, 4 = centre))
 object.transformEach	seed	a value, no object: a random seed
 paint.complement	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 paint.editGradient	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance

@@ -2212,19 +2212,19 @@ const ROWS: &[Row] = &[
     // paint.none: the active proxy (fill_active) set to None on the selection as paint.setFill/Stroke.
     r("paint.none", r#"{}"#, &["$R"], "mode,selection", &[("$R", "appearance", false)]),
     // stroke.set: item (active item) or paint leaves of ids/selection minus images and symbol instances (by kind); creates a missing top stroke, sets the given fields; text: run strokes; nothing selected: new-art template; profile names from prefs.
-    r("stroke.set", r#"{"weight":2}"#, &["$R"], "selection", &[("$R", "appearance,data.kind", false)]),
-    r("stroke.set", r#"{"ids":["$R"],"weight":2,"join":"round"}"#, &[], "", &[("$R", "appearance,data.kind", false)]),
+    r("stroke.set", r#"{"strokeWidth":2}"#, &["$R"], "selection", &[("$R", "appearance,data.kind", false)]),
+    r("stroke.set", r#"{"ids":["$R"],"strokeWidth":2,"join":"round"}"#, &[], "", &[("$R", "appearance,data.kind", false)]),
     r(
         "stroke.set",
-        r#"{"weight":2}"#,
+        r#"{"strokeWidth":2}"#,
         &["$G"],
         "selection",
         &[("children:$G", "-", false), ("$C1", "appearance,data.kind", false), ("$C2", "appearance,data.kind", false)],
     ),
-    r("stroke.set", r#"{"weight":2}"#, &["$T"], "selection", &[("$T", "data", false)]),
-    r("stroke.set", r#"{"weight":2}"#, &["$S"], "selection", &[("$S", "data.kind", false)]),
+    r("stroke.set", r#"{"strokeWidth":2}"#, &["$T"], "selection", &[("$T", "data", false)]),
+    r("stroke.set", r#"{"strokeWidth":2}"#, &["$S"], "selection", &[("$S", "data.kind", false)]),
     r("stroke.set", r#"{"profile":"lens"}"#, &["$R"], "mode,selection", &[("$R", "appearance,data.kind", false)]),
-    r("stroke.set", r#"{"weight":2}"#, &[], "mode,selection", &[]),
+    r("stroke.set", r#"{"strokeWidth":2}"#, &[], "mode,selection", &[]),
     // stroke.setAdvanced: as stroke.set's targets (no kind filter); arrows, arrow scale, profile flip, brush name on the existing top stroke; nothing selected: new-art template.
     r("stroke.setAdvanced", r#"{"swapArrows":true}"#, &["$R"], "selection", &[("$R", "appearance", false)]),
     r("stroke.setAdvanced", r#"{"ids":["$P"],"arrowScale":[0.5,2]}"#, &[], "", &[("$P", "appearance", false)]),

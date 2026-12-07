@@ -16,7 +16,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Fill",
             [],
             None,
-            "{color?: kdm.Color ({rgb: \"#RRGGBB\"}, {cmyk: [c, m, y, k]} 0..1, {lab: [l, a, b]} (CIE Lab), {gray: level} 0 black..1 white) or \"#RRGGBB\", none?: true, swatch?: name (a global or spot colour stays linked, so swatch edits recolour it; a tint swatch links to its base at its tint; a gradient swatch is recorded as the gradient's swatch and fits each object, keeping its aspect; the built-in \"[Registration]\" prints on every plate), tint?: 0..1 (of a global or spot `swatch`; default 1, or a tint swatch's own), gradient?: {kind?: linear|radial|freeform, stops?: [{offset 0..1, color, opacity? 0..1, midpoint? 0.13..0.87, swatch?: global or spot colour (or tint) swatch the stop links to (its colour comes from the swatch), tint?: 0..1}] (at least 2; default white→black), angle?: deg, start?: [x,y], end?: [x,y] (the vector in document coordinates, both or neither; type objects keep it in text space), aspect?: ratio (radial: height / width; without start/end the gradient is placed on each object's bounds), focal?: [x,y] (radial, with start/end: the focal point, where the first stop sits), swatch?: linked gradient swatch name}, row?: appearance row index|null (omitted: the Appearance panel's active item if it is a fill, else the top fill), ids?, focus?: true (false keeps the active proxy), keepModel?: false (in a CMYK document, RGB colours and gradient stops are stored as CMYK unless true; Gray stays Gray)} sets the selection's fill and the default (new art fits a gradient to itself)",
+            "{paint?: a paint as file.inspect reads `fill` and `stroke` ({kind: \"none\"|\"solid\"|\"gradient\"|\"pattern\", …}; set as given, so a paint read and written back changes nothing), color?: kdm.Color ({rgb: \"#RRGGBB\"}, {cmyk: [c, m, y, k]} 0..1, {lab: [l, a, b]} (CIE Lab), {gray: level} 0 black..1 white) or \"#RRGGBB\", none?: true, swatch?: name (a global or spot colour stays linked, so swatch edits recolour it; a tint swatch links to its base at its tint; a gradient swatch is recorded as the gradient's swatch and fits each object, keeping its aspect; the built-in \"[Registration]\" prints on every plate), tint?: 0..1 (of a global or spot `swatch`; default 1, or a tint swatch's own), gradient?: {kind?: linear|radial|freeform, stops?: [{offset 0..1, color, opacity? 0..1, midpoint? 0.13..0.87, swatch?: global or spot colour (or tint) swatch the stop links to (its colour comes from the swatch), tint?: 0..1}] (at least 2; default white→black), angle?: deg, start?: [x,y], end?: [x,y] (the vector in document coordinates, both or neither; type objects keep it in text space), aspect?: ratio (radial: height / width; without start/end the gradient is placed on each object's bounds), focal?: [x,y] (radial, with start/end: the focal point, where the first stop sits), swatch?: linked gradient swatch name}, row?: appearance row index|null (omitted: the Appearance panel's active item if it is a fill, else the top fill), ids?, focus?: true (false keeps the active proxy), keepModel?: false (in a CMYK document, RGB colours and gradient stops are stored as CMYK unless true; Gray stays Gray)} sets the selection's fill and the default (new art fits a gradient to itself)",
             has_doc,
             |s, p| set_paint(s, p, true)
         ),
@@ -25,7 +25,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Stroke",
             [],
             None,
-            "{color?: kdm.Color ({rgb: \"#RRGGBB\"}, {cmyk: [c, m, y, k]} 0..1, {lab: [l, a, b]} (CIE Lab), {gray: level} 0 black..1 white) or \"#RRGGBB\", none?: true, swatch?: name (a global or spot colour stays linked, so swatch edits recolour it; a tint swatch links to its base at its tint; a gradient swatch is recorded as the gradient's swatch and fits each object, keeping its aspect; the built-in \"[Registration]\" prints on every plate), tint?: 0..1 (of a global or spot `swatch`; default 1, or a tint swatch's own), gradient?: {kind?: linear|radial|freeform, stops?: [{offset 0..1, color, opacity? 0..1, midpoint? 0.13..0.87, swatch?: global or spot colour (or tint) swatch the stop links to (its colour comes from the swatch), tint?: 0..1}] (at least 2; default white→black), angle?: deg, start?: [x,y], end?: [x,y] (the vector in document coordinates, both or neither; type objects keep it in text space), aspect?: ratio (radial: height / width; without start/end the gradient is placed on each object's bounds), focal?: [x,y] (radial, with start/end: the focal point, where the first stop sits), swatch?: linked gradient swatch name}, row?: appearance row index|null (omitted: the Appearance panel's active item if it is a stroke, else the top stroke), ids?, focus?: true (false keeps the active proxy), keepModel?: false (in a CMYK document, RGB colours and gradient stops are stored as CMYK unless true; Gray stays Gray)} sets the selection's stroke and the default",
+            "{paint?: a paint as file.inspect reads `fill` and `stroke` ({kind: \"none\"|\"solid\"|\"gradient\"|\"pattern\", …}; set as given, so a paint read and written back changes nothing), color?: kdm.Color ({rgb: \"#RRGGBB\"}, {cmyk: [c, m, y, k]} 0..1, {lab: [l, a, b]} (CIE Lab), {gray: level} 0 black..1 white) or \"#RRGGBB\", none?: true, swatch?: name (a global or spot colour stays linked, so swatch edits recolour it; a tint swatch links to its base at its tint; a gradient swatch is recorded as the gradient's swatch and fits each object, keeping its aspect; the built-in \"[Registration]\" prints on every plate), tint?: 0..1 (of a global or spot `swatch`; default 1, or a tint swatch's own), gradient?: {kind?: linear|radial|freeform, stops?: [{offset 0..1, color, opacity? 0..1, midpoint? 0.13..0.87, swatch?: global or spot colour (or tint) swatch the stop links to (its colour comes from the swatch), tint?: 0..1}] (at least 2; default white→black), angle?: deg, start?: [x,y], end?: [x,y] (the vector in document coordinates, both or neither; type objects keep it in text space), aspect?: ratio (radial: height / width; without start/end the gradient is placed on each object's bounds), focal?: [x,y] (radial, with start/end: the focal point, where the first stop sits), swatch?: linked gradient swatch name}, row?: appearance row index|null (omitted: the Appearance panel's active item if it is a stroke, else the top stroke), ids?, focus?: true (false keeps the active proxy), keepModel?: false (in a CMYK document, RGB colours and gradient stops are stored as CMYK unless true; Gray stays Gray)} sets the selection's stroke and the default",
             has_doc,
             |s, p| { set_paint(s, p, false) }
         ),
@@ -301,6 +301,9 @@ pub(crate) fn new_color_model(s: &Session, p: &Value) -> Option<kition_vector_co
 /// Parse a paint from params (color / none / swatch / gradient). None = no paint keys given. A
 /// colour or gradient given in RGB takes the document's colour model ([`new_color_model`]).
 pub(crate) fn paint_from(s: &Session, p: &Value) -> Result<Option<Paint>> {
+    if let Some(v) = p.get("paint").filter(|v| !v.is_null()) {
+        return stored_paint(s, v).map(Some);
+    }
     let model = new_color_model(s, p);
     let new_color = |c: Color| match (c, model) {
         (Color::Rgb { .. }, Some(m)) => c.in_model(m),
@@ -337,6 +340,30 @@ pub(crate) fn paint_from(s: &Session, p: &Value) -> Result<Option<Paint>> {
     Ok(None)
 }
 
+/// The `paint` parameter: a paint as the drawing stores it and file.inspect reads it (`fill`,
+/// `stroke`): `{kind: "none"}`, `{kind: "solid", color, swatch?, tint?}`, `{kind: "gradient", …}` or
+/// `{kind: "pattern", pattern, xf?}`. It is set as given: a paint read and written back is the same
+/// paint. A swatch or pattern it names must be in the drawing.
+fn stored_paint(s: &Session, v: &Value) -> Result<Paint> {
+    const SHAPE: &str = "a paint as file.inspect reads `fill` and `stroke`: {kind: \"none\"}, {kind: \"solid\", color: kdm.Color, swatch?, tint?}, {kind: \"gradient\", gradient, …} or {kind: \"pattern\", pattern}";
+    let paint: Paint = serde_json::from_value(v.clone()).map_err(|e| bad("paint", format!("`paint` must be {SHAPE}, not {v} ({e})")))?;
+    let d = &s.doc()?.doc;
+    let swatch = match &paint {
+        Paint::Solid { swatch, .. } => swatch.as_deref(),
+        Paint::Gradient(g) => g.swatch.as_deref(),
+        _ => None,
+    };
+    if let Some(name) = swatch.filter(|name| d.swatch(name).is_none()) {
+        return Err(bad("paint", format!("`paint` links to the swatch \"{name}\", which the drawing does not have (swatch.list lists them)")));
+    }
+    if let Paint::Pattern { pattern, .. } = &paint
+        && d.pattern(pattern).is_none()
+    {
+        return Err(bad("paint", format!("`paint` names the pattern \"{pattern}\", which the drawing does not have")));
+    }
+    Ok(paint)
+}
+
 /// The `tint` param, a ratio (0..1).
 pub(crate) fn tint_param(p: &Value, cmd: &str) -> Result<Option<f32>> {
     p.get("tint")
@@ -366,7 +393,7 @@ fn set_paint(s: &mut Session, p: &Value, fill: bool) -> Result<Value> {
     if p.get("tint").is_some() && p.get("swatch").is_none() {
         return Err(bad(cmd, "`tint` goes with a global or spot `swatch`"));
     }
-    let paint = paint_from(s, p)?.ok_or_else(|| bad(cmd, "give color, none, swatch or gradient"))?;
+    let paint = paint_from(s, p)?.ok_or_else(|| bad(cmd, "give paint, color, none, swatch or gradient"))?;
     apply_paint(s, p, paint, fill)
 }
 
@@ -388,6 +415,11 @@ fn apply_paint(s: &mut Session, p: &Value, paint: Paint, fill: bool) -> Result<V
     let label = if fill { "Fill Color" } else { "Stroke Color" };
     // Characters selected in the type being edited take the paint, not the whole type object.
     let range = edited_range(s, p);
+    // A stored paint (`paint`) is set as given: a type run's paint is read in the type's own space.
+    let stored = p.get("paint").is_some_and(|v| !v.is_null());
+    let run_paint = |xf: kition_vector_geom::Affine, bounds: kition_vector_geom::Rect| {
+        if stored { paint.clone() } else { place_run_paint(&paint, p, xf, bounds) }
+    };
     edit_items_then(
         s,
         &ids,
@@ -404,13 +436,13 @@ fn apply_paint(s: &mut Session, p: &Value, paint: Paint, fill: bool) -> Result<V
                 if let Some((_, a, b)) = range.filter(|(id, _, _)| *id == node) {
                     kition_vector_text::edit::style_range(&mut t.runs, a, b, |style| {
                         if fill {
-                            style.fill = place_run_paint(&paint, p, xf, lb);
+                            style.fill = run_paint(xf, lb);
                         } else {
                             if !paint.is_none() {
                                 run_stroke_weight(style);
                             }
                             let bounds = kition_vector_doc::appearance::stroke_paint_bounds(lb, style.stroke_width);
-                            style.stroke = place_run_paint(&paint, p, xf, bounds);
+                            style.stroke = run_paint(xf, bounds);
                         }
                     });
                     return Ok(());
@@ -420,7 +452,7 @@ fn apply_paint(s: &mut Session, p: &Value, paint: Paint, fill: bool) -> Result<V
                         run_stroke_weight(&mut r.style);
                     }
                     let (cur, b) = run_paint_mut(r, !fill, lb);
-                    *cur = place_run_paint(&paint, p, xf, b);
+                    *cur = run_paint(xf, b);
                 }
                 return Ok(());
             }

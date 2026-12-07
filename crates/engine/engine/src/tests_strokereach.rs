@@ -36,7 +36,7 @@ fn fitted(s: &mut Session) -> kition_vector_geom::Rect {
 fn a_300_percent_arrowhead_grows_the_visual_bounds() {
     let mut s = session();
     s.execute("shape.line", &json!({"x1": 100, "y1": 200, "x2": 300, "y2": 200})).unwrap();
-    s.execute("stroke.set", &json!({"weight": 2, "join": "round", "endArrow": "triangle"})).unwrap();
+    s.execute("stroke.set", &json!({"strokeWidth": 2, "join": "round", "endArrow": "triangle"})).unwrap();
     let plain = fitted(&mut s);
     s.execute("stroke.setAdvanced", &json!({"arrowScale": [1, 3]})).unwrap();
     let big = fitted(&mut s);
@@ -50,7 +50,7 @@ fn a_click_outside_an_outside_stroke_selects_it() {
     let mut s = session();
     let r = id_of(&s.execute("shape.rectangle", &json!({"x": 100, "y": 100, "width": 200, "height": 200})).unwrap());
     s.execute("paint.setFill", &json!({"none": true})).unwrap();
-    s.execute("stroke.set", &json!({"weight": 20, "align": "outside"})).unwrap();
+    s.execute("stroke.set", &json!({"strokeWidth": 20, "align": "outside"})).unwrap();
     s.execute("edit.deselectAll", &json!({})).unwrap();
     // 0.8 × the weight outside the path: past where a centred stroke (plus the tolerance) reaches.
     assert_eq!(click(&mut s, 84.0, 200.0), [r]);
@@ -65,7 +65,7 @@ fn a_click_outside_an_outside_stroke_selects_it() {
 fn a_click_at_the_lens_maximum_selects_its_stroke() {
     let mut s = session();
     let l = id_of(&s.execute("shape.line", &json!({"x1": 100, "y1": 200, "x2": 300, "y2": 200})).unwrap());
-    s.execute("stroke.set", &json!({"weight": 20, "profile": "lens"})).unwrap();
+    s.execute("stroke.set", &json!({"strokeWidth": 20, "profile": "lens"})).unwrap();
     s.execute("edit.deselectAll", &json!({})).unwrap();
     assert_eq!(click(&mut s, 200.0, 209.0), [l], "the widest point");
     s.execute("edit.deselectAll", &json!({})).unwrap();

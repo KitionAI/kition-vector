@@ -27,7 +27,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Character",
             [],
             None,
-            "{id? (default: the one selected type object), start?: byte, end?: byte (default: all text), fontFamily?, fontStyle?, fontSize?: px, leading?: px|\"auto\", tracking?, kerning?: 1/1000 em|\"auto\", baselineShift?: px, hScale?: ratio, vScale?: ratio, rotation?: deg (clockwise: from x+ toward y+), fill?: colour|\"none\", stroke?: colour|\"none\", strokeWidth?: px, strokeOptions?: {weight?, cap?, join?, miterLimit?, dash?, dashOffset?, alignDashes?} (as stroke.set: the character stroke), underline?, strikethrough?, allCaps?: bool, smallCaps?: bool, position?: \"normal\"|\"superscript\"|\"subscript\" (sizes from Document Setup), features?: [\"dlig\", \"-liga\", …], charAlign?: \"romanBaseline\"|\"emBoxTop\"|\"emBoxCenter\"|\"emBoxBottom\"|\"icfTop\"|\"icfBottom\"} style a character range (runs are split at the range ends) → {id, runs}",
+            "{id? (default: the one selected type object), start?: byte, end?: byte (default: all text), fontFamily?, fontStyle?, fontSize?: px, leading?: px|\"auto\", tracking?, kerning?: 1/1000 em|\"auto\", baselineShift?: px, hScale?: ratio, vScale?: ratio, rotation?: deg (clockwise: from x+ toward y+), fill?: colour|\"none\", stroke?: colour|\"none\", strokeWidth?: px, strokeOptions?: {cap?, join?, miterLimit?, dash?, dashOffset?, alignDashes?} (as stroke.set: the character stroke), underline?, strikethrough?, allCaps?: bool, smallCaps?: bool, position?: \"normal\"|\"superscript\"|\"subscript\" (sizes from Document Setup), features?: [\"dlig\", \"-liga\", …], charAlign?: \"romanBaseline\"|\"emBoxTop\"|\"emBoxCenter\"|\"emBoxBottom\"|\"icfTop\"|\"icfBottom\"} style a character range (runs are split at the range ends) → {id, runs}",
             has_doc,
             set_range_style
         ),
@@ -263,7 +263,7 @@ impl CharChange {
             Some(_) => return Err(bad(cmd, "strokeOptions must be an object of stroke.set options")),
         };
         if let Some(w) = num("strokeWidth") {
-            stroke_opts.weight = Some(w.clamp(0.0, 1000.0));
+            stroke_opts.stroke_width = Some(w.clamp(0.0, 1000.0));
         }
         let c = Self {
             font: str_param(p, "fontFamily").map(str::to_string),

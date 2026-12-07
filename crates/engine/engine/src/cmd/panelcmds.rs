@@ -16,7 +16,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Duplicate Artboard",
             ["Window", "Artboards"],
             None,
-            "{index?: n (default: the Artboard tool's artboard), art?: bool (default: the Artboard tool's moveArt option)} copy placed right of the last artboard, with copies of the art fully inside it when `art` (locked and hidden art only with prefs moveLockedWithArtboard) → {index, ids: the art's copies}",
+            "{index?: n (default: the Artboard tool's artboard), art?: bool (default: the Artboard tool's moveArt option)} copy placed right of the last artboard, with copies of the art fully inside it when `art` (locked and hidden art only with prefs moveLockedWithArtboard) → {index, id: the new artboard's id, \"artboard:<n>\" (as artboard.new answers it), ids: the art's copies}",
             has_doc,
             artboard_duplicate
         ),
@@ -94,11 +94,12 @@ fn artboard_duplicate(s: &mut Session, p: &Value) -> Result<Value> {
     let (i, art) = board_and_art(s, p);
     let art = artboard_art(s, i, art)?;
     let scale_strokes = s.prefs.scale_strokes;
-    let (index, ids) = s.edit("Duplicate Artboard", |d, _| {
+    let (index, id, ids) = s.edit("Duplicate Artboard", |d, _| {
         let dv = d.artboards.get(i).map(|a| beside_artboards(d, a.rect)).unwrap_or_default();
-        copy_artboard(d, i, dv, &art, scale_strokes)
+        let (index, ids) = copy_artboard(d, i, dv, &art, scale_strokes)?;
+        Ok((index, d.artboards.get(index).map(|a| a.id), ids))
     })?;
-    Ok(json!({"index": index, "ids": ids.iter().map(|i| i.0).collect::<Vec<_>>()}))
+    Ok(json!({"index": index, "id": id.map(|id| format!("artboard:{id}")), "ids": ids.iter().map(|i| i.0).collect::<Vec<_>>()}))
 }
 
 /// Artboard Copy / Cut: the artboard and its art onto the clipboard (pasting brings both); a cut

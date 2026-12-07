@@ -324,7 +324,7 @@ impl Op {
                 json!({"gradient": {"kind": if *a > 180.0 { "radial" } else { "linear" }, "angle": a, "stops": [{"offset": 0, "color": "#ff0000"}, {"offset": 1, "color": "#0000ff"}]}}),
             ),
             Op::Stroke(i, w, dash) => {
-                let mut p = json!({"weight": w});
+                let mut p = json!({"strokeWidth": w});
                 if *dash {
                     p["dash"] = json!([4, 2]);
                 }

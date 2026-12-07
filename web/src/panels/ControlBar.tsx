@@ -25,7 +25,7 @@ export function ControlBar({ info }: { info: VectorInfo }) {
   const count = info.selection.length
   const active = useKitTools()?.active ?? ''
   const typeControls = info.typing.character !== null || (count === 0 && /type/i.test(active))
-  const weight = (value: number) => ({ weight: Math.round(value * 1000) / 1000 })
+  const weight = (value: number) => ({ strokeWidth: Math.round(value * 1000) / 1000 })
   // The field shows percent; `transparency.set` takes a ratio (0..1).
   const opacity = (value: number) => ({ opacity: Math.round(value * 100) / 10000 })
   return (

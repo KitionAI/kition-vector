@@ -37,7 +37,7 @@ fn rect(s: &mut Session, xywh: [f64; 4], fill: Value, stroke: Option<Value>, wei
     match stroke {
         Some(c) => {
             s.execute("paint.setStroke", &json!({"ids": [id.0], "color": c})).unwrap();
-            s.execute("stroke.set", &json!({"ids": [id.0], "weight": weight})).unwrap();
+            s.execute("stroke.set", &json!({"ids": [id.0], "strokeWidth": weight})).unwrap();
         }
         None => {
             s.execute("paint.setStroke", &json!({"ids": [id.0], "none": true})).unwrap();

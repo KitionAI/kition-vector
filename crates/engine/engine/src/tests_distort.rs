@@ -21,7 +21,7 @@ fn rect(s: &mut Session, x: f64, y: f64, w: f64, h: f64) -> NodeId {
 fn line(s: &mut Session) -> NodeId {
     let r = s.execute("shape.line", &json!({"x1": 100, "y1": 300, "x2": 500, "y2": 300})).unwrap();
     let id = NodeId(r["id"].as_u64().unwrap());
-    s.execute("stroke.set", &json!({"ids": [id.0], "weight": 10})).unwrap();
+    s.execute("stroke.set", &json!({"ids": [id.0], "strokeWidth": 10})).unwrap();
     id
 }
 

@@ -26,7 +26,7 @@ fn painted_clip() -> (Session, NodeId, NodeId) {
     assert!(n.clip_paint().fill.is_none() && n.clip_paint().stroke.is_none(), "Make leaves the clipping path unpainted");
     s.execute("paint.setFill", &json!({"color": "#0000ff", "ids": [clip.0]})).unwrap();
     s.execute("paint.setStroke", &json!({"color": "#00ff00", "ids": [clip.0]})).unwrap();
-    s.execute("stroke.set", &json!({"weight": 10, "ids": [clip.0]})).unwrap();
+    s.execute("stroke.set", &json!({"strokeWidth": 10, "ids": [clip.0]})).unwrap();
     (s, group, clip)
 }
 

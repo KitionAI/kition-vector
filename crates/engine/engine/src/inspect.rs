@@ -59,11 +59,14 @@ pub fn node_summary(n: &Node) -> Value {
 pub fn node_summary_opts(n: &Node, opts: SummaryOpts) -> Value {
     let mut v = json!({
         "id": n.id.0,
-        "name": n.display_name(),
         "kind": n.kind_word(),
         "hidden": !n.visible,
         "locked": n.locked,
     });
+    // Only a name someone gave it: an unnamed object has none (the Layers panel labels it by kind).
+    if let Some(name) = &n.name {
+        v["name"] = json!(name);
+    }
     // A layer has no box of its own to set: its objects have.
     if !n.is_layer() {
         v["frame"] = frame_json(n.oriented_box());
@@ -251,7 +254,11 @@ pub fn find_nodes(doc: &Document, filter: &FindFilter, limit: u64) -> (Vec<Value
             if filter.hits(n) {
                 *total += 1;
                 if (out.len() as u64) < limit {
-                    out.push(json!({"id": n.id.0, "name": n.display_name(), "kind": n.kind_word(), "path": ancestors}));
+                    let mut hit = json!({"id": n.id.0, "kind": n.kind_word(), "path": ancestors});
+                    if let Some(name) = &n.name {
+                        hit["name"] = json!(name);
+                    }
+                    out.push(hit);
                 }
             }
             if let Some(ch) = n.children() {

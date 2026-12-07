@@ -98,7 +98,12 @@ const SAMPLE: [&str; 80] = [
 
 /// Commands renamed after the sample was drawn (2026-12-01, KitCommon 1.0): `(the id then, the id
 /// now)`. The draw sorts each under its id then, so it draws the same commands.
-const RENAMED_SINCE: &[(&str, &str)] = &[("file.setInfo", "file.properties"), ("edit.findNext", "edit.find"), ("edit.findReplace", "edit.replace")];
+const RENAMED_SINCE: &[(&str, &str)] = &[
+    ("file.setInfo", "file.properties"),
+    ("edit.findNext", "edit.find"),
+    ("edit.findReplace", "edit.replace"),
+    ("select.same.strokeWeight", "select.same.strokeWidth"),
+];
 
 /// Commands added after the sample was drawn (2026-12-01, KitCommon 1.0; `object.setFrame`
 /// 2026-12-07): left out of the draw,
@@ -151,9 +156,17 @@ fn the_sample_is_the_seeds() {
     // A command removed since keeps its place in the draw: `file.exportBytes` (2026-12-01,
     // `file.export` without a path answers the bytes now); `file.exportSelection`,
     // `file.exportForOffice`, `file.exportPdf`, `file.exportDxf` and `file.exportEps` (2026-12-01,
-    // KitCommon 1.0: `file.export` takes `ids`, `pages`, `dpi` and every format's options).
-    const REMOVED: &[&str] =
-        &["file.exportBytes", "file.exportSelection", "file.exportForOffice", "file.exportPdf", "file.exportDxf", "file.exportEps"];
+    // KitCommon 1.0: `file.export` takes `ids`, `pages`, `dpi` and every format's options);
+    // `object.setBounds` (2026-12-07: object.setFrame places the box by any of its nine points).
+    const REMOVED: &[&str] = &[
+        "file.exportBytes",
+        "file.exportSelection",
+        "file.exportForOffice",
+        "file.exportPdf",
+        "file.exportDxf",
+        "file.exportEps",
+        "object.setBounds",
+    ];
     let mut ids: Vec<String> = commands()
         .into_iter()
         .map(|command| command.id)

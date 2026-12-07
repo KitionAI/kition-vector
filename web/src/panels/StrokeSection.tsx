@@ -20,7 +20,7 @@ export function StrokeSection({ info }: { info: VectorInfo }) {
   const options: StrokeOptions | null = first?.strokeOptions ?? null
   const profiles = useEngineQuery<{ profiles?: Profile[] }>('stroke.widthProfile.list', {}, info.selection.join(','))?.profiles ?? []
   const set = (params: Record<string, unknown>) => void run('stroke.set', params)
-  const weight = (value: number) => ({ weight: Math.round(value * 1000) / 1000 })
+  const weight = (value: number) => ({ strokeWidth: Math.round(value * 1000) / 1000 })
   const dash = options?.dash ?? null
   const dashed = dash !== null && dash.length > 0
   const arrows = [['', t('stroke.noArrow')] as const, ...ARROWHEADS.map((name) => [name, t(`arrow.${name}`)] as const)]

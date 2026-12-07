@@ -1,5 +1,5 @@
 import type { KitEngineInfo } from '@kition/sdk/editor'
-import { colorText, kindLabel, paintText, type InspectedColor, type InspectedPaint } from './inspected.ts'
+import { colorText, kindLabel, paintText, shownNodeName, type InspectedColor, type InspectedPaint } from './inspected.ts'
 import { typingOf, type Typing } from './type/typing.ts'
 
 /** One row of the Layers panel: a layer or an object in it. */
@@ -104,7 +104,7 @@ function strokeOptionsOf(options: InspectedNode['strokeOptions']): StrokeOptions
 function nodeOf(node: InspectedNode): VectorNode {
   return {
     id: node.id ?? -1,
-    name: node.name ?? '',
+    name: shownNodeName(node),
     kind: kindLabel(node),
     visible: node.hidden !== true,
     locked: node.locked === true,

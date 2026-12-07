@@ -163,7 +163,7 @@ pub fn check(doc: &Document, has_font: &mut dyn FnMut(&str) -> bool, can_draw: &
     for link in kition_vector_engine::cmd::links::report(doc) {
         if link["exists"] == json!(false) {
             let target = link["target"].as_str().unwrap_or_default();
-            let id = link["id"].as_str().and_then(|id| id.strip_prefix("object:")).and_then(|id| id.parse::<u64>().ok());
+            let id = link["id"].as_u64();
             let name = id.and_then(|id| doc.node(kition_vector_doc::NodeId(id))).map_or_else(|| "A linked object".to_owned(), label);
             let mut diagnostic = Diagnostic::new(
                 "vector.missing-link",

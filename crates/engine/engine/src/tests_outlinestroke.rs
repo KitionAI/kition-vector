@@ -52,7 +52,7 @@ fn close(a: Rect, b: Rect, tol: f64) -> bool {
 #[test]
 fn a_dashed_line_gives_one_subpath_per_dash() {
     let mut s = session();
-    line(&mut s, json!({"weight": 4, "dash": [10, 10]}));
+    line(&mut s, json!({"strokeWidth": 4, "dash": [10, 10]}));
     let n = outline(&mut s);
     assert_eq!(path_of(&n).subpaths.len(), 5, "dashes at 0, 20, 40, 60 and 80");
     assert!(near(area(&n), 5.0 * 10.0 * 4.0, 0.5), "{}", area(&n));
@@ -62,7 +62,7 @@ fn a_dashed_line_gives_one_subpath_per_dash() {
 #[test]
 fn arrowheads_are_part_of_the_outline() {
     let mut s = session();
-    line(&mut s, json!({"weight": 2, "endArrow": "triangle"}));
+    line(&mut s, json!({"strokeWidth": 2, "endArrow": "triangle"}));
     let n = outline(&mut s);
     // The 2 pt line plus an 8 × 8 triangle whose tip sits past the end point.
     let b = n.geometric_bounds().unwrap();
@@ -74,7 +74,7 @@ fn arrowheads_are_part_of_the_outline() {
 #[test]
 fn a_lens_profile_outlines_to_half_the_rectangle() {
     let mut s = session();
-    line(&mut s, json!({"weight": 10, "profile": "lens"}));
+    line(&mut s, json!({"strokeWidth": 10, "profile": "lens"}));
     let n = outline(&mut s);
     assert!(near(area(&n), 0.5 * 10.0 * 100.0, 2.0), "{}", area(&n));
 }
@@ -83,7 +83,7 @@ fn a_lens_profile_outlines_to_half_the_rectangle() {
 fn inside_alignment_keeps_the_outline_inside_the_path() {
     let mut s = session();
     s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 100, "height": 100})).unwrap();
-    s.execute("stroke.set", &json!({"weight": 4, "align": "inside"})).unwrap();
+    s.execute("stroke.set", &json!({"strokeWidth": 4, "align": "inside"})).unwrap();
     let g = outline(&mut s);
     let ring = &g.children().unwrap()[1];
     assert!(close(ring.geometric_bounds().unwrap(), Rect::new(0.0, 0.0, 100.0, 100.0), 0.01));
@@ -93,7 +93,7 @@ fn inside_alignment_keeps_the_outline_inside_the_path() {
 #[test]
 fn stroke_opacity_and_blend_move_to_the_new_fill() {
     let mut s = session();
-    line(&mut s, json!({"weight": 4}));
+    line(&mut s, json!({"strokeWidth": 4}));
     s.execute("appearance.setItem", &json!({"index": 1, "opacity": 0.5, "blend": "multiply"})).unwrap();
     let n = outline(&mut s);
     let Some(AppearanceItem::Fill(f)) = n.appearance.items.first() else { panic!("{:?}", n.appearance) };
@@ -107,7 +107,7 @@ fn every_stroke_is_outlined_in_paint_order() {
     s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 100, "height": 100})).unwrap();
     s.execute("appearance.addStroke", &json!({})).unwrap();
     // Items: fill, 1 pt stroke, then the new top stroke at 10 pt red.
-    s.execute("appearance.setItem", &json!({"index": 2, "weight": 10, "color": "#ff0000"})).unwrap();
+    s.execute("appearance.setItem", &json!({"index": 2, "width": 10, "color": "#ff0000"})).unwrap();
     let g = outline(&mut s);
     let ch = g.children().unwrap();
     assert_eq!(ch.len(), 3, "the fill, then both outlines");
@@ -126,10 +126,10 @@ fn every_stroke_is_outlined_in_paint_order() {
 #[test]
 fn the_live_effect_outlines_the_stroke_it_sits_on() {
     let mut s = session();
-    let id = line(&mut s, json!({"weight": 20}));
+    let id = line(&mut s, json!({"strokeWidth": 20}));
     // Items: the line's empty fill, its 20 pt stroke, then a new 2 pt top stroke.
     s.execute("appearance.addStroke", &json!({})).unwrap();
-    s.execute("appearance.setItem", &json!({"index": 2, "weight": 2})).unwrap();
+    s.execute("appearance.setItem", &json!({"index": 2, "width": 2})).unwrap();
     // The lower (20 pt) stroke gets the effect.
     s.execute("effect.apply", &json!({"effect": "path.outlineStroke", "row": 1})).unwrap();
     let doc = &s.doc().unwrap().doc;
@@ -152,7 +152,7 @@ fn the_live_effect_outlines_the_stroke_it_sits_on() {
 #[test]
 fn brushed_strokes_outline_to_their_brush_art() {
     let mut s = session();
-    line(&mut s, json!({"weight": 2}));
+    line(&mut s, json!({"strokeWidth": 2}));
     s.execute("brush.apply", &json!({"name": "Tapered Stroke"})).unwrap();
     s.execute("appearance.setItem", &json!({"index": 1, "opacity": 0.5})).unwrap();
     let n = outline(&mut s);

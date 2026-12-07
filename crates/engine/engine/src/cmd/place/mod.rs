@@ -75,7 +75,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Image Info",
             [],
             None,
-            "{id?} an image object (default: the one selected) → {id, name, linked, link, colorMode: rgb|gray|cmyk, pixelWidth, pixelHeight, ppi: [x, y] at its placed size, width, height}",
+            "{id?} an image object (default: the one selected) → {id, name? (the name it was given; none when unnamed), linked, link, colorMode: rgb|gray|cmyk, pixelWidth, pixelHeight, ppi: [x, y] at its placed size, width, height}",
             has_doc,
             image_info
         ),
@@ -576,9 +576,8 @@ pub(crate) fn image_info(s: &mut Session, p: &Value) -> Result<Value> {
     let [a, b, c, d, ..] = im.xf.as_coeffs();
     let ppi = |x: f64, y: f64| Some(x.hypot(y)).filter(|l| *l > 1e-12).map_or(0.0, |l| kition_vector_doc::PX_PER_IN / l);
     let size = n.geometric_bounds().unwrap_or_default();
-    Ok(json!({
+    let mut out = json!({
         "id": id.0,
-        "name": n.display_name(),
         "linked": im.link.is_some(),
         "link": im.link.as_ref().map(|l| &l.path),
         "colorMode": st.doc.images.get(&im.key).map_or("rgb", |b| color_mode(&b.bytes)),
@@ -587,5 +586,9 @@ pub(crate) fn image_info(s: &mut Session, p: &Value) -> Result<Value> {
         "ppi": [ppi(a, b), ppi(c, d)],
         "width": size.width(),
         "height": size.height(),
-    }))
+    });
+    if let Some(name) = &n.name {
+        out["name"] = json!(name);
+    }
+    Ok(out)
 }

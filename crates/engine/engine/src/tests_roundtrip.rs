@@ -60,14 +60,14 @@ fn fill_and_stroke_colours_read_go_back_unchanged() {
 fn stroke_options_read_go_back_unchanged() {
     let mut s = session();
     let id = rect(&mut s);
-    s.execute("stroke.set", &json!({"ids": [id], "weight": 6, "cap": "round", "join": "bevel", "dash": [12, 6], "align": "inside"})).unwrap();
+    s.execute("stroke.set", &json!({"ids": [id], "strokeWidth": 6, "cap": "round", "join": "bevel", "dash": [12, 6], "align": "inside"})).unwrap();
     let read = |s: &mut Session| {
         let v = summary(s, id);
         json!({"strokeWidth": v["strokeWidth"], "strokeOptions": v["strokeOptions"]})
     };
     let v = summary(&mut s, id);
     let o = &v["strokeOptions"];
-    let mut params = json!({"ids": [id], "weight": v["strokeWidth"]});
+    let mut params = json!({"ids": [id], "strokeWidth": v["strokeWidth"]});
     for k in ["cap", "join", "miterLimit", "align", "dash", "dashOffset", "alignDashes", "startArrow", "endArrow", "arrowAlign", "profile"] {
         params[k] = o[k].clone();
     }
@@ -181,4 +181,108 @@ fn a_new_width_grows_away_from_the_origin() {
     s.execute("object.setFrame", &json!({"id": id, "frame": {"x": 100, "y": 100}, "origin": "center"})).unwrap();
     let f = summary(&mut s, id)["frame"].clone();
     assert!(near(f["x"].as_f64(), 0.0) && near(f["y"].as_f64(), 60.0), "{f}");
+}
+
+#[test]
+fn a_whole_paint_read_goes_back_unchanged() {
+    let mut s = session();
+    let id = rect(&mut s);
+    let gradient = json!({"kind": "radial", "stops": [{"offset": 0, "color": {"rgb": "#ff0000"}}, {"offset": 0.6, "color": {"cmyk": [0, 0.5, 1, 0]}, "opacity": 0.5}, {"offset": 1, "color": {"gray": 0.2}}], "aspect": 0.5});
+    s.execute("paint.setFill", &json!({"ids": [id], "gradient": gradient})).unwrap();
+    s.execute("paint.setStroke", &json!({"ids": [id], "gradient": {"kind": "linear", "angle": 30}})).unwrap();
+    let fill = summary(&mut s, id)["fill"].clone();
+    assert_eq!(fill["kind"], "gradient", "{fill}");
+    unchanged(&mut s, "paint.setFill", json!({"ids": [id], "paint": fill}), |s| summary(s, id)["fill"].clone());
+    let stroke = summary(&mut s, id)["stroke"].clone();
+    assert_eq!(stroke["kind"], "gradient", "{stroke}");
+    unchanged(&mut s, "paint.setStroke", json!({"ids": [id], "paint": stroke}), |s| summary(s, id)["stroke"].clone());
+    // A solid paint and none go back the same way, and one paint goes to another object as read.
+    let other = s.execute("shape.ellipse", &json!({"x": 300, "y": 30, "width": 60, "height": 60})).unwrap()["id"].as_u64().unwrap();
+    for paint in [json!({"kind": "solid", "color": {"lab": [50.0, 20.0, -10.0]}}), json!({"kind": "none"})] {
+        s.execute("paint.setFill", &json!({"ids": [other], "paint": paint})).unwrap();
+        let read = summary(&mut s, other)["fill"].clone();
+        assert_eq!(read, paint, "a paint written reads back as written");
+        unchanged(&mut s, "paint.setFill", json!({"ids": [other], "paint": read}), |s| summary(s, other)["fill"].clone());
+    }
+    // A type object's characters: their paint is read and written in the type's own space.
+    let t = s.execute("text.add", &json!({"x": 100, "y": 300, "text": "Paint", "fontSize": 40})).unwrap()["id"].as_u64().unwrap();
+    s.execute("object.rotate", &json!({"ids": [t], "angle": 20})).unwrap();
+    s.execute("paint.setFill", &json!({"ids": [t], "gradient": {"kind": "linear", "start": [100, 300], "end": [200, 300]}})).unwrap();
+    let fill = summary(&mut s, t)["fill"].clone();
+    unchanged(&mut s, "paint.setFill", json!({"ids": [t], "paint": fill}), |s| summary(s, t)["fill"].clone());
+    // A paint that names a swatch the drawing lacks is refused, naming it.
+    let e = s
+        .execute("paint.setFill", &json!({"ids": [id], "paint": {"kind": "solid", "color": {"rgb": "#000000"}, "swatch": "Nowhere"}}))
+        .unwrap_err()
+        .to_string();
+    assert!(e.contains("Nowhere"), "{e}");
+    let e = s.execute("paint.setFill", &json!({"ids": [id], "paint": "#000000"})).unwrap_err().to_string();
+    assert!(e.contains("kind"), "{e}");
+}
+
+#[test]
+fn the_stroke_width_read_goes_back_under_its_own_name() {
+    let mut s = session();
+    let id = rect(&mut s);
+    s.execute("stroke.set", &json!({"ids": [id], "strokeWidth": 3.5})).unwrap();
+    let width = summary(&mut s, id)["strokeWidth"].clone();
+    assert_eq!(width, json!(3.5));
+    unchanged(&mut s, "stroke.set", json!({"ids": [id], "strokeWidth": width}), |s| summary(s, id)["strokeWidth"].clone());
+    let e = s.execute("stroke.set", &json!({"ids": [id], "weight": 2})).unwrap_err().to_string();
+    assert!(e.contains("`strokeWidth`"), "{e}");
+    let e = s.execute("appearance.setItem", &json!({"ids": [id], "index": 1, "weight": 2})).unwrap_err().to_string();
+    assert!(e.contains("`width`"), "{e}");
+}
+
+#[test]
+fn an_unnamed_object_reads_no_name() {
+    let mut s = session();
+    let id = rect(&mut s);
+    let v = summary(&mut s, id);
+    assert!(v.get("name").is_none(), "{v}");
+    s.execute("layer.setProps", &json!({"id": id, "name": "Badge"})).unwrap();
+    assert_eq!(summary(&mut s, id)["name"], "Badge");
+    // A layer has the name it was given.
+    let layer = s.execute("file.inspect", &json!({})).unwrap()["layers"][0].clone();
+    assert!(layer["name"].is_string(), "{layer}");
+}
+
+#[test]
+fn commands_take_their_objects_from_ids() {
+    let mut s = session();
+    let a = rect(&mut s);
+    let b = s.execute("shape.ellipse", &json!({"x": 300, "y": 30, "width": 60, "height": 60})).unwrap()["id"].as_u64().unwrap();
+    s.execute("select.set", &json!({"ids": []})).unwrap();
+    let copies = s.execute("edit.duplicate", &json!({"ids": [a], "dx": 10})).unwrap()["ids"].clone();
+    let copy = copies[0].as_u64().unwrap();
+    assert_eq!(copies.as_array().map(Vec::len), Some(1), "{copies}");
+    assert!(near(summary(&mut s, copy)["frame"]["x"].as_f64(), 50.0));
+    s.execute("select.set", &json!({"ids": [b]})).unwrap();
+    let compound = s.execute("object.compoundPath.make", &json!({"ids": [a, copy]})).unwrap()["id"].as_u64().unwrap();
+    let c = summary(&mut s, compound);
+    assert_eq!((c["kind"].as_str(), c["children"].as_array().map(Vec::len)), (Some("compound"), Some(2)), "{c}");
+    assert!(s.doc().unwrap().doc.node(NodeId(b)).is_some(), "the selected ellipse is left alone");
+}
+
+#[test]
+fn artboard_duplicate_answers_the_new_artboards_id() {
+    let mut s = session();
+    let r = s.execute("artboard.duplicate", &json!({"index": 0, "art": false})).unwrap();
+    let id = s.doc().unwrap().doc.artboards[1].id;
+    assert_eq!(r, json!({"index": 1, "id": format!("artboard:{id}"), "ids": []}));
+}
+
+#[test]
+fn transform_each_turns_about_the_origin_named() {
+    let mut s = session();
+    let id = rect(&mut s);
+    s.execute("select.set", &json!({"ids": [id]})).unwrap();
+    s.execute("object.transformEach", &json!({"scaleH": 0.5, "scaleV": 0.5, "origin": "bottomRight"})).unwrap();
+    let f = summary(&mut s, id)["frame"].clone();
+    // The bottom-right corner (160, 110) stays.
+    assert!(near(f["x"].as_f64(), 100.0) && near(f["y"].as_f64(), 70.0) && near(f["width"].as_f64(), 60.0), "{f}");
+    let e = s.execute("object.transformEach", &json!({"reference": 4})).unwrap_err().to_string();
+    assert!(e.contains("`origin`") && e.contains("\"center\""), "{e}");
+    let e = s.execute("object.transformEach", &json!({"origin": 4})).unwrap_err().to_string();
+    assert!(e.contains("\"topLeft\""), "{e}");
 }

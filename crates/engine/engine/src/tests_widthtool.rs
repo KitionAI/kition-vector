@@ -17,7 +17,7 @@ fn compound() -> (Session, NodeId, Vec<NodeId>) {
     s.execute("select.set", &json!({"ids": [members[0].0, members[1].0]})).unwrap();
     let c = NodeId(s.execute("object.compoundPath.make", &json!({})).unwrap()["id"].as_u64().unwrap());
     s.execute("select.set", &json!({"ids": [c.0]})).unwrap();
-    s.execute("stroke.set", &json!({"weight": 10})).unwrap();
+    s.execute("stroke.set", &json!({"strokeWidth": 10})).unwrap();
     (s, c, members)
 }
 

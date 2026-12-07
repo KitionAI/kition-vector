@@ -4,6 +4,7 @@ import { ReferencePointPicker, type ReferencePoint as ReferencePointValue } from
 import { DialogFrame } from './DialogFrame'
 import { CheckRow, ChoiceRow, NumberRow, SliderRow } from './controls'
 import { fromPixels, toPixels, unitAbbreviation, unitDecimals } from './units'
+import { ORIGINS } from '../canvas/bounds'
 
 /**
  * Object › Transform's dialogs: Move, Rotate, Scale, Reflect, Shear and
@@ -233,7 +234,7 @@ export function TransformEachDialog({ title, units, start, onClose }: Props) {
       title={title}
       // Scales shown in percent and the angle counter-clockwise; `object.transformEach` takes ratios
       // and a clockwise `rotation`.
-      params={{ ...rest, scaleH: scaleH / 100, scaleV: scaleV / 100, rotation: 0 - rotate, reference: num(reference, 4) }}
+      params={{ ...rest, scaleH: scaleH / 100, scaleV: scaleV / 100, rotation: 0 - rotate, origin: ORIGINS[num(reference, 4)] ?? 'center' }}
       previewing
       copy
       onClose={(committed) => {

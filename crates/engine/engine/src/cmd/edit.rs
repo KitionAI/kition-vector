@@ -101,7 +101,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Duplicate",
             [],
             None,
-            "{dx?, dy?} duplicate the selection in place (offset optional) and select the copies → {ids: the copies, in paint order}",
+            "{dx?, dy?, ids? (default: the selection)} duplicate the objects in place (offset optional) and select the copies → {ids: the copies, in paint order}",
             has_selection,
             duplicate
         ),
@@ -521,7 +521,7 @@ fn layer_named(d: &mut Document, name: &str) -> NodeId {
 }
 
 fn duplicate(s: &mut Session, p: &Value) -> Result<Value> {
-    let roots = selected_roots(s)?;
+    let roots = given_or_selected_roots(s, p, "edit.duplicate")?;
     let dx = f64_or(p, "dx", 0.0);
     let dy = f64_or(p, "dy", 0.0);
     let ids = s.edit("Duplicate", |d, sel| duplicate_in(d, sel, &roots, Affine::translate((dx, dy))))?;

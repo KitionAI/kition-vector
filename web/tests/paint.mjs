@@ -398,7 +398,7 @@ try {
   await until(async () => (await node(rect.id)).fill === starFill)
   step('the eyedropper copies the clicked object\'s fill to the selection', (await node(rect.id)).fill === starFill, JSON.stringify({ rect: (await node(rect.id)).fill, starFill }))
   await run('paint.setStroke', { color: '#ff00ff' })
-  await run('stroke.set', { weight: 3 })
+  await run('stroke.set', { strokeWidth: 3 })
   await until(async () => (await node(rect.id)).strokeWidth === 3)
   const ellipseFill = (await node(ellipse.id)).fill
   await clickOn(ellipse, ['Shift'])

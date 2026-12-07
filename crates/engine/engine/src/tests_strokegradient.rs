@@ -30,7 +30,7 @@ fn setup(mode: &str) -> (Session, NodeId) {
     let id = run(&mut s, "path.add", json!({"anchors": anchors}))["id"].as_u64().unwrap();
     run(&mut s, "select.set", json!({"ids": [id]}));
     run(&mut s, "paint.setFill", json!({"none": true}));
-    run(&mut s, "stroke.set", json!({"weight": 20}));
+    run(&mut s, "stroke.set", json!({"strokeWidth": 20}));
     run(&mut s, "paint.editGradient", json!({"stroke": true, "strokeMode": mode}));
     (s, NodeId(id))
 }

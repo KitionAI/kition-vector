@@ -429,14 +429,14 @@ mod tests {
         let mut s = Session::new();
         s.execute("file.new", &json!({"width": 200, "height": 100})).unwrap();
         let id = s.execute("shape.rectangle", &json!({"x": 10.3, "y": 20.6, "width": 30.4, "height": 9.7})).unwrap()["id"].as_u64().unwrap();
-        s.execute("stroke.set", &json!({"weight": 0.8})).unwrap();
+        s.execute("stroke.set", &json!({"strokeWidth": 0.8})).unwrap();
         s.execute("object.makePixelPerfect", &json!({})).unwrap();
         let n = s.doc().unwrap().doc.node(NodeId(id)).unwrap().clone();
         let b = n.geometric_bounds().unwrap();
         // 1 pt (odd) stroke → edges on half pixels, whole-pixel size.
         assert_eq!((b.x0, b.y0, b.width(), b.height()), (10.5, 20.5, 30.0, 10.0));
         assert_eq!(n.appearance.stroke_width(), 1.0);
-        s.execute("stroke.set", &json!({"weight": 2})).unwrap();
+        s.execute("stroke.set", &json!({"strokeWidth": 2})).unwrap();
         s.execute("object.makePixelPerfect", &json!({})).unwrap();
         let b = s.doc().unwrap().doc.node(NodeId(id)).unwrap().geometric_bounds().unwrap();
         assert_eq!((b.x0.fract(), b.y0.fract()), (0.0, 0.0));

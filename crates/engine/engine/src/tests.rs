@@ -121,7 +121,7 @@ fn fill_and_stroke_commands() {
     let mut s = session();
     let a = rect(&mut s, 0.0, 0.0, 10.0, 10.0);
     s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
-    s.execute("stroke.set", &json!({"weight": 4, "cap": "round", "dash": [3, 2]})).unwrap();
+    s.execute("stroke.set", &json!({"strokeWidth": 4, "cap": "round", "dash": [3, 2]})).unwrap();
     let n = s.doc().unwrap().doc.node(a).unwrap().clone();
     assert_eq!(n.appearance.fill_paint().color().unwrap().to_hex(), "#ff0000");
     let st = n.appearance.stroke().unwrap();
@@ -138,15 +138,15 @@ fn fill_and_stroke_commands() {
 fn stroke_rejects_invalid_dash_components_and_preserves_defaults_on_error() {
     let mut s = session();
     let id = rect(&mut s, 0.0, 0.0, 40.0, 30.0);
-    s.execute("stroke.set", &json!({"weight": 3, "dash": [6, 3]})).unwrap();
+    s.execute("stroke.set", &json!({"strokeWidth": 3, "dash": [6, 3]})).unwrap();
     let previous_weight = s.paint.stroke_width;
     let previous_stroke = s.doc().unwrap().doc.node(id).unwrap().appearance.stroke().cloned();
 
     for params in [
-        json!({"weight": 10, "dash": [6, "not a number", 3]}),
-        json!({"weight": 10, "ids": "not an array"}),
-        json!({"weight": 10, "row": "invalid"}),
-        json!({"weight": 10, "arrowAlign": "unknown"}),
+        json!({"strokeWidth": 10, "dash": [6, "not a number", 3]}),
+        json!({"strokeWidth": 10, "ids": "not an array"}),
+        json!({"strokeWidth": 10, "row": "invalid"}),
+        json!({"strokeWidth": 10, "arrowAlign": "unknown"}),
     ] {
         assert!(s.execute("stroke.set", &params).is_err(), "{params} must fail");
         assert_eq!(s.paint.stroke_width, previous_weight, "failed stroke edit changed new-art defaults");
@@ -154,16 +154,16 @@ fn stroke_rejects_invalid_dash_components_and_preserves_defaults_on_error() {
     }
 
     // A valid dash list still updates the selected stroke and new-art default width.
-    s.execute("stroke.set", &json!({"weight": 7, "dash": [4, 2]})).unwrap();
+    s.execute("stroke.set", &json!({"strokeWidth": 7, "dash": [4, 2]})).unwrap();
     assert_eq!(s.paint.stroke_width, 7.0);
     assert_eq!(s.doc().unwrap().doc.node(id).unwrap().appearance.stroke().unwrap().width, 7.0);
 
     // With nothing selected the panel sets up the next object drawn: a rejected edit doesn't.
     s.execute("edit.deselectAll", &json!({})).unwrap();
     let next = s.new_art();
-    assert!(s.execute("stroke.set", &json!({"weight": 12, "dash": [2, 2], "arrowAlign": "unknown"})).is_err());
+    assert!(s.execute("stroke.set", &json!({"strokeWidth": 12, "dash": [2, 2], "arrowAlign": "unknown"})).is_err());
     assert_eq!(s.new_art(), next);
-    s.execute("stroke.set", &json!({"weight": 12, "dash": [2, 2]})).unwrap();
+    s.execute("stroke.set", &json!({"strokeWidth": 12, "dash": [2, 2]})).unwrap();
     let next = s.new_art();
     let stroke = next.stroke().unwrap();
     assert_eq!((stroke.width, stroke.dash.as_ref().map(|d| d.pattern.clone())), (12.0, Some(vec![2.0, 2.0])));
@@ -599,7 +599,7 @@ fn inspect_reports_the_paint_of_types_characters() {
     assert!(t.get("objectFill").is_none(), "no object-level paint: {t}");
     s.execute("paint.setFill", &json!({"color": "#0000ff", "ids": [id]})).unwrap();
     s.execute("paint.setStroke", &json!({"color": "#00ff00", "ids": [id]})).unwrap();
-    s.execute("stroke.set", &json!({"weight": 3, "ids": [id]})).unwrap();
+    s.execute("stroke.set", &json!({"strokeWidth": 3, "ids": [id]})).unwrap();
     let t = node(&mut s);
     assert_eq!((&t["fill"], &t["stroke"], t["strokeWidth"].as_f64()), (&solid("#0000FF"), &solid("#00FF00"), Some(3.0)), "{t}");
     // An object-level fill on the type stays distinguishable from its characters' paint.

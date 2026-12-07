@@ -66,7 +66,7 @@ fn pattern_strokes_are_tiles_clipped_to_the_stroke() {
     let frame = run(&mut s, "shape.rectangle", json!({"x": 30, "y": 30, "width": 140, "height": 120}))["id"].clone();
     run(&mut s, "select.set", json!({"ids": [frame]}));
     run(&mut s, "paint.setFill", json!({"color": "#2040c0"}));
-    run(&mut s, "stroke.set", json!({"weight": 16, "align": "outside", "dash": [30, 10]}));
+    run(&mut s, "stroke.set", json!({"strokeWidth": 16, "align": "outside", "dash": [30, 10]}));
     run(&mut s, "paint.setStroke", json!({"swatch": "Dots"}));
     // The old way: a mid-grey stroke.
     let grey = Paint::solid(Color::rgb(0.5, 0.5, 0.5));
@@ -79,7 +79,7 @@ fn freeform_gradients_are_images_of_their_colour_field() {
     run(&mut s, "file.new", json!({"width": 200, "height": 200}));
     let id = run(&mut s, "shape.ellipse", json!({"x": 20, "y": 30, "width": 160, "height": 130}))["id"].clone();
     run(&mut s, "select.set", json!({"ids": [id]}));
-    run(&mut s, "stroke.set", json!({"weight": 14}));
+    run(&mut s, "stroke.set", json!({"strokeWidth": 14}));
     run(&mut s, "paint.editGradient", json!({"kind": "freeform"}));
     run(&mut s, "paint.editGradient", json!({"kind": "freeform", "stroke": true}));
     // The old way: the average colour.

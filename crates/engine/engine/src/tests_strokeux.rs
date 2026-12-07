@@ -34,7 +34,7 @@ fn stroke_set_on_a_group_skips_images_and_symbol_instances() {
     let instance = NodeId(run(&mut s, "symbol.new", json!({"name": "Box"}))["id"].as_u64().unwrap());
     select(&mut s, &[a, image, instance]);
     run(&mut s, "arrange.group", json!({}));
-    run(&mut s, "stroke.set", json!({"weight": 5}));
+    run(&mut s, "stroke.set", json!({"strokeWidth": 5}));
     let d = &s.doc().unwrap().doc;
     assert_eq!(d.node(a).unwrap().appearance.stroke_width(), 5.0);
     for id in [image, instance] {
@@ -48,7 +48,7 @@ fn stroke_set_on_a_group_skips_images_and_symbol_instances() {
 fn mixed_values_and_align_stroke_follow_the_selection() {
     let mut s = session();
     let (a, b) = (rect(&mut s, 10.0), rect(&mut s, 60.0));
-    run(&mut s, "stroke.set", json!({"ids": [b.0], "weight": 3, "join": "round"}));
+    run(&mut s, "stroke.set", json!({"ids": [b.0], "strokeWidth": 3, "join": "round"}));
     select(&mut s, &[a, b]);
     let m = s.active().unwrap().stroke_mixed();
     assert!(m.weight && m.join && !m.cap && !m.miter_limit && !m.align && !m.dash && m.can_align, "{m:?}");

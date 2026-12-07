@@ -29,7 +29,7 @@ fn gradient_rect(s: &mut Session, r: Rect, gradient: Value, stroke: bool) -> Nod
     run(s, "paint.setFill", json!({ "gradient": gradient }));
     if stroke {
         run(s, "paint.setStroke", json!({"color": "#0000ff"}));
-        run(s, "stroke.set", json!({"weight": 4}));
+        run(s, "stroke.set", json!({"strokeWidth": 4}));
     } else {
         run(s, "paint.setStroke", json!({"none": true}));
     }

@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 
 use super::*;
 
-/// Magic Wand panel settings. Tolerances: colours as 0–255 RGB distance, stroke weight in
+/// Magic Wand panel settings. Tolerances: colours as 0–255 RGB distance, stroke width in
 /// points, opacity in percent.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -18,8 +18,8 @@ pub struct WandSettings {
     pub fill_tolerance: f64,
     pub stroke_color: bool,
     pub stroke_tolerance: f64,
-    pub stroke_weight: bool,
-    pub weight_tolerance: f64,
+    pub stroke_width: bool,
+    pub stroke_width_tolerance: f64,
     pub opacity: bool,
     pub opacity_tolerance: f64,
     pub blending_mode: bool,
@@ -32,8 +32,8 @@ impl Default for WandSettings {
             fill_tolerance: 32.0,
             stroke_color: false,
             stroke_tolerance: 32.0,
-            stroke_weight: false,
-            weight_tolerance: 5.0,
+            stroke_width: false,
+            stroke_width_tolerance: 5.0,
             opacity: false,
             opacity_tolerance: 0.05,
             blending_mode: false,
@@ -57,7 +57,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Magic Wand Options",
             ["Window", "Magic Wand"],
             None,
-            "{fillColor?, fillTolerance?: 0-255, strokeColor?, strokeTolerance?: 0-255, strokeWeight?, weightTolerance?: px, opacity?, opacityTolerance?: 0..1, blendingMode?, reset?: bool} → the settings",
+            "{fillColor?, fillTolerance?: 0-255, strokeColor?, strokeTolerance?: 0-255, strokeWidth?, strokeWidthTolerance?: px, opacity?, opacityTolerance?: 0..1, blendingMode?, reset?: bool} → the settings",
             always,
             set
         ),
@@ -80,7 +80,7 @@ fn set(s: &mut Session, p: &Value) -> Result<Value> {
     let mut w: WandSettings = serde_json::from_value(v).map_err(|e| bad("magicWand.set", e.to_string()))?;
     w.fill_tolerance = w.fill_tolerance.clamp(0.0, 255.0);
     w.stroke_tolerance = w.stroke_tolerance.clamp(0.0, 255.0);
-    w.weight_tolerance = w.weight_tolerance.clamp(0.0, 1000.0);
+    w.stroke_width_tolerance = w.stroke_width_tolerance.clamp(0.0, 1000.0);
     w.opacity_tolerance = w.opacity_tolerance.clamp(0.0, 1.0);
     s.menu.wand = w;
     Ok(json!(s.menu.wand))
@@ -119,7 +119,7 @@ impl WandSettings {
         let (ns, nw) = stroke_of(n);
         (!self.fill_color || similar_paint(&fill_of(reference), &fill_of(n), self.fill_tolerance))
             && (!self.stroke_color || similar_paint(&rs, &ns, self.stroke_tolerance))
-            && (!self.stroke_weight || (rw - nw).abs() <= self.weight_tolerance + 1e-9)
+            && (!self.stroke_width || (rw - nw).abs() <= self.stroke_width_tolerance + 1e-9)
             && (!self.opacity || (f64::from((reference.opacity - n.opacity).abs())) <= self.opacity_tolerance + 1e-6)
             && (!self.blending_mode || reference.blend == n.blend)
     }
@@ -170,7 +170,7 @@ mod tests {
     fn rect(s: &mut Session, x: f64, fill: &str, stroke_w: f64) -> u64 {
         let id = s.execute("shape.rectangle", &json!({"x": x, "y": 0, "width": 10, "height": 10})).unwrap()["id"].as_u64().unwrap();
         s.execute("paint.setFill", &json!({"color": fill})).unwrap();
-        s.execute("stroke.set", &json!({"weight": stroke_w})).unwrap();
+        s.execute("stroke.set", &json!({"strokeWidth": stroke_w})).unwrap();
         id
     }
 
@@ -180,7 +180,7 @@ mod tests {
     }
 
     #[test]
-    fn fill_tolerance_stroke_weight_and_modes() {
+    fn fill_tolerance_stroke_width_and_modes() {
         let mut s = Session::new();
         s.execute("file.new", &json!({"width": 400, "height": 200})).unwrap();
         let a = rect(&mut s, 0.0, "#ffffff", 1.0);
@@ -194,14 +194,14 @@ mod tests {
         s.execute("select.magicWand", &json!({"id": c, "mode": "add"})).unwrap();
         assert_eq!(selected(&s), [a, c]);
         // Stroke weight only (fill off): a and c share 1 pt.
-        s.execute("magicWand.set", &json!({"fillColor": false, "strokeWeight": true, "weightTolerance": 0.5})).unwrap();
+        s.execute("magicWand.set", &json!({"fillColor": false, "strokeWidth": true, "strokeWidthTolerance": 0.5})).unwrap();
         s.execute("select.magicWand", &json!({"id": a})).unwrap();
         assert_eq!(selected(&s), [a, c]);
         s.execute("select.magicWand", &json!({"id": a, "mode": "subtract"})).unwrap();
         assert!(selected(&s).is_empty());
         // Settings survive tool switches and reset to their defaults.
         s.select_tool("pen", Default::default()).unwrap();
-        assert_eq!(s.execute("magicWand.options", &json!({})).unwrap()["strokeWeight"], true);
+        assert_eq!(s.execute("magicWand.options", &json!({})).unwrap()["strokeWidth"], true);
         assert_eq!(s.execute("magicWand.set", &json!({"reset": true})).unwrap(), json!(WandSettings::default()));
     }
 

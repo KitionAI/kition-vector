@@ -221,7 +221,7 @@ fn declared_targets_act_on_the_given_objects_not_the_selection() {
         ("paint.setFill", json!({"color":"#ff0000"})),
         ("object.setProps", json!({"name":"Given"})),
         ("transparency.set", json!({"opacity":0.4})),
-        ("stroke.set", json!({"weight":7})),
+        ("stroke.set", json!({"strokeWidth":7})),
     ] {
         let declared = commands.iter().find(|c| c.id == command).unwrap();
         let (mut doc, a, b) = two_rectangles();

@@ -21,6 +21,17 @@ export function kindLabel(node: { kind?: string; live?: { kind?: string }; guide
   return KIND_LABELS[kind] ?? kind
 }
 
+/**
+ * The name the Layers panel shows for a node: the name it was given, else (the engine reads no name
+ * for an unnamed object) its first 32 characters of type, or its kind in angle brackets
+ * (`<Rectangle>`, `<Type>`).
+ */
+export function shownNodeName(node: { name?: string; text?: string; kind?: string; live?: { kind?: string }; guide?: boolean; clip?: boolean; repeatKind?: { kind?: string } }): string {
+  if (typeof node.name === 'string') return node.name
+  const text = typeof node.text === 'string' ? [...node.text].slice(0, 32).join('') : ''
+  return text || `<${kindLabel(node)}>`
+}
+
 /** A colour's `#rrggbb` (an RGB colour), else its stored form as text. */
 export function colorText(color: InspectedColor | undefined): string | null {
   if (!color) return null

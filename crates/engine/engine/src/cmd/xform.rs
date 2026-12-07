@@ -35,7 +35,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Eyedropper Options",
             [],
             None,
-            "{sampleSize?: 1|3|5 (pixels square averaged when sampling an image: point, 3×3, 5×5), pickUp?, apply?: {appearance?: {transparency?, fill?: {color?, transparency?, overprint?}, stroke?: {color?, transparency?, overprint?, weight?, cap?, join?, miter?, dash?}}, character?, paragraph?} (bools; a bool for a branch sets all of it)} Eyedropper Options, kept in the preferences: what appearance.copyFrom picks up from the clicked object and applies (only attributes in both trees are copied; every fill and stroke attribute copies the whole appearance stack); {} reads them → the options",
+            "{sampleSize?: 1|3|5 (pixels square averaged when sampling an image: point, 3×3, 5×5), pickUp?, apply?: {appearance?: {transparency?, fill?: {color?, transparency?, overprint?}, stroke?: {color?, transparency?, overprint?, width?, cap?, join?, miter?, dash?}}, character?, paragraph?} (bools; a bool for a branch sets all of it)} Eyedropper Options, kept in the preferences: what appearance.copyFrom picks up from the clicked object and applies (only attributes in both trees are copied; every fill and stroke attribute copies the whole appearance stack); {} reads them → the options",
             always,
             eyedropper_options
         ),
@@ -199,7 +199,8 @@ pub struct StrokeAttrs {
     #[serde(rename = "opacity")]
     pub transparency: bool,
     pub overprint: bool,
-    pub weight: bool,
+    /// The stroke width.
+    pub width: bool,
     pub cap: bool,
     pub join: bool,
     /// The miter limit.
@@ -209,7 +210,7 @@ pub struct StrokeAttrs {
 }
 
 impl StrokeAttrs {
-    pub const ALL: Self = Self { color: true, transparency: true, overprint: true, weight: true, cap: true, join: true, miter: true, dash: true };
+    pub const ALL: Self = Self { color: true, transparency: true, overprint: true, width: true, cap: true, join: true, miter: true, dash: true };
 }
 
 impl Default for StrokeAttrs {

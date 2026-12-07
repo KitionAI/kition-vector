@@ -409,7 +409,7 @@ fn a_mixed_scene_looks_the_same_flattened() {
         rect(&mut s, 0.0, 0.0, 200.0, 200.0, "#ffcc00");
         let r = rect(&mut s, 30.0, 30.0, 80.0, 80.0, "#3355cc");
         run(&mut s, "paint.setStroke", json!({"color": "#000000", "ids": [r]}));
-        run(&mut s, "stroke.set", json!({"weight": 8, "ids": [r]}));
+        run(&mut s, "stroke.set", json!({"strokeWidth": 8, "ids": [r]}));
         run(&mut s, "transparency.set", json!({"ids": [r], "opacity": 0.6}));
         let t = run(&mut s, "text.add", json!({"x": 40, "y": 170, "text": "Hi", "fontSize": 48, "color": "#e01010"}))["id"].clone();
         run(&mut s, "transparency.set", json!({"ids": [t], "opacity": 0.7, "blend": "multiply"}));

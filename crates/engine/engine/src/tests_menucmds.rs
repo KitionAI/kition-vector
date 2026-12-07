@@ -131,7 +131,9 @@ fn transform_each_move_reference_and_copy() {
     let a = rect(&mut s, 0.0, 0.0, 100.0, 100.0);
     sel(&mut s, &[a]);
     // Top-left reference: scaling keeps the top-left corner.
-    let r = s.execute("object.transformEach", &json!({"scaleH": 0.5, "scaleV": 0.5, "moveH": 10, "moveV": 5, "reference": 0, "copy": true})).unwrap();
+    let r = s
+        .execute("object.transformEach", &json!({"scaleH": 0.5, "scaleV": 0.5, "moveH": 10, "moveV": 5, "origin": "topLeft", "copy": true}))
+        .unwrap();
     let copy = NodeId(r["ids"][0].as_u64().unwrap());
     assert_ne!(copy, a);
     assert_eq!(bounds(&s, a), Rect::new(0.0, 0.0, 100.0, 100.0));
@@ -263,7 +265,7 @@ fn trim_marks_around_selection() {
     let mut s = session();
     let a = rect(&mut s, 100.0, 100.0, 200.0, 100.0);
     fill(&mut s, a, "#00ff00");
-    s.execute("stroke.set", &json!({"ids": [a.0], "weight": 0})).unwrap();
+    s.execute("stroke.set", &json!({"ids": [a.0], "strokeWidth": 0})).unwrap();
     sel(&mut s, &[a]);
     let g = id_of(&s.execute("object.addTrimMarks", &json!({"offset": 10, "length": 20})).unwrap());
     let n = node(&s, g);

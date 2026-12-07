@@ -37,11 +37,11 @@ fn source_and_target(s: &mut Session) -> (NodeId, NodeId) {
     let src = rect(s, 300.0);
     s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
     s.execute("paint.setStroke", &json!({"color": "#0000ff"})).unwrap();
-    s.execute("stroke.set", &json!({"weight": 5, "cap": "round"})).unwrap();
+    s.execute("stroke.set", &json!({"strokeWidth": 5, "cap": "round"})).unwrap();
     s.execute("transparency.set", &json!({"opacity": 0.5})).unwrap();
     let dst = rect(s, 10.0);
     s.execute("paint.default", &json!({})).unwrap();
-    s.execute("stroke.set", &json!({"weight": 2})).unwrap();
+    s.execute("stroke.set", &json!({"strokeWidth": 2})).unwrap();
     (src, dst)
 }
 
@@ -49,7 +49,7 @@ fn source_and_target(s: &mut Session) -> (NodeId, NodeId) {
 fn picking_up_without_weight_keeps_the_target_weight() {
     let mut s = session();
     let (src, dst) = source_and_target(&mut s);
-    s.execute("eyedropper.setOptions", &json!({"pickUp": {"appearance": {"stroke": {"weight": false}}}})).unwrap();
+    s.execute("eyedropper.setOptions", &json!({"pickUp": {"appearance": {"stroke": {"width": false}}}})).unwrap();
     let weight = s.paint.stroke_width;
     s.execute("appearance.copyFrom", &json!({"source": src.0})).unwrap();
     let n = node(&s, dst);

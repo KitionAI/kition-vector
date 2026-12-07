@@ -55,7 +55,7 @@ fn compound(s: &mut Session) -> (NodeId, NodeId, NodeId) {
     select(s, &[k1, k2]);
     s.execute("object.compoundPath.make", &json!({})).unwrap();
     let cp = doc(s).parent_of(k1).unwrap();
-    s.execute("stroke.set", &json!({"ids": [cp.0], "weight": 10})).unwrap();
+    s.execute("stroke.set", &json!({"ids": [cp.0], "strokeWidth": 10})).unwrap();
     (cp, k1, k2)
 }
 

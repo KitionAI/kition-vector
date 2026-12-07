@@ -39,7 +39,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Assets",
             [],
             None,
-            "{} → {assets: [{id, name, nodes: [id…], frame: {x, y, width, height} | null (the crop: the visual bounds of its art)}]} the Asset Export panel's assets, in order",
+            "{} → {assets: [{id, name, nodes: [id…], area: {x, y, width, height} | null (read-only: the crop: the visual bounds of its art)}]} the Asset Export panel's assets, in order",
             has_doc,
             list
         ),
@@ -182,7 +182,7 @@ fn list(s: &mut Session, _: &Value) -> Result<Value> {
                 "id": a.id,
                 "name": a.name,
                 "nodes": a.nodes.iter().map(|n| n.0).collect::<Vec<_>>(),
-                "frame": bounds.map(|b| json!({ "x": b.x0, "y": b.y0, "width": b.width(), "height": b.height() })),
+                "area": bounds.map(|b| json!({ "x": b.x0, "y": b.y0, "width": b.width(), "height": b.height() })),
             })
         })
         .collect();

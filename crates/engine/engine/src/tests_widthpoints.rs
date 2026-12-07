@@ -12,7 +12,7 @@ fn line_session() -> (Session, NodeId) {
     s.execute("file.new", &json!({"width": 200, "height": 200})).unwrap();
     let r = s.execute("shape.line", &json!({"x1": 20, "y1": 100, "x2": 180, "y2": 100})).unwrap();
     let id = NodeId(r["id"].as_u64().unwrap());
-    s.execute("stroke.set", &json!({"ids": [id.0], "weight": 10})).unwrap();
+    s.execute("stroke.set", &json!({"ids": [id.0], "strokeWidth": 10})).unwrap();
     (s, id)
 }
 

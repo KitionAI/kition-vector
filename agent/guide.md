@@ -49,7 +49,7 @@ your draft of the drawing and leave the file as it is; only the person merges or
 - Every object has a numeric **`id`** (an integer, never a name). Read ids from `vector_inspect`
   (`details.layers[].children[].id`) or from the `result` of the command that made the object
   ([`shape.rectangle`](/kits/vector/commands/shape.rectangle/) → `{id}`).
-- Diagnostics name objects as `target.path` `object:<id>`; pass the number in `ids`.
+- Diagnostics name objects as `target.objectId` (the object's id as text); pass the number in `ids`.
 - A command that takes `ids` (paint, stroke, appearance, transparency, `object.setProps`, the
   Layers panel's `layer.*`) acts on them; give the ids as numbers, or as the step's `on`, which
   fills `ids`. Commands without `ids` ([`object.move`](/kits/vector/commands/object.move/),
@@ -192,7 +192,7 @@ vector_check {"path": "Poster.kvector"}
 
 ```json
 {"diagnostics": [{"code": "vector.off-artboard", "severity": "warning",
-  "target": {"path": "object:4"},
+  "target": {"objectId": "4"},
   "message": "Object 4 lies outside every artboard, so exports and prints leave it out."}]}
 ```
 
@@ -208,7 +208,7 @@ A diagnostic with a fix is applied as given:
 
 ```json
 vector_check {"path": "Icons.kvector"}
-→ {"diagnostics": [{"code": "vector.empty-group", "severity": "info", "target": {"path": "object:1004"},
+→ {"diagnostics": [{"code": "vector.empty-group", "severity": "info", "target": {"objectId": "1004"},
     "fix": {"command": "edit.delete", "params": {"ids": [1004]}}}]}
 vector_run {"path": "Icons.kvector", "steps": [{"command": "edit.delete", "params": {"ids": [1004]}}]}
 vector_check {"path": "Icons.kvector"}

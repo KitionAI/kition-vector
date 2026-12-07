@@ -27,7 +27,7 @@ fn node(s: &Session, id: NodeId) -> Node {
 /// A selected 100 pt square with a 4 pt stroke dashed [6, 2] from offset 3 and a drop shadow.
 fn shadowed_dashed_square(s: &mut Session) -> NodeId {
     let id = id_of(&run(s, "shape.rectangle", json!({"x": 50, "y": 50, "width": 100, "height": 100})));
-    run(s, "stroke.set", json!({"weight": 4, "dash": [6, 2], "dashOffset": 3}));
+    run(s, "stroke.set", json!({"strokeWidth": 4, "dash": [6, 2], "dashOffset": 3}));
     run(s, "effect.apply", json!({"effect": "stylize.dropShadow", "params": {"x": 7, "y": 5}}));
     id
 }
@@ -105,7 +105,7 @@ fn off_compensates_the_type_stroke_on_scales_it_with_the_type() {
     let id = id_of(&run(&mut s, "text.add", json!({"x": 20, "y": 100, "text": "Scale", "fontSize": 24})));
     run(&mut s, "select.set", json!({ "ids": [id.0] }));
     run(&mut s, "paint.setStroke", json!({"color": "#ff0000"}));
-    run(&mut s, "stroke.set", json!({"weight": 2, "dash": [4, 2], "dashOffset": 1}));
+    run(&mut s, "stroke.set", json!({"strokeWidth": 2, "dash": [4, 2], "dashOffset": 1}));
     let style = |s: &Session| match &node(s, id).kind {
         NodeKind::Text(t) => (t.xf.as_coeffs()[0], t.runs[0].style.clone()),
         _ => panic!("not type"),
