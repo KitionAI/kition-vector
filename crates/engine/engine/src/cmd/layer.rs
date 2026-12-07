@@ -80,7 +80,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Layer Options…",
             ["Window", "Layers"],
             None,
-            "{ids?|id? (default: the highlighted rows, else the current layer), name?, hidden?, locked?, template?, printable?, preview?, dimImages?: 0..1|false, color?: index 0..26|\"#rrggbb\"|preset name} Layer Options; rows that are not layers take name, hidden and locked. Template on also locks the layer and dims its images to 0.5 (unless given); off unlocks it and stops dimming. One undo step",
+            "{ids?|id? (default: the highlighted rows, else the current layer), name?, hidden?, locked?, template?, printable?, preview?, dimImages?: 0..1|false, color?: kdm.Color {rgb: \"#RRGGBB\"} or \"#RRGGBB\"} Layer Options; rows that are not layers take name, hidden and locked. Template on also locks the layer and dims its images to 0.5 (unless given); off unlocks it and stops dimming. One undo step",
             has_doc,
             set_props
         ),
@@ -252,22 +252,21 @@ pub(crate) fn make_layer(d: &mut Document, name: Option<&str>) -> Node {
     Node::layer(id, &name, LayerColor::Preset((n % LAYER_COLORS.len()) as u8))
 }
 
-/// A layer colour: a preset index (0–26), `#rrggbb` or a preset's name (any case).
+/// A layer colour: an opaque `kdm.Color` `{"rgb": "#RRGGBB"}` or its shorthand `"#RRGGBB"`.
 fn layer_color_param(v: &Value) -> std::result::Result<LayerColor, String> {
     match v {
-        Value::Number(n) => match n.as_u64() {
-            Some(i) if (i as usize) < LAYER_COLORS.len() => Ok(LayerColor::Preset(i as u8)),
-            _ => Err(format!("a colour index is 0 to {}, not {n}", LAYER_COLORS.len() - 1)),
-        },
         Value::String(s) => {
-            if let Some(i) = LAYER_COLORS.iter().position(|(name, _)| name.eq_ignore_ascii_case(s.trim())) {
-                return Ok(LayerColor::Preset(i as u8));
-            }
-            let c = kition_vector_color::Color::from_hex(s).ok_or_else(|| format!("`{s}` is not a colour (#rrggbb or a preset name)"))?;
+            let c = kition_vector_color::Color::from_hex(s)
+                .filter(|_| s.starts_with('#') && s.len() == 7)
+                .ok_or_else(|| format!("`{s}` is not a #RRGGBB colour"))?;
             let [r, g, b, _] = c.to_rgba8(1.0);
-            Ok(LayerColor::Custom([r, g, b]))
+            Ok(LayerColor::of_rgb([r, g, b]))
         }
-        _ => Err(format!("a colour is an index, #rrggbb or a preset name, not {v}")),
+        Value::Object(_) => {
+            let c: kition_vector_color::KdmColor = serde_json::from_value(v.clone()).map_err(|e| e.to_string())?;
+            LayerColor::try_from(c)
+        }
+        _ => Err(format!("a layer colour is a kdm.Color such as {{\"rgb\": \"#4F80FF\"}} or \"#RRGGBB\", not {v}")),
     }
 }
 

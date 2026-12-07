@@ -50,7 +50,6 @@ const EXTRA: &[(&str, &[(&str, Kind)])] = &[
     ("appearance.setItem", &[("paint", Kind::Object), ("keepModel", Kind::Boolean), ("tint", Kind::Integer), ("id", Kind::IndexOrName)]),
     ("appearance.showAllHidden", &[("id", Kind::IndexOrName)]),
     ("appearance.targetContents", &[("id", Kind::IndexOrName), ("scope", Kind::String)]),
-    ("artboard.rearrange", &[("byColumn", Kind::Boolean)]),
     ("artboard.setProps", &[("lockedAndHidden", Kind::Boolean), ("strokes", Kind::Boolean), ("corners", Kind::Boolean), ("patterns", Kind::Boolean)]),
     ("attribute.info", &[("id", Kind::IndexOrName), ("scope", Kind::String)]),
     ("attribute.set", &[("row", Kind::Row), ("id", Kind::IndexOrName), ("scope", Kind::String)]),

@@ -49,23 +49,23 @@ pub struct PrefSpec {
     pub kind: PrefKind,
 }
 
-/// Categories in the Preferences dialog's order ("Performance & Storage" holds the scratch disks).
+/// Category keys in the Preferences dialog's order (`performanceAndStorage` holds the scratch disks).
 pub const PREF_CATEGORIES: &[&str] = &[
-    "General",
-    "Selection & Anchor Display",
-    "Type",
-    "Units",
-    "Guides & Grid",
-    "Smart Guides",
-    "Slices",
-    "Hyphenation",
-    "Performance & Storage",
-    "User Interface",
-    "Performance",
-    "File Handling",
-    "Clipboard Handling",
-    "Appearance of Black",
-    "Devices",
+    "general",
+    "selectionAndAnchorDisplay",
+    "type",
+    "units",
+    "guidesAndGrid",
+    "smartGuides",
+    "slices",
+    "hyphenation",
+    "performanceAndStorage",
+    "userInterface",
+    "performance",
+    "fileHandling",
+    "clipboardHandling",
+    "appearanceOfBlack",
+    "devices",
 ];
 
 /// Every unit as (`Unit::key`, `Unit::label`).
@@ -117,103 +117,103 @@ macro_rules! p {
 
 pub const PREF_SPECS: &[PrefSpec] = &[
     // General
-    p!("keyboardIncrement", "General", "", "Keyboard Increment", len(0.001, 1296.0, General)),
-    p!("constrainAngle", "General", "", "Constrain Angle", num(-360.0, 360.0, "°")),
-    p!("cornerRadius", "General", "", "Corner Radius", len(0.0, 1296.0, General)),
-    p!("pasteOffset", "General", "", "Paste Offset", len(0.0, 1296.0, General)),
-    p!("disableAutoAddDelete", "General", "Options", "Disable Auto Add/Delete", bool),
-    p!("usePreciseCursors", "General", "Options", "Use Precise Cursors", bool),
-    p!("showToolTips", "General", "Options", "Show Tool Tips", bool),
-    p!("antiAliasedArtwork", "General", "Options", "Anti-aliased Artwork", bool),
-    p!("selectSameTintPercent", "General", "Options", "Select Same Tint %", bool),
-    p!("showHomeScreen", "General", "Options", "Show The Home Screen When No Documents Are Open", bool),
-    p!("usePreviewBounds", "General", "Options", "Use Preview Bounds", bool),
-    p!("displayPrintSize", "General", "Options", "Display Print Size at 100% Zoom", bool),
-    p!("doubleClickToIsolate", "General", "Options", "Double Click To Isolate", bool),
-    p!("transformPatternTiles", "General", "Options", "Transform Pattern Tiles", bool),
-    p!("scaleCorners", "General", "Options", "Scale Corners", bool),
-    p!("scaleStrokes", "General", "Options", "Scale Strokes & Effects", bool),
-    p!("zoomWithMouseWheel", "General", "Options", "Zoom with Mouse Wheel", bool),
-    p!("scrubNumericFields", "General", "Options", "Scrub Numeric Fields by Dragging", bool),
+    p!("keyboardIncrement", "general", "", "Keyboard Increment", len(0.001, 1296.0, General)),
+    p!("constrainAngle", "general", "", "Constrain Angle", num(-360.0, 360.0, "°")),
+    p!("cornerRadius", "general", "", "Corner Radius", len(0.0, 1296.0, General)),
+    p!("pasteOffset", "general", "", "Paste Offset", len(0.0, 1296.0, General)),
+    p!("disableAutoAddDelete", "general", "Options", "Disable Auto Add/Delete", bool),
+    p!("usePreciseCursors", "general", "Options", "Use Precise Cursors", bool),
+    p!("showToolTips", "general", "Options", "Show Tool Tips", bool),
+    p!("antiAliasedArtwork", "general", "Options", "Anti-aliased Artwork", bool),
+    p!("selectSameTintPercent", "general", "Options", "Select Same Tint %", bool),
+    p!("showHomeScreen", "general", "Options", "Show The Home Screen When No Documents Are Open", bool),
+    p!("usePreviewBounds", "general", "Options", "Use Preview Bounds", bool),
+    p!("displayPrintSize", "general", "Options", "Display Print Size at 100% Zoom", bool),
+    p!("doubleClickToIsolate", "general", "Options", "Double Click To Isolate", bool),
+    p!("transformPatternTiles", "general", "Options", "Transform Pattern Tiles", bool),
+    p!("scaleCorners", "general", "Options", "Scale Corners", bool),
+    p!("scaleStrokes", "general", "Options", "Scale Strokes & Effects", bool),
+    p!("zoomWithMouseWheel", "general", "Options", "Zoom with Mouse Wheel", bool),
+    p!("scrubNumericFields", "general", "Options", "Scrub Numeric Fields by Dragging", bool),
     // Selection & Anchor Display
-    p!("selectionTolerance", "Selection & Anchor Display", "Selection", "Tolerance", num(1.0, 8.0, "px")),
-    p!("objectSelectionByPathOnly", "Selection & Anchor Display", "Selection", "Object Selection by Path Only", bool),
-    p!("snapToPointTolerance", "Selection & Anchor Display", "Selection", "Snap to Point", num(1.0, 8.0, "px")),
-    p!("ctrlClickSelectsBehind", "Selection & Anchor Display", "Selection", "Command Click to Select Objects Behind", bool),
-    p!("zoomToSelection", "Selection & Anchor Display", "Selection", "Zoom to Selection", bool),
-    p!("moveLockedWithArtboard", "Selection & Anchor Display", "Selection", "Move Locked and Hidden Artwork with Artboard", bool),
-    p!("anchorSize", "Selection & Anchor Display", "Anchor Points, Handle, and Bounding Box Display", "Size", int(1, 7)),
+    p!("selectionTolerance", "selectionAndAnchorDisplay", "Selection", "Tolerance", num(1.0, 8.0, "px")),
+    p!("objectSelectionByPathOnly", "selectionAndAnchorDisplay", "Selection", "Object Selection by Path Only", bool),
+    p!("snapToPointTolerance", "selectionAndAnchorDisplay", "Selection", "Snap to Point", num(1.0, 8.0, "px")),
+    p!("ctrlClickSelectsBehind", "selectionAndAnchorDisplay", "Selection", "Command Click to Select Objects Behind", bool),
+    p!("zoomToSelection", "selectionAndAnchorDisplay", "Selection", "Zoom to Selection", bool),
+    p!("moveLockedWithArtboard", "selectionAndAnchorDisplay", "Selection", "Move Locked and Hidden Artwork with Artboard", bool),
+    p!("anchorSize", "selectionAndAnchorDisplay", "Anchor Points, Handle, and Bounding Box Display", "Size", int(1, 7)),
     p!(
         "handleStyle",
-        "Selection & Anchor Display",
+        "selectionAndAnchorDisplay",
         "Anchor Points, Handle, and Bounding Box Display",
         "Handles",
         choice(&[("solid", "Solid"), ("hollow", "Hollow"), ("large", "Large")])
     ),
     p!(
         "highlightAnchorsOnHover",
-        "Selection & Anchor Display",
+        "selectionAndAnchorDisplay",
         "Anchor Points, Handle, and Bounding Box Display",
         "Highlight anchors on mouse over",
         bool
     ),
     p!(
         "showHandlesMultipleAnchors",
-        "Selection & Anchor Display",
+        "selectionAndAnchorDisplay",
         "Anchor Points, Handle, and Bounding Box Display",
         "Show handles when multiple anchors are selected",
         bool
     ),
     p!(
         "hideCornerWidgetAbove",
-        "Selection & Anchor Display",
+        "selectionAndAnchorDisplay",
         "Anchor Points, Handle, and Bounding Box Display",
         "Hide Corner Widget for angles greater than",
         num(0.0, 180.0, "°")
     ),
-    p!("penRubberBand", "Selection & Anchor Display", "Enable Rubber Band for", "Pen Tool", bool),
-    p!("curvatureRubberBand", "Selection & Anchor Display", "Enable Rubber Band for", "Curvature Tool", bool),
+    p!("penRubberBand", "selectionAndAnchorDisplay", "Enable Rubber Band for", "Pen Tool", bool),
+    p!("curvatureRubberBand", "selectionAndAnchorDisplay", "Enable Rubber Band for", "Curvature Tool", bool),
     // Type
-    p!("typeSizeIncrement", "Type", "", "Size/Leading", len(0.001, 1296.0, Type)),
-    p!("trackingIncrement", "Type", "", "Tracking", num(1.0, 1000.0, "/1000 em")),
-    p!("baselineShiftIncrement", "Type", "", "Baseline Shift", len(0.001, 1296.0, Type)),
-    p!("showEastAsianOptions", "Type", "Language Options", "Show East Asian Options", bool),
-    p!("showIndicOptions", "Type", "Language Options", "Show Indic Options", bool),
-    p!("typeSelectionByPathOnly", "Type", "Options", "Type Object Selection by Path Only", bool),
-    p!("fontNamesInEnglish", "Type", "Options", "Show Font Names in English", bool),
-    p!("autoSizeAreaType", "Type", "Options", "Auto Size New Area Type", bool),
-    p!("fontPreview", "Type", "Options", "Enable in-menu font previews", bool),
-    p!("fontPreviewSize", "Type", "Options", "Font Preview Size", choice(&[("small", "Small"), ("medium", "Medium"), ("large", "Large")])),
-    p!("recentFontsCount", "Type", "Options", "Number of Recent Fonts", int(1, 15)),
-    p!("missingGlyphProtection", "Type", "Options", "Enable Missing Glyph Protection", bool),
-    p!("highlightAlternateGlyphs", "Type", "Options", "Highlight Alternate Glyphs", bool),
-    p!("placeholderText", "Type", "Options", "Fill New Type Objects With Placeholder Text", bool),
-    p!("fontsFolder", "Type", "Options", "Additional Fonts Folder", text),
+    p!("typeSizeIncrement", "type", "", "Size/Leading", len(0.001, 1296.0, Type)),
+    p!("trackingIncrement", "type", "", "Tracking", num(1.0, 1000.0, "/1000 em")),
+    p!("baselineShiftIncrement", "type", "", "Baseline Shift", len(0.001, 1296.0, Type)),
+    p!("showEastAsianOptions", "type", "Language Options", "Show East Asian Options", bool),
+    p!("showIndicOptions", "type", "Language Options", "Show Indic Options", bool),
+    p!("typeSelectionByPathOnly", "type", "Options", "Type Object Selection by Path Only", bool),
+    p!("fontNamesInEnglish", "type", "Options", "Show Font Names in English", bool),
+    p!("autoSizeAreaType", "type", "Options", "Auto Size New Area Type", bool),
+    p!("fontPreview", "type", "Options", "Enable in-menu font previews", bool),
+    p!("fontPreviewSize", "type", "Options", "Font Preview Size", choice(&[("small", "Small"), ("medium", "Medium"), ("large", "Large")])),
+    p!("recentFontsCount", "type", "Options", "Number of Recent Fonts", int(1, 15)),
+    p!("missingGlyphProtection", "type", "Options", "Enable Missing Glyph Protection", bool),
+    p!("highlightAlternateGlyphs", "type", "Options", "Highlight Alternate Glyphs", bool),
+    p!("placeholderText", "type", "Options", "Fill New Type Objects With Placeholder Text", bool),
+    p!("fontsFolder", "type", "Options", "Additional Fonts Folder", text),
     // Units
-    p!("unitsGeneral", "Units", "", "General", choice(UNITS)),
-    p!("unitsStroke", "Units", "", "Stroke", choice(UNITS)),
-    p!("unitsType", "Units", "", "Type", choice(UNITS)),
-    p!("unitsAsianType", "Units", "", "East Asian Type", choice(UNITS)),
-    p!("numbersWithoutUnitsArePoints", "Units", "", "Numbers Without Units Are Points", bool),
-    p!("identifyObjectsBy", "Units", "", "Identify Objects By", choice(&[("objectName", "Object Name"), ("xmlId", "XML ID")])),
+    p!("unitsGeneral", "units", "", "General", choice(UNITS)),
+    p!("unitsStroke", "units", "", "Stroke", choice(UNITS)),
+    p!("unitsType", "units", "", "Type", choice(UNITS)),
+    p!("unitsAsianType", "units", "", "East Asian Type", choice(UNITS)),
+    p!("numbersWithoutUnitsArePoints", "units", "", "Numbers Without Units Are Points", bool),
+    p!("identifyObjectsBy", "units", "", "Identify Objects By", choice(&[("objectName", "Object Name"), ("xmlId", "XML ID")])),
     // Guides & Grid
-    p!("guideColor", "Guides & Grid", "Guides", "Color", color),
-    p!("guideStyle", "Guides & Grid", "Guides", "Style", choice(LINE_STYLE)),
-    p!("gridColor", "Guides & Grid", "Grid", "Color", color),
-    p!("gridStyle", "Guides & Grid", "Grid", "Style", choice(LINE_STYLE)),
-    p!("gridlineEvery", "Guides & Grid", "Grid", "Gridline every", len(1.0, 16383.0, General)),
-    p!("gridSubdivisions", "Guides & Grid", "Grid", "Subdivisions", int(1, 1000)),
-    p!("gridsInBack", "Guides & Grid", "Grid", "Grids In Back", bool),
-    p!("showPixelGrid", "Guides & Grid", "Grid", "Show Pixel Grid (Above 600% Zoom)", bool),
+    p!("guideColor", "guidesAndGrid", "Guides", "Color", color),
+    p!("guideStyle", "guidesAndGrid", "Guides", "Style", choice(LINE_STYLE)),
+    p!("gridColor", "guidesAndGrid", "Grid", "Color", color),
+    p!("gridStyle", "guidesAndGrid", "Grid", "Style", choice(LINE_STYLE)),
+    p!("gridlineEvery", "guidesAndGrid", "Grid", "Gridline every", len(1.0, 16383.0, General)),
+    p!("gridSubdivisions", "guidesAndGrid", "Grid", "Subdivisions", int(1, 1000)),
+    p!("gridsInBack", "guidesAndGrid", "Grid", "Grids In Back", bool),
+    p!("showPixelGrid", "guidesAndGrid", "Grid", "Show Pixel Grid (Above 600% Zoom)", bool),
     // Smart Guides
-    p!("smartGuideColor", "Smart Guides", "Display Options", "Color", color),
-    p!("alignmentGuides", "Smart Guides", "Display Options", "Alignment Guides", bool),
-    p!("objectHighlighting", "Smart Guides", "Display Options", "Object Highlighting", bool),
-    p!("transformToolsGuides", "Smart Guides", "Display Options", "Transform Tools", bool),
-    p!("constructionGuides", "Smart Guides", "Display Options", "Construction Guides", bool),
+    p!("smartGuideColor", "smartGuides", "Display Options", "Color", color),
+    p!("alignmentGuides", "smartGuides", "Display Options", "Alignment Guides", bool),
+    p!("objectHighlighting", "smartGuides", "Display Options", "Object Highlighting", bool),
+    p!("transformToolsGuides", "smartGuides", "Display Options", "Transform Tools", bool),
+    p!("constructionGuides", "smartGuides", "Display Options", "Construction Guides", bool),
     p!(
         "constructionAngles",
-        "Smart Guides",
+        "smartGuides",
         "Display Options",
         "Angles",
         choice(&[
@@ -225,17 +225,17 @@ pub const PREF_SPECS: &[PrefSpec] = &[
             ("90° & 45° & 30° Angles", "90° & 45° & 30° Angles"),
         ])
     ),
-    p!("anchorPathLabels", "Smart Guides", "Display Options", "Anchor/Path Labels", bool),
-    p!("measurementLabels", "Smart Guides", "Display Options", "Measurement Labels", bool),
-    p!("spacingGuides", "Smart Guides", "Display Options", "Spacing Guides", bool),
-    p!("snappingTolerance", "Smart Guides", "", "Snapping Tolerance", num(0.0, 40.0, "px")),
+    p!("anchorPathLabels", "smartGuides", "Display Options", "Anchor/Path Labels", bool),
+    p!("measurementLabels", "smartGuides", "Display Options", "Measurement Labels", bool),
+    p!("spacingGuides", "smartGuides", "Display Options", "Spacing Guides", bool),
+    p!("snappingTolerance", "smartGuides", "", "Snapping Tolerance", num(0.0, 40.0, "px")),
     // Slices
-    p!("showSliceNumbers", "Slices", "", "Show Slice Numbers", bool),
-    p!("sliceLineColor", "Slices", "", "Line Color", color),
+    p!("showSliceNumbers", "slices", "", "Show Slice Numbers", bool),
+    p!("sliceLineColor", "slices", "", "Line Color", color),
     // Hyphenation
     p!(
         "hyphenationLanguage",
-        "Hyphenation",
+        "hyphenation",
         "",
         "Default Language",
         choice(&[
@@ -249,22 +249,22 @@ pub const PREF_SPECS: &[PrefSpec] = &[
             ("Portuguese", "Portuguese")
         ])
     ),
-    p!("hyphenationExceptions", "Hyphenation", "", "Exceptions (comma separated)", text),
+    p!("hyphenationExceptions", "hyphenation", "", "Exceptions (comma separated)", text),
     // Performance & Storage
-    p!("pluginsFolder", "Performance & Storage", "Plug-ins", "Additional Plug-ins Folder", text),
-    p!("scratchPrimary", "Performance & Storage", "Scratch Disks", "Primary", text),
-    p!("scratchSecondary", "Performance & Storage", "Scratch Disks", "Secondary", text),
+    p!("pluginsFolder", "performanceAndStorage", "Plug-ins", "Additional Plug-ins Folder", text),
+    p!("scratchPrimary", "performanceAndStorage", "Scratch Disks", "Primary", text),
+    p!("scratchSecondary", "performanceAndStorage", "Scratch Disks", "Secondary", text),
     // User Interface
     p!(
         "uiBrightness",
-        "User Interface",
+        "userInterface",
         "",
         "Brightness",
         choice(&[("dark", "Dark"), ("mediumDark", "Medium Dark"), ("mediumLight", "Medium Light"), ("light", "Light")])
     ),
     p!(
         "canvasColor",
-        "User Interface",
+        "userInterface",
         "",
         "Canvas Color",
         choice(&[
@@ -275,75 +275,75 @@ pub const PREF_SPECS: &[PrefSpec] = &[
             ("darkGray", "Dark Gray")
         ])
     ),
-    p!("autoCollapseIconPanels", "User Interface", "", "Auto-Collapse Iconic Panels", bool),
-    p!("toolGroupLabels", "User Interface", "", "Show Tool Group Labels", bool),
-    p!("openDocumentsAsTabs", "User Interface", "", "Open Documents As Tabs", bool),
-    p!("largeTabs", "User Interface", "", "Large Tabs", bool),
-    p!("systemTitleBar", "User Interface", "", "System Title Bar", bool),
-    p!("uiScaling", "User Interface", "UI Scaling", "Scale", num(0.75, 2.0, "×")),
-    p!("scaleCursorWithUi", "User Interface", "UI Scaling", "Scale Cursor Proportional to UI", bool),
+    p!("autoCollapseIconPanels", "userInterface", "", "Auto-Collapse Iconic Panels", bool),
+    p!("toolGroupLabels", "userInterface", "", "Show Tool Group Labels", bool),
+    p!("openDocumentsAsTabs", "userInterface", "", "Open Documents As Tabs", bool),
+    p!("largeTabs", "userInterface", "", "Large Tabs", bool),
+    p!("systemTitleBar", "userInterface", "", "System Title Bar", bool),
+    p!("uiScaling", "userInterface", "UI Scaling", "Scale", num(0.75, 2.0, "×")),
+    p!("scaleCursorWithUi", "userInterface", "UI Scaling", "Scale Cursor Proportional to UI", bool),
     // `auto` or a language code the shell registers (`zh-hant`); the shell shows it as a dropdown.
-    p!("interfaceLanguage", "User Interface", "Language", "Language", text),
+    p!("interfaceLanguage", "userInterface", "Language", "Language", text),
     // Performance
-    p!("gpuPerformance", "Performance", "GPU Performance", "GPU Performance", bool),
-    p!("animatedZoom", "Performance", "GPU Performance", "Animated Zoom", bool),
-    p!("gpuPreference", "Performance", "GPU Performance", "Graphics Processor", choice(GPU_PREFERENCES)),
-    p!("historyStates", "Performance", "", "History States", int(5, 1000)),
-    p!("realTimeDrawing", "Performance", "", "Real-time Drawing and Editing", bool),
-    p!("renderThreads", "Performance", "", "Render Threads (-1 = Automatic)", int(-1, 64)),
+    p!("gpuPerformance", "performance", "GPU Performance", "GPU Performance", bool),
+    p!("animatedZoom", "performance", "GPU Performance", "Animated Zoom", bool),
+    p!("gpuPreference", "performance", "GPU Performance", "Graphics Processor", choice(GPU_PREFERENCES)),
+    p!("historyStates", "performance", "", "History States", int(5, 1000)),
+    p!("realTimeDrawing", "performance", "", "Real-time Drawing and Editing", bool),
+    p!("renderThreads", "performance", "", "Render Threads (-1 = Automatic)", int(-1, 64)),
     // File Handling
-    p!("backgroundSave", "File Handling", "", "Enable Background Save", bool),
-    p!("backgroundExport", "File Handling", "", "Enable Background Export", bool),
-    p!("autosaveRecovery", "File Handling", "Data Recovery", "Automatically Save Recovery Data", bool),
-    p!("autosaveInterval", "File Handling", "Data Recovery", "Every (minutes)", int(1, 60)),
-    p!("recoveryFolder", "File Handling", "Data Recovery", "Folder", text),
-    p!("recoveryOffForComplex", "File Handling", "Data Recovery", "Turn off Data Recovery for complex documents", bool),
-    p!("recentFilesCount", "File Handling", "Files", "Number of Recent Files to Display", int(0, 30)),
-    p!("lowResProxyEps", "File Handling", "Files", "Use Low Resolution Proxy for Linked EPS", bool),
-    p!("antiAliasedBitmaps", "File Handling", "Files", "Display Bitmaps as Anti-aliased Images in Pixel Preview", bool),
+    p!("backgroundSave", "fileHandling", "", "Enable Background Save", bool),
+    p!("backgroundExport", "fileHandling", "", "Enable Background Export", bool),
+    p!("autosaveRecovery", "fileHandling", "Data Recovery", "Automatically Save Recovery Data", bool),
+    p!("autosaveInterval", "fileHandling", "Data Recovery", "Every (minutes)", int(1, 60)),
+    p!("recoveryFolder", "fileHandling", "Data Recovery", "Folder", text),
+    p!("recoveryOffForComplex", "fileHandling", "Data Recovery", "Turn off Data Recovery for complex documents", bool),
+    p!("recentFilesCount", "fileHandling", "Files", "Number of Recent Files to Display", int(0, 30)),
+    p!("lowResProxyEps", "fileHandling", "Files", "Use Low Resolution Proxy for Linked EPS", bool),
+    p!("antiAliasedBitmaps", "fileHandling", "Files", "Display Bitmaps as Anti-aliased Images in Pixel Preview", bool),
     p!(
         "updateLinks",
-        "File Handling",
+        "fileHandling",
         "Files",
         "Update Links",
         choice(&[("automatically", "Automatically"), ("manually", "Manually"), ("askWhenModified", "Ask When Modified")])
     ),
     // Clipboard Handling
-    p!("copyAsSvg", "Clipboard Handling", "On Copy", "Include SVG Code", bool),
-    p!("copyAsPdf", "Clipboard Handling", "On Copy", "PDF", bool),
-    p!("copyAicb", "Clipboard Handling", "On Copy", "Legacy vector clipboard (no transparency)", bool),
+    p!("copyAsSvg", "clipboardHandling", "On Copy", "Include SVG Code", bool),
+    p!("copyAsPdf", "clipboardHandling", "On Copy", "PDF", bool),
+    p!("copyAicb", "clipboardHandling", "On Copy", "Legacy vector clipboard (no transparency)", bool),
     p!(
         "aicbMode",
-        "Clipboard Handling",
+        "clipboardHandling",
         "On Copy",
         "Legacy vector clipboard",
         choice(&[("preservePaths", "Preserve Paths"), ("preserveAppearance", "Preserve Appearance and Overprints")])
     ),
     p!(
         "pasteTextFormatting",
-        "Clipboard Handling",
+        "clipboardHandling",
         "On Paste",
         "When pasting text",
         choice(&[("keep", "Keep Formatting"), ("plain", "Keep Plain Text")])
     ),
     // Appearance of Black
-    p!("blackOnScreen", "Appearance of Black", "", "On Screen", choice(BLACK)),
-    p!("blackOutput", "Appearance of Black", "", "Printing / Exporting", choice(BLACK_OUT)),
+    p!("blackOnScreen", "appearanceOfBlack", "", "On Screen", choice(BLACK)),
+    p!("blackOutput", "appearanceOfBlack", "", "Printing / Exporting", choice(BLACK_OUT)),
     // Devices
-    p!("touchWorkspace", "Devices", "", "Enable Touch Workspace", bool),
-    p!("touchGestures", "Devices", "", "Enable Touch Gestures", bool),
+    p!("touchWorkspace", "devices", "", "Enable Touch Workspace", bool),
+    p!("touchGestures", "devices", "", "Enable Touch Gestures", bool),
     // Graphic Styles panel menu
-    p!("overrideCharColor", "Type", "Graphic Styles", "Override Character Color", bool),
+    p!("overrideCharColor", "type", "Graphic Styles", "Override Character Color", bool),
     // Object → Pattern → Tile Edge Color
-    p!("patternTileEdgeColor", "Guides & Grid", "Pattern Editing", "Tile Edge Color", color),
+    p!("patternTileEdgeColor", "guidesAndGrid", "Pattern Editing", "Tile Edge Color", color),
     // Object → Create Trim Marks, Effect → Crop Marks
-    p!("japaneseCropMarks", "General", "Options", "Use Japanese Crop Marks", bool),
+    p!("japaneseCropMarks", "general", "Options", "Use Japanese Crop Marks", bool),
     // Appearance panel menu
-    p!("newArtBasic", "General", "Appearance Panel", "New Art Has Basic Appearance", bool),
+    p!("newArtBasic", "general", "Appearance Panel", "New Art Has Basic Appearance", bool),
     // File Handling (continued)
-    p!("templatesFolder", "File Handling", "Files", "Templates Folder", text),
+    p!("templatesFolder", "fileHandling", "Files", "Templates Folder", text),
     // The W/H link of the Transform panel, the Properties panel and the Control bar
-    p!("constrainProportions", "General", "Transform Panel", "Constrain Width and Height Proportions", bool),
+    p!("constrainProportions", "general", "Transform Panel", "Constrain Width and Height Proportions", bool),
 ];
 
 pub fn spec(key: &str) -> Option<&'static PrefSpec> {
@@ -403,13 +403,17 @@ pub fn validate(key: &str, v: &Value) -> std::result::Result<Value, String> {
                 .map(|(val, _)| json!(val))
                 .ok_or_else(|| format!("`{key}` must be one of {}", opts.iter().map(|o| o.0).collect::<Vec<_>>().join(", ")))
         }
+        // An opaque `kdm.Color` `{"rgb": "#RRGGBB"}`, or its shorthand `"#RRGGBB"`.
         PrefKind::Color => {
-            let s = v.as_str().unwrap_or("");
-            let hex = s.trim_start_matches('#');
-            if hex.len() == 6 && hex.chars().all(|c| c.is_ascii_hexdigit()) {
-                Ok(json!(format!("#{}", hex.to_ascii_lowercase())))
-            } else {
-                Err(format!("`{key}` must be a #rrggbb colour"))
+            let rgb = match v {
+                Value::String(s) => Some(s.as_str()),
+                Value::Object(o) if o.len() == 1 => o.get("rgb").and_then(Value::as_str),
+                _ => None,
+            };
+            let hex = rgb.and_then(|s| s.strip_prefix('#')).filter(|h| h.len() == 6 && h.chars().all(|c| c.is_ascii_hexdigit()));
+            match hex.and_then(|h| kition_vector_color::Color::from_hex(&format!("#{h}"))) {
+                Some(c) => Ok(json!(c.to_kdm())),
+                None => Err(format!("`{key}` must be a kdm.Color {{\"rgb\": \"#RRGGBB\"}} or \"#RRGGBB\"")),
             }
         }
         PrefKind::Text if key == "interfaceLanguage" => {
@@ -502,7 +506,7 @@ impl Prefs {
     pub fn reset(&mut self, category: Option<&str>) {
         let d = Prefs::default().to_json();
         let mut obj = self.to_json();
-        for sp in PREF_SPECS.iter().filter(|s| category.is_none_or(|c| c.eq_ignore_ascii_case(s.category))) {
+        for sp in PREF_SPECS.iter().filter(|s| category.is_none_or(|c| c == s.category)) {
             obj[sp.key] = d[sp.key].clone();
         }
         if category.is_none() {
@@ -580,11 +584,11 @@ pub fn specs() -> Vec<CommandSpec> {
             "Set Preference",
             [],
             None,
-            "{key, value} or {values: {key: value, …}} set preferences (validated; see prefs.list; lengths in pt or strings with a unit; unitsGeneral also sets the active document's units, one undo step; the eyedropper group takes a partial object, as eyedropper.setOptions)",
+            "{key, value} or {values: {key: value, …}} set preferences (validated; see prefs.list; lengths in px or strings with a unit; unitsGeneral also sets the active document's units, one undo step; the eyedropper group takes a partial object, as eyedropper.setOptions)",
             always,
             set
         ),
-        cmd!(query "prefs.reset", "Reset Preferences", [], None, "{category?} reset one category (or everything) to defaults", always, reset),
+        cmd!(query "prefs.reset", "Reset Preferences", [], None, "{category?: \"general\"|\"selectionAndAnchorDisplay\"|\"type\"|\"units\"|\"guidesAndGrid\"|\"smartGuides\"|\"slices\"|\"hyphenation\"|\"performanceAndStorage\"|\"userInterface\"|\"performance\"|\"fileHandling\"|\"clipboardHandling\"|\"appearanceOfBlack\"|\"devices\" (as prefs.list names them)} reset one category (or everything) to defaults", always, reset),
         cmd!(query "prefs.list", "List Preferences", [], None, "{} → [{key, category, section, label, kind, value, …}] every preference", always, list),
     ]
 }
@@ -623,7 +627,7 @@ fn set(s: &mut Session, p: &Value) -> Result<Value> {
 fn reset(s: &mut Session, p: &Value) -> Result<Value> {
     let cat = str_param(p, "category");
     if let Some(c) = cat
-        && !PREF_CATEGORIES.iter().any(|x| x.eq_ignore_ascii_case(c))
+        && !PREF_CATEGORIES.contains(&c)
     {
         return Err(bad("prefs.reset", format!("unknown category `{c}`")));
     }

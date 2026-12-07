@@ -219,7 +219,11 @@ export type Looks = {
 
 export const DEFAULT_LOOKS: Looks = { grid: { spacing: 72, subdivisions: 8, color: '#c8c8c8', dots: false, pixelGrid: true }, guide: { color: '#4affff', dots: false } }
 
-const colour = (value: unknown, fallback: string) => (typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value : fallback)
+/** The CSS colour of a `kdm.Color` `{rgb: "#RRGGBB"}` the view reports, else `fallback`. */
+const colour = (value: unknown, fallback: string) => {
+  const rgb = value && typeof value === 'object' ? (value as { rgb?: unknown }).rgb : undefined
+  return typeof rgb === 'string' && /^#[0-9a-f]{6}$/i.test(rgb) ? rgb.toLowerCase() : fallback
+}
 
 /** The looks `inspect().view` reports, with the defaults where it says nothing. */
 export function looksOf(value: unknown): Looks {

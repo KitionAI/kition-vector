@@ -16,13 +16,13 @@ use serde_json::Value;
 
 use super::{PerspectiveGrid, Plane};
 
-/// A Letter page: where presets are fitted without a document.
-pub const LETTER: Rect = Rect::new(0.0, 0.0, 612.0, 792.0);
+/// A Letter page (8.5 × 11 in at 96 px per inch): where presets are fitted without a document.
+pub const LETTER: Rect = Rect::new(0.0, 0.0, 816.0, 1056.0);
 
 /// The viewing angle of grids made before it was stored, and of the presets.
 pub const DEFAULT_ANGLE: f64 = 45.0;
 
-/// The largest length (points) a grid takes, as [`PerspectiveGrid::validate`] allows.
+/// The largest length (px) a grid takes, as [`PerspectiveGrid::validate`] allows.
 const MAX_LEN: f64 = 4.0e6;
 
 /// The built-in presets: (name, kind, horizon height as a fraction of the artboard height from

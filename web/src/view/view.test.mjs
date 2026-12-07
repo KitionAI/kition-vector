@@ -93,9 +93,9 @@ test('a typed zoom, the rulers\' steps, the scrollbars\' range', () => {
 })
 
 test('the looks of the grid and the guides, with defaults', () => {
-  const looks = looksOf({ gridLook: { spacing: 36, subdivisions: 4, color: '#112233', style: 'dots', pixelGrid: false }, guideLook: { color: 'red' } })
+  const looks = looksOf({ gridLook: { spacing: 36, subdivisions: 4, color: { rgb: '#112233' }, style: 'dots', pixelGrid: false }, guideLook: { color: 'red' } })
   assert.deepEqual(looks.grid, { spacing: 36, subdivisions: 4, color: '#112233', dots: true, pixelGrid: false })
-  assert.equal(looks.guide.color, '#4affff', 'a colour that is not #rrggbb falls back')
+  assert.equal(looks.guide.color, '#4affff', 'a colour that is not a kdm.Color falls back')
 })
 
 test('the view strings are in both catalogs', () => {

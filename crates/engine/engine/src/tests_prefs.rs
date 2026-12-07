@@ -56,11 +56,11 @@ fn set_normalizes_strings_labels_and_colours() {
     let r = s
         .execute(
             "prefs.set",
-            &json!({"values": {"uiBrightness": "mediumLight", "gridColor": "ABCDEF", "keyboardIncrement": "2.5 pt", "scaleStrokes": "false"}}),
+            &json!({"values": {"uiBrightness": "mediumLight", "gridColor": {"rgb": "#ABCDEF"}, "keyboardIncrement": "2.5 pt", "scaleStrokes": "false"}}),
         )
         .unwrap();
     assert_eq!(r["uiBrightness"], json!("mediumLight"));
-    assert_eq!(s.prefs.grid_color, "#abcdef");
+    assert_eq!(json!(s.prefs.grid_color), json!({"rgb": "#ABCDEF"}));
     assert_eq!(s.prefs.keyboard_increment, 2.5 * (96.0 / 72.0), "2.5 pt in pixels");
     assert!(!s.prefs.scale_strokes);
 }
@@ -96,9 +96,9 @@ fn history_states_limit_undo_depth() {
 fn reset_category_and_all() {
     let mut s = Session::new();
     s.execute("prefs.set", &json!({"values": {"keyboardIncrement": 7, "gridColor": "#000000"}})).unwrap();
-    s.execute("prefs.reset", &json!({"category": "General"})).unwrap();
+    s.execute("prefs.reset", &json!({"category": "general"})).unwrap();
     assert_eq!(s.prefs.keyboard_increment, 1.0);
-    assert_eq!(s.prefs.grid_color, "#000000");
+    assert_eq!(json!(s.prefs.grid_color), json!({"rgb": "#000000"}));
     s.execute("prefs.reset", &json!({})).unwrap();
     assert_eq!(s.prefs, Prefs::default());
     assert!(s.execute("prefs.reset", &json!({"category": "Bogus"})).is_err());
@@ -154,7 +154,7 @@ fn gpu_preference_defaults_to_automatic_and_validates() {
     assert_eq!(row["category"], "Performance");
     assert_eq!(row["options"], json!(["automatic", "lowPower", "highPerformance"]));
     s.execute("prefs.set", &json!({"key": "gpuPreference", "value": "highPerformance"})).unwrap();
-    s.execute("prefs.reset", &json!({"category": "Performance"})).unwrap();
+    s.execute("prefs.reset", &json!({"category": "performance"})).unwrap();
     assert_eq!(s.prefs.gpu_preference, "automatic");
 }
 

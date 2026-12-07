@@ -8,7 +8,7 @@ use super::*;
 
 fn session() -> Session {
     let mut s = Session::new();
-    s.execute("file.new", &json!({"width": 100, "height": 80, "title": "Poster"})).unwrap();
+    s.execute("file.new", &json!({"width": 100, "height": 80, "name": "Poster"})).unwrap();
     s
 }
 

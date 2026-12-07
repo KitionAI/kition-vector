@@ -269,12 +269,12 @@ fn rearrange_lays_out_by_layout_and_order() {
     }
 }
 
-/// `byColumn: true` is Grid by Column; without `moveArtwork` the art stays; bad values are errors.
+/// `layout: "gridByColumn"` is Grid by Column; without `moveArtwork` the art stays; bad values are errors.
 #[test]
 fn rearrange_aliases_and_rejects_bad_values() {
     let mut s = new_doc(json!({"width": 100, "height": 50, "artboards": 3}));
     let id = s.execute("shape.rectangle", &json!({"x": 130, "y": 10, "width": 10, "height": 10})).unwrap()["id"].as_u64().unwrap();
-    s.execute("artboard.rearrange", &json!({"byColumn": true, "columns": 2, "spacing": 0, "moveArtwork": false})).unwrap();
+    s.execute("artboard.rearrange", &json!({"layout": "gridByColumn", "columns": 2, "spacing": 0, "moveArtwork": false})).unwrap();
     assert_eq!(boards(&s).iter().map(|r| (r.x0, r.y0)).collect::<Vec<_>>(), [(0.0, 0.0), (0.0, 50.0), (100.0, 0.0)]);
     assert_eq!(s.doc().unwrap().doc.node(NodeId(id)).unwrap().geometric_bounds().unwrap().x0, 130.0, "the art stays");
     let before = boards(&s);

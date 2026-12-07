@@ -48,15 +48,15 @@ fn tile_edge_color_is_a_preference_that_redraws_pattern_editing() {
     let mut s = editing();
     let default = run(&mut s, "prefs.get", json!({"key": "patternTileEdgeColor"}));
     let [r, g, b] = kition_vector_doc::LAYER_COLORS[0].1;
-    assert_eq!(default, kition_vector_color::Color::rgb8(r, g, b).to_hex());
+    assert_eq!(default, json!(kition_vector_color::Color::rgb8(r, g, b).to_kdm()));
     let rev = s.doc().unwrap().revision;
-    run(&mut s, "prefs.set", json!({"key": "patternTileEdgeColor", "value": "FF0000"}));
-    assert_eq!(s.prefs.pattern_tile_edge_color, "#ff0000");
+    run(&mut s, "prefs.set", json!({"key": "patternTileEdgeColor", "value": {"rgb": "#FF0000"}}));
+    assert_eq!(json!(s.prefs.pattern_tile_edge_color), json!({"rgb": "#FF0000"}));
     assert!(s.doc().unwrap().revision > rev, "the canvas redraws the tile edge");
     assert!(s.execute("prefs.set", &json!({"key": "patternTileEdgeColor", "value": "red"})).is_err());
     // Saved with the preferences; older preferences get the default.
     let back: Prefs = serde_json::from_value(s.prefs.to_json()).unwrap();
-    assert_eq!(back.pattern_tile_edge_color, "#ff0000");
+    assert_eq!(json!(back.pattern_tile_edge_color), json!({"rgb": "#FF0000"}));
     let mut old = s.prefs.to_json();
     old.as_object_mut().unwrap().remove("patternTileEdgeColor");
     assert_eq!(json!(serde_json::from_value::<Prefs>(old).unwrap().pattern_tile_edge_color), default);

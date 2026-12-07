@@ -219,11 +219,11 @@ fn layer_options_validate_and_template_locks_and_dims() {
         NodeKind::Layer { color, .. } => color,
         _ => panic!("not a layer"),
     };
-    run(&mut s, "layer.setProps", json!({"id": layer.0, "color": "red"}));
+    run(&mut s, "layer.setProps", json!({"id": layer.0, "color": {"rgb": "#FF4F4F"}}));
     assert_eq!(color(&s), LayerColor::Preset(1));
     run(&mut s, "layer.setProps", json!({"id": layer.0, "color": "#123456"}));
     assert_eq!(color(&s), LayerColor::Custom([0x12, 0x34, 0x56]));
-    run(&mut s, "layer.setProps", json!({"id": layer.0, "color": 4}));
+    run(&mut s, "layer.setProps", json!({"id": layer.0, "color": {"rgb": "#FFFF4F"}}));
     assert_eq!(color(&s), LayerColor::Preset(4));
     run(&mut s, "layer.template", json!({"ids": [layer.0]}));
     let n = node(&s, layer);

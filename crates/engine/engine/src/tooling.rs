@@ -44,9 +44,9 @@ impl Default for ViewInfo {
     }
 }
 
-/// The RGB of a colour preference (`#rrggbb`), or `fallback` when it doesn't parse.
-fn rgb(hex: &str, fallback: [u8; 3]) -> [u8; 3] {
-    kition_vector_color::Color::from_hex(hex).map_or(fallback, |c| {
+/// The RGB of a colour preference, or `fallback` when it is not one a drawing holds.
+fn rgb(color: &kition_vector_color::KdmColor, fallback: [u8; 3]) -> [u8; 3] {
+    kition_vector_color::Color::from_kdm(color).map_or(fallback, |c| {
         let [r, g, b, _] = c.to_rgba8(1.0);
         [r, g, b]
     })

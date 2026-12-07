@@ -500,16 +500,16 @@ pub struct Prefs {
     pub numbers_without_units_are_points: bool,
     pub identify_objects_by: String,
     // Guides & Grid
-    pub guide_color: String,
+    pub guide_color: kition_vector_color::KdmColor,
     pub guide_style: String,
-    pub grid_color: String,
+    pub grid_color: kition_vector_color::KdmColor,
     pub grid_style: String,
     pub gridline_every: f64,
     pub grid_subdivisions: u32,
     pub grids_in_back: bool,
     pub show_pixel_grid: bool,
     // Smart Guides
-    pub smart_guide_color: String,
+    pub smart_guide_color: kition_vector_color::KdmColor,
     pub alignment_guides: bool,
     pub object_highlighting: bool,
     pub transform_tools_guides: bool,
@@ -521,7 +521,7 @@ pub struct Prefs {
     pub snapping_tolerance: f64,
     // Slices
     pub show_slice_numbers: bool,
-    pub slice_line_color: String,
+    pub slice_line_color: kition_vector_color::KdmColor,
     // Hyphenation
     pub hyphenation_language: String,
     pub hyphenation_exceptions: String,
@@ -594,9 +594,9 @@ pub struct Prefs {
     /// and stroke with the style's fills and strokes.
     pub override_char_color: bool,
     // Pattern editing
-    /// Object → Pattern → Tile Edge Color (`#rrggbb`): the tile edge and swatch bounds in pattern
+    /// Object → Pattern → Tile Edge Color (a `kdm.Color`): the tile edge and swatch bounds in pattern
     /// editing mode.
-    pub pattern_tile_edge_color: String,
+    pub pattern_tile_edge_color: kition_vector_color::KdmColor,
     /// Eyedropper Options (`eyedropper.setOptions`; a preference group, see
     /// [`cmd::prefscmds::PREF_GROUPS`]).
     pub eyedropper: EyedropperOptions,
@@ -669,6 +669,11 @@ pub struct Prefs {
     pub perspective_widget: kition_vector_tools::distort::perspective::widget::WidgetOptions,
 }
 
+/// A preference colour: the opaque `kdm.Color` `{"rgb": "#RRGGBB"}` of `r`, `g`, `b`.
+pub fn pref_rgb(r: u8, g: u8, b: u8) -> kition_vector_color::KdmColor {
+    Color::rgb8(r, g, b).to_kdm()
+}
+
 impl Default for Prefs {
     fn default() -> Self {
         let s = |v: &str| v.to_string();
@@ -724,15 +729,15 @@ impl Default for Prefs {
             units_asian_type: s("pixels"),
             numbers_without_units_are_points: true,
             identify_objects_by: s("objectName"),
-            guide_color: s("#4affff"),
+            guide_color: pref_rgb(0x4a, 0xff, 0xff),
             guide_style: s("lines"),
-            grid_color: s("#c8c8c8"),
+            grid_color: pref_rgb(0xc8, 0xc8, 0xc8),
             grid_style: s("lines"),
             gridline_every: 72.0,
             grid_subdivisions: 8,
             grids_in_back: true,
             show_pixel_grid: true,
-            smart_guide_color: s("#ff3dfc"),
+            smart_guide_color: pref_rgb(0xff, 0x3d, 0xfc),
             alignment_guides: true,
             object_highlighting: true,
             transform_tools_guides: true,
@@ -743,7 +748,7 @@ impl Default for Prefs {
             spacing_guides: true,
             snapping_tolerance: 4.0,
             show_slice_numbers: true,
-            slice_line_color: s("#ff3f3f"),
+            slice_line_color: pref_rgb(0xff, 0x3f, 0x3f),
             hyphenation_language: s("English: USA"),
             hyphenation_exceptions: String::new(),
             fonts_folder: String::new(),
@@ -788,7 +793,7 @@ impl Default for Prefs {
             override_char_color: true,
             pattern_tile_edge_color: {
                 let [r, g, b] = kition_vector_doc::LAYER_COLORS[0].1;
-                Color::rgb8(r, g, b).to_hex()
+                pref_rgb(r, g, b)
             },
             eyedropper: Default::default(),
             flattener_presets: vec![],
