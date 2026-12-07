@@ -130,6 +130,12 @@ pub fn iso8601(t: i64) -> String {
     format!("{y:04}-{mo:02}-{d:02}T{h:02}:{mi:02}:{s:02}Z")
 }
 
+/// `2026-10-05T14:03:00Z` (UTC; fractional seconds ignored) → Unix seconds; `None` when it is not
+/// such a date.
+pub fn parse_iso8601(s: &str) -> Option<i64> {
+    crate::stored::unix_date::parse(s)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -74,7 +74,7 @@ file.place	text.replaceSpaces	a value, no object: a count of spaces
 file.place.info	page	a position inside the file being read (pages of the file (1-based))
 file.place.queue	page	a position inside the file being read (pages of the file (1-based))
 file.print	level	a value, no object: a PostScript or compression level
-file.saveAsTemplate	modified	a value, no object: a date (Unix seconds) or text
+file.saveAsTemplate	modified	a value, no object: a date (ISO 8601) or text
 format.decreaseFontSize	by	a value, no object: an amount to step by
 format.decreaseFontSize	end	a value, no object: a character offset in the text
 format.decreaseFontSize	start	a value, no object: a character offset in the text

@@ -2,6 +2,7 @@
 //! clock (File ▸ New's created date, a save's modified date) are recorded in its entry, and left out
 //! of recorded actions.
 
+use kition_vector_doc::metadata::iso8601;
 use serde_json::json;
 
 use super::*;
@@ -17,19 +18,19 @@ fn file_new_records_its_created_date_in_the_journal() {
     let (id, p) = s.journal.last().unwrap().clone();
     assert_eq!(id, "file.new");
     assert!(created(&s).is_some(), "a new document is dated now");
-    assert_eq!(p, json!({"width": 200, "height": 100, "created": created(&s)}));
+    assert_eq!(p, json!({"width": 200, "height": 100, "created": created(&s).map(iso8601)}));
 }
 
 #[test]
 fn file_new_takes_a_given_created_date() {
     let mut s = Session::new();
-    s.execute("file.new", &json!({"created": 1_000_000_000})).unwrap();
+    s.execute("file.new", &json!({"created": "2001-09-09T01:46:40Z"})).unwrap();
     assert_eq!(created(&s), Some(1_000_000_000));
     s.execute("file.new", &json!({"created": null})).unwrap();
     assert_eq!(created(&s), None);
     // Given values are journaled as given.
     assert_eq!(s.journal.last().unwrap().1, json!({"created": null}));
-    for bad in [json!("2026-01-01"), json!(1.5), json!(true)] {
+    for bad in [json!("2026-01-01"), json!(1_000_000_000), json!(1.5), json!(true)] {
         assert!(s.execute("file.new", &json!({"created": bad})).is_err(), "{bad}");
     }
     assert_eq!(s.documents().len(), 2, "a bad date makes no document");
@@ -41,7 +42,7 @@ fn replay_reproduces_the_created_date_of_an_earlier_run() {
     s.execute("file.new", &json!({"width": 300, "height": 200})).unwrap();
     s.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 50, "height": 40})).unwrap();
     // As if the original run happened long ago: a replay now must still land on its date.
-    s.journal[0].1["created"] = json!(1_234_567_890);
+    s.journal[0].1["created"] = json!("2009-02-13T23:31:30Z");
     let mut r = Session::new();
     for (id, p) in &s.journal {
         r.execute(id, p).unwrap();
@@ -75,17 +76,17 @@ fn a_save_records_its_date_and_replays_it() {
     let m = &s.doc().unwrap().doc.metadata;
     assert!(m.modified.is_some() && m.created == m.modified, "a save dates a document without one");
     let (id, p) = s.journal.last().unwrap().clone();
-    assert_eq!((id.as_str(), &p["modified"]), ("file.save", &json!(m.modified)));
+    assert_eq!((id.as_str(), &p["modified"]), ("file.save", &json!(m.modified.map(iso8601))));
     // A given date is used as is; null leaves the dates alone.
-    s.execute("file.save", &json!({"path": path, "modified": 2_000_000_000})).unwrap();
+    s.execute("file.save", &json!({"path": path, "modified": "2033-05-18T03:33:20Z"})).unwrap();
     assert_eq!(s.doc().unwrap().doc.metadata.modified, Some(2_000_000_000));
     s.execute("file.save", &json!({"path": path, "modified": null})).unwrap();
     assert_eq!(s.doc().unwrap().doc.metadata.modified, Some(2_000_000_000));
     assert!(s.execute("file.save", &json!({"path": path, "modified": "today"})).is_err());
     // Save As stamps the same way; Save a Copy leaves the document's dates (and records none).
     let dir = kition_vector_testkit::temp_dir("journal-save");
-    s.execute("file.saveAs", &json!({"path": dir.join("b.kvector").to_string_lossy(), "modified": 2_000_000_100})).unwrap();
-    assert_eq!(s.journal.last().unwrap().1["modified"], json!(2_000_000_100));
+    s.execute("file.saveAs", &json!({"path": dir.join("b.kvector").to_string_lossy(), "modified": "2033-05-18T03:35:00Z"})).unwrap();
+    assert_eq!(s.journal.last().unwrap().1["modified"], json!("2033-05-18T03:35:00Z"));
     s.execute("file.saveCopy", &json!({"path": dir.join("c.kvector").to_string_lossy()})).unwrap();
     assert!(s.journal.last().unwrap().1.get("modified").is_none());
     assert_eq!(s.doc().unwrap().doc.metadata.modified, Some(2_000_000_100));
@@ -111,7 +112,7 @@ fn replayed(s: &Session) -> Session {
 fn a_save_in_a_batch_records_its_date_and_replays_it() {
     let path = kition_vector_testkit::temp_dir("journal-batch").join("a.kvector").to_string_lossy().into_owned();
     let mut s = Session::new();
-    s.execute("file.new", &json!({"created": 1_000_000_000})).unwrap();
+    s.execute("file.new", &json!({"created": "2001-09-09T01:46:40Z"})).unwrap();
     let rect = json!({"x": 10, "y": 10, "width": 50, "height": 40});
     let steps = json!([{"command": "shape.rectangle", "params": rect}, {"command": "file.save", "params": {"path": path}}]);
     s.execute("command.batch", &json!({ "commands": steps })).unwrap();
@@ -121,9 +122,9 @@ fn a_save_in_a_batch_records_its_date_and_replays_it() {
     let (id, p) = s.journal.last().unwrap().clone();
     assert_eq!(id, "command.batch");
     assert_eq!(p["commands"][0], steps[0]);
-    assert_eq!(p["commands"][1]["params"], json!({"path": path, "modified": modified}));
+    assert_eq!(p["commands"][1]["params"], json!({"path": path, "modified": modified.map(iso8601)}));
     // As if the original run happened at another time: the replay lands on the recorded date.
-    s.journal.last_mut().unwrap().1["commands"][1]["params"]["modified"] = json!(1_234_567_890);
+    s.journal.last_mut().unwrap().1["commands"][1]["params"]["modified"] = json!("2009-02-13T23:31:30Z");
     let r = replayed(&s);
     assert_eq!(r.doc().unwrap().doc.metadata.modified, Some(1_234_567_890));
     assert_eq!(r.doc().unwrap().doc.metadata.created, Some(1_000_000_000));
@@ -181,7 +182,7 @@ fn a_batch_that_opens_a_new_document_is_journaled_and_replays() {
     // The batch is journaled, with the new document's date, and replays to the same documents.
     let (id, p) = s.journal.last().unwrap().clone();
     assert_eq!(id, "command.batch");
-    assert!(p["commands"][1]["params"]["created"].is_i64(), "{p}");
+    assert!(p["commands"][1]["params"]["created"].as_str().and_then(kition_vector_doc::metadata::parse_iso8601).is_some(), "{p}");
     let r = replayed(&s);
     assert_eq!(documents(&r), documents(&s));
     assert_eq!(r.active_index(), s.active_index());

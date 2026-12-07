@@ -248,7 +248,7 @@ fn grouped_drawing(file: &str) -> (NodeId, NodeId) {
     let a = s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 10, "height": 10})).unwrap()["id"].as_u64().unwrap();
     s.execute("select.set", &json!({"ids": [a]})).unwrap();
     let g = NodeId(s.execute("arrange.group", &json!({})).unwrap()["id"].as_u64().unwrap());
-    s.execute("file.save", &json!({"path": file, "modified": 1_794_182_400})).unwrap();
+    s.execute("file.save", &json!({"path": file, "modified": "2026-11-09T00:00:00Z"})).unwrap();
     (layer, g)
 }
 

@@ -504,13 +504,17 @@ pub(crate) fn unique_name(base: &str, taken: impl Fn(&str) -> bool) -> String {
 
 pub(crate) use kition_vector_doc::range::parse_range;
 
-/// A date param in Unix seconds that defaults to the clock: `None` when absent (now, see
+/// A date param (an ISO 8601 UTC date) that defaults to the clock: `None` when absent (now, see
 /// [`clock_date`]), `Some(None)` for null (no date), else `Some(Some(seconds))`.
 pub(crate) fn date_param(p: &Value, key: &str, cmd: &str) -> Result<Option<Option<i64>>> {
     match p.get(key) {
         None => Ok(None),
         Some(Value::Null) => Ok(Some(None)),
-        Some(v) => v.as_i64().map(|t| Some(Some(t))).ok_or_else(|| bad(cmd, format!("{key} must be Unix seconds (an integer) or null"))),
+        Some(v) => v
+            .as_str()
+            .and_then(kition_vector_doc::metadata::parse_iso8601)
+            .map(|t| Some(Some(t)))
+            .ok_or_else(|| bad(cmd, format!("{key} must be an ISO 8601 UTC date (\"2026-10-05T14:03:00Z\") or null"))),
     }
 }
 
@@ -519,7 +523,7 @@ pub(crate) fn date_param(p: &Value, key: &str, cmd: &str) -> Result<Option<Optio
 /// gives the same date whenever it runs (an action leaves it out: [`crate::Session::journal_for_action`]).
 pub(crate) fn clock_date(s: &mut Session, key: &str, given: Option<Option<i64>>) -> Option<i64> {
     let t = given.unwrap_or_else(kition_vector_doc::metadata::document_time);
-    s.note_journal(key, serde_json::json!(t));
+    s.note_journal(key, serde_json::json!(t.map(kition_vector_doc::metadata::iso8601)));
     t
 }
 
