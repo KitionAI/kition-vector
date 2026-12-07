@@ -115,7 +115,7 @@ fn knockout_settings_round_trip_and_old_bools_are_refused() {
     // Defaults are not written.
     let text = kdm_model::file::content_text(&kdm_model::file::save(&session().doc().unwrap().doc));
     assert!(!text.contains("knockout") && !text.contains("pageIsolate"), "{text}");
-    // Files from before the three states stored a bool: such a file is not read.
+    // Files from before the three states stored a bool: such a drawing is not read.
     let mut patched = 0;
     fn patch(v: &mut Value, n: &mut usize) {
         match v {
@@ -130,9 +130,8 @@ fn knockout_settings_round_trip_and_old_bools_are_refused() {
             _ => {}
         }
     }
-    let old = kdm_model::file::rewrite(&bytes, |v| patch(v, &mut patched)).unwrap();
+    let err = kdm_model::file::rewrite(&bytes, |v| patch(v, &mut patched)).unwrap_err().to_string();
     assert_eq!(patched, 2);
-    let err = kdm_model::file::load(&old).unwrap_err().to_string();
     assert!(err.contains("knockout"), "{err}");
 }
 

@@ -8,7 +8,11 @@ use serde_json::{Value, json};
 use super::*;
 
 fn hexes(v: &Value) -> Vec<String> {
-    v.as_array().unwrap().iter().map(|c| c["rgb"].as_str().unwrap_or_else(|| panic!("not an RGB kdm.Color: {c}")).to_ascii_lowercase()).collect()
+    v.as_array()
+        .unwrap()
+        .iter()
+        .map(|c| cmd::color_value(c).filter(|_| c.is_object()).unwrap_or_else(|| panic!("not a kdm.Color: {c}")).to_hex())
+        .collect()
 }
 
 /// Every colour `color.harmony` answers: the harmony colours and the whole grid.

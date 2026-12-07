@@ -15,6 +15,10 @@ fn hexes(v: &Value) -> Vec<String> {
     v.as_array().unwrap().iter().map(|c| c["rgb"].as_str().unwrap_or_else(|| panic!("not an RGB kdm.Color: {c}")).to_ascii_lowercase()).collect()
 }
 
+fn names(v: &Value) -> Vec<String> {
+    v.as_array().unwrap().iter().map(|n| n.as_str().unwrap_or_else(|| panic!("not a swatch name: {n}")).to_string()).collect()
+}
+
 #[test]
 fn harmony_query_returns_the_group_and_its_grid() {
     let mut s = Session::new();
@@ -52,7 +56,7 @@ fn new_swatch_saves_several_colours_in_one_step() {
     let before = s.doc().unwrap().doc.swatches.len();
     let undo = s.doc().unwrap().history.undo.len();
     let r = s.execute("swatch.new", &json!({"colors": ["#112233", "#445566", {"cmyk": [0.1, 0.2, 0.3, 0]}]})).unwrap();
-    assert_eq!(hexes(&r["names"]).len(), 3);
+    assert_eq!(names(&r["names"]).len(), 3);
     let st = s.doc().unwrap();
     assert_eq!(st.doc.swatches.len(), before + 3);
     assert_eq!(st.history.undo.len(), undo + 1, "one undo step");
@@ -65,7 +69,7 @@ fn new_swatch_saves_several_colours_in_one_step() {
     let g = d.swatch_groups.iter().find(|g| g.name == "Guide").unwrap();
     assert_eq!(g.swatches.len(), 2);
     assert!(g.swatches.iter().all(|w| w.global));
-    assert_eq!(hexes(&r["names"]), g.swatches.iter().map(|w| w.name.clone()).collect::<Vec<_>>());
+    assert_eq!(names(&r["names"]), g.swatches.iter().map(|w| w.name.clone()).collect::<Vec<_>>());
     assert!(s.execute("swatch.new", &json!({"colors": []})).is_err());
     assert!(s.execute("swatch.new", &json!({"colors": ["nope"]})).is_err());
 }

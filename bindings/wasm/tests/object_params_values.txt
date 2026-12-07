@@ -5,7 +5,6 @@ appearance.moveItem	from	an appearance item (fill, stroke) inside the target; th
 appearance.moveItem	to	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 appearance.setActiveItem	index	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 appearance.setItem	index	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
-appearance.setItem	tint	a value, no object: a tint ratio
 artboard.rearrange	columns	a value, no object: a count of columns
 attribute.info	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 attribute.set	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
