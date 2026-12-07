@@ -25,7 +25,7 @@ fn preferences_general_sets_the_open_documents_units_as_one_undo_step() {
     let mut s = session();
     assert_eq!(s.general_unit(), Unit::Pixels);
     let undo = s.doc().unwrap().history.undo.len();
-    s.execute("prefs.set", &json!({"key": "unitsGeneral", "value": "Millimeters"})).unwrap();
+    s.execute("prefs.set", &json!({"key": "unitsGeneral", "value": "millimeters"})).unwrap();
     assert_eq!((units(&s), s.general_unit(), s.default_units()), (Unit::Millimeters, Unit::Millimeters, Unit::Millimeters));
     assert_eq!(s.doc().unwrap().history.undo.len(), undo + 1);
     // Setting it again (the Preferences dialog's OK sends every value) adds no step.
@@ -44,7 +44,7 @@ fn new_documents_start_in_the_preference_and_document_setup_only_changes_the_doc
     assert_eq!(s.general_unit(), Unit::Inches);
     s.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
     assert_eq!(units(&s), Unit::Inches);
-    s.execute("file.new", &json!({"width": 100, "height": 100, "units": "Pixels"})).unwrap();
+    s.execute("file.new", &json!({"width": 100, "height": 100, "units": "pixels"})).unwrap();
     assert_eq!((units(&s), s.general_unit()), (Unit::Pixels, Unit::Pixels), "given units win");
     s.execute("file.setUnits", &json!({"units": "centimeters"})).unwrap();
     assert_eq!((units(&s), s.default_units()), (Unit::Centimeters, Unit::Inches));
@@ -59,7 +59,7 @@ fn document_setup_without_a_document_fails() {
     let mut s = Session::new();
     assert!(s.execute("file.setUnits", &json!({"units": "mm"})).is_err());
     // The preference alone still changes.
-    s.execute("prefs.set", &json!({"key": "unitsGeneral", "value": "Millimeters"})).unwrap();
+    s.execute("prefs.set", &json!({"key": "unitsGeneral", "value": "millimeters"})).unwrap();
     assert_eq!(s.prefs.units_general, "millimeters");
 }
 

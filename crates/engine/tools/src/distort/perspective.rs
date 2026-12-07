@@ -49,7 +49,7 @@ impl Plane {
         Some(match s {
             "left" => Self::Left,
             "right" => Self::Right,
-            "ground" | "horizontal" => Self::Ground,
+            "ground" => Self::Ground,
             "none" => Self::None,
             _ => return None,
         })
@@ -82,6 +82,34 @@ pub use kition_vector_geom::Homography;
 fn two() -> u8 {
     2
 }
+
+/// A grid's `kind` as stored, given and answered: the word for 1, 2 or 3-point perspective
+/// (`onePoint`, `twoPoint`, `threePoint`); the grid keeps the number of vanishing points.
+pub mod point_kind {
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+    /// The words for 1, 2 and 3-point perspective, in order.
+    pub const WORDS: [&str; 3] = ["onePoint", "twoPoint", "threePoint"];
+
+    /// The word for `kind` (1, 2 or 3; anything else is the nearest).
+    pub fn word(kind: u8) -> &'static str {
+        WORDS[usize::from(kind.clamp(1, 3) - 1)]
+    }
+
+    /// The number of vanishing points `word` names.
+    pub fn parse(word: &str) -> Option<u8> {
+        WORDS.iter().position(|w| *w == word).and_then(|i| u8::try_from(i + 1).ok())
+    }
+
+    pub fn serialize<S: Serializer>(kind: &u8, s: S) -> Result<S::Ok, S::Error> {
+        word(*kind).serialize(s)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<u8, D::Error> {
+        let w = String::deserialize(d)?;
+        parse(&w).ok_or_else(|| serde::de::Error::custom(format!("kind must be onePoint, twoPoint or threePoint, not `{w}`")))
+    }
+}
 fn yes() -> bool {
     true
 }
@@ -96,8 +124,8 @@ fn is_zero(v: &f64) -> bool {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PerspectiveGrid {
-    /// 1, 2 or 3-point perspective.
-    #[serde(default = "two")]
+    /// 1, 2 or 3-point perspective (stored as [`point_kind`]'s word).
+    #[serde(default = "two", with = "point_kind")]
     pub kind: u8,
     /// Ground-level origin (where the planes meet), page coordinates.
     pub origin: [f64; 2],
@@ -328,7 +356,7 @@ impl PerspectiveGrid {
 
     pub fn validate(&self) -> Result<(), String> {
         if !(1..=3).contains(&self.kind) {
-            return Err("kind must be 1, 2 or 3".into());
+            return Err("kind must be onePoint, twoPoint or threePoint".into());
         }
         let nums = [
             self.origin[0],
@@ -1385,7 +1413,7 @@ mod tests {
         let mut d = Document::new(800.0, 600.0);
         g.store(&mut d);
         assert_eq!(PerspectiveGrid::from_doc(&d), Some(g.clone()));
-        let m = g.merged(&json!({"kind": 1, "cell": 25})).unwrap();
+        let m = g.merged(&json!({"kind": "onePoint", "cell": 25})).unwrap();
         assert_eq!((m.kind, m.cell), (1, 25.0));
         assert!(g.merged(&json!({"distance": -1})).is_err());
     }

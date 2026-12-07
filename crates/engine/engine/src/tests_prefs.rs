@@ -133,11 +133,13 @@ fn gpu_preference_defaults_to_automatic_and_validates() {
     assert_eq!(s.execute("prefs.get", &json!({"key": "gpuPreference"})).unwrap(), json!("automatic"));
     s.execute("prefs.set", &json!({"key": "gpuPreference", "value": "highPerformance"})).unwrap();
     assert_eq!(s.prefs.gpu_preference, "highPerformance");
-    s.execute("prefs.set", &json!({"key": "gpuPreference", "value": "Power Saving (integrated)"})).unwrap();
+    s.execute("prefs.set", &json!({"key": "gpuPreference", "value": "lowPower"})).unwrap();
     assert_eq!(s.prefs.gpu_preference, "lowPower");
     s.execute("prefs.set", &json!({"key": "gpuPreference", "value": "automatic"})).unwrap();
     assert_eq!(s.prefs.gpu_preference, "automatic");
-    for bad in [json!("powerSaving"), json!("turbo"), json!(""), json!(1), json!(null), json!(["highPerformance"])] {
+    for bad in
+        [json!("Power Saving (integrated)"), json!("powerSaving"), json!("turbo"), json!(""), json!(1), json!(null), json!(["highPerformance"])]
+    {
         assert!(s.execute("prefs.set", &json!({"key": "gpuPreference", "value": bad})).is_err(), "{bad}");
         assert_eq!(s.prefs.gpu_preference, "automatic");
     }

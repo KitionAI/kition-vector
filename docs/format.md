@@ -707,6 +707,18 @@ Told apart by `kind`:
 - `pattern`: `side`: [`Art`](#art); `outerCorner`: [`Art`](#art) (optional); `innerCorner`: [`Art`](#art) (optional); `start`: [`Art`](#art) (optional); `end`: [`Art`](#art) (optional); `scale`: number; `spacing`: number; `fit`: one of `stretch`, `addSpace`, `approximate`; `flipAlong`: boolean; `flipAcross`: boolean; `colorization`: [`Colorization`](#colorization)
 - `bristle`: `shape`: one of `roundPoint`, `flatPoint`, `roundBlunt`, `flatBlunt`, `roundCurve`, `flatCurve`, `roundAngle`, `flatAngle`, `roundFan`, `flatFan`; `size`: number; `length`: number; `density`: number; `thickness`: number; `opacity`: number; `stiffness`: number
 
+### `CellBackground`
+
+What a No Image or HTML Text cell shows behind its text.
+
+Value: object tagged by `kind`: `none`, `matte`, `color`.
+
+Told apart by `kind`:
+
+- `none`: no further members
+- `matte`: no further members
+- `color`: `color`: [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor)
+
 ### `CharAttrs`
 
 Character attributes. A run's style holds every attribute without a default; a character style holds the attributes it sets.
@@ -1282,7 +1294,7 @@ The perspective grid.
 
 | Member | Value | Unit | Default | Meaning |
 | --- | --- | --- | --- | --- |
-| `kind` | integer |  | required | 1, 2 or 3-point perspective. |
+| `kind` | one of `onePoint`, `twoPoint`, `threePoint` |  | `"twoPoint"` | 1, 2 or 3-point perspective. |
 | `origin` | [number, number] |  | required | Where the planes meet at ground level. |
 | `horizon` | number | pixels | required | The horizon's height (y). |
 | `vpLeft` | number | pixels | required | The left vanishing point's x. |
@@ -1559,7 +1571,7 @@ A Shaper group's edits over its source paths.
 | `message` | string |  |  |  |
 | `alt` | string |  |  |  |
 | `text` | string |  |  |  |
-| `background` | string |  |  | `matte` or `#rrggbb`. |
+| `background` | [`CellBackground`](#cellbackground) |  | `{"kind":"none"}` |  |
 | `align` | one of `default`, `left`, `center`, `right` |  | `"default"` |  |
 | `verticalAlign` | one of `default`, `top`, `center`, `baseline`, `bottom` |  | `"default"` |  |
 
@@ -1576,7 +1588,7 @@ A Shaper group's edits over its source paths.
 | `dash` | [`Dash`](#dash) |  |  |  |
 | `startArrow` | one of `triangle`, `triangleOpen`, `circle`, `circleOpen`, `square`, `squareOpen`, `bar`, `diamond`, `arrow`, `arrowOpen`, `barbed`, `halfArrowLeft` and 28 more |  |  |  |
 | `endArrow` | one of `triangle`, `triangleOpen`, `circle`, `circleOpen`, `square`, `squareOpen`, `bar`, `diamond`, `arrow`, `arrowOpen`, `barbed`, `halfArrowLeft` and 28 more |  |  |  |
-| `arrowScale` | [number, number] |  | `[100,100]` | The arrowheads' scale. |
+| `arrowScale` | [number, number] |  | `[1,1]` | The arrowheads' scale. |
 | `profile` | [`WidthProfile`](#widthprofile) |  |  |  |
 | `brush` | string |  |  | The brush applied to the stroke, by name. |
 | `opacity` | number | fraction | `1` |  |

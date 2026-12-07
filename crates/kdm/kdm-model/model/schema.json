@@ -645,7 +645,7 @@
         "arrowScale": {
           "tuple": [{ "unit": "ratio", "description": "Start." }, { "unit": "ratio", "description": "End." }],
           "description": "The arrowheads' scale.",
-          "default": [100, 100]
+          "default": [1, 1]
         },
         "profile": { "type": "WidthProfile", "optional": true },
         "brush": { "kind": "string", "description": "The brush applied to the stroke, by name.", "optional": true },
@@ -1323,10 +1323,19 @@
         "message": { "kind": "string", "optional": true },
         "alt": { "kind": "string", "optional": true },
         "text": { "kind": "string", "optional": true },
-        "background": { "kind": "string", "description": "`matte` or `#rrggbb`.", "optional": true },
+        "background": { "type": "CellBackground", "default": { "kind": "none" } },
         "align": { "values": ["default", "left", "center", "right"], "default": "default" },
         "verticalAlign": { "values": ["default", "top", "center", "baseline", "bottom"], "default": "default" }
       }
+    },
+    "CellBackground": {
+      "tag": "kind",
+      "variants": {
+        "none": { "description": "Nothing: the page shows through." },
+        "matte": { "description": "The web export's matte colour." },
+        "color": { "members": { "color": { "type": "kdm.Color" } } }
+      },
+      "description": "What a No Image or HTML Text cell shows behind its text."
     },
     "PerspectiveAttachment": {
       "members": {
@@ -1528,7 +1537,7 @@
     },
     "PerspectiveGrid": {
       "members": {
-        "kind": { "kind": "integer", "description": "1, 2 or 3-point perspective." },
+        "kind": { "values": ["onePoint", "twoPoint", "threePoint"], "description": "1, 2 or 3-point perspective.", "default": "twoPoint" },
         "origin": { "tuple": [{ "unit": "px" }, { "unit": "px" }], "description": "Where the planes meet at ground level." },
         "horizon": { "unit": "px", "description": "The horizon's height (y)." },
         "vpLeft": { "unit": "px", "description": "The left vanishing point's x." },

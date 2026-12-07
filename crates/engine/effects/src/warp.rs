@@ -15,7 +15,7 @@ pub fn warp(path: &PathData, b: Rect, style: WarpStyle, p: &Value) -> PathData {
     let bend = num(p, "bend", 0.5).clamp(-1.0, 1.0);
     let dh = num(p, "horizontalDistortion", 0.0).clamp(-1.0, 1.0);
     let dv = num(p, "verticalDistortion", 0.0).clamp(-1.0, 1.0);
-    let vertical = text(p, "orientation", "horizontal").eq_ignore_ascii_case("vertical");
+    let vertical = text(p, "orientation", "horizontal") == "vertical";
     let c = b.center();
     let hw = (b.width() / 2.0).max(1e-9);
     let hh = (b.height() / 2.0).max(1e-9);

@@ -1845,7 +1845,7 @@ const ROWS: &[Row] = &[
         &[("drawing", "settings.unknown", false), ("artboard:0", "frame", true), ("$ALL", "props.perspective", false)],
     ),
     // perspective.grid.preset: preset (kind, or name: built-in or saved in prefs) fitted to the first artboard; old view options kept.
-    r("perspective.grid.preset", r#"{"kind":2}"#, &[], "", &[("drawing", "settings.unknown", false), ("artboard:0", "frame", true)]),
+    r("perspective.grid.preset", r#"{"kind":"twoPoint"}"#, &[], "", &[("drawing", "settings.unknown", false), ("artboard:0", "frame", true)]),
     r(
         "perspective.grid.preset",
         r#"{"name":"1P-Normal View"}"#,

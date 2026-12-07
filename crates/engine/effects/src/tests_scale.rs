@@ -27,8 +27,8 @@ fn scale_effect_scales_distances_only() {
     let mut o = Effect { id: "path.outlineStroke".into(), params: json!(null), visible: true };
     scale_effect(&mut o, 2.0);
     assert_eq!(o.params, json!(null));
-    // Relative tweaks are percentages of the object's size.
-    let mut t = new_effect("distort.tweak", &json!({"h": 10, "relative": true})).unwrap();
+    // Relative tweaks are ratios of the object's size.
+    let mut t = new_effect("distort.tweak", &json!({"relativeHorizontal": 0.1, "relative": true})).unwrap();
     scale_effect(&mut t, 2.0);
-    assert_eq!(t.params["h"], json!(10));
+    assert_eq!(t.params["relativeHorizontal"], json!(0.1));
 }

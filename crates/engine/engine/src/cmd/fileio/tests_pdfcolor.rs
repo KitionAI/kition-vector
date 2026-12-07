@@ -46,7 +46,7 @@ fn a_cmyk_pdf_opens_as_a_cmyk_document_with_its_spot_swatch() {
 #[test]
 fn color_mode_opens_the_file_in_the_mode_asked_for() {
     let mut s = Session::new();
-    s.execute("file.open", &json!({"name": "press.pdf", "dataBase64": cmyk_pdf(), "colorMode": "RGB"})).unwrap();
+    s.execute("file.open", &json!({"name": "press.pdf", "dataBase64": cmyk_pdf(), "colorMode": "rgb"})).unwrap();
     assert_eq!(s.active().unwrap().doc.color_mode, ColorMode::Rgb);
     let f = fills(&s);
     // Converted as Document Color Mode does: no CMYK left, greys stay grey.

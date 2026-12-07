@@ -614,7 +614,7 @@ mod tests {
         let n = node(&s, id);
         assert_eq!(n.appearance.effects.len(), 1);
         assert_eq!(n.appearance.effects[0].params["x"], json!(3));
-        assert_eq!(n.appearance.effects[0].params["opacity"], json!(75.0));
+        assert_eq!(n.appearance.effects[0].params["opacity"], json!(0.75));
         s.execute("edit.undo", &json!({})).unwrap();
         assert!(node(&s, id).appearance.effects.is_empty());
         assert!(s.execute("effect.apply", &json!({"effect": "nope"})).is_err());

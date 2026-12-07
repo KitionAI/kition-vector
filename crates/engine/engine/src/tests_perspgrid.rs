@@ -35,7 +35,7 @@ fn grid_get_reports_the_model_the_define_fields_and_the_station_point() {
     let mut s = session();
     let r = run(&mut s, "perspective.grid.get", json!({}));
     assert_eq!(r["defined"], json!(false), "the default grid until one is set");
-    assert_eq!(r["grid"]["kind"], json!(2));
+    assert_eq!(r["grid"]["kind"], json!("twoPoint"));
     assert_eq!(r["define"]["name"], json!("[2P-Normal View]"));
     assert_eq!((r["define"]["angle"].clone(), r["define"]["units"].clone()), (json!(45.0), json!("points")));
     let g = grid(&s);
@@ -43,14 +43,14 @@ fn grid_get_reports_the_model_the_define_fields_and_the_station_point() {
     assert!(near(r["station"]["distance"].as_f64().unwrap(), (g.vp_right - g.vp_left) / 2.0));
     // A query: nothing to undo.
     assert_eq!(undo_len(&s), 0);
-    run(&mut s, "perspective.grid.preset", json!({"kind": 1}));
+    run(&mut s, "perspective.grid.preset", json!({"kind": "onePoint"}));
     assert_eq!(run(&mut s, "perspective.grid.get", json!({}))["defined"], json!(true));
 }
 
 #[test]
 fn define_sets_the_grid_from_the_dialog_fields_in_one_undo_step() {
     let mut s = session();
-    run(&mut s, "perspective.grid.preset", json!({"kind": 2}));
+    run(&mut s, "perspective.grid.preset", json!({"kind": "twoPoint"}));
     let before = grid(&s);
     let n = undo_len(&s);
     let r = run(
@@ -74,7 +74,15 @@ fn define_sets_the_grid_from_the_dialog_fields_in_one_undo_step() {
     s.execute("edit.undo", &json!({})).unwrap();
     assert_eq!(grid(&s), before);
     // Bad values are refused and change nothing.
-    for bad in [json!({"angle": 0}), json!({"distance": -1}), json!({"units": "parsecs"}), json!({"kind": 5}), json!({"rightColor": "red"})] {
+    for bad in [
+        json!({"angle": 0}),
+        json!({"distance": -1}),
+        json!({"units": "parsecs"}),
+        json!({"units": "Inches"}),
+        json!({"kind": 5}),
+        json!({"kind": 2}),
+        json!({"rightColor": "red"}),
+    ] {
         assert!(s.execute("perspective.grid.define", &bad).is_err(), "{bad}");
     }
     assert_eq!(grid(&s), before);
@@ -83,13 +91,13 @@ fn define_sets_the_grid_from_the_dialog_fields_in_one_undo_step() {
 #[test]
 fn define_switches_the_type_around_the_station_point() {
     let mut s = session();
-    run(&mut s, "perspective.grid.preset", json!({"kind": 2}));
+    run(&mut s, "perspective.grid.preset", json!({"kind": "twoPoint"}));
     let st = grid(&s).station();
-    run(&mut s, "perspective.grid.define", json!({"kind": 1}));
+    run(&mut s, "perspective.grid.define", json!({"kind": "onePoint"}));
     let g = grid(&s);
     assert_eq!(g.kind, 1);
     assert!(near(g.vp_left, st.x) && near(g.distance, st.distance), "one-point looks straight at the station's centre of vision");
-    run(&mut s, "perspective.grid.define", json!({"kind": 3, "thirdVp": [0, 500]}));
+    run(&mut s, "perspective.grid.define", json!({"kind": "threePoint", "thirdVp": [0, 500]}));
     let g = grid(&s);
     // In Define Grid's points: 500 pt is 666.67 px.
     assert!(near(g.vp_vertical[0], g.station().x) && near(g.horizon - g.vp_vertical[1], 500.0 * 96.0 / 72.0));
@@ -98,7 +106,7 @@ fn define_switches_the_type_around_the_station_point() {
 #[test]
 fn grid_definition_fields_survive_a_native_round_trip() {
     let mut s = session();
-    run(&mut s, "perspective.grid.define", json!({"units": "cm", "scale": [1, 4], "angle": 40, "groundColor": "#123456", "opacity": 0.2}));
+    run(&mut s, "perspective.grid.define", json!({"units": "centimeters", "scale": [1, 4], "angle": 40, "groundColor": "#123456", "opacity": 0.2}));
     let doc = s.doc().unwrap().doc.clone();
     kition_vector_testkit::invariants::check_native_roundtrip_exact(&doc).unwrap();
     let back = kdm_model::file::load(&kdm_model::file::save(&doc)).unwrap();
@@ -132,7 +140,7 @@ fn built_in_views_apply_by_name_or_type() {
     run(&mut s, "perspective.grid.preset", json!({"name": "[2P-low view]"}));
     let low = grid(&s);
     assert_eq!((low.name.as_str(), low.kind, low.visible), ("[2P-Low View]", 2, true));
-    run(&mut s, "perspective.grid.preset", json!({"kind": 2}));
+    run(&mut s, "perspective.grid.preset", json!({"kind": "twoPoint"}));
     let normal = grid(&s);
     assert_eq!(normal.name, "[2P-Normal View]");
     assert!(low.origin[1] - low.horizon < normal.origin[1] - normal.horizon, "the low view's horizon is nearer the ground");
@@ -143,17 +151,17 @@ fn built_in_views_apply_by_name_or_type() {
 #[test]
 fn presets_save_rename_delete_and_protect_the_built_in_ones() {
     let mut s = session();
-    run(&mut s, "perspective.grid.preset", json!({"kind": 3}));
+    run(&mut s, "perspective.grid.preset", json!({"kind": "threePoint"}));
     run(&mut s, "perspective.grid.define", json!({"angle": 35, "opacity": 0.3}));
     // Save Grid as Preset: the document's grid under a name, not an undo step.
     let n = undo_len(&s);
     let r = run(&mut s, "perspective.presets.save", json!({"name": "Tower"}));
-    assert_eq!((r["name"].clone(), r["created"].clone(), r["definition"]["kind"].clone()), (json!("Tower"), json!(true), json!(3)));
+    assert_eq!((r["name"].clone(), r["created"].clone(), r["definition"]["kind"].clone()), (json!("Tower"), json!(true), json!("threePoint")));
     assert_eq!(undo_len(&s), n);
     let saved = &s.prefs.perspective_presets[0];
     assert!((saved.angle - 35.0).abs() < 1e-9 && saved.opacity == 30.0);
     // A grid with its fields is that preset; changing one makes it custom again.
-    run(&mut s, "perspective.grid.preset", json!({"kind": 2}));
+    run(&mut s, "perspective.grid.preset", json!({"kind": "twoPoint"}));
     run(&mut s, "perspective.grid.preset", json!({"name": "tower"}));
     assert_eq!(grid(&s).name, "Tower");
     assert!((grid(&s).viewing_angle() - 35.0).abs() < 1e-9);
@@ -228,7 +236,7 @@ fn drag(s: &mut Session, tool: &str, from: Point, to: Point) {
 #[test]
 fn view_options_toggle_without_undo_steps_and_survive_presets() {
     let mut s = session();
-    run(&mut s, "perspective.grid.preset", json!({"kind": 2}));
+    run(&mut s, "perspective.grid.preset", json!({"kind": "twoPoint"}));
     let n = undo_len(&s);
     let g = grid(&s);
     assert!(g.snap && !g.locked && !g.lock_station && !g.rulers, "Snap to Grid is on by default");
@@ -251,7 +259,7 @@ fn view_options_toggle_without_undo_steps_and_survive_presets() {
 #[test]
 fn lock_grid_keeps_the_widgets_still_but_planes_switch() {
     let mut s = session();
-    run(&mut s, "perspective.grid.preset", json!({"kind": 2}));
+    run(&mut s, "perspective.grid.preset", json!({"kind": "twoPoint"}));
     run(&mut s, "perspective.grid.lock", json!({"on": true}));
     let g = grid(&s);
     let n = undo_len(&s);
@@ -270,7 +278,7 @@ fn lock_grid_keeps_the_widgets_still_but_planes_switch() {
 #[test]
 fn lock_station_point_swings_the_other_vanishing_point() {
     let mut s = session();
-    run(&mut s, "perspective.grid.preset", json!({"kind": 2}));
+    run(&mut s, "perspective.grid.preset", json!({"kind": "twoPoint"}));
     let g = grid(&s);
     let st = g.station();
     // Unlocked: only the dragged point moves (the viewing angle stays).
@@ -290,7 +298,7 @@ fn lock_station_point_swings_the_other_vanishing_point() {
 #[test]
 fn snap_to_grid_lands_drawn_and_moved_art_on_gridlines() {
     let mut s = session();
-    run(&mut s, "perspective.grid.preset", json!({"kind": 2}));
+    run(&mut s, "perspective.grid.preset", json!({"kind": "twoPoint"}));
     let g = grid(&s);
     let on_line = |v: f64| (v / g.cell - (v / g.cell).round()).abs() < 1e-6;
     // A corner a little off the gridlines (within a quarter cell) is drawn on them.
@@ -320,7 +328,7 @@ fn snap_to_grid_lands_drawn_and_moved_art_on_gridlines() {
 #[test]
 fn grid_overlays_use_the_colours_opacity_and_rulers() {
     let mut s = session();
-    run(&mut s, "perspective.grid.preset", json!({"kind": 2}));
+    run(&mut s, "perspective.grid.preset", json!({"kind": "twoPoint"}));
     run(&mut s, "perspective.grid.define", json!({"leftColor": "#102030", "opacity": 0.2}));
     let ov = s.overlays(ViewInfo::default());
     assert!(ov.iter().any(|o| matches!(o, Overlay::GridLine { color: [0x10, 0x20, 0x30, 51], .. })));
@@ -333,7 +341,7 @@ fn grid_overlays_use_the_colours_opacity_and_rulers() {
 #[test]
 fn snapped_moves_keep_objects_on_a_plane_together() {
     let mut s = session();
-    run(&mut s, "perspective.grid.preset", json!({"kind": 2}));
+    run(&mut s, "perspective.grid.preset", json!({"kind": "twoPoint"}));
     let g = grid(&s);
     let rect_at = |s: &mut Session, u: f64, v: f64| {
         let (a, b) = (g.to_page(Plane::Left, Point::new(u, v)).unwrap(), g.to_page(Plane::Left, Point::new(u + g.cell, v + g.cell)).unwrap());
@@ -391,7 +399,7 @@ fn click(s: &mut Session, p: Point, view: ViewInfo) {
 #[test]
 fn the_plane_widget_stays_on_screen_and_takes_clicks_with_any_tool() {
     let mut s = session();
-    run(&mut s, "perspective.grid.preset", json!({"kind": 2}));
+    run(&mut s, "perspective.grid.preset", json!({"kind": "twoPoint"}));
     let view = windowed();
     // In the window's top-left corner, whatever part of the document shows.
     let p = face(&s, view, WidgetCorner::TopLeft, Plane::Right);
@@ -430,7 +438,7 @@ fn digit_keys_pick_the_plane_while_the_grid_shows() {
     let mut s = session();
     let view = ViewInfo::default();
     assert!(!s.tool_claims_key(ToolKey::Digit(2), view), "no grid shown: the digit is free");
-    run(&mut s, "perspective.grid.preset", json!({"kind": 2}));
+    run(&mut s, "perspective.grid.preset", json!({"kind": "twoPoint"}));
     for (n, plane) in [(1, Plane::Left), (2, Plane::Ground), (3, Plane::Right), (4, Plane::None)] {
         assert!(s.tool_claims_key(ToolKey::Digit(n), view));
         s.tool_key(ToolKey::Digit(n), Mods::default(), view).unwrap();
@@ -442,7 +450,7 @@ fn digit_keys_pick_the_plane_while_the_grid_shows() {
 #[test]
 fn ground_level_points_move_the_whole_grid() {
     let mut s = session();
-    run(&mut s, "perspective.grid.preset", json!({"kind": 2}));
+    run(&mut s, "perspective.grid.preset", json!({"kind": "twoPoint"}));
     let g = grid(&s);
     let o = Point::new(g.origin[0], g.origin[1]);
     // The left ground-level point sits 24 px from the origin along the left wall's ground line.
@@ -474,7 +482,7 @@ fn gesture_mods(s: &mut Session, from: Point, to: Point, mods: Mods) {
 #[test]
 fn extents_cell_size_and_vanishing_points_follow_their_widgets() {
     let mut s = session();
-    run(&mut s, "perspective.grid.preset", json!({"kind": 2}));
+    run(&mut s, "perspective.grid.preset", json!({"kind": "twoPoint"}));
     let g = grid(&s);
     // The right extent alone.
     let er = g.to_page(Plane::Right, Point::new(g.extent, 0.0)).unwrap();

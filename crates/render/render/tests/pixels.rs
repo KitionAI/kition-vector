@@ -340,13 +340,13 @@ fn drop_shadow_darkens_offset_region() {
 
 #[test]
 fn roughen_is_deterministic_and_seeded() {
-    let p = json!({"size": 10, "detail": 20, "relative": true, "seed": 3});
+    let p = json!({"relativeSize": 0.1, "detail": 20, "relative": true, "seed": 3});
     let a = render(&with_effect("distort.roughen", p.clone()));
     let b = render(&with_effect("distort.roughen", p));
     assert_eq!(a, b, "roughen is not deterministic");
-    let c = render(&with_effect("distort.roughen", json!({"size": 10, "detail": 20, "relative": true, "seed": 4})));
+    let c = render(&with_effect("distort.roughen", json!({"relativeSize": 0.1, "detail": 20, "relative": true, "seed": 4})));
     assert!(diff(&a, &c).max > 100, "seed has no effect");
-    let plain = render(&with_effect("distort.roughen", json!({"size": 0, "detail": 20})));
+    let plain = render(&with_effect("distort.roughen", json!({"relativeSize": 0, "detail": 20})));
     assert!(diff(&a, &plain).max > 100, "roughen does nothing");
 }
 
@@ -356,7 +356,7 @@ fn geometry_effects_render_without_panicking() {
         ("distort.zigZag", json!({"size": 5, "ridges": 4})),
         ("distort.puckerBloat", json!({"amount": 0.5})),
         ("distort.twist", json!({"angle": 45})),
-        ("distort.tweak", json!({"h": 10, "v": 10, "seed": 1})),
+        ("distort.tweak", json!({"relativeHorizontal": 0.1, "relativeVertical": 0.1, "seed": 1})),
         ("stylize.roundCorners", json!({"radius": 8})),
         ("stylize.innerGlow", json!({})),
         ("stylize.outerGlow", json!({})),
@@ -372,7 +372,7 @@ fn geometry_effects_render_without_panicking() {
 
 #[test]
 fn hidden_effect_is_ignored() {
-    let mut d = with_effect("distort.roughen", json!({"size": 20, "seed": 1}));
+    let mut d = with_effect("distort.roughen", json!({"relativeSize": 0.2, "seed": 1}));
     let l = d.layers[0].id;
     let id = d.children(Some(l)).unwrap()[0].id;
     d.node_mut(id).unwrap().appearance.effects[0].visible = false;

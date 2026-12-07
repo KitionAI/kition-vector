@@ -40,7 +40,7 @@ pub fn join(p: &Value, key: &str) -> kition_vector_pathops::Join {
 
 /// "smooth" (default) vs "corner" points.
 pub fn smooth_points(p: &Value) -> bool {
-    !text(p, "points", "smooth").eq_ignore_ascii_case("corner")
+    text(p, "points", "smooth") != "corner"
 }
 
 /// Deterministic hash noise in [-1, 1] for (seed, a, b, c).

@@ -78,13 +78,13 @@ fn the_preference_applies_when_the_param_is_absent() {
 fn relative_distances_and_fill_and_stroke_effects() {
     let mut s = session();
     let id = id_of(&run(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 100, "height": 100})));
-    // Relative Roughen is a percentage of the size: it stays; an absolute one is a distance.
-    run(&mut s, "effect.apply", json!({"effect": "distort.roughen", "params": {"size": 5, "relative": true}}));
+    // Relative Roughen is a ratio of the size: it stays; an absolute one is a distance.
+    run(&mut s, "effect.apply", json!({"effect": "distort.roughen", "params": {"relativeSize": 0.05, "relative": true}}));
     run(&mut s, "effect.apply", json!({"effect": "distort.zigZag", "params": {"size": 4, "relative": false}}));
     run(&mut s, "effect.apply", json!({"effect": "path.offsetPath", "params": {"offset": 3}, "item": 1}));
     run(&mut s, "object.transformEach", json!({"scaleH": 3, "scaleV": 3, "strokes": true}));
     let a = node(&s, id).appearance;
-    assert_eq!(a.effects[0].params["size"], json!(5));
+    assert_eq!(a.effects[0].params["relativeSize"], json!(0.05));
     assert_eq!(a.effects[1].params["size"], json!(12.0));
     assert_eq!(a.items[1].effects()[0].params["offset"], json!(9.0), "the stroke's own effect");
 }

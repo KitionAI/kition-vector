@@ -78,7 +78,7 @@ impl PerspectiveGrid {
     /// screen pixel.
     pub fn ruler_overlays(&self, tol: f64) -> Vec<Overlay> {
         let Some(h) = self.homography(Plane::Left) else { return vec![] };
-        let unit = Unit::named(&self.units).unwrap_or_default();
+        let unit = Unit::from_key(&self.units).unwrap_or_default();
         let ratio = unit.px() * self.scale[0] / self.scale[1];
         let color = [0x40, 0x40, 0x40];
         let mut out = vec![];

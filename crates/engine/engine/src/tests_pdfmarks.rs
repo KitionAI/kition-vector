@@ -50,9 +50,9 @@ fn printer_marks_print_in_registration_with_no_warning() {
     assert!(warnings.is_empty(), "{warnings:?}");
     assert!(String::from_utf8_lossy(&bytes).contains("/Separation/All"));
     let (media, bleed, _) = boxes(&bytes);
-    // Japanese marks start at the 9 px bleed and reach 18 px (+ their weight) beyond it; the
-    // boxes are in points.
-    assert_eq!((bleed.width(), media.width()), (88.5, 0.75 * (100.0 + 2.0 * (9.0 + 18.0 + 0.25))), "the sheet holds the marks: {media:?}");
+    // Japanese marks start at the 9 px bleed and reach 18 px (+ their weight, 0.25 pt = ⅓ px)
+    // beyond it; the boxes are in points: 0.75 × (100 + 2 × (9 + 18 + ⅓)) = 116.
+    assert_eq!((bleed.width(), media.width()), (88.5, 116.0), "the sheet holds the marks: {media:?}");
     let v = s.execute("file.pdfSettings", &json!({"marks": marks, "bleed": {"top": 9}, "includeDocument": true})).unwrap();
     assert_eq!(v["warnings"], json!([]));
 }

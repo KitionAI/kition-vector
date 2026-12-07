@@ -38,7 +38,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Define Perspective Grid",
             [],
             None,
-            "{name?: preset name (\"\" = custom), kind?: 1|2|3, units?: unit name (points, pixels, inches, centimeters, millimeters…), scale?: [artboard, real world], gridline?: gridline every, angle?: viewing angle (0–90°), distance?: viewing distance, horizonHeight?: above the ground level, thirdVp?: [x right, y up] from the centre of vision (3-point), leftColor?, rightColor?, groundColor?: \"#rrggbb\", opacity?: 0–100} lengths are real-world lengths in `units` at `scale`; missing fields keep the grid's (see perspective.grid.get define). Only what changes changes: a new type, angle or distance moves the vanishing points around the station point. One undo step → the new define fields",
+            "{name?: preset name (\"\" = custom), kind?: \"onePoint\"|\"twoPoint\"|\"threePoint\", units?: \"points\"|\"picas\"|\"inches\"|\"millimeters\"|\"centimeters\"|\"pixels\"|\"feetInches\"|\"meters\"|\"yards\"|\"feet\", scale?: [artboard, real world], gridline?: gridline every, angle?: viewing angle (0–90°), distance?: viewing distance, horizonHeight?: above the ground level, thirdVp?: [x right, y up] from the centre of vision (3-point), leftColor?, rightColor?, groundColor?: kdm.Color or \"#RRGGBB\", opacity?: 0–1 (ratio)} lengths are real-world lengths in `units` at `scale`; missing fields keep the grid's (see perspective.grid.get define). Only what changes changes: a new type, angle or distance moves the vanishing points around the station point. One undo step → the new define fields",
             has_doc,
             grid_define
         ),
@@ -245,10 +245,11 @@ fn grid_define(s: &mut Session, p: &Value) -> Result<Value> {
 /// the attached objects stay attached).
 pub(crate) fn grid_preset(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "perspective.grid.preset";
-    let name = match (str_param(p, "name"), p.get("kind").and_then(Value::as_u64)) {
+    let kind = str_param(p, "kind").and_then(kition_vector_tools::distort::perspective::point_kind::parse);
+    let name = match (str_param(p, "name"), kind) {
         (Some(n), _) => n.to_string(),
-        (None, Some(k @ 1..=3)) => PerspectiveGrid::normal(k as u8, LETTER).name,
-        _ => return Err(bad(C, "kind must be 1, 2 or 3, or give a preset `name` (see perspective.presets.list)")),
+        (None, Some(k)) => PerspectiveGrid::normal(k, LETTER).name,
+        _ => return Err(bad(C, "kind must be onePoint, twoPoint or threePoint, or give a preset `name` (see perspective.presets.list)")),
     };
     let old = grid_of(&s.doc()?.doc);
     let ab = s.doc()?.doc.artboards.first().map(|a| a.rect).ok_or_else(|| EngineError::Other("no artboard".into()))?;

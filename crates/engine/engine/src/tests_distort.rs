@@ -286,7 +286,7 @@ fn a_hidden_grid_stays_hidden_back_from_a_temporary_tool() {
 #[test]
 fn grid_preset_and_set_are_undoable() {
     let mut s = session();
-    s.execute("perspective.grid.preset", &json!({"kind": 3})).unwrap();
+    s.execute("perspective.grid.preset", &json!({"kind": "threePoint"})).unwrap();
     assert_eq!(grid(&s).kind, 3);
     s.execute("perspective.grid.set", &json!({"cell": 40, "horizon": 200})).unwrap();
     assert_eq!((grid(&s).cell, grid(&s).horizon), (40.0, 200.0));
@@ -297,13 +297,13 @@ fn grid_preset_and_set_are_undoable() {
     assert!(s.execute("perspective.grid.preset", &json!({"kind": 4})).is_err());
     // The grid is saved with the document.
     let saved = serde_json::to_value(&*s.doc().unwrap().doc).unwrap();
-    assert_eq!(saved["unknown"]["perspectiveGrid"]["kind"], json!(3));
+    assert_eq!(saved["unknown"]["perspectiveGrid"]["kind"], json!("threePoint"));
 }
 
 #[test]
 fn attach_projects_onto_the_plane_and_releases() {
     let mut s = session();
-    s.execute("perspective.grid.preset", &json!({"kind": 2})).unwrap();
+    s.execute("perspective.grid.preset", &json!({"kind": "twoPoint"})).unwrap();
     let a = rect(&mut s, 450.0, 300.0, 100.0, 100.0);
     s.execute("perspective.attach", &json!({"ids": [a.0], "plane": "right"})).unwrap();
     let g = grid(&s);
@@ -330,7 +330,7 @@ fn attach_projects_onto_the_plane_and_releases() {
 #[test]
 fn rectangle_tool_draws_in_perspective_on_the_active_plane() {
     let mut s = session();
-    s.execute("perspective.grid.preset", &json!({"kind": 2})).unwrap();
+    s.execute("perspective.grid.preset", &json!({"kind": "twoPoint"})).unwrap();
     s.execute("perspective.plane.set", &json!({"plane": "left"})).unwrap();
     // Snap to Grid (on by default) would move the dragged corners onto gridlines.
     s.execute("perspective.grid.snap", &json!({"on": false})).unwrap();
@@ -354,7 +354,7 @@ fn rectangle_tool_draws_in_perspective_on_the_active_plane() {
 #[test]
 fn perspective_selection_moves_within_the_plane() {
     let mut s = session();
-    s.execute("perspective.grid.preset", &json!({"kind": 2})).unwrap();
+    s.execute("perspective.grid.preset", &json!({"kind": "twoPoint"})).unwrap();
     let a = rect(&mut s, 450.0, 380.0, 60.0, 60.0);
     s.execute("perspective.attach", &json!({"ids": [a.0], "plane": "right"})).unwrap();
     // Snap to Grid (on by default) would land the moved edges on gridlines.
@@ -376,7 +376,7 @@ fn perspective_selection_moves_within_the_plane() {
 #[test]
 fn perspective_move_attaches_loose_objects_to_the_given_plane() {
     let mut s = session();
-    s.execute("perspective.grid.preset", &json!({"kind": 1})).unwrap();
+    s.execute("perspective.grid.preset", &json!({"kind": "onePoint"})).unwrap();
     let a = rect(&mut s, 250.0, 380.0, 50.0, 50.0);
     s.execute("perspective.move", &json!({"ids": [a.0], "from": [260, 390], "to": [270, 390], "plane": "ground"})).unwrap();
     assert_eq!(grid(&s).attached_plane(a), Some(Plane::Ground));

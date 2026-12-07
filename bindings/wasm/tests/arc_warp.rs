@@ -28,7 +28,7 @@ fn ink(doc: &VectorDocument) -> (Vec<Option<usize>>, [usize; 4]) {
     (tops, b)
 }
 
-fn warped(style: &str, bend: i32) -> VectorDocument {
+fn warped(style: &str, bend: f64) -> VectorDocument {
     let mut doc = VectorDocument::create("band.kvector", 800, 600).unwrap();
     run(&mut doc, "shape.rectangle", json!({ "x": 200, "y": 250, "width": 400, "height": 100 }));
     run(&mut doc, "paint.setFill", json!({ "color": "#1d3557" }));
@@ -39,15 +39,15 @@ fn warped(style: &str, bend: i32) -> VectorDocument {
 
 #[test]
 fn an_arc_keeps_the_band_and_bends_up() {
-    let (tops, b) = ink(&warped("arc", 20));
+    let (tops, b) = ink(&warped("arc", 0.2));
     let width = b[2] - b[0];
     assert!((380..=440).contains(&width), "the arc is about as wide as the band ({width}): {b:?}");
     // Positive bend: the middle is higher than the ends, as Arch does.
     let (middle, left, right) = (tops[400].unwrap(), tops[240].unwrap(), tops[560].unwrap());
     assert!(middle + 10 < left && middle + 10 < right, "the middle ({middle}) is above the ends ({left}, {right})");
-    let (arch, _) = ink(&warped("arch", 20));
+    let (arch, _) = ink(&warped("arch", 0.2));
     assert!(arch[400].unwrap() < arch[210].unwrap(), "Arch bends up too");
     // A negative bend arches down.
-    let (tops, _) = ink(&warped("arc", -20));
+    let (tops, _) = ink(&warped("arc", -0.2));
     assert!(tops[400].unwrap() > tops[240].unwrap() + 10 && tops[400].unwrap() > tops[560].unwrap() + 10, "a negative bend sags");
 }

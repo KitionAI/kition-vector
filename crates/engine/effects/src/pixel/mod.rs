@@ -189,12 +189,12 @@ pub struct PixelSpace {
 pub(crate) fn parse(id: &str, p: &Value) -> Option<PixelFx> {
     let quality = |levels: [(&str, u32); 3], default: u32| {
         let q = text(p, "quality", "");
-        levels.iter().find(|(name, _)| name.eq_ignore_ascii_case(q)).map_or(default, |(_, v)| *v)
+        levels.iter().find(|(name, _)| *name == q).map_or(default, |(_, v)| *v)
     };
     Some(match id {
         "blur.radial" => PixelFx::RadialBlur {
             amount: num(p, "amount", 10.0).clamp(1.0, 100.0),
-            zoom: text(p, "method", "spin").eq_ignore_ascii_case("zoom"),
+            zoom: text(p, "method", "spin") == "zoom",
             passes: quality([("draft", 4), ("good", 6), ("best", 8)], 6),
         },
         "blur.smart" => PixelFx::SmartBlur {
@@ -271,7 +271,7 @@ pub(crate) fn parse(id: &str, p: &Value) -> Option<PixelFx> {
                 .map(|(k, d)| num(p, k, d).clamp(-360.0, 360.0)),
         },
         "pixelate.crystallize" => PixelFx::Crystallize { cell: num(p, "cellSize", 10.0).clamp(3.0, 300.0) },
-        "pixelate.mezzotint" => PixelFx::Mezzotint { kind: Mezzotint::parse(text(p, "type", "fineDots")) },
+        "pixelate.mezzotint" => PixelFx::Mezzotint { kind: Mezzotint::parse(text(p, "kind", "fineDots")) },
         "pixelate.pointillize" => PixelFx::Pointillize { cell: num(p, "cellSize", 5.0).clamp(3.0, 300.0) },
         "texture.craquelure" => PixelFx::Craquelure {
             spacing: num(p, "crackSpacing", 15.0).clamp(2.0, 100.0),
@@ -281,7 +281,7 @@ pub(crate) fn parse(id: &str, p: &Value) -> Option<PixelFx> {
         "texture.grain" => PixelFx::Grain {
             intensity: num(p, "intensity", 40.0).clamp(0.0, 100.0),
             contrast: num(p, "contrast", 50.0).clamp(0.0, 100.0),
-            kind: Grain::parse(text(p, "grainType", "regular")),
+            kind: Grain::parse(text(p, "kind", "regular")),
         },
         "texture.mosaicTiles" => PixelFx::MosaicTiles {
             tile: num(p, "tileSize", 12.0).clamp(2.0, 100.0),
@@ -303,10 +303,9 @@ pub(crate) fn parse(id: &str, p: &Value) -> Option<PixelFx> {
             light: Light::parse(text(p, "lightDirection", "top")),
             invert: flag(p, "invert", false),
         },
-        "video.deinterlace" => PixelFx::DeInterlace {
-            even: text(p, "eliminate", "odd").eq_ignore_ascii_case("even"),
-            interpolate: text(p, "create", "duplication").eq_ignore_ascii_case("interpolation"),
-        },
+        "video.deinterlace" => {
+            PixelFx::DeInterlace { even: text(p, "eliminate", "odd") == "even", interpolate: text(p, "create", "duplication") == "interpolation" }
+        }
         "video.ntscColors" => PixelFx::NtscColors,
         _ => return None,
     })
@@ -437,7 +436,7 @@ impl PixelFx {
 /// The entry of `all` whose value in `table` (the same order) is `value`, any case; `default`
 /// otherwise.
 fn pick<T: Copy>(table: &[(&str, &str)], all: &[T], value: &str, default: T) -> T {
-    table.iter().zip(all).find(|((_, v), _)| v.eq_ignore_ascii_case(value)).map_or(default, |(_, t)| *t)
+    table.iter().zip(all).find(|((_, v), _)| *v == value).map_or(default, |(_, t)| *t)
 }
 
 /// `data` as `w` × `h` RGBA pixels, `None` when it isn't that size (or is empty).

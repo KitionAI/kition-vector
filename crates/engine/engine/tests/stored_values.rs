@@ -289,7 +289,7 @@ fn a_path_text_gradient_and_image_are_stored_as_the_rules_give() {
 
     // The marks of a character in the default look, and of a paragraph's break.
     let plain = json!({
-        "fontFamily": "Source Sans 3", "fontStyle": "Regular", "size": 12, "tracking": 0, "baselineShift": 0, "hScale": 100, "vScale": 100,
+        "fontFamily": "Source Sans 3", "fontStyle": "Regular", "fontSize": 12, "tracking": 0, "baselineShift": 0, "hScale": 1, "vScale": 1,
         "rotation": 0, "fill": {"kind": "solid", "color": rgb(0, 0, 0)}, "stroke": {"kind": "none"}, "strokeWidth": 0, "underline": false,
         "strikethrough": false, "allCaps": false
     });
@@ -426,13 +426,13 @@ fn every_feature() -> (Document, Vec<String>) {
             "id": b, "name": "Every stroke option", "opacity": 0.5, "blend": "multiply", "isolate": true, "knockout": "on", "knockoutShape": true,
             "bboxAngle": 15,
             "attrs": {"showCenter": true, "imageMap": "rectangle", "url": "https://example.com", "note": "A note", "data": [{"name": "k", "value": "v"}]},
-            "slice": {"kind": "noImage", "text": "Cell", "background": "#336699", "align": "center", "verticalAlign": "center"},
+            "slice": {"kind": "noImage", "text": "Cell", "background": {"kind": "color", "color": {"rgb": "#336699"}}, "align": "center", "verticalAlign": "center"},
             "perspective": {"plane": "left", "depth": 4, "projection": [1, 0, 0, 0, 1, 0, 0, 0, 1]},
             "wrap": {"offset": 6, "invert": true},
             "appearance": {
                 "items": [
                     {"kind": "fill", "paint": {"kind": "solid", "color": {"lab": [50, 20, -30]}}, "opacity": 0.8, "blend": "screen",
-                     "hidden": true, "overprint": true, "effects": [{"id": "distort.roughen", "params": {"size": 2}}]},
+                     "hidden": true, "overprint": true, "effects": [{"id": "distort.roughen", "params": {"relativeSize": 0.02}}]},
                     {"kind": "stroke", "paint": {"kind": "solid", "color": {"gray": 0.4}, "swatch": "Brand", "tint": 0.5}, "width": 3,
                      "cap": "round", "join": "bevel", "miterLimit": 4, "align": "inside", "dash": {"pattern": [4, 2], "offset": 1, "alignCorners": true},
                      "startArrow": "circle", "endArrow": "triangle", "arrowScale": [0.5, 1.5],
@@ -474,7 +474,7 @@ fn every_feature() -> (Document, Vec<String>) {
         {"id": b + 8, "name": "Mirror repeat", "kind": {"kind": "repeat", "repeatKind": {"kind": "mirror", "angle": 90, "center": {"x": 500, "y": 600}},
             "source": [small(b + 9, 480.0)]}},
         {"id": b + 10, "name": "Linked picture", "kind": {"kind": "image", "key": picture, "width": 2, "height": 2, "xf": [1, 0, 0, 1, 450, 640],
-            "link": {"path": "/pictures/picture.png", "relative": "picture.png", "modified": 1_764_927_000_000_u64, "size": 75, "hash": "00ff", "page": 1},
+            "link": {"path": "/pictures/picture.png", "relative": "picture.png", "modified": "2025-12-05T09:30:00Z", "size": 75, "hash": "00ff", "page": 1},
             "placement": {"preserve": "fit", "align": "topLeft", "clip": true}}},
         {
             "id": b + 11, "name": "Shaper group",
@@ -526,7 +526,7 @@ fn every_feature() -> (Document, Vec<String>) {
         json!({"name": "Freeform", "paint": {
             "kind": "gradient",
             "gradient": {"kind": "freeform", "stops": [{"offset": 0, "color": red, "swatch": "Brand", "tint": 0.5}, {"offset": 1, "color": {"gray": 0}}]},
-            "angle": 0, "geom": {"start": {"x": 0, "y": 0}, "end": {"x": 10, "y": 0}, "aspect": 2, "focal": {"x": 1, "y": 1}},
+            "angle": 0, "geometry": {"start": {"x": 0, "y": 0}, "end": {"x": 10, "y": 0}, "aspect": 2, "focal": {"x": 1, "y": 1}},
             "freeform": {"points": [{"at": {"x": 0, "y": 0}, "color": {"rgb": "#00FF00"}, "opacity": 0.5, "spread": 0.3},
                                     {"at": {"x": 5, "y": 5}, "color": {"rgb": "#0000FF"}}],
                          "lines": [[0, 1]], "mode": "lines"}
@@ -642,7 +642,7 @@ fn an_f32_is_stored_as_the_shortest_decimal_that_names_it_and_reads_back_the_sam
     assert_eq!(node["appearance"]["items"][0]["paint"]["color"], json!({"rgb": "#CC264D"}));
     assert_eq!(node["props"], json!({"opacity": 0.15}));
     let text = kdm_model::file::content_text(&kdm_model::file::save(&doc));
-    assert!(text.contains(r#""r":0.8,"#) || text.contains(r#""r":0.8}"#), "{text}");
+    assert!(text.contains(r#""opacity":0.15}"#), "{text}");
 
     let back = kdm_model::file::load(&kdm_model::file::save(&doc)).unwrap();
     let mut found = None;

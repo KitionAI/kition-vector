@@ -11,7 +11,7 @@
 use std::collections::HashSet;
 
 use kition_vector_doc::slices::SliceArea;
-use kition_vector_doc::{CellAlign, CellVAlign, Document, NodeId, NodeKind, SliceKind};
+use kition_vector_doc::{CellAlign, CellBackground, CellVAlign, Document, NodeId, NodeKind, SliceKind};
 use kition_vector_geom::Rect;
 use kition_vector_render::AntiAlias;
 use kition_vector_render::encode::quantize::{self, Dither, Indexed, PaletteOptions, Reduction};
@@ -944,10 +944,9 @@ fn page(doc: &Document, stem: &str, (w, h): (u32, u32), placed: &[(Option<&Cell>
                 }
             }
             None => {
-                let bg = match o.background.as_str() {
-                    "" => String::new(),
-                    "matte" if !matte.is_empty() => format!(" background: {matte};"),
-                    c if c.starts_with('#') => format!(" background: {};", attr(c)),
+                let bg = match &o.background {
+                    CellBackground::Matte if !matte.is_empty() => format!(" background: {matte};"),
+                    CellBackground::Color { color } => format!(" background: {};", attr(&color.to_hex())),
                     _ => String::new(),
                 };
                 let justify = match o.h_align {

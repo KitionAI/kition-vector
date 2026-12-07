@@ -16,8 +16,8 @@ fn halftone_turns_art_into_dots_by_tone() {
     assert!(s.doc().unwrap().doc.node(id).is_none(), "the original is replaced");
     let g = node(&s, NodeId(r["id"].as_u64().unwrap()));
     let dots = r["dots"].as_u64().unwrap();
-    // 60 pt at 18 lpi (4 pt cells) turned 45°: about 225 cells, all black.
-    assert!((180..=320).contains(&dots), "{dots}");
+    // 60 px at 18 lpi (5⅓ px cells at 96 px to the inch) turned 45°: about 127 cells, all black.
+    assert!((101..=180).contains(&dots), "{dots}");
     let ch = g.children().unwrap();
     assert_eq!(ch.len(), 1);
     let (pd, b) = (ch[0].path_data().unwrap(), ch[0].geometric_bounds().unwrap());

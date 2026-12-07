@@ -399,7 +399,7 @@ pub fn validate(key: &str, v: &Value) -> std::result::Result<Value, String> {
         PrefKind::Choice(opts) => {
             let s = v.as_str().ok_or_else(|| format!("`{key}` must be a string"))?;
             opts.iter()
-                .find(|(val, label)| val.eq_ignore_ascii_case(s) || label.eq_ignore_ascii_case(s))
+                .find(|(val, _)| *val == s)
                 .map(|(val, _)| json!(val))
                 .ok_or_else(|| format!("`{key}` must be one of {}", opts.iter().map(|o| o.0).collect::<Vec<_>>().join(", ")))
         }

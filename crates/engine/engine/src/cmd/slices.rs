@@ -8,7 +8,7 @@
 
 use kition_vector_color::Paint;
 use kition_vector_doc::slices::valid_rect;
-use kition_vector_doc::{Appearance, CellAlign, CellVAlign, Document, Node, NodeKind, Slice, SliceKind, SliceOptions};
+use kition_vector_doc::{Appearance, CellAlign, CellBackground, CellVAlign, Document, Node, NodeKind, Slice, SliceKind, SliceOptions};
 use kition_vector_geom::{Rect, shapes};
 use serde_json::{Value, json};
 
@@ -96,7 +96,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Slice Options…",
             ["Object", "Slice"],
             None,
-            "{kind?: \"image\"|\"noImage\"|\"htmlText\" (object slices of type only), name?, url?, target?, message?, alt?: (image), text?: string (cell text, HTML allowed; noImage), background?: \"\"|\"matte\"|\"#rrggbb\", align?: \"default\"|\"left\"|\"center\"|\"right\", verticalAlign?: \"default\"|\"top\"|\"center\"|\"baseline\"|\"bottom\"} set the selected slices' options as one undo step; no options: read them → the first slice's {kind, name, url, target, message, alt, text, background, align, verticalAlign, htmlText: whether HTML Text applies}",
+            "{kind?: \"image\"|\"noImage\"|\"htmlText\" (object slices of type only), name?, url?, target?, message?, alt?: (image), text?: string (cell text, HTML allowed; noImage), background?: {kind: \"none\"|\"matte\"} or {kind: \"color\", color: kdm.Color or \"#RRGGBB\"}, align?: \"default\"|\"left\"|\"center\"|\"right\", verticalAlign?: \"default\"|\"top\"|\"center\"|\"baseline\"|\"bottom\"} set the selected slices' options as one undo step; no options: read them → the first slice's {kind, name, url, target, message, alt, text, background, align, verticalAlign, htmlText: whether HTML Text applies}",
             slices_targeted,
             options
         ),
@@ -468,7 +468,7 @@ fn delete_all(s: &mut Session, _: &Value) -> Result<Value> {
 struct Edits {
     kind: Option<SliceKind>,
     text: Vec<(&'static str, String)>,
-    background: Option<String>,
+    background: Option<CellBackground>,
     h_align: Option<CellAlign>,
     v_align: Option<CellVAlign>,
 }
@@ -492,15 +492,7 @@ impl Edits {
                 .transpose()?,
             ..Default::default()
         };
-        e.background = named("background")?
-            .map(|b| match b.to_ascii_lowercase().as_str() {
-                "" | "none" => Ok(String::new()),
-                "matte" => Ok("matte".to_string()),
-                _ => kition_vector_color::Color::from_hex(&b)
-                    .map(|c| c.to_hex())
-                    .ok_or_else(|| bad(C, "`background` must be \"\", \"matte\" or #rrggbb")),
-            })
-            .transpose()?;
+        e.background = p.get("background").map(cell_background).transpose()?;
         for k in Self::TEXT {
             // Names, links and frames are trimmed; the cell text and alt text keep their spaces.
             let v = if matches!(k, "text" | "alt" | "message") { text(k)? } else { named(k)? };
@@ -531,7 +523,7 @@ impl Edits {
             field.clone_from(v);
         }
         if let Some(b) = &self.background {
-            o.background.clone_from(b);
+            o.background = b.clone();
         }
         if let Some(a) = self.h_align {
             o.h_align = a;
@@ -539,6 +531,22 @@ impl Edits {
         if let Some(a) = self.v_align {
             o.v_align = a;
         }
+    }
+}
+
+/// `object.slice.options`'s `background`: `{kind: "none"|"matte"}` or `{kind: "color", color}`
+/// (a `kdm.Color` or `"#RRGGBB"`).
+fn cell_background(v: &Value) -> Result<CellBackground> {
+    const C: &str = "object.slice.options";
+    let refused = || bad(C, "`background` must be {kind: \"none\"}, {kind: \"matte\"} or {kind: \"color\", color}");
+    match v.get("kind").and_then(Value::as_str) {
+        Some("none") => Ok(CellBackground::None),
+        Some("matte") => Ok(CellBackground::Matte),
+        Some("color") => {
+            let color = v.get("color").ok_or_else(refused)?;
+            Ok(CellBackground::Color { color: color_of(color).map_err(|e| bad(C, format!("background.color: {e}")))? })
+        }
+        _ => Err(refused()),
     }
 }
 

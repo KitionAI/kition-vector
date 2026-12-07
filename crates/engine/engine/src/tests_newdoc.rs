@@ -46,7 +46,7 @@ fn four_artboards_in_two_columns_make_a_two_by_two_grid() {
 fn orientation_swaps_width_and_height() {
     let s = new_doc(json!({"width": 612, "height": 792, "orientation": "landscape"}));
     assert_eq!((boards(&s)[0].width(), boards(&s)[0].height()), (792.0, 612.0));
-    let s = new_doc(json!({"width": 792, "height": 612, "orientation": "Portrait"}));
+    let s = new_doc(json!({"width": 792, "height": 612, "orientation": "portrait"}));
     assert_eq!((boards(&s)[0].width(), boards(&s)[0].height()), (612.0, 792.0));
     let s = new_doc(json!({"preset": "HDTV 1080p", "orientation": "portrait"}));
     assert_eq!((boards(&s)[0].width(), boards(&s)[0].height()), (1080.0, 1920.0));
@@ -58,7 +58,7 @@ fn every_setting_reaches_the_document() {
     let r = s
         .execute(
             "file.new",
-            &json!({"name": "Poster", "width": "210 mm", "height": "297mm", "units": "Millimeters", "bleed": [9, 9, 4.5, 4.5],
+            &json!({"name": "Poster", "width": "210 mm", "height": "297mm", "units": "millimeters", "bleed": [9, 9, 4.5, 4.5],
                 "backgroundContents": "white", "colorMode": "cmyk", "rasterEffectsPpi": 150}),
         )
         .unwrap();
@@ -193,7 +193,7 @@ fn saved_presets_live_in_the_preferences() {
     let r = s
         .execute(
             "file.newPresets.save",
-            &json!({"name": "Mine", "width": 400, "height": 300, "units": "Pixels", "artboards": 4, "artboardLayout": {"columns": 2}, "bleed": 9}),
+            &json!({"name": "Mine", "width": 400, "height": 300, "units": "pixels", "artboards": 4, "artboardLayout": {"columns": 2}, "bleed": 9}),
         )
         .unwrap();
     assert_eq!(r, json!({"name": "Mine", "count": 1}));

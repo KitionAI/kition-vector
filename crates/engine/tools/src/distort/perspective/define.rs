@@ -135,9 +135,10 @@ pub struct Station {
 pub struct GridDefinition {
     /// The preset's name ("" = custom).
     pub name: String,
-    /// 1, 2 or 3-point perspective.
+    /// 1, 2 or 3-point perspective (given and answered as [`super::point_kind`]'s word).
+    #[serde(with = "super::point_kind")]
     pub kind: u8,
-    /// A unit name (`points`, `pixels`, `inches`, `centimeters`…).
+    /// A unit key (`points`, `pixels`, `inches`, `centimeters`…).
     pub units: String,
     /// `[artboard, real world]`: 1:4 draws 4 real-world units as 1.
     pub scale: [f64; 2],
@@ -169,7 +170,7 @@ impl Default for GridDefinition {
 impl GridDefinition {
     /// The unit the lengths are in.
     pub fn unit(&self) -> Unit {
-        Unit::named(&self.units).unwrap_or_default()
+        Unit::from_key(&self.units).unwrap_or_default()
     }
 
     /// Artboard points per real-world unit.
@@ -187,17 +188,17 @@ impl GridDefinition {
                 }
             }
         }
-        let mut d: Self = serde_json::from_value(v).map_err(|e| e.to_string())?;
-        d.units = Unit::named(&d.units).ok_or_else(|| format!("unknown unit `{}`", d.units))?.key().into();
+        let d: Self = serde_json::from_value(v).map_err(|e| e.to_string())?;
+        Unit::from_key(&d.units).ok_or_else(|| format!("unknown unit `{}`", d.units))?;
         d.validate()?;
         Ok(d)
     }
 
     pub fn validate(&self) -> Result<(), String> {
         if !(1..=3).contains(&self.kind) {
-            return Err("kind must be 1, 2 or 3".into());
+            return Err("kind must be onePoint, twoPoint or threePoint".into());
         }
-        if Unit::named(&self.units).is_none() {
+        if Unit::from_key(&self.units).is_none() {
             return Err(format!("unknown unit `{}`", self.units));
         }
         if !self.scale.iter().all(|s| s.is_finite() && *s > 0.0 && *s <= 1.0e6) {
@@ -327,7 +328,7 @@ impl PerspectiveGrid {
         if self.kind != 1 && self.angle.is_some() && self.vp_right <= self.vp_left {
             return Err("the right vanishing point must be right of the left one".into());
         }
-        if Unit::named(&self.units).is_none() {
+        if Unit::from_key(&self.units).is_none() {
             return Err(format!("unknown unit `{}`", self.units));
         }
         if !self.scale.iter().all(|s| s.is_finite() && *s > 0.0 && *s <= 1.0e6) {

@@ -87,17 +87,17 @@ pub struct EffectInfo {
     pub defaults: Value,
     /// Raster (painted) rather than geometry effect.
     pub raster: bool,
-    /// The parameters that are distances in points (Scale Strokes & Effects scales them).
+    /// The parameters that are distances in px (Scale Strokes & Effects scales them).
     pub lengths: Lengths,
 }
 
-/// Which of an effect's parameters are distances in points.
+/// Which of an effect's parameters are distances in px.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Lengths {
     /// Always distances.
     pub always: &'static [&'static str],
-    /// Distances while the effect's `relative` parameter is false (percentages of the object's
-    /// size otherwise).
+    /// Distances while the effect's `relative` parameter is false (none of the catalogue's effects
+    /// has one: a relative size has a name of its own, such as Roughen's `relativeSize`).
     pub absolute: &'static [&'static str],
 }
 
@@ -108,7 +108,7 @@ impl Lengths {
     }
 }
 
-/// Is parameter `key` of effect `id` a distance in points while its `relative` parameter is
+/// Is parameter `key` of effect `id` a distance in px while its `relative` parameter is
 /// `relative`?
 pub fn is_length(id: &str, key: &str, relative: bool) -> bool {
     catalog_index().get(id).is_some_and(|info| info.lengths.keys(relative).any(|k| k == key))
@@ -120,8 +120,8 @@ fn lengths_of(id: &str) -> Lengths {
     match id {
         "convertToShape.rectangle" | "convertToShape.ellipse" => always(&["extraW", "extraH", "width", "height"]),
         "convertToShape.roundedRectangle" => always(&["extraW", "extraH", "width", "height", "radius"]),
-        "distort.roughen" | "distort.zigZag" => Lengths { always: &[], absolute: &["size"] },
-        "distort.tweak" => Lengths { always: &[], absolute: &["h", "v"] },
+        "distort.roughen" | "distort.zigZag" => always(&["size"]),
+        "distort.tweak" => always(&["horizontal", "vertical"]),
         "distort.transform" => always(&["moveH", "moveV"]),
         "path.offsetPath" => always(&["offset"]),
         "threeD.revolve" => always(&["offset"]),
@@ -227,8 +227,8 @@ pub fn effect_catalog() -> Vec<EffectInfo> {
             "distort.roughen",
             "Roughen…",
             DT,
-            "{size: 0..100 (5), relative: bool (true: % of size; false: px), detail: per inch 0..100 (10), points: \"smooth\"|\"corner\", seed: int (0)}",
-            json!({"size": 5.0, "relative": true, "detail": 10.0, "points": "smooth", "seed": 0}),
+            "{relative: bool (true: relativeSize applies; false: size), relativeSize: ratio of the object's size (0.05), size: px (5), detail: per inch 0..100 (10), points: \"smooth\"|\"corner\", seed: int (0)}",
+            json!({"relative": true, "relativeSize": 0.05, "size": 5.0, "detail": 10.0, "points": "smooth", "seed": 0}),
         ),
         g(
             "distort.transform",
@@ -241,16 +241,16 @@ pub fn effect_catalog() -> Vec<EffectInfo> {
             "distort.tweak",
             "Tweak…",
             DT,
-            "{h: amount (10), v: amount (10), relative: bool (true: % of size), anchors: bool (true), in: bool (true), out: bool (true), seed: int (0)}",
-            json!({"h": 10.0, "v": 10.0, "relative": true, "anchors": true, "in": true, "out": true, "seed": 0}),
+            "{relative: bool (true: relativeHorizontal and relativeVertical apply; false: horizontal and vertical), relativeHorizontal: ratio of the object's width (0.1), relativeVertical: ratio of its height (0.1), horizontal: px (10), vertical: px (10), anchors: bool (true), in: bool (true), out: bool (true), seed: int (0)}",
+            json!({"relative": true, "relativeHorizontal": 0.1, "relativeVertical": 0.1, "horizontal": 10.0, "vertical": 10.0, "anchors": true, "in": true, "out": true, "seed": 0}),
         ),
         g("distort.twist", "Twist…", DT, "{angle: deg (-3600..3600, 10)}", json!({"angle": 10.0})),
         g(
             "distort.zigZag",
             "Zig Zag…",
             DT,
-            "{size: (10), relative: bool (false: px; true: % of size), ridges: per segment 0..100 (4), points: \"smooth\"|\"corner\"}",
-            json!({"size": 10.0, "relative": false, "ridges": 4, "points": "smooth"}),
+            "{relative: bool (false: size applies; true: relativeSize), size: px (10), relativeSize: ratio of the object's size (0.1), ridges: per segment 0..100 (4), points: \"smooth\"|\"corner\"}",
+            json!({"relative": false, "size": 10.0, "relativeSize": 0.1, "ridges": 4, "points": "smooth"}),
         ),
         g(
             "path.offsetPath",
@@ -420,8 +420,8 @@ pub fn effect_catalog() -> Vec<EffectInfo> {
             "pixelate.mezzotint",
             "Mezzotint…",
             PIXELATE,
-            "{type: \"fineDots\"|\"mediumDots\"|\"grainyDots\"|\"coarseDots\"|\"shortLines\"|\"mediumLines\"|\"longLines\"|\"shortStrokes\"|\"mediumStrokes\"|\"longStrokes\" (\"fineDots\")} turns each colour channel fully on or off against a random pattern of dots, lines or strokes: fully saturated colours",
-            json!({"type": "fineDots"}),
+            "{kind: \"fineDots\"|\"mediumDots\"|\"grainyDots\"|\"coarseDots\"|\"shortLines\"|\"mediumLines\"|\"longLines\"|\"shortStrokes\"|\"mediumStrokes\"|\"longStrokes\" (\"fineDots\")} turns each colour channel fully on or off against a random pattern of dots, lines or strokes: fully saturated colours",
+            json!({"kind": "fineDots"}),
         ),
         r(
             "pixelate.pointillize",
@@ -441,8 +441,8 @@ pub fn effect_catalog() -> Vec<EffectInfo> {
             "texture.grain",
             "Grain…",
             TEXTURE,
-            "{intensity: 0..100 (40), contrast: 0..100 (50; the image's contrast, 50 leaves it as it is), grainType: \"regular\"|\"soft\"|\"sprinkles\"|\"clumped\"|\"contrasty\"|\"enlarged\"|\"stippled\"|\"horizontal\"|\"vertical\"|\"speckle\" (\"regular\")} adds grain in 1 px grains (2 px Enlarged, clumps Clumped, streaks Horizontal and Vertical); Sprinkles and Stippled use the background colour, white",
-            json!({"intensity": 40.0, "contrast": 50.0, "grainType": "regular"}),
+            "{intensity: 0..100 (40), contrast: 0..100 (50; the image's contrast, 50 leaves it as it is), kind: \"regular\"|\"soft\"|\"sprinkles\"|\"clumped\"|\"contrasty\"|\"enlarged\"|\"stippled\"|\"horizontal\"|\"vertical\"|\"speckle\" (\"regular\")} adds grain in 1 px grains (2 px Enlarged, clumps Clumped, streaks Horizontal and Vertical); Sprinkles and Stippled use the background colour, white",
+            json!({"intensity": 40.0, "contrast": 50.0, "kind": "regular"}),
         ),
         r(
             "texture.mosaicTiles",

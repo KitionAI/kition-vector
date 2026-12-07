@@ -141,25 +141,18 @@ Units:
 
 | Value | Unit |
 | --- | --- |
-| A position, a size, a stroke weight, a dash, a font size, leading, an indent, a spacing, a baseline shift, a guide's position, an inset or offset | points (1/72 inch), in the drawing's space, whose y axis points down |
-| A transform (`xf`, `frame`) | an affine matrix `[a, b, c, d, e, f]`, `e` and `f` in points |
-| An angle (a gradient's `angle`, a character's `rotation`, `bboxAngle`, a repeat's angles, a live ellipse's `pie`, a brush's angle) | degrees, counter-clockwise, as the kit's commands and panels give them (a departure from M29's clockwise degrees: see below) |
-| Opacity, a tint, a gradient stop's `offset`, `opacity` and `midpoint`, a position along a path (`start`, `end`), a width profile's points, a pen pressure, a layer's `dimImages`, a pattern's `dimCopies`, a graph's `columnWidth` and `clusterWidth` | a fraction, 1 being 100% |
-| A character's `hScale` and `vScale`, `smallCaps`, superscript and subscript `size` and `position`, Shrink Text to Fit's `minPercent` | percent of the type size, the unit of type's own conventions (PDF's horizontal scaling `Tz` is a percentage) and of the Character panel and Document Setup |
-| A stroke's `arrowScale` (`[start, end]`), a warp's `bend`, `h` and `v` (−100 … 100), a brush's percentages (a scatter brush's `size` and `spacing`, an art brush's `width`, a pattern brush's `scale`, a calligraphic brush's `roundness`, a bristle brush's `density`, `thickness`, `opacity` and `stiffness`) | percent, as the Stroke panel, the Warp Options and the brush options give them |
+| A position, a size, a stroke weight, a dash, a font size, leading, an indent, a spacing, a baseline shift, a guide's position, an inset or offset | px (SVG user units, 96 to the inch), in the drawing's space, whose y axis points down |
+| A transform (`xf`) | an affine matrix `[a, b, c, d, e, f]`, `e` and `f` in px |
+| An angle (a gradient's `angle`, a character's `rotation`, `bboxAngle`, a repeat's angles, a live ellipse's `pie`, a brush's angle) | degrees, from x+ toward y+ (clockwise on the y-down page) |
+| Opacity, a tint, a gradient stop's `offset`, `opacity` and `midpoint`, a position along a path (`start`, `end`), a width profile's points, a pen pressure, a layer's `dimImages`, a pattern's `dimCopies`, a graph's `columnWidth` and `clusterWidth`, a character's `hScale` and `vScale`, `smallCaps`, superscript and subscript `size` and `position`, Shrink Text to Fit's `minScale`, a stroke's `arrowScale`, a warp's `bend` and distortions, a brush's proportions | a ratio, 1 being 100% |
 | Tracking and kerning | 1/1000 em |
-| A colour's components | fractions 0 … 1 (RGB, CMYK, gray ink); Lab `l` 0 … 100, `a` and `b` about −128 … 127 (CIE L\*a\*b\*, D50) |
-| A layer's custom highlight colour | `#RRGGBB` |
+| A colour | the shared `kdm.Color`: `{"rgb": "#RRGGBB"}`, `{"cmyk": [c, m, y, k]}` (0 … 1), `{"gray": level}` (0 black … 1 white), `{"lab": [l, a, b]}` (CIE L\*a\*b\*, D50) |
 | An image object's `width` and `height` | pixels of the image |
 | The resolution of raster effects (`rasterEffectsPpi`) | pixels per inch |
-| A date (File Info's `created`, `modified`) | ISO 8601 UTC (`2026-12-05T09:30:00Z`) |
+| A date (File Info's `created`, `modified`, a link's `modified`) | ISO 8601 UTC (`2026-12-05T09:30:00Z`) |
 
-Departures, for the owner to decide: angles are counter-clockwise degrees (M29 asks for clockwise
-in a y-down space); the percentages above are kept as the kit's panels and commands give them; a
-calligraphic brush's `variation` (`[angle, roundness, size]`) and a brush's `modes` are arrays of
-values of different meaning; `layer.setProps`, `pattern.options` and `graph.setType` take and
-answer `dimImages`, `dimCopies`, `columnWidth` and `clusterWidth` in percent, the stored value is
-their fraction.
+Commands take and answer the same units. A calligraphic brush's `variation` (`[angle, roundness,
+size]`) and a brush's `modes` are arrays of values of different meaning.
 
 ## Agent control
 

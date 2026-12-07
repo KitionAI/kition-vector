@@ -197,7 +197,7 @@ fn arb_leaf_op() -> impl Strategy<Value = Op> {
         // transforms
         2 => (-50.0..50.0f64, -50.0..50.0f64, any::<bool>()).prop_map(|(a, b, c)| Op::Move(a, b, c)),
         1 => (-180.0..180.0f64, any::<bool>()).prop_map(|(a, c)| Op::Rotate(a, c)),
-        1 => (20.0..300.0f64, 20.0..300.0f64).prop_map(|(a, b)| Op::Scale(a, b)),
+        1 => (0.2..3.0f64, 0.2..3.0f64).prop_map(|(a, b)| Op::Scale(a, b)),
         1 => any::<bool>().prop_map(Op::Reflect),
         1 => (-45.0..45.0f64).prop_map(Op::Shear),
         1 => Just(Op::TransformAgain),
@@ -211,7 +211,7 @@ fn arb_leaf_op() -> impl Strategy<Value = Op> {
         2 => (0u8..6).prop_map(Op::Fill),
         1 => (0.0..360.0f64).prop_map(Op::Gradient),
         1 => (0u8..6, 0.0..10.0f64, any::<bool>()).prop_map(|(a, b, c)| Op::Stroke(a, b, c)),
-        1 => (0.0..100.0f64, 0u8..4).prop_map(|(a, b)| Op::Transparency(a, b)),
+        1 => (0.0..1.0f64, 0u8..4).prop_map(|(a, b)| Op::Transparency(a, b)),
         1 => (0u8..6).prop_map(Op::Align),
         1 => Just(Op::Distribute),
         // layers
@@ -374,7 +374,7 @@ impl Op {
             Op::ExpandShape => c("object.expandShape", json!({})),
             Op::Effect(i) => {
                 let (id, p) = match i % 4 {
-                    0 => ("distort.roughen", json!({"size": 3, "detail": 4, "seed": 1})),
+                    0 => ("distort.roughen", json!({"relativeSize": 0.03, "detail": 4, "seed": 1})),
                     1 => ("stylize.dropShadow", json!({})),
                     2 => ("distort.zigZag", json!({"size": 3, "ridges": 2})),
                     _ => ("stylize.roundCorners", json!({"radius": 5})),

@@ -173,16 +173,17 @@ fn slice_options_set_read_and_undo_in_one_step() {
     let o = run(
         &mut s,
         "object.slice.options",
-        json!({"kind": "No Image", "name": " cell ", "text": " <b>Hi</b>", "background": "#FF0000", "align": "center", "verticalAlign": "bottom"}),
+        json!({"kind": "noImage", "name": " cell ", "text": " <b>Hi</b>", "background": {"kind": "color", "color": "#FF0000"}, "align": "center", "verticalAlign": "bottom"}),
     );
     assert_eq!(
         o,
-        json!({"kind": "noImage", "name": "cell", "url": "", "target": "", "message": "", "alt": "", "text": " <b>Hi</b>", "background": "#ff0000", "align": "center", "verticalAlign": "bottom", "htmlText": false})
+        json!({"kind": "noImage", "name": "cell", "url": "", "target": "", "message": "", "alt": "", "text": " <b>Hi</b>", "background": {"kind": "color", "color": {"rgb": "#FF0000"}}, "align": "center", "verticalAlign": "bottom", "htmlText": false})
     );
     assert_eq!(s.doc().unwrap().history.undo.len(), undo + 1);
     assert_eq!(slices(&mut s)[0]["name"], "cell");
     assert!(s.execute("object.slice.options", &json!({"kind": "htmlText"})).is_err(), "HTML Text is for type");
     assert!(s.execute("object.slice.options", &json!({"background": "pink-ish"})).is_err());
+    assert!(s.execute("object.slice.options", &json!({"kind": "No Image"})).is_err(), "a label is not a kind");
     run(&mut s, "edit.undo", json!({}));
     assert_eq!(s.doc().unwrap().doc.slices[0].options, Default::default());
     // An object slice of type can be HTML Text.

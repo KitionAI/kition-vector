@@ -252,12 +252,13 @@ fn balance_trades_vector_regions_for_an_image() {
     assert_eq!(flatten(&mut s, json!({"ids": [a, b], "balance": 100})).1, 3);
     let (mut s, a, b) = setup();
     let before = picture(&s);
-    let (ids, vector, rasterized) = flatten(&mut s, json!({"ids": [a, b], "balance": 0, "clipComplexRegions": true, "lineArtPpi": 144}));
+    let (ids, vector, rasterized) = flatten(&mut s, json!({"ids": [a, b], "balance": 0, "clipComplexRegions": true, "lineArtPpi": 192}));
     assert_eq!((vector, rasterized), (0, 1));
     let g = node(&s, ids[0]);
     let clip = &g.children().unwrap()[0];
     assert!(clip.clips(), "clipped to the regions");
     let NodeKind::Image(im) = &clip.children().unwrap()[1].kind else { panic!("an image") };
+    // The regions span 150 px, 1.5 inches at 96 px to the inch: 300 pixels at 192 ppi.
     assert!(im.width >= 300, "at the line art resolution: {}", im.width);
     assert!(changed(&before, &picture(&s)) < 0.02);
     // Unclipped, the image is a plain rectangle.

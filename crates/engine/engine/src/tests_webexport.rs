@@ -244,7 +244,11 @@ fn slices_give_one_image_each_and_a_page() {
     assert_eq!(files(&run(&mut s, "file.exportForWeb", json!({}))).len(), n);
     // A No Image slice is text on the page, not a file.
     run(&mut s, "object.slice.select", json!({"slices": [b]}));
-    run(&mut s, "object.slice.options", json!({"kind": "noImage", "text": "<b>Hi</b>", "background": "#ffffff", "align": "center"}));
+    run(
+        &mut s,
+        "object.slice.options",
+        json!({"kind": "noImage", "text": "<b>Hi</b>", "background": {"kind": "color", "color": "#ffffff"}, "align": "center"}),
+    );
     let f = files(&run(&mut s, "file.exportForWeb", json!({"output": "html"})));
     assert_eq!(f.len(), n);
     let html = String::from_utf8(f[0].1.clone()).unwrap();

@@ -66,16 +66,8 @@ impl ArtboardLayout {
             Self::Column => "column",
         }
     }
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::GridByRow => "Grid by Row",
-            Self::GridByColumn => "Grid by Column",
-            Self::Row => "Arrange by Row",
-            Self::Column => "Arrange by Column",
-        }
-    }
     pub fn parse(s: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|l| l.id().eq_ignore_ascii_case(s) || l.label().eq_ignore_ascii_case(s))
+        Self::ALL.into_iter().find(|l| l.id() == s)
     }
 }
 
@@ -99,7 +91,7 @@ impl PreviewMode {
         }
     }
     pub fn parse(s: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|m| m.id().eq_ignore_ascii_case(s))
+        Self::ALL.into_iter().find(|m| m.id() == s)
     }
 }
 
@@ -201,7 +193,7 @@ impl DocSettings {
     pub fn with_params(mut self, p: &Value, cmd: &str) -> Result<Self> {
         if let Some(u) = p.get("units").filter(|v| !v.is_null()) {
             let u = u.as_str().unwrap_or("");
-            self.units = Unit::named(u).ok_or_else(|| bad(cmd, format!("unknown units `{u}`")))?;
+            self.units = Unit::from_key(u).ok_or_else(|| bad(cmd, format!("unknown units `{u}`")))?;
         }
         // Numbers are pixels; strings may carry their unit ("210 mm"), else the document's.
         let length = |k: &str, units: Unit| -> Result<Option<f64>> {
@@ -223,8 +215,8 @@ impl DocSettings {
         }
         match p.get("orientation").and_then(Value::as_str) {
             None => {}
-            Some(o) if o.eq_ignore_ascii_case("portrait") => (self.width, self.height) = (self.width.min(self.height), self.width.max(self.height)),
-            Some(o) if o.eq_ignore_ascii_case("landscape") => (self.width, self.height) = (self.width.max(self.height), self.width.min(self.height)),
+            Some("portrait") => (self.width, self.height) = (self.width.min(self.height), self.width.max(self.height)),
+            Some("landscape") => (self.width, self.height) = (self.width.max(self.height), self.width.min(self.height)),
             Some(o) => return Err(bad(cmd, format!("orientation must be portrait or landscape, not `{o}`"))),
         }
         if let Some(n) = p.get("artboards").filter(|v| !v.is_null()) {
@@ -241,9 +233,9 @@ impl DocSettings {
             self.background = super::docsetup::background_param(b, cmd)?;
         }
         if let Some(m) = str_param(p, "colorMode") {
-            self.color_mode = match m.to_ascii_lowercase().as_str() {
-                "rgb" | "rgb color" => ColorMode::Rgb,
-                "cmyk" | "cmyk color" => ColorMode::Cmyk,
+            self.color_mode = match m {
+                "rgb" => ColorMode::Rgb,
+                "cmyk" => ColorMode::Cmyk,
                 _ => return Err(bad(cmd, format!("colorMode must be rgb or cmyk, not `{m}`"))),
             };
         }
@@ -518,15 +510,14 @@ fn builtin(c: &Category, general: Unit) -> impl Iterator<Item = DocSettings> + '
     })
 }
 
-/// The presets of the category `name` (any case), or None for no such category.
+/// The presets of the category `name`, or None for no such category.
 pub fn category(s: &Session, name: &str) -> Option<Vec<DocSettings>> {
-    if name.eq_ignore_ascii_case("recent") {
-        return Some(s.prefs.recent_new_docs.clone());
+    match name {
+        "recent" => return Some(s.prefs.recent_new_docs.clone()),
+        "saved" => return Some(s.prefs.new_doc_presets.clone()),
+        _ => {}
     }
-    if name.eq_ignore_ascii_case("saved") {
-        return Some(s.prefs.new_doc_presets.clone());
-    }
-    CATEGORIES.iter().find(|c| c.0.eq_ignore_ascii_case(name)).map(|c| builtin(c, s.default_units()).collect())
+    CATEGORIES.iter().find(|c| c.0 == name).map(|c| builtin(c, s.default_units()).collect())
 }
 
 /// A preset by name (any case): a saved one first, then the built-in ones.
@@ -594,7 +585,7 @@ fn list(s: &mut Session, p: &Value) -> Result<Value> {
     let names: Vec<&str> = match str_param(p, "category") {
         Some(c) => vec![
             category_names()
-                .find(|n| n.eq_ignore_ascii_case(c))
+                .find(|n| *n == c)
                 .ok_or_else(|| bad("file.newPresets", format!("unknown category `{c}` ({})", category_names().collect::<Vec<_>>().join(", "))))?,
         ],
         None => category_names().collect(),

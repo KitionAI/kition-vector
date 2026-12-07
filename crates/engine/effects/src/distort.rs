@@ -66,10 +66,11 @@ pub fn pucker_bloat(path: &PathData, b: Rect, amount: f64) -> PathData {
     }
 }
 
-/// Roughen: resample at `detail` points per inch and jitter each point by up to `size`.
+/// Roughen: resample at `detail` points per inch and jitter each point by up to `relativeSize`
+/// (a ratio of the object's size) with `relative`, else `size` (px).
 pub fn roughen(path: &PathData, b: Rect, p: &Value) -> PathData {
-    let size = num(p, "size", 5.0).clamp(0.0, 1e4);
-    let amp = if flag(p, "relative", true) { size / 100.0 * mean_size(b) } else { size };
+    let amp =
+        if flag(p, "relative", true) { num(p, "relativeSize", 0.05).clamp(0.0, 100.0) * mean_size(b) } else { num(p, "size", 5.0).clamp(0.0, 1e4) };
     let detail = num(p, "detail", 10.0).clamp(0.0, 100.0);
     let spacing = if detail > 0.0 { kition_vector_doc::PX_PER_IN / detail } else { f64::INFINITY };
     let smooth = smooth_points(p);
@@ -102,10 +103,10 @@ pub fn roughen(path: &PathData, b: Rect, p: &Value) -> PathData {
     PathData::new(subs)
 }
 
-/// Largest scale (%) and move (pt) the Transform effect takes.
+/// Largest scale (a ratio) and move (px) the Transform effect takes.
 const MAX_SCALE: f64 = 1_000.0;
 const MAX_MOVE: f64 = 1.0e7;
-/// The Transform effect's copies stop before one reaches further than this (pt) from the origin.
+/// The Transform effect's copies stop before one reaches further than this (px) from the origin.
 const MAX_REACH: f64 = 1.0e9;
 
 /// Transform effect: scale, rotate and reflect about reference point `reference` of the bounds
@@ -143,12 +144,15 @@ pub fn transform(path: &PathData, b: Rect, p: &Value, seed: u64) -> PathData {
     out
 }
 
-/// Tweak: random displacement of anchors and/or control points.
+/// Tweak: random displacement of anchors and/or control points, by up to `relativeHorizontal` and
+/// `relativeVertical` (ratios of the object's width and height) with `relative`, else
+/// `horizontal` and `vertical` (px).
 pub fn tweak(path: &PathData, b: Rect, p: &Value) -> PathData {
-    let rel = flag(p, "relative", true);
-    let h = num(p, "h", 10.0);
-    let v = num(p, "v", 10.0);
-    let (ah, av) = if rel { (h / 100.0 * b.width().abs(), v / 100.0 * b.height().abs()) } else { (h, v) };
+    let (ah, av) = if flag(p, "relative", true) {
+        (num(p, "relativeHorizontal", 0.1) * b.width().abs(), num(p, "relativeVertical", 0.1) * b.height().abs())
+    } else {
+        (num(p, "horizontal", 10.0), num(p, "vertical", 10.0))
+    };
     let (anchors, ins, outs) = (flag(p, "anchors", true), flag(p, "in", true), flag(p, "out", true));
     let seed = seed(p);
     let mut out = path.clone();
@@ -194,10 +198,14 @@ pub fn twist(path: &PathData, b: Rect, angle: f64) -> PathData {
     map_nonlinear(path, pieces, f)
 }
 
-/// Zig Zag: `ridges` extra points per segment, alternately displaced along the normal.
+/// Zig Zag: `ridges` extra points per segment, alternately displaced along the normal by
+/// `relativeSize` (a ratio of the object's size) with `relative`, else `size` (px).
 pub fn zig_zag(path: &PathData, b: Rect, p: &Value) -> PathData {
-    let size = num(p, "size", 10.0).clamp(-1e4, 1e4);
-    let amp = if flag(p, "relative", false) { size / 100.0 * mean_size(b) } else { size };
+    let amp = if flag(p, "relative", false) {
+        num(p, "relativeSize", 0.1).clamp(-100.0, 100.0) * mean_size(b)
+    } else {
+        num(p, "size", 10.0).clamp(-1e4, 1e4)
+    };
     let ridges = num(p, "ridges", 4.0).clamp(0.0, 100.0) as usize;
     let smooth = smooth_points(p);
     let mut subs = vec![];

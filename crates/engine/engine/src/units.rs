@@ -41,7 +41,7 @@ impl Measure {
 
 /// The unit a Units preference value names (pixels when it names none).
 fn pref_unit(value: &str) -> Unit {
-    Unit::named(value).unwrap_or_default()
+    Unit::from_key(value).unwrap_or_default()
 }
 
 impl Session {

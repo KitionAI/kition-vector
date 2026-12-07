@@ -87,7 +87,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Define Perspective Grid",
             [],
             None,
-            "{kind?: 1|2|3, origin?: [x,y], horizon?, vpLeft?, vpRight?, vpVertical?: [x,y], distance?, cell?, extent?, height?, hidden?, opacity?: 0..1 (of the gridlines), plane?, leftOffset?, rightOffset?, groundOffset?: px (planes moved along their normals), reproject?: bool} merge into the document's grid. Objects in perspective stay where they are; with reproject they move with the grid (each keeps its place on its plane)",
+            "{kind?: \"onePoint\"|\"twoPoint\"|\"threePoint\", origin?: [x,y], horizon?, vpLeft?, vpRight?, vpVertical?: [x,y], distance?, cell?, extent?, height?, hidden?, opacity?: 0..1 (of the gridlines), plane?, leftOffset?, rightOffset?, groundOffset?: px (planes moved along their normals), reproject?: bool} merge into the document's grid. Objects in perspective stay where they are; with reproject they move with the grid (each keeps its place on its plane)",
             has_doc,
             grid_set
         ),
@@ -96,7 +96,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Perspective Grid Preset",
             [],
             None,
-            "{kind: 1|2|3 (its normal view) | name: a preset (see perspective.presets.list)} reset the grid to the preset fitted to the first artboard (and show it; attached objects stay attached)",
+            "{kind: \"onePoint\"|\"twoPoint\"|\"threePoint\" (its normal view) | name: a preset (see perspective.presets.list)} reset the grid to the preset fitted to the first artboard (and show it; attached objects stay attached)",
             has_doc,
             super::perspgrid::grid_preset
         ),

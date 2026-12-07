@@ -42,10 +42,9 @@ macro_rules! keyed {
                     $($name::$v => $label,)+
                 }
             }
-            /// The value `s` names: its key or label in any case.
+            /// The value whose key is `s`.
             pub fn parse(s: &str) -> Option<Self> {
-                let s = s.trim();
-                Self::ALL.iter().copied().find(|v| v.key().eq_ignore_ascii_case(s) || v.label().eq_ignore_ascii_case(s))
+                Self::ALL.iter().copied().find(|v| v.key() == s)
             }
         }
     };
@@ -87,6 +86,19 @@ keyed!(
     }
 );
 
+/// Slice Options → Background: what a No Image / HTML Text cell shows behind its text.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum CellBackground {
+    /// Nothing: the page shows through.
+    #[default]
+    None,
+    /// The web export's matte colour.
+    Matte,
+    /// A colour of its own.
+    Color { color: kition_vector_color::Color },
+}
+
 /// Slice Options: how web output writes a slice.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -111,9 +123,9 @@ pub struct SliceOptions {
     /// No Image: the text the cell shows (HTML allowed).
     #[serde(skip_serializing_if = "String::is_empty")]
     pub text: String,
-    /// The cell's background: empty (none), `matte` or `#rrggbb`.
-    #[serde(skip_serializing_if = "String::is_empty")]
-    pub background: String,
+    /// The cell's background.
+    #[serde(skip_serializing_if = "crate::skip::is_default")]
+    pub background: CellBackground,
     /// Stored as `align`.
     #[serde(rename = "align", skip_serializing_if = "crate::skip::is_default")]
     pub h_align: CellAlign,

@@ -143,10 +143,11 @@ fn file_place_crops_a_pdf_page_to_any_box_and_takes_its_password() {
         assert_eq!((r["width"].as_f64().map(nano), r["height"].as_f64().map(nano)), (Some(size.0), Some(size.1)), "{crop}");
     }
     let info = s.execute("file.place.info", &json!({"name": "pages.pdf", "dataBase64": b64(&bytes), "page": 2, "crop": "bleed"})).unwrap();
-    assert_eq!((info["width"].as_f64(), info["height"].as_f64()), (Some(190.0), Some(390.0)));
+    let bleed = px((190.0, 390.0));
+    assert_eq!((info["width"].as_f64().map(nano), info["height"].as_f64().map(nano)), (Some(bleed.0), Some(bleed.1)));
     let locked = pdf(&[PdfPage::new(60.0, 30.0, "0 g 0 0 10 10 re f")], Some("pw"));
     assert!(place(&mut s, &locked, json!({})).unwrap_err().to_string().contains("password-protected"));
-    assert_eq!(place(&mut s, &locked, json!({"password": "pw"})).unwrap()["width"].as_f64(), Some(60.0));
+    assert_eq!(place(&mut s, &locked, json!({"password": "pw"})).unwrap()["width"].as_f64().map(nano), Some(px((60.0, 30.0)).0));
 }
 
 #[test]

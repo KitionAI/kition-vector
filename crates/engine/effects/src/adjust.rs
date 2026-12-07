@@ -48,10 +48,10 @@ enum Channel {
 
 impl Channel {
     fn of(p: &Value) -> Self {
-        match text(p, "channel", "rgb").to_ascii_lowercase().as_str() {
-            "red" | "r" => Channel::One(0),
-            "green" | "g" => Channel::One(1),
-            "blue" | "b" => Channel::One(2),
+        match text(p, "channel", "rgb") {
+            "red" => Channel::One(0),
+            "green" => Channel::One(1),
+            "blue" => Channel::One(2),
             _ => Channel::All,
         }
     }

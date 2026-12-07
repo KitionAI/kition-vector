@@ -841,8 +841,8 @@ fn rearrange_artboards(s: &mut Session, p: &Value) -> Result<Value> {
     };
     let rtl = match named("order") {
         None => false,
-        Some(o) if o.eq_ignore_ascii_case("leftToRight") => false,
-        Some(o) if o.eq_ignore_ascii_case("rightToLeft") => true,
+        Some("leftToRight") => false,
+        Some("rightToLeft") => true,
         Some(_) => return Err(bad(CMD, "order must be leftToRight or rightToLeft")),
     };
     let count = s.doc()?.doc.artboards.len();

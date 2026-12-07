@@ -87,7 +87,7 @@ pub use profiles::ColorProfiles;
 pub use rastersettings::{RasterColorModel, RasterEffectsSettings};
 pub use selection::{AnchorRef, Selection};
 pub use setup::{Background, DocSetup, ExportText, GridSize, Quotes};
-pub use slices::{CellAlign, CellVAlign, Slice, SliceArea, SliceKind, SliceOptions, SliceSource};
+pub use slices::{CellAlign, CellBackground, CellVAlign, Slice, SliceArea, SliceKind, SliceOptions, SliceSource};
 pub use style_libs::StyleLibrary;
 pub use text::{
     AreaFit, AreaOptions, Burasagari, CharAlign, CharPosition, CharStyle, Composer, FirstBaseline, InlineArt, Justify, Kinsoku, LeadingModel,
@@ -244,6 +244,10 @@ impl Unit {
             Unit::Yards => "yards",
             Unit::Feet => "feet",
         }
+    }
+    /// The unit whose [`Unit::key`] is `key` (exactly): how commands and files name a unit.
+    pub fn from_key(key: &str) -> Option<Unit> {
+        Unit::ALL.into_iter().find(|u| u.key() == key)
     }
     /// The unit `name` names: its label, suffix or [`Unit::key`] in any case, ignoring spaces and
     /// punctuation (`Millimeters`, `mm`, `Feet & Inches`, `feetInches`).

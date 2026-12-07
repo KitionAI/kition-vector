@@ -109,7 +109,7 @@ pub fn rich_session() -> Session {
     exec(&mut s, "transparency.set", json!({"opacity": 0.6, "blend": "Multiply"}));
     exec(&mut s, "stroke.set", json!({"weight": 4, "dash": [6, 3], "cap": "round"}));
     let c = star(&mut s, 300.0, 100.0, 60.0, 30.0);
-    exec(&mut s, "effect.apply", json!({"effect": "distort.roughen", "params": {"size": 3, "detail": 5, "seed": 7}}));
+    exec(&mut s, "effect.apply", json!({"effect": "distort.roughen", "params": {"relativeSize": 0.03, "detail": 5, "seed": 7}}));
     let l = id_of(&exec(&mut s, "shape.line", json!({"x1": 20, "y1": 300, "x2": 200, "y2": 350})));
     exec(&mut s, "stroke.set", json!({"weight": 3, "endArrow": "arrow"}));
     let tx = id_of(&exec(&mut s, "text.add", json!({"x": 250, "y": 300, "text": "Kition Vector", "fontSize": 30})));

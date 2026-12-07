@@ -279,7 +279,7 @@ fn outlines_rules() -> Vec<GraphicStyle> {
 
 fn hand_drawn() -> Vec<GraphicStyle> {
     let rough = |h: &str, width: f64, seed: u32| StrokeLayer {
-        effects: vec![fx("distort.roughen", json!({"size": 1.5, "relative": true, "detail": 8.0, "points": "smooth", "seed": seed}))],
+        effects: vec![fx("distort.roughen", json!({"relativeSize": 0.015, "relative": true, "detail": 8.0, "points": "smooth", "seed": seed}))],
         ..round(h, width)
     };
     let scribble = |h: &str, angle: f64, opacity: f32| FillLayer {
@@ -294,7 +294,7 @@ fn hand_drawn() -> Vec<GraphicStyle> {
         style(
             "Wobble",
             vec![F(fill("#a8dadc")), S(round("#1d3557", 2.0))],
-            vec![fx("distort.tweak", json!({"h": 3.0, "v": 3.0, "relative": true, "seed": 5}))],
+            vec![fx("distort.tweak", json!({"relativeHorizontal": 0.03, "relativeVertical": 0.03, "relative": true, "seed": 5}))],
         ),
         style(
             "Zig Zag Edge",

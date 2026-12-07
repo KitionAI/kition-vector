@@ -49,7 +49,7 @@ fn grey(v: u8) -> [u8; 4] {
 fn params_take_defaults_and_stay_in_range() {
     assert_eq!(fx("blur.radial", json!({})), PixelFx::RadialBlur { amount: 10.0, zoom: false, passes: 6 });
     assert_eq!(
-        fx("blur.radial", json!({"amount": 1e308, "method": "ZOOM", "quality": "best"})),
+        fx("blur.radial", json!({"amount": 1e308, "method": "zoom", "quality": "best"})),
         PixelFx::RadialBlur { amount: 100.0, zoom: true, passes: 8 }
     );
     assert_eq!(fx("blur.radial", json!({"amount": -5, "quality": "nonsense"})), PixelFx::RadialBlur { amount: 1.0, zoom: false, passes: 6 });
@@ -287,12 +287,12 @@ fn pixel_timings() {
         ("pixelate.colorHalftone", json!({"maxRadius": 4})),
         ("pixelate.crystallize", json!({"cellSize": 3})),
         ("pixelate.crystallize", json!({"cellSize": 300})),
-        ("pixelate.mezzotint", json!({"type": "grainyDots"})),
+        ("pixelate.mezzotint", json!({"kind": "grainyDots"})),
         ("pixelate.pointillize", json!({"cellSize": 3})),
         ("pixelate.pointillize", json!({"cellSize": 300})),
         ("texture.craquelure", json!({"crackSpacing": 2})),
         ("texture.craquelure", json!({"crackSpacing": 100})),
-        ("texture.grain", json!({"grainType": "clumped"})),
+        ("texture.grain", json!({"kind": "clumped"})),
         ("texture.mosaicTiles", json!({"tileSize": 2})),
         ("texture.patchwork", json!({"squareSize": 0})),
         ("texture.stainedGlass", json!({"cellSize": 2})),
@@ -320,8 +320,8 @@ fn pixelate_params_take_defaults_and_stay_in_range() {
     assert_eq!(fx("pixelate.pointillize", json!({})), PixelFx::Pointillize { cell: 5.0 });
     assert_eq!(fx("pixelate.pointillize", json!({"cellSize": 1e300})), PixelFx::Pointillize { cell: 300.0 });
     assert_eq!(fx("pixelate.mezzotint", json!({})), PixelFx::Mezzotint { kind: Mezzotint::FINE_DOTS });
-    assert_eq!(fx("pixelate.mezzotint", json!({"type": "LONGSTROKES"})), PixelFx::Mezzotint { kind: Mezzotint::Lines { length: 24, width: 2 } });
-    for junk in [json!({"type": 7}), json!({"type": "nonsense"})] {
+    assert_eq!(fx("pixelate.mezzotint", json!({"kind": "longStrokes"})), PixelFx::Mezzotint { kind: Mezzotint::Lines { length: 24, width: 2 } });
+    for junk in [json!({"kind": 7}), json!({"kind": "nonsense"}), json!({"kind": "LONGSTROKES"})] {
         assert_eq!(fx("pixelate.mezzotint", junk), PixelFx::Mezzotint { kind: Mezzotint::FINE_DOTS });
     }
     // Every Type is a pattern of its own, documented in the catalogue.
@@ -437,7 +437,7 @@ fn mezzotint_turns_channels_fully_on_or_off() {
     let grey_square = image(w, h, |x, y| if (8..56).contains(&x) && (8..56).contains(&y) { grey(128) } else { [0; 4] });
     let mut seen = Vec::new();
     for (_, kind) in MEZZOTINT_TYPES {
-        let f = fx("pixelate.mezzotint", json!({ "type": kind }));
+        let f = fx("pixelate.mezzotint", json!({ "kind": kind }));
         for v in [0, 255] {
             let mut d = image(w, h, |_, _| grey(v));
             f.apply(&mut d, w, h, &space(w, h));
@@ -485,7 +485,7 @@ fn pixelate_patterns_follow_the_object_at_any_resolution() {
     for (id, p) in [
         ("pixelate.colorHalftone", json!({"maxRadius": 4})),
         ("pixelate.crystallize", json!({"cellSize": 4})),
-        ("pixelate.mezzotint", json!({"type": "coarseDots"})),
+        ("pixelate.mezzotint", json!({"kind": "coarseDots"})),
         ("pixelate.pointillize", json!({"cellSize": 4})),
     ] {
         let f = fx(id, p);
@@ -565,7 +565,7 @@ fn texture_params_take_defaults_and_stay_in_range() {
     );
     assert_eq!(fx("texture.grain", json!({})), PixelFx::Grain { intensity: 40.0, contrast: 50.0, kind: Grain::Regular });
     assert_eq!(
-        fx("texture.grain", json!({"intensity": 1e300, "contrast": -5, "grainType": "SPECKLE"})),
+        fx("texture.grain", json!({"intensity": 1e300, "contrast": -5, "kind": "speckle"})),
         PixelFx::Grain { intensity: 100.0, contrast: 0.0, kind: Grain::Speckle }
     );
     assert_eq!(fx("texture.mosaicTiles", json!({})), PixelFx::MosaicTiles { tile: 12.0, grout: 3.0, lighten: 9.0 });
@@ -583,17 +583,17 @@ fn texture_params_take_defaults_and_stay_in_range() {
     let canvas = PixelFx::Texturizer { texture: Texture::Canvas, scaling: 1.0, relief: 4.0, light: Light::Top, invert: false };
     assert_eq!(fx("texture.texturizer", json!({})), canvas);
     assert_eq!(
-        fx("texture.texturizer", json!({"texture": "Brick", "scaling": 0.1, "relief": 60, "lightDirection": "bottomRight", "invert": true})),
+        fx("texture.texturizer", json!({"texture": "brick", "scaling": 0.1, "relief": 60, "lightDirection": "bottomRight", "invert": true})),
         PixelFx::Texturizer { texture: Texture::Brick, scaling: 0.5, relief: 50.0, light: Light::BottomRight, invert: true }
     );
     assert_eq!(
         fx("texture.texturizer", json!({"texture": 3, "lightDirection": "up", "scaling": 1e9})),
         PixelFx::Texturizer { texture: Texture::Canvas, scaling: 2.0, relief: 4.0, light: Light::Top, invert: false }
     );
-    assert_eq!(fx("texture.grain", json!({"grainType": ["x"]})), fx("texture.grain", json!({})));
+    assert_eq!(fx("texture.grain", json!({"kind": ["x"]})), fx("texture.grain", json!({})));
     // Every menu value is documented in the catalogue and parses to a choice of its own.
     for (id, key, table) in [
-        ("texture.grain", "grainType", GRAIN_TYPES.as_slice()),
+        ("texture.grain", "kind", GRAIN_TYPES.as_slice()),
         ("texture.texturizer", "texture", TEXTURES.as_slice()),
         ("texture.texturizer", "lightDirection", LIGHT_DIRECTIONS.as_slice()),
     ] {
@@ -663,7 +663,7 @@ fn grain_types_each_add_their_own_noise() {
     let mut seen: Vec<Vec<u8>> = Vec::new();
     for (_, kind) in GRAIN_TYPES {
         let mut d = flat(w, mid);
-        fx("texture.grain", json!({ "grainType": kind })).apply(&mut d, w, w, &space(w, w));
+        fx("texture.grain", json!({ "kind": kind })).apply(&mut d, w, w, &space(w, w));
         assert_ne!(d, flat(w, mid), "{kind} adds grain");
         assert!(d.as_chunks::<4>().0.iter().all(|p| p[3] == 255), "{kind}: coverage stays");
         assert!(!seen.contains(&d), "{kind}: a grain of its own");
@@ -678,7 +678,7 @@ fn grain_types_each_add_their_own_noise() {
     assert!(px.iter().any(|p| p[0] != p[1]), "coloured grains");
     // Horizontal grain runs in streaks along the rows.
     let mut d = flat(w, mid);
-    fx("texture.grain", json!({"grainType": "horizontal", "intensity": 100})).apply(&mut d, w, w, &space(w, w));
+    fx("texture.grain", json!({"kind": "horizontal", "intensity": 100})).apply(&mut d, w, w, &space(w, w));
     let along = (0..w - 1).map(|x| u32::from(at(&d, w, x, 10)[0].abs_diff(at(&d, w, x + 1, 10)[0]))).sum::<u32>();
     let across = (0..w - 1).map(|y| u32::from(at(&d, w, 10, y)[0].abs_diff(at(&d, w, 10, y + 1)[0]))).sum::<u32>();
     assert!(along * 3 < across, "{along} along, {across} across");
@@ -691,7 +691,7 @@ fn grain_types_each_add_their_own_noise() {
     assert!(at(&d, w, 2, 0)[0] < at(&ramp, w, 2, 0)[0] && at(&d, w, 45, 0)[0] > at(&ramp, w, 45, 0)[0]);
     // Sprinkles are the background colour, white.
     let mut d = flat(w, [0, 0, 160, 255]);
-    fx("texture.grain", json!({"grainType": "sprinkles", "intensity": 100})).apply(&mut d, w, w, &space(w, w));
+    fx("texture.grain", json!({"kind": "sprinkles", "intensity": 100})).apply(&mut d, w, w, &space(w, w));
     assert!(d.as_chunks::<4>().0.iter().any(|p| p[0] > 200 && p[2] > 240));
 }
 
@@ -810,7 +810,7 @@ fn texture_patterns_follow_the_object_at_any_resolution() {
     };
     for (id, p) in [
         ("texture.craquelure", json!({"crackSpacing": 8})),
-        ("texture.grain", json!({"grainType": "enlarged"})),
+        ("texture.grain", json!({"kind": "enlarged"})),
         ("texture.mosaicTiles", json!({"tileSize": 8, "groutWidth": 2})),
         ("texture.patchwork", json!({"squareSize": 6})),
         ("texture.stainedGlass", json!({"cellSize": 8, "borderThickness": 2})),
@@ -847,7 +847,7 @@ fn distort_params_take_defaults_and_stay_in_range() {
         PixelFx::Glass { distortion: 5.0, smoothness: 3.0, texture: GlassTexture::Frosted, scaling: 1.0, invert: false }
     );
     assert_eq!(
-        fx("distort.glass", json!({"distortion": 1e308, "smoothness": 0, "texture": "TINYLENS", "scaling": 0.1, "invert": true})),
+        fx("distort.glass", json!({"distortion": 1e308, "smoothness": 0, "texture": "tinyLens", "scaling": 0.1, "invert": true})),
         PixelFx::Glass { distortion: 20.0, smoothness: 1.0, texture: GlassTexture::TinyLens, scaling: 0.5, invert: true }
     );
     assert_eq!(fx("distort.glass", json!({"texture": "bubbles"})), fx("distort.glass", json!({})));
@@ -1031,7 +1031,7 @@ fn brush_strokes_params_take_defaults_and_stay_in_range() {
         PixelFx::SprayedStrokes { length: 12.0, radius: 7.0, direction: StrokeDirection::RightDiagonal }
     );
     assert_eq!(
-        fx("brushStrokes.sprayedStrokes", json!({"strokeLength": -1, "sprayRadius": 1e308, "strokeDirection": "VERTICAL"})),
+        fx("brushStrokes.sprayedStrokes", json!({"strokeLength": -1, "sprayRadius": 1e308, "strokeDirection": "vertical"})),
         PixelFx::SprayedStrokes { length: 0.0, radius: 25.0, direction: StrokeDirection::Vertical }
     );
     assert_eq!(fx("brushStrokes.sprayedStrokes", json!({"strokeDirection": "diagonal"})), fx("brushStrokes.sprayedStrokes", json!({})));
