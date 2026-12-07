@@ -116,8 +116,11 @@ pub fn rich_session() -> Session {
     // A non-default paragraph composer, so format round trips cover it.
     exec(&mut s, "text.setFormat", json!({"ids": [tx.0], "composer": "singleLine"}));
     // Area type with non-default Area Type Options (vertical alignment, inset).
-    let area =
-        id_of(&exec(&mut s, "text.add", json!({"x": 250, "y": 340, "text": "Centred area type", "fontSize": 12, "area": {"width": 120, "height": 50}})));
+    let area = id_of(&exec(
+        &mut s,
+        "text.add",
+        json!({"x": 250, "y": 340, "text": "Centred area type", "fontSize": 12, "area": {"width": 120, "height": 50}}),
+    ));
     select(&mut s, &[area]);
     exec(&mut s, "text.areaOptions", json!({"verticalAlign": "center", "inset": 2}));
     let _ = id_of(&exec(

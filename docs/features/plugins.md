@@ -124,10 +124,10 @@ object, holding only geometry (`type`, `path`, `fillRule`, `bounds`).
      {"p": [60, 10], "in": [45, 0], "out": [75, 20], "kind": "smooth"},
      {"p": [35, 60]}]}]},
    "fillRule": "nonzero",
-   "fills": [{"kind": "solid", "color": {"model": "rgb", "r": 0.9, "g": 0.2, "b": 0.1}}],
+   "fills": [{"kind": "solid", "color": {"rgb": "#E6331A"}}],
    "strokes": [{"paint": {"kind": "gradient", "gradient": {"kind": "linear", "stops": [
-       {"offset": 0, "color": {"model": "gray", "k": 0}},
-       {"offset": 1, "color": {"model": "cmyk", "c": 0, "m": 0.5, "y": 1, "k": 0}}]}, "angle": 0},
+       {"offset": 0, "color": {"cmyk": [0, 0, 0, 0], "mods": [["gray"]]}},
+       {"offset": 1, "color": {"cmyk": [0, 0.5, 1, 0]}}]}, "angle": 0},
      "width": 2}],
    "opacity": 1,
    "bounds": [10, 0, 75, 60]}
@@ -136,13 +136,13 @@ object, holding only geometry (`type`, `path`, `fillRule`, `bounds`).
 
 - `type`: `"path"` or `"compound"` (a compound path: `path` holds its members' subpaths, painted as one).
 - `path`: Kition Vector's own path form. Each subpath is a run of anchors; `p` is the anchor, `in` / `out` its handles
-  (absent: no handle), `kind` `"smooth"` when the handles stay collinear. Coordinates are points, y down.
+  (absent: no handle), `kind` `"smooth"` when the handles stay collinear. Coordinates are px (SVG user units), y down.
 - `fills`, `strokes`: the object's fills and strokes in paint order (bottom first); `null` is no paint. Paints use the
   stored form: `{"kind": "solid", "color", "swatch"?, "tint"?}`, `{"kind": "gradient", "gradient":
   {"kind": "linear"|"radial"|"freeform", "stops": [{offset, color, opacity, midpoint}]}, "geom"?, "angle",
-  "freeform"?}`, `{"kind": "pattern", "pattern", "xf"?}`. Colours are `{"model": "rgb", r, g, b}`, `{"model": "cmyk",
-  c, m, y, k}`, `{"model": "gray", k}` (ink: 0 white, 1 black) or `{"model": "lab", l, a, b}`; components 0–1 except
-  Lab's.
+  "freeform"?}`, `{"kind": "pattern", "pattern", "xf"?}`. Colours are the shared `kdm.Color`: `{"rgb": "#RRGGBB"}`,
+  `{"cmyk": [c, m, y, k]}` (0–1), `{"lab": [l, a, b]}`, and a grey `{"cmyk": [0, 0, 0, k], "mods": [["gray"]]}` (ink: 0
+  white, 1 black).
 - `bounds`: `[x0, y0, x1, y1]`, the geometric bounds (read only).
 
 ### Parameters
@@ -167,16 +167,16 @@ For an **object filter**, the output is the new state of the input objects:
 
 - An object with the `id` of an input object updates it; keys it leaves out keep their value (`{"id": 12}` keeps the
   object as it is). `fills` and `strokes` set the object's fills and strokes in order: extra entries add fills (above
-  the last one) or strokes, missing ones are removed; each stroke keeps its weight unless `width` is given (a new one: 1 pt).
+  the last one) or strokes, missing ones are removed; each stroke keeps its weight unless `width` is given (a new one: 1 px).
 - An object without an `id` is new and needs a `path`. It goes just above the object listed before it, or, listed
   before any input object, just below the first one listed after it. New objects take a path's defaults: no fills or
   strokes, full opacity.
 - Input objects missing from the output are deleted. The order of the input objects themselves doesn't change.
 - `type` turns a path into a compound path (one member per subpath) or back; `name: ""` clears the name.
 
-The host validates everything before the document changes: coordinates must be finite and within ±4,000,000 pt, at
-most 100,000 objects and 4,000,000 anchors, 256 fills, strokes or gradient stops; colours, opacities and offsets are
-clamped into range, stroke weights to 0–1,000 pt; a pattern must exist in the document. A paint returned unchanged
+The host validates everything before the document changes: coordinates must be finite and within ±4,000,000 px, at
+most 100,000 objects and 4,000,000 anchors, 256 fills, strokes or gradient stops; a colour outside its range is
+refused; opacities and offsets are clamped into range, stroke weights to 0–1,000 px; a pattern must exist in the document. A paint returned unchanged
 keeps its swatch link; any other paint is unlinked.
 
 For a **live effect**, the geometry of every returned object's `path` (their subpaths, in order) replaces the

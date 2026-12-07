@@ -158,7 +158,9 @@ fn doc_find(s: &mut Session, p: &Value) -> Result<Value> {
 
 /// Document Setup's units (also `file.setup {units}`).
 fn set_units(s: &mut Session, p: &Value) -> Result<Value> {
-    let u = str_param(p, "units").and_then(|k| Unit::ALL.into_iter().find(|u| u.key() == k)).ok_or_else(|| bad("file.setUnits", "unknown units (points, picas, inches, millimeters, centimeters, pixels, feetInches, meters, yards or feet)"))?;
+    let u = str_param(p, "units").and_then(|k| Unit::ALL.into_iter().find(|u| u.key() == k)).ok_or_else(|| {
+        bad("file.setUnits", "unknown units (points, picas, inches, millimeters, centimeters, pixels, feetInches, meters, yards or feet)")
+    })?;
     s.set_document_units(u)?;
     ok()
 }

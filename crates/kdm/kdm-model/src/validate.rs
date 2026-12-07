@@ -419,7 +419,8 @@ pub(crate) fn complete_objects(tx: &mut Tx<'_>) -> KdmResult<bool> {
         wrote |= fill(tx, &object, fields)?;
     }
     let boards = tx.objects_of_type("Artboard");
-    let rects: Vec<Rect> = boards.iter().filter_map(|o| tx.get(o, "frame").ok().and_then(|v| kition_vector_doc::stored::frame::from_value(&v))).collect();
+    let rects: Vec<Rect> =
+        boards.iter().filter_map(|o| tx.get(o, "frame").ok().and_then(|v| kition_vector_doc::stored::frame::from_value(&v))).collect();
     for object in boards {
         let rect = tx.get(&object, "frame")?;
         let name = tx.get(&object, "props")?.get("name").cloned();

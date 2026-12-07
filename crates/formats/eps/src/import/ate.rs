@@ -21,8 +21,8 @@
 use std::collections::BTreeMap;
 
 use kition_vector_color::{Color, Paint};
-use kition_vector_doc::{CharStyle, Justify, Node, NodeId, NodeKind, ParaStyle, TextKind, TextObject, TextRun};
 use kition_vector_doc::PT_PER_PX;
+use kition_vector_doc::{CharStyle, Justify, Node, NodeId, NodeKind, ParaStyle, TextKind, TextObject, TextRun};
 use kition_vector_geom::{Affine, PathData, Point, Rect};
 use kurbo::{BezPath, CubicBez, ParamCurve, ParamCurveArclen};
 

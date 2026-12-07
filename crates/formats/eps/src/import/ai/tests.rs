@@ -130,7 +130,10 @@ fn paths_colours_and_strokes() {
     assert_eq!(st.paint.color(), Some(Color::rgb(0.0, 0.0, 1.0)));
     let dash = st.dash.clone().unwrap();
     let want = [6.0 / 0.75, 3.0 / 0.75, 1.0 / 0.75];
-    assert!(dash.pattern.len() == 2 && [dash.pattern[0], dash.pattern[1], dash.offset].iter().zip(want).all(|(g, w)| (g - w).abs() < 1e-9), "{dash:?}");
+    assert!(
+        dash.pattern.len() == 2 && [dash.pattern[0], dash.pattern[1], dash.offset].iter().zip(want).all(|(g, w)| (g - w).abs() < 1e-9),
+        "{dash:?}"
+    );
     assert_eq!(fill(&a[1]).color(), Some(Color::cmyk(0.1, 0.2, 0.3, 0.4)));
     assert!(matches!(fill(&a[2]).color(), Some(Color::Gray { k }) if (k - 0.3).abs() < 1e-6));
     assert!(!matches!(&a[2].kind, NodeKind::Path { path, .. } if path.subpaths[0].closed), "F leaves the path open");
@@ -292,7 +295,10 @@ fn gradients() {
     assert!((g.gradient.stops[0].midpoint - 0.4).abs() < 1e-6);
     assert_eq!(g.gradient.stops[1].opacity, 0.5);
     let geom = g.geom.unwrap();
-    assert!(geom.start.distance(Point::new(100.0 / 0.75, 50.0 / 0.75)) < 1e-9 && geom.end.distance(Point::new(150.0 / 0.75, 50.0 / 0.75)) < 1e-9, "{geom:?}");
+    assert!(
+        geom.start.distance(Point::new(100.0 / 0.75, 50.0 / 0.75)) < 1e-9 && geom.end.distance(Point::new(150.0 / 0.75, 50.0 / 0.75)) < 1e-9,
+        "{geom:?}"
+    );
     // The gradient was the one object's.
     assert_eq!(fill(&a[1]).color(), Some(Color::rgb(1.0, 0.0, 0.0)));
 }

@@ -182,7 +182,7 @@ fn set_spot_relinks_the_art() {
     let fill_after = |make_spot: &dyn Fn(&mut Session)| {
         let mut s = session();
         s.execute("swatch.spotOptions", &json!({"useLab": false})).unwrap();
-        s.execute("swatch.new", &json!({"name": "L", "color": {"l": 50, "a": 60, "b": 20}, "global": true})).unwrap();
+        s.execute("swatch.new", &json!({"name": "L", "color": {"lab": [50, 60, 20]}, "global": true})).unwrap();
         let r = rect(&mut s, 10.0);
         s.execute("paint.setFill", &json!({"ids": [r.0], "swatch": "L"})).unwrap();
         make_spot(&mut s);

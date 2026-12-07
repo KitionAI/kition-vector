@@ -877,8 +877,8 @@ fn saved_ase() -> Vec<u8> {
     static ASE: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();
     ASE.get_or_init(|| {
         let mut s = rich_session();
-        s.execute("swatch.new", &json!({"name": "Ink", "color": {"c": 1, "m": 0.5, "y": 0, "k": 0.2}, "spot": true})).unwrap();
-        s.execute("swatch.new", &json!({"name": "Clay", "color": {"l": 50, "a": 20, "b": -30}, "global": true})).unwrap();
+        s.execute("swatch.new", &json!({"name": "Ink", "color": {"cmyk": [1, 0.5, 0, 0.2]}, "spot": true})).unwrap();
+        s.execute("swatch.new", &json!({"name": "Clay", "color": {"lab": [50, 20, -30]}, "global": true})).unwrap();
         let r = s.execute("swatch.library.save", &json!({"format": "ase"})).unwrap();
         kition_vector_format::base64_decode(r["dataBase64"].as_str().unwrap()).unwrap()
     })

@@ -321,8 +321,7 @@ fn transform_each(s: &mut Session, p: &Value) -> Result<Value> {
             }
             let o = kition_vector_geom::reference_point(b, refi);
             let refl = Affine::scale_non_uniform(if ry { -1.0 } else { 1.0 }, if rx { -1.0 } else { 1.0 });
-            let m = Affine::translate((k_mh, k_mv))
-                * about(o, Affine::rotate(k_rot.to_radians()) * refl * Affine::scale_non_uniform(k_sh, k_sv));
+            let m = Affine::translate((k_mh, k_mv)) * about(o, Affine::rotate(k_rot.to_radians()) * refl * Affine::scale_non_uniform(k_sh, k_sv));
             if let Some(n) = d.node_mut(*id) {
                 n.transform(m, sc);
             }

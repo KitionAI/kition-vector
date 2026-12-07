@@ -54,7 +54,7 @@ import { useViewerTools, ViewerToolPicker } from './canvas/viewerTools'
 import { VectorToolRail } from './canvas/VectorToolRail'
 import { TOOL_DIALOGS } from './canvas/railActions'
 import { ColorPickerOutlet, ColorPickerProvider } from './color/ColorPickerHost'
-import { paintView } from './color/paint'
+import { colorHex, paintView, type EngineColor } from './color/paint'
 import { paintSample } from './panels/fields'
 import { StopPicker, type PickStop } from './gradient/StopPicker'
 import { ControlBar } from './panels/ControlBar'
@@ -138,14 +138,9 @@ function boardArea(info: VectorInfo | null, index: number): RasterRect | null {
   return { x0: board.x - ox, y0: board.y - oy, x1: board.x + board.width - ox, y1: board.y + board.height - oy }
 }
 
-/** A colour of the engine's (`{model: 'rgb', r, g, b}`, 0 to 1) as `#rrggbb`, or null. */
+/** A colour of the engine's (a `kdm.Color`) as `#rrggbb`, or null. */
 function hexOf(color: unknown): string | null {
-  const c = color as { r?: number; g?: number; b?: number; gray?: number } | null
-  if (!c) return null
-  const channel = (value: number) => Math.round(Math.min(1, Math.max(0, value)) * 255).toString(16).padStart(2, '0')
-  if (typeof c.r === 'number' && typeof c.g === 'number' && typeof c.b === 'number') return `#${channel(c.r)}${channel(c.g)}${channel(c.b)}`
-  if (typeof c.gray === 'number') return `#${channel(1 - c.gray).repeat(3)}`
-  return null
+  return colorHex(color as EngineColor | string | null)
 }
 
 export function App({ host, phrase }: { host: HostConnection; phrase: Phrases }) {

@@ -31,7 +31,7 @@ fn fill_of(s: &Session, id: NodeId) -> Color {
 #[test]
 fn adjust_balance_modes() {
     let mut s = session();
-    let a = rect(&mut s, json!({"c": 20, "m": 40, "y": 0, "k": 10}));
+    let a = rect(&mut s, json!({"cmyk": [0.2, 0.4, 0, 0.1]}));
     // CMYK channels on a CMYK colour stay CMYK.
     s.execute("edit.colors.adjustBalance", &json!({"mode": "cmyk", "c": 0.1, "k": -0.1})).unwrap();
     let Color::Cmyk { c, m, k, .. } = fill_of(&s, a) else { panic!("kept CMYK") };

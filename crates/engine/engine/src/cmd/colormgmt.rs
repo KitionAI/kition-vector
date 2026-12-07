@@ -57,7 +57,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Convert Color",
             [],
             None,
-            "{color, to: \"rgb\"|\"cmyk\"|\"gray\"|\"lab\", intent?} → {model, values, hex, lab: [L,a,b], outOfGamut, deltaE}",
+            "{color, to: \"rgb\"|\"cmyk\"|\"gray\"|\"lab\", intent?} → {color (the converted colour, a kdm.Color a command takes back), model, values, hex, lab: [L,a,b], outOfGamut, deltaE}",
             always,
             convert_color
         ),
@@ -344,15 +344,17 @@ fn convert_color(_: &mut Session, p: &Value) -> Result<Value> {
     let c = cms::active();
     let intent = intent_param(p, C)?.unwrap_or(c.settings().intent);
     let lab = c.lab(&col);
-    let (model, vals) = match str_param(p, "to").unwrap_or("rgb") {
-        "rgb" => ("rgb", values(&c.convert(&col, Model::Rgb, intent))),
-        "cmyk" => ("cmyk", values(&c.convert(&col, Model::Cmyk, intent))),
-        "gray" | "grayscale" => ("gray", values(&c.convert(&col, Model::Gray, intent))),
-        "lab" => ("lab", vec![lab.l, lab.a, lab.b]),
+    let (model, converted) = match str_param(p, "to").unwrap_or("rgb") {
+        "rgb" => ("rgb", c.convert(&col, Model::Rgb, intent)),
+        "cmyk" => ("cmyk", c.convert(&col, Model::Cmyk, intent)),
+        "gray" | "grayscale" => ("gray", c.convert(&col, Model::Gray, intent)),
+        "lab" => ("lab", Color::lab(lab.l, lab.a, lab.b)),
         other => return Err(bad(C, format!("unknown model `{other}`"))),
     };
+    let vals = values(&converted);
     let de = c.gamut_error(&col);
     Ok(json!({
+        "color": converted,
         "model": model,
         "values": vals,
         "hex": col.to_hex(),

@@ -1,14 +1,15 @@
 /**
  * The engine's paints as the editor shows and sends them. `paint.proxies`
  * answers a paint as `{kind: 'none'}`, `{kind: 'solid', color}`, `{kind: 'gradient', gradient:
- * {kind, stops}, angle}` or `{kind: 'pattern', pattern}`, a colour as `{model: 'rgb', r, g, b}`
- * (0 to 1), `{model: 'cmyk', c, m, y, k}`, `{model: 'gray', k}` or `{model: 'lab', l, a, b}`. The
+ * {kind, stops}, angle}` or `{kind: 'pattern', pattern}`, a colour as the shared `kdm.Color`:
+ * `{rgb: '#RRGGBB'}`, `{cmyk: [c, m, y, k]}` (0 to 1), `{lab: [l, a, b]}`, and a grey as
+ * `{cmyk: [0, 0, 0, k], mods: [['gray']]}`. The
  * panels draw each one as it is (None as a slash, a gradient as its ramp), never as black.
  * Pure, so `node --test` checks it.
  */
 import { cmykToRgb, rgbToHex, type Cmyk, type Rgb } from './colorMath.ts'
 
-export type EngineColor = { model?: string; r?: number; g?: number; b?: number; c?: number; m?: number; y?: number; k?: number; l?: number; a?: number }
+export type EngineColor = { rgb?: string; cmyk?: number[]; lab?: number[]; mods?: unknown[] }
 export type EngineStop = { offset?: number; color?: EngineColor | string; opacity?: number; midpoint?: number }
 export type EnginePaint =
   | { kind: 'none' }
@@ -47,29 +48,26 @@ function labRgb(l: number, a: number, b: number): Rgb {
 export function colorHex(color: EngineColor | string | null | undefined): string | null {
   if (typeof color === 'string') return /^#[0-9a-f]{6}$/i.test(color) ? color.toLowerCase() : null
   if (!color || typeof color !== 'object') return null
-  switch (color.model) {
-    case 'cmyk':
-      return rgbToHex(cmykToRgb({ c: unit(color.c) * 100, m: unit(color.m) * 100, y: unit(color.y) * 100, k: unit(color.k) * 100 }))
-    case 'gray':
-      return rgbToHex([1, 1, 1].map(() => (1 - unit(color.k)) * 255) as unknown as Rgb)
-    case 'lab':
-      return rgbToHex(labRgb(color.l ?? 0, color.a ?? 0, color.b ?? 0))
-    default:
-      if (typeof color.r === 'number' && typeof color.g === 'number' && typeof color.b === 'number') return rgbToHex([unit(color.r) * 255, unit(color.g) * 255, unit(color.b) * 255])
-      return null
+  if (typeof color.rgb === 'string') return /^#[0-9a-f]{6}$/i.test(color.rgb) ? color.rgb.toLowerCase() : null
+  if (Array.isArray(color.cmyk)) {
+    const [c, m, y, k] = color.cmyk
+    return rgbToHex(cmykToRgb({ c: unit(c) * 100, m: unit(m) * 100, y: unit(y) * 100, k: unit(k) * 100 }))
   }
+  if (Array.isArray(color.lab)) return rgbToHex(labRgb(color.lab[0] ?? 0, color.lab[1] ?? 0, color.lab[2] ?? 0))
+  return null
 }
 
-/** The CMYK numbers (percent) of an engine CMYK colour, else null. */
+/** The CMYK numbers (percent) of an engine CMYK colour, else null (a grey, marked `gray`, is not one). */
 export function colorCmyk(color: EngineColor | string | null | undefined): Cmyk | null {
-  if (!color || typeof color !== 'object' || color.model !== 'cmyk') return null
-  return { c: unit(color.c) * 100, m: unit(color.m) * 100, y: unit(color.y) * 100, k: unit(color.k) * 100 }
+  if (!color || typeof color !== 'object' || !Array.isArray(color.cmyk) || (color.mods?.length ?? 0) > 0) return null
+  const [c, m, y, k] = color.cmyk
+  return { c: unit(c) * 100, m: unit(m) * 100, y: unit(y) * 100, k: unit(k) * 100 }
 }
 
-/** The colour parameter a picked colour sends (`paint.setFill`'s `color`): CMYK as typed, else hex. */
-export function colorParam(picked: Extract<Picked, { kind: 'color' }>): string | Record<string, number> {
+/** The colour parameter a picked colour sends (`paint.setFill`'s `color`): CMYK as typed, else `#rrggbb`. */
+export function colorParam(picked: Extract<Picked, { kind: 'color' }>): string | EngineColor {
   const cmyk = picked.cmyk
-  return cmyk ? { c: cmyk.c / 100, m: cmyk.m / 100, y: cmyk.y / 100, k: cmyk.k / 100 } : picked.hex
+  return cmyk ? { cmyk: [cmyk.c / 100, cmyk.m / 100, cmyk.y / 100, cmyk.k / 100] } : picked.hex
 }
 
 /** `paint.setFill` / `paint.setStroke` parameters for a picked colour. */

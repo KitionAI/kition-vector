@@ -16,6 +16,8 @@ kition-convergence = { git = "https://github.com/KitionAI/kition-sdk", rev = "10
 kition-headless = { git = "https://github.com/KitionAI/kition-sdk", rev = "108e3509e1566a0ea48cb5518701f72d399af4bc" }
 kition-kit-server = { git = "https://github.com/KitionAI/kition-sdk", rev = "108e3509e1566a0ea48cb5518701f72d399af4bc" }
 kition-kit = { git = "https://github.com/KitionAI/kition-sdk", rev = "108e3509e1566a0ea48cb5518701f72d399af4bc" }
+# The shared document types: `kdm.Color`, the colour every kit stores.
+kition-kdm = { git = "https://github.com/KitionAI/kition-sdk", rev = "108e3509e1566a0ea48cb5518701f72d399af4bc" }
 # The Kition document file (KitModel M25 to M27): the `.kvector` container.
 kition-container = { git = "https://github.com/KitionAI/kition-sdk", rev = "108e3509e1566a0ea48cb5518701f72d399af4bc" }
 # A host of kit processes (`HeadlessKit`), for the `file.identity` tests.

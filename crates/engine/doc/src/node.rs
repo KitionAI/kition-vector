@@ -24,39 +24,30 @@ impl std::fmt::Display for NodeId {
     }
 }
 
-/// Layer colours used for selection highlighting (index into [`LAYER_COLORS`]) or a custom RGB.
+/// Layer colours used for selection highlighting (one of [`LAYER_COLORS`]) or a custom RGB.
 ///
-/// Stored as `{"kind": "preset", "index": 3}` or `{"kind": "custom", "color": "#4F80FF"}`.
+/// Stored as the colour it shows, the shared `kdm.Color` `{"rgb": "#4F80FF"}`; a colour that is
+/// one of [`LAYER_COLORS`] reads back as that preset.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(try_from = "LayerColorForm", into = "LayerColorForm")]
+#[serde(try_from = "kition_kdm::color::Color", into = "kition_kdm::color::Color")]
 pub enum LayerColor {
     Preset(u8),
     Custom([u8; 3]),
 }
 
-/// [`LayerColor`] as stored.
-#[derive(Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "camelCase")]
-enum LayerColorForm {
-    Preset { index: u8 },
-    Custom { color: String },
-}
-
-impl From<LayerColor> for LayerColorForm {
+impl From<LayerColor> for kition_kdm::color::Color {
     fn from(c: LayerColor) -> Self {
-        match c {
-            LayerColor::Preset(index) => Self::Preset { index },
-            LayerColor::Custom(rgb) => Self::Custom { color: crate::stored::hex(rgb) },
-        }
+        let [r, g, b] = c.rgb();
+        kition_kdm::color::Color::rgb(kition_kdm::color::Rgb(r, g, b))
     }
 }
 
-impl TryFrom<LayerColorForm> for LayerColor {
+impl TryFrom<kition_kdm::color::Color> for LayerColor {
     type Error = String;
-    fn try_from(f: LayerColorForm) -> Result<Self, String> {
-        match f {
-            LayerColorForm::Preset { index } => Ok(Self::Preset(index)),
-            LayerColorForm::Custom { color } => crate::stored::parse_hex(&color).map(Self::Custom).ok_or_else(|| format!("not a colour: {color}")),
+    fn try_from(c: kition_kdm::color::Color) -> Result<Self, String> {
+        match c.base {
+            kition_kdm::color::ColorBase::Rgb(rgb) if c.alpha.is_none() && c.mods.is_empty() => Ok(LayerColor::of_rgb([rgb.0, rgb.1, rgb.2])),
+            _ => Err("a layer's colour is an opaque `rgb` colour".into()),
         }
     }
 }
@@ -93,6 +84,10 @@ pub const LAYER_COLORS: [(&str, [u8; 3]); 27] = [
 ];
 
 impl LayerColor {
+    /// The preset showing `rgb`, else `rgb` as a custom colour.
+    pub fn of_rgb(rgb: [u8; 3]) -> LayerColor {
+        LAYER_COLORS.iter().position(|(_, c)| *c == rgb).and_then(|i| u8::try_from(i).ok()).map_or(LayerColor::Custom(rgb), LayerColor::Preset)
+    }
     pub fn rgb(self) -> [u8; 3] {
         match self {
             LayerColor::Preset(i) => LAYER_COLORS[i as usize % LAYER_COLORS.len()].1,

@@ -21,7 +21,7 @@ fn themes_save_list_edit_and_delete() {
     assert!(names(&mut s).is_empty());
     assert!(s.execute("colorTheme.delete", &json!({"name": "Theme 1"})).is_err(), "nothing to delete");
     // From colours, keeping each colour's model.
-    let r = run(&mut s, "colorTheme.save", json!({"colors": ["#ff0000", "cmyk 0 100 100 0", {"gray": 0.4}]}));
+    let r = run(&mut s, "colorTheme.save", json!({"colors": ["#ff0000", "cmyk 0 100 100 0", {"cmyk": [0, 0, 0, 0.4], "mods": [["gray"]]}]}));
     assert_eq!(r, json!({"name": "Theme 1", "count": 1}));
     let t = &run(&mut s, "colorTheme.list", json!({}))["themes"][0];
     assert_eq!(t["colors"], json!(["#ff0000", Color::cmyk(0.0, 1.0, 1.0, 0.0).to_hex(), Color::gray(0.4).to_hex()]));

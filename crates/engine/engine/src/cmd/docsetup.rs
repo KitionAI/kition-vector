@@ -100,12 +100,20 @@ fn flag(k: &str, v: &Value) -> Result<bool> {
 
 /// A ratio from `min` to `max` (1 = 100%), as the percent the engine keeps.
 fn ratio(k: &str, v: &Value, min: f64, max: f64) -> Result<f64> {
-    v.as_f64().filter(|x| (min..=max).contains(x)).map(kition_vector_doc::stored::percent::from_fraction).ok_or_else(|| bad(C, format!("{k} must be a ratio from {min} to {max}")))
+    v.as_f64()
+        .filter(|x| (min..=max).contains(x))
+        .map(kition_vector_doc::stored::percent::from_fraction)
+        .ok_or_else(|| bad(C, format!("{k} must be a ratio from {min} to {max}")))
 }
 
 fn apply(s: &mut DocSetup, units: &mut kition_vector_doc::Unit, k: &str, v: &Value, saved: &[FlattenerPreset]) -> Result<()> {
     match k {
-        "units" => *units = v.as_str().and_then(|k| kition_vector_doc::Unit::ALL.into_iter().find(|u| u.key() == k)).ok_or_else(|| bad(C, "unknown units (points, picas, inches, millimeters, centimeters, pixels, feetInches, meters, yards or feet)"))?,
+        "units" => {
+            *units = v
+                .as_str()
+                .and_then(|k| kition_vector_doc::Unit::ALL.into_iter().find(|u| u.key() == k))
+                .ok_or_else(|| bad(C, "unknown units (points, picas, inches, millimeters, centimeters, pixels, feetInches, meters, yards or feet)"))?
+        }
         "bleed" => s.bleed = bleed_param(v, s.bleed, C)?,
         "outlineImages" => s.outline_images = flag(k, v)?,
         "highlightSubstitutedFonts" => s.highlight_substituted_fonts = flag(k, v)?,

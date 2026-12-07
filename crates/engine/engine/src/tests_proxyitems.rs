@@ -98,7 +98,7 @@ fn toggle_active_can_name_the_proxy() {
 fn the_last_colour_keeps_its_model() {
     let mut s = session();
     s.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 50, "height": 50})).unwrap();
-    s.execute("paint.setFill", &json!({"color": {"c": 0.1, "m": 0.9, "y": 0.2, "k": 0.0}})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"cmyk": [0.1, 0.9, 0.2, 0.0]}})).unwrap();
     s.execute("paint.setFill", &json!({"none": true})).unwrap();
     s.execute("paint.lastColor", &json!({})).unwrap();
     assert_eq!(s.proxy_paints().0.color(), Some(Color::cmyk(0.1, 0.9, 0.2, 0.0)));

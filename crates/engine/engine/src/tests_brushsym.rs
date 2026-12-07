@@ -334,7 +334,7 @@ fn scatter_art_and_pattern_brush_options_update_strokes() {
     let b = s.execute("brush.get", &json!({"name": "Stitches"})).unwrap();
     assert_eq!((&b["spacing"], &b["fit"]), (&json!(0.5), &json!("addSpace")));
     // Scatter: a fixed Size of 200 % doubles the dots; the modes and Hue Shift are kept.
-    let key = json!({"model": "rgb", "r": 0.0, "g": 0.0, "b": 0.0});
+    let key = json!({"rgb": "#000000"});
     let scatter = json!({"size": [2, 0.5], "modes": ["fixed", "fixed", "fixed", "random"], "rotationRelativeToPath": true, "colorization": {"kind": "hueShift", "key": key}});
     assert!((edit(&mut s, "Dots", scatter) - 2.0).abs() < 0.05);
     let b = s.execute("brush.get", &json!({"name": "Dots"})).unwrap();

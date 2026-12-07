@@ -136,7 +136,7 @@ fn cmyk_stays_cmyk() {
     let mut s = session();
     let src = rect(&mut s, 300.0);
     let cmyk = Color::cmyk(0.1, 0.5, 0.9, 0.2);
-    s.execute("paint.setFill", &json!({"color": {"c": 0.1, "m": 0.5, "y": 0.9, "k": 0.2}})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"cmyk": [0.1, 0.5, 0.9, 0.2]}})).unwrap();
     let dst = rect(&mut s, 10.0);
     click(&mut s, 325.0, 35.0, Mods { shift: true, ..Default::default() });
     assert_eq!(node(&s, dst).appearance.fill_paint().color(), Some(cmyk), "a sampled colour keeps its model");

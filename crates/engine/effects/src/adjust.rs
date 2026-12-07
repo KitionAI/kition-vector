@@ -459,7 +459,7 @@ mod tests {
         assert!(close(map("adjust.hueSaturation", json!({"saturation": -100})).apply_rgb([1.0, 0.0, 0.0]), [0.5; 3]));
         assert!(close(map("adjust.hueSaturation", json!({"saturation": 100})).apply_rgb(grey), grey), "greys stay grey");
         assert!(close(map("adjust.hueSaturation", json!({"colorize": true, "hue": 240, "saturation": 100})).apply_rgb(grey), [0.0, 0.0, 1.0]));
-        let shift = map("adjust.shiftToColor", json!({"color": "#0000ff", "amount": 100, "preserveLightness": false}));
+        let shift = map("adjust.shiftToColor", json!({"color": {"rgb": "#0000FF"}, "amount": 100, "preserveLightness": false}));
         assert!(close(shift.apply_rgb([1.0, 1.0, 0.0]), [0.0, 0.0, 1.0]));
         let warm = map("adjust.temperatureTint", json!({"temperature": 100})).apply_rgb(grey);
         assert!(warm[0] > grey[0] && warm[2] < grey[2]);

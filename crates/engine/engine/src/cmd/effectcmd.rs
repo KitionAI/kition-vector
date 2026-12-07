@@ -340,6 +340,7 @@ fn set_params(s: &mut Session, p: &Value) -> Result<Value> {
                     m.insert(k.clone(), v.clone());
                 }
             }
+            effects::store_params(cur);
         }
         if let Some(v) = visible {
             e.visible = v;

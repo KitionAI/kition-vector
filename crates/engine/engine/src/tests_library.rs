@@ -284,7 +284,7 @@ fn a_library_is_exported_and_imported() {
 #[test]
 fn imported_libraries_are_made_consistent() {
     let mut s = session();
-    let old = json!({"name": "Old", "colors": [{"name": "Red", "color": {"model": "rgb", "r": 1, "g": 0, "b": 0}}]});
+    let old = json!({"name": "Old", "colors": [{"name": "Red", "color": {"rgb": "#FF0000"}}]});
     let r = run(&mut s, "library.import", json!({"data": old.to_string()}));
     assert_eq!((r["colors"].as_u64(), r["groups"].as_u64()), (Some(1), Some(0)));
     // A PNG header claiming 100000 × 100000 pixels.
@@ -294,7 +294,7 @@ fn imported_libraries_are_made_consistent() {
     png.extend([8, 6, 0, 0, 0]);
     let messy = json!({
         "name": "  ",
-        "colors": [{"name": "Red", "color": {"model": "rgb", "r": 1, "g": 0, "b": 0}}, {"name": "Red", "color": {"model": "rgb", "r": 0, "g": 1, "b": 0}}, {"name": "", "color": {"model": "rgb", "r": 0, "g": 0, "b": 1}}],
+        "colors": [{"name": "Red", "color": {"rgb": "#FF0000"}}, {"name": "Red", "color": {"rgb": "#00FF00"}}, {"name": "", "color": {"rgb": "#0000FF"}}],
         "graphics": [
             {"id": "g", "name": "A", "width": 1, "height": 1, "data": "", "thumbnail": kition_vector_format::base64_encode(&png)},
             {"id": "g", "name": "B", "width": -5, "height": 1, "data": ""}

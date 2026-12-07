@@ -4,14 +4,9 @@
 use kition_vector_color::{Color, Freeform, FreeformPoint, GradientPaint, GradientStop};
 use serde_json::{Value, json};
 
-/// A colour as a `color` param in its own model: `[r,g,b]`, `{c,m,y,k}`, `{gray}` or `{l,a,b}`.
+/// A colour as a `color` param in its own model: the shared `kdm.Color` a drawing stores.
 pub fn color_json(c: &Color) -> Value {
-    match *c {
-        Color::Rgb { r, g, b } => json!([r, g, b]),
-        Color::Cmyk { c, m, y, k } => json!({"c": c, "m": m, "y": y, "k": k}),
-        Color::Gray { k } => json!({"gray": k}),
-        Color::Lab { l, a, b } => json!({"l": l, "a": a, "b": b}),
-    }
+    serde_json::to_value(c).unwrap_or(Value::Null)
 }
 
 /// Gradient stops as the `stops` param of `paint.editGradient` / a `gradient` paint (a linked
@@ -96,6 +91,6 @@ mod tests {
         g.gradient.stops[1].tint = 0.25;
         let v = gradient_params(&g);
         assert_eq!((v["stops"][1]["swatch"].clone(), v["stops"][1]["tint"].clone()), (json!("Ink"), json!(0.25)));
-        assert_eq!(color_json(&Color::gray(0.25)), json!({"gray": 0.25}));
+        assert_eq!(color_json(&Color::gray(0.25)), json!({"cmyk": [0.0, 0.0, 0.0, 0.25], "mods": [["gray"]]}));
     }
 }

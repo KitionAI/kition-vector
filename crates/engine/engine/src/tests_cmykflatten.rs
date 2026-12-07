@@ -19,7 +19,7 @@ fn session(below: [f64; 4], above: [f64; 4]) -> (Session, u64, u64) {
     run(&mut s, "file.new", json!({"width": 200, "height": 200, "colorMode": "cmyk"}));
     let mut rect = |x: f64, [c, m, y, k]: [f64; 4]| {
         let id = run(&mut s, "shape.rectangle", json!({"x": x, "y": x, "width": 100, "height": 100}))["id"].as_u64().unwrap();
-        run(&mut s, "paint.setFill", json!({"color": {"c": c, "m": m, "y": y, "k": k}, "ids": [id]}));
+        run(&mut s, "paint.setFill", json!({"color": {"cmyk": [c / 100.0, m / 100.0, y / 100.0, k / 100.0]}, "ids": [id]}));
         run(&mut s, "paint.setStroke", json!({"none": true, "ids": [id]}));
         id
     };

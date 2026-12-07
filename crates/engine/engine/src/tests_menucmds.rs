@@ -406,7 +406,7 @@ fn invert_and_convert_colors() {
 fn saturate_and_adjust_balance() {
     let mut s = session();
     let a = rect(&mut s, 0.0, 0.0, 10.0, 10.0);
-    s.execute("paint.setFill", &json!({"ids": [a.0], "color": [0.8, 0.4, 0.4]})).unwrap();
+    s.execute("paint.setFill", &json!({"ids": [a.0], "color": "#CC6666"})).unwrap();
     sel(&mut s, &[a]);
     s.execute("edit.colors.saturate", &json!({"intensity": -1})).unwrap();
     let [_, sat, _] = fill_of(&s, a).to_hsb();
@@ -1238,7 +1238,7 @@ fn document_color_mode_separates_rgb_greys_through_the_profile() {
     // Gray colours stay Gray.
     let mut g = session();
     let a = rect(&mut g, 0.0, 0.0, 10.0, 10.0);
-    g.execute("paint.setFill", &json!({"ids": [a.0], "color": {"gray": 0.3}})).unwrap();
+    g.execute("paint.setFill", &json!({"ids": [a.0], "color": {"cmyk": [0, 0, 0, 0.3], "mods": [["gray"]]}})).unwrap();
     g.execute("file.documentColorMode", &json!({"mode": "cmyk"})).unwrap();
     assert_eq!(fill_of(&g, a), Color::gray(0.3));
 }

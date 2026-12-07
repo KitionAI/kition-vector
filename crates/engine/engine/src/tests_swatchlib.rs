@@ -140,7 +140,7 @@ fn temp_dir(name: &str) -> std::path::PathBuf {
 #[test]
 fn save_and_load_round_trip_keeps_cmyk_spot_and_groups() {
     let mut s = session();
-    run(&mut s, "swatch.new", json!({"name": "Ink", "color": {"c": 1.0, "m": 0.5, "y": 0.0, "k": 0.2}, "spot": true}));
+    run(&mut s, "swatch.new", json!({"name": "Ink", "color": {"cmyk": [1.0, 0.5, 0.0, 0.2]}, "spot": true}));
     run(&mut s, "swatch.newGroup", json!({"name": "Brand", "colors": ["#123456", "#abcdef"]}));
     let r = run(&mut s, "swatch.library.save", json!({"names": ["Ink", "Brand", "Sunset"], "name": "Brand Kit"}));
     assert_eq!((r["format"].as_str(), r["count"].as_u64()), (Some("vcswatches"), Some(4)));
@@ -212,7 +212,7 @@ fn swatch_exchange_files_load_add_and_list_as_user_libraries() {
     let kinds: Vec<(&str, bool, bool)> =
         swatches.iter().map(|w| (w["name"].as_str().unwrap(), w["global"].as_bool().unwrap(), w["spot"].as_bool().unwrap())).collect();
     assert_eq!(kinds, [("Sky", true, false), ("Ink", true, true), ("Mist", false, false), ("Clay", false, false)]);
-    assert_eq!(swatches[3]["color"], json!({"model": "lab", "l": 50.0, "a": 20.0, "b": -30.0}));
+    assert_eq!(swatches[3]["color"], json!({"lab": [50.0, 20.0, -30.0]}));
     // Added to the document, the spot color stays a spot color and the group stays a color group.
     run(&mut s, "swatch.library.add", json!({"library": r["library"]}));
     let d = doc(&s);
@@ -242,8 +242,8 @@ fn swatch_exchange_files_load_add_and_list_as_user_libraries() {
 #[test]
 fn swatch_exchange_files_save_with_models_kinds_and_groups() {
     let mut s = session();
-    run(&mut s, "swatch.new", json!({"name": "Ink", "color": {"c": 1.0, "m": 0.5, "y": 0.0, "k": 0.2}, "spot": true}));
-    run(&mut s, "swatch.new", json!({"name": "Clay", "color": {"l": 50, "a": 20, "b": -30}}));
+    run(&mut s, "swatch.new", json!({"name": "Ink", "color": {"cmyk": [1.0, 0.5, 0.0, 0.2]}, "spot": true}));
+    run(&mut s, "swatch.new", json!({"name": "Clay", "color": {"lab": [50, 20, -30]}}));
     run(&mut s, "swatch.newGroup", json!({"name": "Brand", "colors": ["#123456", "#abcdef"]}));
     let r = run(&mut s, "swatch.library.save", json!({"format": "ase", "names": ["Ink", "Clay", "Brand", "Grays", "Sunset"], "name": "Brand Kit"}));
     assert_eq!(r["format"], "ase");

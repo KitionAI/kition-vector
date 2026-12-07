@@ -77,7 +77,7 @@ fn five_colours_reduce_to_two() {
 #[test]
 fn preserve_flags_leave_neutrals_out() {
     let mut s = session();
-    for c in [json!("#ffffff"), json!("#000000"), json!({"gray": 50}), json!("#ff0000")] {
+    for c in [json!("#ffffff"), json!("#000000"), json!({"cmyk": [0, 0, 0, 0.5], "mods": [["gray"]]}), json!("#ff0000")] {
         rect(&mut s, c);
     }
     select_all(&mut s);
@@ -92,8 +92,8 @@ fn preserve_flags_leave_neutrals_out() {
 #[test]
 fn scale_and_preserve_tints_keep_tint_ratios() {
     let mut s = session();
-    let full = rect(&mut s, json!({"c": 0, "m": 100, "y": 100, "k": 0}));
-    let tint = rect(&mut s, json!({"c": 0, "m": 40, "y": 40, "k": 0}));
+    let full = rect(&mut s, json!({"cmyk": [0, 1, 1, 0]}));
+    let tint = rect(&mut s, json!({"cmyk": [0, 0.4, 0.4, 0]}));
     select_all(&mut s);
     let r = run(&mut s, "recolor.reduce", json!({"colors": 1}));
     let row = &r["map"][0];
@@ -112,7 +112,7 @@ fn scale_and_preserve_tints_keep_tint_ratios() {
 #[test]
 fn cmyk_colours_keep_their_identity_and_model() {
     let mut s = session();
-    let cmyk = rect(&mut s, json!({"c": 0, "m": 100, "y": 100, "k": 0}));
+    let cmyk = rect(&mut s, json!({"cmyk": [0, 1, 1, 0]}));
     let shown = Color::cmyk(0.0, 1.0, 1.0, 0.0).to_hex();
     // An RGB colour that looks the same is a different colour.
     let rgb = rect(&mut s, json!(shown));
@@ -135,7 +135,7 @@ fn cmyk_colours_keep_their_identity_and_model() {
 #[test]
 fn lab_colours_keep_their_identity_and_model() {
     let mut s = session();
-    let lab = rect(&mut s, json!({"l": 55, "a": 60, "b": 40}));
+    let lab = rect(&mut s, json!({"lab": [55, 60, 40]}));
     let rgb = rect(&mut s, json!(Color::lab(55.0, 60.0, 40.0).to_hex()));
     select_all(&mut s);
     let r = run(&mut s, "recolor.reduce", json!({}));
@@ -151,7 +151,7 @@ fn lab_colours_keep_their_identity_and_model() {
 fn tints_of_a_global_swatch_share_its_row() {
     let mut s = session();
     let brand = Color::cmyk(0.0, 0.8, 0.9, 0.0);
-    run(&mut s, "swatch.new", json!({"name": "Brand", "color": {"c": 0, "m": 80, "y": 90, "k": 0}, "global": true}));
+    run(&mut s, "swatch.new", json!({"name": "Brand", "color": {"cmyk": [0, 0.8, 0.9, 0]}, "global": true}));
     let full = rect(&mut s, json!("#00ff00"));
     let tint = rect(&mut s, json!("#00ff00"));
     let other = rect(&mut s, json!("#0000ff"));

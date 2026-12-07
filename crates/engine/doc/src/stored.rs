@@ -157,21 +157,6 @@ pub(crate) mod name_values {
     }
 }
 
-/// `#RRGGBB` of an RGB triple.
-pub(crate) fn hex(c: [u8; 3]) -> String {
-    format!("#{:02X}{:02X}{:02X}", c[0], c[1], c[2])
-}
-
-/// The RGB triple of `#RRGGBB` (either case).
-pub(crate) fn parse_hex(s: &str) -> Option<[u8; 3]> {
-    let digits = s.strip_prefix('#')?;
-    if digits.len() != 6 || !digits.is_ascii() {
-        return None;
-    }
-    let byte = |i: usize| digits.get(i..i + 2).and_then(|h| u8::from_str_radix(h, 16).ok());
-    Some([byte(0)?, byte(2)?, byte(4)?])
-}
-
 /// A time kept as Unix seconds, stored as an ISO 8601 UTC date (`2026-12-05T09:30:00Z`).
 pub(crate) mod unix_date {
     use super::*;
@@ -461,11 +446,7 @@ pub(crate) mod unix_millis_date {
     pub(crate) fn format(ms: i64) -> String {
         let (secs, frac) = (ms.div_euclid(1000), ms.rem_euclid(1000));
         let whole = unix_date::format(secs);
-        if frac == 0 {
-            whole
-        } else {
-            format!("{}.{frac:03}Z", whole.trim_end_matches('Z'))
-        }
+        if frac == 0 { whole } else { format!("{}.{frac:03}Z", whole.trim_end_matches('Z')) }
     }
 
     /// Unix milliseconds of `YYYY-MM-DDTHH:MM:SS[.fff]Z` (to the millisecond).
@@ -491,7 +472,10 @@ pub(crate) mod unix_millis_date {
 
     pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Option<u64>, D::Error> {
         match Option::<String>::deserialize(d)? {
-            Some(text) => parse(&text).and_then(|ms| u64::try_from(ms).ok()).map(Some).ok_or_else(|| serde::de::Error::custom(format!("not an ISO 8601 UTC date: {text}"))),
+            Some(text) => parse(&text)
+                .and_then(|ms| u64::try_from(ms).ok())
+                .map(Some)
+                .ok_or_else(|| serde::de::Error::custom(format!("not an ISO 8601 UTC date: {text}"))),
             None => Ok(None),
         }
     }

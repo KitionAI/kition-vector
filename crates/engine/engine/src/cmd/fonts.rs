@@ -182,8 +182,11 @@ fn fonts(s: &mut Session, p: &Value) -> Result<Value> {
 
 fn font_param(p: &Value, k: &str, c: &str) -> Result<(String, Option<String>)> {
     let v = p.get(k).ok_or_else(|| bad(c, format!("missing `{k}`")))?;
-    let family =
-        v.get("fontFamily").and_then(Value::as_str).filter(|f| !f.trim().is_empty()).ok_or_else(|| bad(c, format!("`{k}.fontFamily` is required")))?;
+    let family = v
+        .get("fontFamily")
+        .and_then(Value::as_str)
+        .filter(|f| !f.trim().is_empty())
+        .ok_or_else(|| bad(c, format!("`{k}.fontFamily` is required")))?;
     Ok((family.to_string(), v.get("fontStyle").and_then(Value::as_str).map(str::to_string)))
 }
 
@@ -348,13 +351,16 @@ mod tests {
         let mut s = Session::new();
         s.execute("file.new", &json!({"width": 200, "height": 200})).unwrap();
         let a = s.execute("text.add", &json!({"x": 10, "y": 20, "text": "Serif", "fontFamily": "Source Serif 4"})).unwrap()["id"].as_u64().unwrap();
-        let b = s.execute("text.add", &json!({"x": 10, "y": 60, "text": "Gone", "fontFamily": "No Such Font Family"})).unwrap()["id"].as_u64().unwrap();
+        let b =
+            s.execute("text.add", &json!({"x": 10, "y": 60, "text": "Gone", "fontFamily": "No Such Font Family"})).unwrap()["id"].as_u64().unwrap();
         let list = s.execute("text.fonts", &json!({})).unwrap();
-        let missing: Vec<&str> = list.as_array().unwrap().iter().filter(|f| f["missing"] == true).map(|f| f["fontFamily"].as_str().unwrap()).collect();
+        let missing: Vec<&str> =
+            list.as_array().unwrap().iter().filter(|f| f["missing"] == true).map(|f| f["fontFamily"].as_str().unwrap()).collect();
         assert_eq!(missing, ["No Such Font Family"]);
         assert_eq!(s.execute("select.font", &json!({"fontFamily": "No Such Font Family"})).unwrap()["count"], 1);
         assert_eq!(s.doc().unwrap().selection.objects, [NodeId(b)]);
-        let r = s.execute("text.replaceFont", &json!({"from": {"fontFamily": "No Such Font Family"}, "to": {"fontFamily": "Source Sans 3"}})).unwrap();
+        let r =
+            s.execute("text.replaceFont", &json!({"from": {"fontFamily": "No Such Font Family"}, "to": {"fontFamily": "Source Sans 3"}})).unwrap();
         assert_eq!(r["runs"], 1);
         let fams: Vec<String> =
             s.execute("text.fonts", &json!({})).unwrap().as_array().unwrap().iter().map(|f| f["fontFamily"].as_str().unwrap().to_string()).collect();

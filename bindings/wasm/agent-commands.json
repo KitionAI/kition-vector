@@ -721,6 +721,9 @@
   "output": {
    "additionalProperties": true,
    "properties": {
+    "color": {
+     "type": "json"
+    },
     "deltaE": {
      "type": "json"
     },
@@ -5833,18 +5836,19 @@
      "properties": {
       "color": {
        "additionalProperties": true,
+       "description": "A kdm.Color: {\"rgb\": \"#RRGGBB\"}, {\"cmyk\": [c, m, y, k]}, {\"lab\": [l, a, b]}; Gray is {\"cmyk\": [0, 0, 0, k], \"mods\": [[\"gray\"]]}.",
        "properties": {
-        "b": {
-         "type": "number"
+        "cmyk": {
+         "type": "array"
         },
-        "g": {
-         "type": "number"
+        "lab": {
+         "type": "array"
         },
-        "model": {
+        "mods": {
+         "type": "array"
+        },
+        "rgb": {
          "type": "string"
-        },
-        "r": {
-         "type": "number"
         }
        },
        "type": "object"
@@ -5869,18 +5873,19 @@
      "properties": {
       "color": {
        "additionalProperties": true,
+       "description": "A kdm.Color: {\"rgb\": \"#RRGGBB\"}, {\"cmyk\": [c, m, y, k]}, {\"lab\": [l, a, b]}; Gray is {\"cmyk\": [0, 0, 0, k], \"mods\": [[\"gray\"]]}.",
        "properties": {
-        "b": {
-         "type": "number"
+        "cmyk": {
+         "type": "array"
         },
-        "g": {
-         "type": "number"
+        "lab": {
+         "type": "array"
         },
-        "model": {
+        "mods": {
+         "type": "array"
+        },
+        "rgb": {
          "type": "string"
-        },
-        "r": {
-         "type": "number"
         }
        },
        "type": "object"
@@ -5911,18 +5916,19 @@
      "properties": {
       "color": {
        "additionalProperties": true,
+       "description": "A kdm.Color: {\"rgb\": \"#RRGGBB\"}, {\"cmyk\": [c, m, y, k]}, {\"lab\": [l, a, b]}; Gray is {\"cmyk\": [0, 0, 0, k], \"mods\": [[\"gray\"]]}.",
        "properties": {
-        "b": {
-         "type": "number"
+        "cmyk": {
+         "type": "array"
         },
-        "g": {
-         "type": "number"
+        "lab": {
+         "type": "array"
         },
-        "model": {
+        "mods": {
+         "type": "array"
+        },
+        "rgb": {
          "type": "string"
-        },
-        "r": {
-         "type": "number"
         }
        },
        "type": "object"

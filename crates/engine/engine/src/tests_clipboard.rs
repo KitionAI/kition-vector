@@ -175,7 +175,7 @@ fn swatch_conflicts_merge_relinks_and_add_renames() {
 #[test]
 fn tints_and_their_tint_swatches_follow_the_base() {
     let mut s = session();
-    s.execute("swatch.new", &json!({"name": "Ink", "color": {"c": 0, "m": 100, "y": 100, "k": 0}, "spot": true})).unwrap();
+    s.execute("swatch.new", &json!({"name": "Ink", "color": {"cmyk": [0, 1, 1, 0]}, "spot": true})).unwrap();
     let r = rect(&mut s, 0.0, 0.0, 10.0, 10.0);
     s.execute("paint.setFill", &json!({"ids": [r.0], "swatch": "Ink", "tint": 0.4})).unwrap();
     // The 40% tint swatch, and one of another tint the art doesn't use.
@@ -188,7 +188,7 @@ fn tints_and_their_tint_swatches_follow_the_base() {
 
     // Into a document whose Ink is cyan: merged, the tint is 40% of the document's Ink.
     new_doc(&mut s);
-    s.execute("swatch.new", &json!({"name": "Ink", "color": {"c": 100, "m": 0, "y": 0, "k": 0}, "spot": true})).unwrap();
+    s.execute("swatch.new", &json!({"name": "Ink", "color": {"cmyk": [1, 0, 0, 0]}, "spot": true})).unwrap();
     let v = s.execute("edit.pasteInPlace", &json!({})).unwrap();
     let cyan = Color::cmyk(1.0, 0.0, 0.0, 0.0);
     assert_eq!(fill(&s, ids_of(&v)[0]), linked(cyan.tinted(0.4), "Ink", 0.4));
@@ -254,7 +254,7 @@ fn gradient_swatches_come_along_with_their_stop_links() {
 fn lab_spot_colours_show_as_the_target_documents_spot_option_says() {
     let mut s = session();
     let lab = Color::lab(60.0, 50.0, 20.0);
-    s.execute("swatch.new", &json!({"name": "Lab Ink", "color": {"l": 60, "a": 50, "b": 20}, "spot": true})).unwrap();
+    s.execute("swatch.new", &json!({"name": "Lab Ink", "color": {"lab": [60, 50, 20]}, "spot": true})).unwrap();
     let r = rect(&mut s, 0.0, 0.0, 10.0, 10.0);
     s.execute("paint.setFill", &json!({"ids": [r.0], "swatch": "Lab Ink"})).unwrap();
     assert_eq!(fill(&s, r).color(), Some(lab));

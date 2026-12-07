@@ -399,30 +399,36 @@ pub fn matrix_param(p: &Value, key: &str) -> Option<Affine> {
     }
     Some(Affine::new(c))
 }
-/// A colour from `"#rrggbb"`, a colour key (`"cmyk 0 100 100 0"`, `"lab 55 60 40"`), `[r,g,b]` (0..1),
-/// `{"c":..,"m":..,"y":..,"k":..}`, `{"gray":..}` or `{"l":..,"a":..,"b":..}` (CIE Lab: L 0..100, a and b about
-/// −128..127).
+/// A colour a command is given: the shared `kdm.Color` a drawing stores and reads back
+/// (`{"rgb":"#RRGGBB"}`, `{"cmyk":[c, m, y, k]}`, `{"lab":[l, a, b]}`, Gray as
+/// `{"cmyk":[0, 0, 0, k],"mods":[["gray"]]}`), its shorthand `"#RRGGBB"` (as every kit's commands
+/// take it), or a colour key as Recolor Artwork lists colours (`"cmyk 0 100 100 0"`).
 pub fn color_value(v: &Value) -> Option<Color> {
+    color_of(v).ok()
+}
+
+/// [`color_value`], with why a value is refused.
+pub fn color_of(v: &Value) -> std::result::Result<Color, String> {
     match v {
-        // A hex, or a colour key ("cmyk 0 100 100 0", as Recolor Artwork lists colours).
-        Value::String(s) => Color::from_hex(s).or_else(|| kition_vector_color::recolor::ColorKey::parse(s).map(|k| k.color())),
-        Value::Array(a) if a.len() >= 3 => Some(Color::rgb(a[0].as_f64()? as f32, a[1].as_f64()? as f32, a[2].as_f64()? as f32)),
-        Value::Object(o) => {
-            if let (Some(c), Some(m), Some(y), Some(k)) = (o.get("c"), o.get("m"), o.get("y"), o.get("k")) {
-                let f = |v: &Value| v.as_f64().map(|x| if x > 1.0 { x / 100.0 } else { x } as f32);
-                return Some(Color::cmyk(f(c)?, f(m)?, f(y)?, f(k)?));
-            }
-            if let Some(g) = o.get("gray") {
-                let g = g.as_f64()?;
-                return Some(Color::gray(if g > 1.0 { g / 100.0 } else { g } as f32));
-            }
-            if let (Some(l), Some(a), Some(b), None) = (o.get("l"), o.get("a"), o.get("b"), o.get("model")) {
-                return Some(Color::lab(l.as_f64()? as f32, a.as_f64()? as f32, b.as_f64()? as f32));
-            }
-            serde_json::from_value(v.clone()).ok()
+        Value::String(s) => hex_rgb(s)
+            .or_else(|| kition_vector_color::recolor::ColorKey::parse(s).map(|k| k.color()))
+            .ok_or_else(|| format!("`{s}` is not a #RRGGBB colour or a colour key")),
+        Value::Object(_) => {
+            let c: kition_vector_color::KdmColor = serde_json::from_value(v.clone()).map_err(|e| e.to_string())?;
+            Color::from_kdm(&c)
         }
-        _ => None,
+        other => Err(format!("a colour is a kdm.Color such as {{\"rgb\":\"#FF0000\"}} or \"#RRGGBB\", not {other}")),
     }
+}
+
+/// The colour `#RRGGBB` names.
+fn hex_rgb(s: &str) -> Option<Color> {
+    let hex = s.strip_prefix('#')?;
+    if hex.len() != 6 || !hex.is_ascii() {
+        return None;
+    }
+    let byte = |i: usize| hex.get(i..i + 2).and_then(|h| u8::from_str_radix(h, 16).ok());
+    Some(Color::rgb8(byte(0)?, byte(2)?, byte(4)?))
 }
 
 /// Objects a command targets: explicit `ids` param or the selection.

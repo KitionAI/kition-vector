@@ -221,7 +221,7 @@ fn create_gradient_mesh_takes_its_colours_from_the_gradient() {
 #[test]
 fn expanded_colours_keep_the_stops_colour_model() {
     let mut s = session();
-    let gr = json!({"kind": "linear", "stops": [{"offset": 0, "color": {"c": 1, "m": 0, "y": 0, "k": 0}}, {"offset": 1, "color": {"c": 0, "m": 1, "y": 0, "k": 0}}]});
+    let gr = json!({"kind": "linear", "stops": [{"offset": 0, "color": {"cmyk": [1, 0, 0, 0]}}, {"offset": 1, "color": {"cmyk": [0, 1, 0, 0]}}]});
     gradient_rect(&mut s, Rect::new(20.0, 20.0, 180.0, 120.0), gr, false);
     run(&mut s, "object.expand", json!({"steps": 4}));
     let g = selected(&s);

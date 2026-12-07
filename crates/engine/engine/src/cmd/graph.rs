@@ -1126,8 +1126,10 @@ fn set_type(s: &mut Session, p: &Value) -> Result<Value> {
         spec.right_axis_max = v.as_f64();
     }
     // Ratios (1 = 100%), kept in percent.
-    spec.column_width = p.get("columnWidth").and_then(Value::as_f64).map_or(spec.column_width, kition_vector_doc::stored::percent::from_fraction).clamp(1.0, 1000.0);
-    spec.cluster_width = p.get("clusterWidth").and_then(Value::as_f64).map_or(spec.cluster_width, kition_vector_doc::stored::percent::from_fraction).clamp(1.0, 100.0);
+    spec.column_width =
+        p.get("columnWidth").and_then(Value::as_f64).map_or(spec.column_width, kition_vector_doc::stored::percent::from_fraction).clamp(1.0, 1000.0);
+    spec.cluster_width =
+        p.get("clusterWidth").and_then(Value::as_f64).map_or(spec.cluster_width, kition_vector_doc::stored::percent::from_fraction).clamp(1.0, 100.0);
     spec.legend = bool_or(p, "legend", spec.legend);
     spec.mark_points = bool_or(p, "markPoints", spec.mark_points);
     spec.connect_points = bool_or(p, "connectPoints", spec.connect_points);

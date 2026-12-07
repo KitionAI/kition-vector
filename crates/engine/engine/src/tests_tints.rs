@@ -91,7 +91,7 @@ fn new_swatch_saves_a_tint_swatch_linked_to_its_base() {
     run(&mut s, "paint.setFill", json!({"swatch": "Ink 70%"}));
     assert_eq!(fill(&s, b), linked(MAGENTA.tinted(0.7), "Ink", 0.7));
     // Editing the base recolours the tint swatch and the art; the tint swatch only takes a name.
-    run(&mut s, "swatch.edit", json!({"name": "Ink", "color": {"c": 1, "m": 0, "y": 0, "k": 0}}));
+    run(&mut s, "swatch.edit", json!({"name": "Ink", "color": {"cmyk": [1, 0, 0, 0]}}));
     let cyan = Color::cmyk(1.0, 0.0, 0.0, 0.0);
     assert_eq!(doc(&s).swatch("Ink 70%").unwrap().paint, linked(cyan.tinted(0.7), "Ink", 0.7));
     assert_eq!(fill(&s, a), linked(cyan.tinted(0.4), "Ink", 0.4));

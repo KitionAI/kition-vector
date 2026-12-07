@@ -601,11 +601,7 @@ mod tests {
         assert_eq!(runs(&s, id)[0].style.style_name.as_deref(), Some("Heading"));
         assert!(s.execute("charStyle.new", &json!({"name": "Bad", "attrs": {"nope": 1}})).is_err());
         // Attributes are stored canonically (a hand-written colour matches the text's afterwards).
-        s.execute(
-            "charStyle.new",
-            &json!({"name": "Pink", "attrs": {"fill": {"kind": "solid", "color": {"model": "rgb", "r": 0.9, "g": 0.2, "b": 0.4}}}}),
-        )
-        .unwrap();
+        s.execute("charStyle.new", &json!({"name": "Pink", "attrs": {"fill": {"kind": "solid", "color": {"rgb": "#E63366"}}}})).unwrap();
         s.execute("charStyle.apply", &json!({"name": "Pink"})).unwrap();
         let fill = serde_json::to_value(&runs(&s, id)[0].style.fill).unwrap();
         assert_eq!(s.doc().unwrap().doc.char_styles.iter().find(|d| d.name == "Pink").unwrap().attrs["fill"], fill);

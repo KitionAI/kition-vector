@@ -699,7 +699,10 @@ fn area_type_and_type_on_a_path_come_from_the_text_document() {
     // Art y 20..40 is 60..80 pt down the 100 pt page, in pixels (0.75 pt each).
     let b = frame.bounds().unwrap();
     let px = |v: f64| v / 0.75;
-    assert!((b.x0 - px(10.0)).abs() < 1e-6 && (b.y0 - px(60.0)).abs() < 1e-6 && (b.x1 - px(60.0)).abs() < 1e-6 && (b.y1 - px(80.0)).abs() < 1e-6, "{b:?}");
+    assert!(
+        (b.x0 - px(10.0)).abs() < 1e-6 && (b.y0 - px(60.0)).abs() < 1e-6 && (b.x1 - px(60.0)).abs() < 1e-6 && (b.y1 - px(80.0)).abs() < 1e-6,
+        "{b:?}"
+    );
     assert_eq!(area.para.justify, kition_vector_doc::Justify::Center);
     let p = &area.para;
     assert!([(p.first_line_indent, 4.0), (p.left_indent, 6.0), (p.space_before, 3.0)].iter().all(|(g, w)| (g - px(*w)).abs() < 1e-9), "{p:?}");

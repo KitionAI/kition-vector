@@ -114,10 +114,10 @@ fn arb_path() -> impl Strategy<Value = Value> {
 
 fn arb_color() -> impl Strategy<Value = Value> {
     prop_oneof![
-        (arb_num(), arb_num(), arb_num()).prop_map(|(r, g, b)| json!({"model": "rgb", "r": r, "g": g, "b": b})),
-        (arb_num(), arb_num(), arb_num(), arb_num()).prop_map(|(c, m, y, k)| json!({"model": "cmyk", "c": c, "m": m, "y": y, "k": k})),
-        arb_num().prop_map(|k| json!({"model": "gray", "k": k})),
-        (arb_num(), arb_num(), arb_num()).prop_map(|(l, a, b)| json!({"model": "lab", "l": l, "a": a, "b": b})),
+        any::<[u8; 3]>().prop_map(|[r, g, b]| json!({"rgb": format!("#{r:02X}{g:02X}{b:02X}")})),
+        (arb_num(), arb_num(), arb_num(), arb_num()).prop_map(|(c, m, y, k)| json!({"cmyk": [c, m, y, k]})),
+        arb_num().prop_map(|k| json!({"cmyk": [0, 0, 0, k], "mods": [["gray"]]})),
+        (arb_num(), arb_num(), arb_num()).prop_map(|(l, a, b)| json!({"lab": [l, a, b]})),
         arb_junk(),
     ]
 }

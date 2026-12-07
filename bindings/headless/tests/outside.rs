@@ -490,8 +490,9 @@ async fn s13_a_text_style_edit_rests_on_that_style_only() {
     let (_, basis) = f.inspect().await;
     let _ = ran;
     f.colleague(&[("charStyle.setAttrs", json!({"name":"Emphasis","attrs":{"fontSize":30}}))]);
-    let refused =
-        f.refused("run", json!({"basis": basis, "steps": [{"command":"charStyle.setAttrs","params":{"name":"Emphasis","attrs":{"fontSize":12}}}]})).await;
+    let refused = f
+        .refused("run", json!({"basis": basis, "steps": [{"command":"charStyle.setAttrs","params":{"name":"Emphasis","attrs":{"fontSize":12}}}]}))
+        .await;
     assert_eq!(refused["error"]["code"], "conflict", "{refused}");
     println!("s13: a style edit after another style's edit: applied; after its own: refused {}", refused["conflicts"]);
     f.shutdown().await;

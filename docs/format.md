@@ -51,13 +51,14 @@ filled path:
 
 ```json
 "data": { "kind": "path", "path": { "subpaths": [{ "anchors": [{ "p": [20, 20] }, { "p": [60, 0], "in": [40, 0], "out": [80, 0], "kind": "smooth" }, { "p": [120, 80] }], "closed": true }] } }
-"appearance": { "items": [{ "kind": "fill", "paint": { "kind": "solid", "color": { "model": "rgb", "r": 1, "g": 0.5, "b": 0 } } },
+"appearance": { "items": [{ "kind": "fill", "paint": { "kind": "solid", "color": { "rgb": "#FF8000" } } },
                           { "kind": "stroke", "paint": { "kind": "none" }, "width": 0 }] }
 "props": { "opacity": 0.6, "blend": "multiply" }
 ```
 
-A **colour** is `{"model": "rgb", "r", "g", "b"}`, `{"model": "cmyk", "c", "m", "y", "k"}`,
-`{"model": "gray", "k"}` (fractions) or `{"model": "lab", "l", "a", "b"}` (CIE L\*a\*b\*, D50). A
+A **colour** is the shared `kdm.Color`: `{"rgb": "#RRGGBB"}`, `{"cmyk": [c, m, y, k]}` (fractions),
+`{"lab": [l, a, b]}` (CIE L\*a\*b\*, D50), and a grey `{"cmyk": [0, 0, 0, k], "mods": [["gray"]]}` (the
+black ink, marked grey). A
 **paint** is `{"kind": "none"}`, `{"kind": "solid", "color": …}`,
 `{"kind": "gradient", "gradient": {"kind": "linear", "stops": […]}, "angle": 0}` or
 `{"kind": "pattern", "pattern": …}`. A paint, a gradient stop or an inline graphic that names a
@@ -66,7 +67,7 @@ name names one of the drawing's (so it follows a rename by another person), and 
 otherwise:
 
 ```json
-{ "kind": "solid", "color": { "model": "cmyk", "c": 0, "m": 0.6, "y": 1, "k": 0 }, "swatch": { "ref": "swatch-0086b59e2a22", "name": "Sunset" }, "tint": 0.5 }
+{ "kind": "solid", "color": { "cmyk": [0, 0.6, 1, 0] }, "swatch": { "ref": "swatch-0086b59e2a22", "name": "Sunset" }, "tint": 0.5 }
 ```
 
 A **type object**'s characters are its `Node.text` (a threaded story's, the `Thread.text` its
@@ -77,7 +78,7 @@ with the mark `inline`. Its geometry (`textKind`, `xf`, area and path options) s
 
 ```json
 "data": { "kind": "text", "textKind": { "kind": "point" }, "xf": [1, 0, 0, 1, 20, 40] }
-"text": [{ "insert": "Hi", "attributes": { "fontFamily": "Source Sans 3", "fontStyle": "Regular", "fontSize": 12, "fill": { "kind": "solid", "color": { "model": "gray", "k": 1 } }, … } },
+"text": [{ "insert": "Hi", "attributes": { "fontFamily": "Source Sans 3", "fontStyle": "Regular", "fontSize": 12, "fill": { "kind": "solid", "color": { "cmyk": [0, 0, 0, 1], "mods": [["gray"]] } }, … } },
          { "insert": "\n", "attributes": { …, "paraJustify": "left", "paraSpaceAfter": 0 } }]
 ```
 
@@ -1848,13 +1849,13 @@ is what the kit stores, its document id aside):
           "addAround": 0, "antiAlias": true, "background": "transparent", "clippingMask": false, "colorModel": "document",
           "preserveSpotColors": true
         },
-        "rasterEffectsPpi": 72,
+        "rasterEffectsPpi": 96,
         "setup": {
           "background": "transparent",
           "bleed": [0, 0, 0, 0],
           "discardWhiteOverprint": true,
           "exportText": "editable",
-          "gridColors": [{ "b": 1, "g": 1, "model": "rgb", "r": 1 }, { "b": 0.8, "g": 0.8, "model": "rgb", "r": 0.8 }],
+          "gridColors": [{ "rgb": "#FFFFFF" }, { "rgb": "#CCCCCC" }],
           "gridSize": "medium",
           "highlightSubstitutedFonts": true,
           "highlightSubstitutedGlyphs": false,
@@ -1868,13 +1869,13 @@ is what the kit stores, its document id aside):
           "typographersQuotes": true
         },
         "title": "Box",
-        "units": "points",
+        "units": "pixels",
         "version": 1
       }
     },
     "node-1": {
       "$type": "Node",
-      "data": { "color": { "index": 0, "kind": "preset" }, "kind": "layer", "printable": true, "template": false },
+      "data": { "color": { "rgb": "#4F80FF" }, "kind": "layer", "printable": true, "template": false },
       "hidden": false,
       "id": 1,
       "locked": false,
@@ -1882,7 +1883,7 @@ is what the kit stores, its document id aside):
     },
     "node-2": {
       "$type": "Node",
-      "appearance": { "items": [{ "kind": "fill", "paint": { "color": { "b": 0, "g": 0.5, "model": "rgb", "r": 1 }, "kind": "solid" } }] },
+      "appearance": { "items": [{ "kind": "fill", "paint": { "color": { "rgb": "#FF8000" }, "kind": "solid" } }] },
       "data": {
         "kind": "path",
         "path": { "subpaths": [{ "anchors": [{ "p": [20, 20] }, { "p": [120, 20] }, { "p": [120, 80] }, { "p": [20, 80] }], "closed": true }] }

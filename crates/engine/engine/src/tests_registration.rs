@@ -76,7 +76,7 @@ fn registration_is_a_reserved_swatch() {
 fn trim_marks_print_on_every_plate() {
     let _g = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
     let mut s = session();
-    run(&mut s, "swatch.new", json!({"name": "Spot Ink", "color": {"c": 0, "m": 60, "y": 90, "k": 0}, "global": true}));
+    run(&mut s, "swatch.new", json!({"name": "Spot Ink", "color": {"cmyk": [0, 0.6, 0.9, 0]}, "global": true}));
     run(&mut s, "swatch.setSpot", json!({"name": "Spot Ink"}));
     run(&mut s, "shape.rectangle", json!({"x": 30, "y": 30.125, "width": 40, "height": 40}));
     run(&mut s, "paint.setStroke", json!({"none": true}));
@@ -91,7 +91,7 @@ fn trim_marks_print_on_every_plate() {
         assert!(dark(p), "{plate}: {p:?}");
     }
     // A plain black mark would print on the black plate only.
-    run(&mut s, "paint.setStroke", json!({"ids": [n.children().unwrap()[0].id.0], "color": {"c": 0, "m": 0, "y": 0, "k": 100}}));
+    run(&mut s, "paint.setStroke", json!({"ids": [n.children().unwrap()[0].id.0], "color": {"cmyk": [0, 0, 0, 1]}}));
     let doc = s.doc().unwrap().doc.clone();
     assert!(!dark(render(&doc, Some(&["Cyan"])).pixel(48, 120)));
     assert!(!dark(render(&doc, Some(&["Spot Ink"])).pixel(48, 120)));

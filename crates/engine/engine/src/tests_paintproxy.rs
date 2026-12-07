@@ -50,13 +50,13 @@ fn complement_of_red_on_the_fill_only_gives_cyan() {
 fn invert_keeps_cmyk_and_acts_on_defaults_without_selection() {
     let mut s = session();
     let id = rect(&mut s);
-    s.execute("paint.setFill", &json!({"color": {"c": 0.0, "m": 1.0, "y": 1.0, "k": 0.0}})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"cmyk": [0.0, 1.0, 1.0, 0.0]}})).unwrap();
     s.execute("paint.invert", &json!({})).unwrap();
     let c = node(&s, id).appearance.fill_paint().color().unwrap();
     assert!(matches!(c, Color::Cmyk { .. }), "{c:?}");
     assert_ne!(c, Color::cmyk(0.0, 1.0, 1.0, 0.0));
     // A CMYK complement stays CMYK too (K kept).
-    s.execute("paint.setFill", &json!({"color": {"c": 0.0, "m": 1.0, "y": 1.0, "k": 0.25}})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"cmyk": [0.0, 1.0, 1.0, 0.25]}})).unwrap();
     s.execute("paint.complement", &json!({})).unwrap();
     assert_eq!(node(&s, id).appearance.fill_paint().color(), Some(Color::cmyk(1.0, 0.0, 0.0, 0.25)));
     // Nothing selected: the default fill changes and the document doesn't.

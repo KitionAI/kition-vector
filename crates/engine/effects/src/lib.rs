@@ -280,21 +280,21 @@ pub fn effect_catalog() -> Vec<EffectInfo> {
             "Drop Shadow…",
             STYLIZE,
             "{mode: blend mode (\"multiply\"), opacity: % (75), x: pt (7), y: pt (7), blur: pt (5), color: \"#rrggbb\" (\"#000000\")}",
-            json!({"mode": "multiply", "opacity": 75.0, "x": 7.0, "y": 7.0, "blur": 5.0, "color": "#000000"}),
+            json!({"mode": "multiply", "opacity": 75.0, "x": 7.0, "y": 7.0, "blur": 5.0, "color": {"rgb": "#000000"}}),
         ),
         r(
             "stylize.innerGlow",
             "Inner Glow…",
             STYLIZE,
             "{mode: blend mode (\"screen\"), opacity: % (75), blur: pt (5), color: \"#rrggbb\" (\"#ffffff\"), source: \"center\"|\"edge\" (\"edge\")}",
-            json!({"mode": "screen", "opacity": 75.0, "blur": 5.0, "color": "#ffffff", "source": "edge"}),
+            json!({"mode": "screen", "opacity": 75.0, "blur": 5.0, "color": {"rgb": "#FFFFFF"}, "source": "edge"}),
         ),
         r(
             "stylize.outerGlow",
             "Outer Glow…",
             STYLIZE,
             "{mode: blend mode (\"screen\"), opacity: % (75), blur: pt (5), color: \"#rrggbb\" (\"#ffff00\")}",
-            json!({"mode": "screen", "opacity": 75.0, "blur": 5.0, "color": "#ffff00"}),
+            json!({"mode": "screen", "opacity": 75.0, "blur": 5.0, "color": {"rgb": "#FFFF00"}}),
         ),
         r("stylize.feather", "Feather…", STYLIZE, "{radius: pt (5)}", json!({"radius": 5.0})),
         r("blur.gaussian", "Gaussian Blur…", BLUR, "{radius: pt (5)}", json!({"radius": 5.0})),
@@ -522,7 +522,7 @@ pub fn effect_catalog() -> Vec<EffectInfo> {
             "Shift to Color…",
             ADJUST,
             "{color: \"#rrggbb\" (\"#ff8000\"), amount: 0..100 % (50), preserveLightness: bool (true: colours take the target's hue and saturation and keep their lightness; false: they mix with it)} recolours as Brightness/Contrast does",
-            json!({"color": "#ff8000", "amount": 50.0, "preserveLightness": true}),
+            json!({"color": {"rgb": "#FF8000"}, "amount": 50.0, "preserveLightness": true}),
         ),
         g(
             "adjust.temperatureTint",
@@ -626,7 +626,19 @@ pub fn new_effect(id: &str, params: &Value) -> Option<Effect> {
     if !catalog_index().contains_key(id) {
         kition_vector_plugins::effect::installed(id)?;
     }
-    Some(Effect { id: id.to_string(), params: merged_params(id, params), visible: true })
+    let mut params = merged_params(id, params);
+    store_params(&mut params);
+    Some(Effect { id: id.to_string(), params, visible: true })
+}
+
+/// `params` as an effect stores them: a `color` given as its shorthand `"#RRGGBB"` is the shared
+/// `kdm.Color` `{"rgb": "#RRGGBB"}`.
+pub fn store_params(params: &mut Value) {
+    if let Some(color) = params.get_mut("color")
+        && let Some(hex) = color.as_str().filter(|s| s.len() == 7 && s.starts_with('#') && s.bytes().skip(1).all(|b| b.is_ascii_hexdigit()))
+    {
+        *color = json!({ "rgb": hex.to_ascii_uppercase() });
+    }
 }
 
 /// Scale the distance parameters of `e` by `s` (Scale Strokes & Effects; see

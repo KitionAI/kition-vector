@@ -457,7 +457,10 @@ fn art_past_the_page_clip_keeps_the_clip() {
     let r = open_with(&one_page("0 0 100 100 re W n 0 g -500 -500 1100 1100 re f 1 0 0 rg 10 10 20 20 re f", "", &[]), |_| {});
     let d = &r.document;
     let art = d.art_bounds().expect("art");
-    assert!(art.x0 >= -0.01 && art.y0 >= -0.01 && art.x1 <= 100.0 / 0.75 + 0.01 && art.y1 <= 100.0 / 0.75 + 0.01, "the art stays on the page: {art:?}");
+    assert!(
+        art.x0 >= -0.01 && art.y0 >= -0.01 && art.x1 <= 100.0 / 0.75 + 0.01 && art.y1 <= 100.0 / 0.75 + 0.01,
+        "the art stays on the page: {art:?}"
+    );
     let clips: Vec<Node> = all(d).into_iter().filter(|n| matches!(n.kind, NodeKind::Group { clip: true, .. })).collect();
     let [c] = clips.as_slice() else { panic!("one clip group, the backdrop's: {clips:?}") };
     assert_eq!(c.children().map(Vec::len), Some(2), "the clip path and the backdrop");

@@ -361,7 +361,7 @@ fn single_paints_keep_their_colour_and_overprint() {
     let _settings = settings_lock();
     let mut s = session();
     let a = rect(&mut s, 10.0, 10.0, 100.0, 100.0, "#000000");
-    run(&mut s, "paint.setFill", json!({"ids": [a], "color": {"c": 0, "m": 100, "y": 50, "k": 0}}));
+    run(&mut s, "paint.setFill", json!({"ids": [a], "color": {"cmyk": [0, 1, 0.5, 0]}}));
     run(&mut s, "object.setOverprint", json!({"ids": [a], "fill": true}));
     let b = rect(&mut s, 60.0, 60.0, 100.0, 100.0, "#0000ff");
     run(&mut s, "transparency.set", json!({"ids": [b], "opacity": 0.5}));

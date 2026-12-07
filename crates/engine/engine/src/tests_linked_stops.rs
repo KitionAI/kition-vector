@@ -74,7 +74,7 @@ fn stops_link_to_swatches_and_follow_their_edits() {
     assert!(s.execute("paint.editGradient", &json!({"stops": [{"offset": 0, "swatch": "Nope"}, {"offset": 1, "color": "#fff"}]})).is_err());
     // Editing the swatch recolours the stops (and the tint swatch) as one undo step.
     let undo = s.doc().unwrap().history.undo.len();
-    run(&mut s, "swatch.edit", json!({"name": "Ink", "color": {"c": 1, "m": 0, "y": 0, "k": 0}}));
+    run(&mut s, "swatch.edit", json!({"name": "Ink", "color": {"cmyk": [1, 0, 0, 0]}}));
     let cyan = Color::cmyk(1.0, 0.0, 0.0, 0.0);
     assert_eq!(gradient(&s, id).gradient.stops[0].color, cyan.tinted(0.4));
     assert_eq!(s.doc().unwrap().history.undo.len(), undo + 1);
@@ -93,7 +93,7 @@ fn gradient_swatches_keep_their_stop_links_and_follow_edits() {
     let (mut s, id) = setup();
     run(&mut s, "swatch.new", json!({"name": "Glow", "gradient": ink_to_white(100.0)}));
     run(&mut s, "paint.setFill", json!({"swatch": "Glow"}));
-    run(&mut s, "swatch.edit", json!({"name": "Ink", "color": {"c": 0, "m": 0, "y": 1, "k": 0}}));
+    run(&mut s, "swatch.edit", json!({"name": "Ink", "color": {"cmyk": [0, 0, 1, 0]}}));
     let yellow = Color::cmyk(0.0, 0.0, 1.0, 0.0);
     let Paint::Gradient(sw) = doc(&s).swatch("Glow").unwrap().paint.clone() else { panic!() };
     assert_eq!(sw.gradient.stops[0].color, yellow, "the gradient swatch's stop follows");
@@ -148,7 +148,7 @@ fn linked_stops_round_trip() {
     let back = kdm_model::file::load(&kdm_model::file::save(&d)).unwrap();
     assert_eq!(back.node(id).unwrap().appearance.fill_paint(), d.node(id).unwrap().appearance.fill_paint());
     // Stops from before links read as unlinked.
-    let old: GradientStop = serde_json::from_value(json!({"offset": 0.5, "color": {"model": "rgb", "r": 1, "g": 0, "b": 0}})).unwrap();
+    let old: GradientStop = serde_json::from_value(json!({"offset": 0.5, "color": {"rgb": "#FF0000"}})).unwrap();
     assert_eq!(old, GradientStop::new(0.5, Color::rgb(1.0, 0.0, 0.0)));
     assert!(!serde_json::to_string(&old).unwrap().contains("tint"));
 }

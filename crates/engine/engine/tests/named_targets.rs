@@ -148,7 +148,9 @@ fn sample_color_uses_id_and_refuses_what_it_does_not_take() {
 // ---------- text.areaOptions ----------
 
 fn area(s: &mut Session, x: f64) -> NodeId {
-    id(&s.execute("text.add", &json!({"x": x, "y": 0, "fontSize": 12, "area": {"width": 200, "height": 100}, "text": "Some words to flow."})).unwrap())
+    id(&s
+        .execute("text.add", &json!({"x": x, "y": 0, "fontSize": 12, "area": {"width": 200, "height": 100}, "text": "Some words to flow."}))
+        .unwrap())
 }
 
 fn area_of(s: &Session, n: NodeId) -> kition_vector_doc::AreaOptions {

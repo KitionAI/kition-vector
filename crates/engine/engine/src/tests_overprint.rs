@@ -14,9 +14,10 @@ fn session() -> Session {
     s
 }
 
-/// A CMYK colour param (percentages).
+/// A CMYK colour param (given in percentages, sent as ratios).
 fn ink(c: u8, m: u8, y: u8, k: u8) -> Value {
-    json!({"c": c, "m": m, "y": y, "k": k})
+    let r = |v: u8| f64::from(v) / 100.0;
+    json!({"cmyk": [r(c), r(m), r(y), r(k)]})
 }
 fn cyan_ink() -> Value {
     ink(100, 0, 0, 0)

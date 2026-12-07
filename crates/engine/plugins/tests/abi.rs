@@ -49,23 +49,24 @@ fn example_desaturate_loads_and_reports_its_manifest() {
 fn example_desaturate_moves_every_colour_model_to_grey() {
     let p = Plugin::load(DESATURATE, Limits::default()).unwrap();
     let input = json!({"objects": [{"id": 3, "type": "path", "fills": [
-        {"kind": "solid", "color": {"model": "rgb", "r": 1.0, "g": 0.0, "b": 0.0}},
+        {"kind": "solid", "color": {"rgb": "#FF0000"}},
         {"kind": "gradient", "gradient": {"kind": "linear", "stops": [
-            {"offset": 0.0, "color": {"model": "lab", "l": 50.0, "a": 40.0, "b": -20.0}},
-            {"offset": 1.0, "color": {"model": "cmyk", "c": 0.9, "m": 0.0, "y": 0.3, "k": 0.1}}]}}]}]});
+            {"offset": 0.0, "color": {"lab": [50.0, 40.0, -20.0]}},
+            {"offset": 1.0, "color": {"cmyk": [0.9, 0.0, 0.3, 0.1]}}]}}]}]});
     let out = p.run(input.to_string().as_bytes(), br#"{"amount": 100}"#).unwrap();
     let out: Value = serde_json::from_slice(&out).unwrap();
     let fills = &out["objects"][0]["fills"];
-    let rgb = &fills[0]["color"];
-    assert!((rgb["r"].as_f64().unwrap() - 0.2126).abs() < 1e-9 && rgb["r"] == rgb["g"] && rgb["g"] == rgb["b"], "{rgb}");
+    // Red's luminance, 0.2126, on the 8 bits of `#RRGGBB`: 54.
+    assert_eq!(fills[0]["color"], json!({"rgb": "#363636"}));
     let stops = &fills[1]["gradient"]["stops"];
-    assert_eq!((stops[0]["color"]["a"].as_f64(), stops[0]["color"]["b"].as_f64()), (Some(0.0), Some(0.0)));
-    let cmyk = &stops[1]["color"];
-    assert!((cmyk["c"].as_f64().unwrap() - 0.4).abs() < 1e-9 && cmyk["k"] == 0.1, "{cmyk}");
+    assert_eq!((stops[0]["color"]["lab"][1].as_f64(), stops[0]["color"]["lab"][2].as_f64()), (Some(0.0), Some(0.0)));
+    let cmyk = &stops[1]["color"]["cmyk"];
+    assert!((cmyk[0].as_f64().unwrap() - 0.4).abs() < 1e-9 && cmyk[3] == 0.1, "{cmyk}");
     assert_eq!(out["objects"][0]["id"], 3, "ids come back, so the objects are updated in place");
     // Half way.
     let half: Value = serde_json::from_slice(&p.run(input.to_string().as_bytes(), br#"{"amount": 50}"#).unwrap()).unwrap();
-    assert!((half["objects"][0]["fills"][0]["color"]["r"].as_f64().unwrap() - 0.6063).abs() < 1e-9);
+    // Red half way to grey: 0.6063 and 0.1063 of 255.
+    assert_eq!(half["objects"][0]["fills"][0]["color"], json!({"rgb": "#9B1B1B"}));
     // Nothing to work on: the plug-in's own message.
     let none = p.run(INPUT.as_bytes(), b"{}").unwrap();
     assert!(matches!(kition_vector_plugins::objects::decode(&none), Err(Error::Failed(m)) if m.contains("Select some paths")));

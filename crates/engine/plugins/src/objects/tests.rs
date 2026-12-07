@@ -50,7 +50,7 @@ fn objects_round_trip_through_the_json_model() {
     let input: Value = serde_json::from_slice(&encode_input(&d, &ids)).unwrap();
     let a = &input["objects"][0];
     assert_eq!((a["type"].as_str(), a["name"].as_str(), a["fillRule"].as_str()), (Some("path"), Some("A"), Some("nonzero")));
-    assert_eq!(a["fills"][0]["color"], json!({"model": "rgb", "r": 1.0, "g": 0.0, "b": 0.0}));
+    assert_eq!(a["fills"][0]["color"], json!({"rgb": "#FF0000"}));
     assert_eq!(a["strokes"][0]["paint"]["kind"], "gradient");
     assert_eq!(a["bounds"], json!([0.0, 0.0, 10.0, 10.0]));
     // Echoed back unchanged, nothing changes (swatch links included).
@@ -64,16 +64,18 @@ fn objects_round_trip_through_the_json_model() {
 fn outputs_update_add_and_delete_in_place() {
     let (mut d, ids, layer) = doc();
     let [a, b, c] = [ids[0].0, ids[1].0, ids[2].0];
-    let new = |name: &str| json!({"name": name, "path": square(5.0), "fills": [{"kind": "solid", "color": {"model": "gray", "k": 0.5}}]});
+    let new =
+        |name: &str| json!({"name": name, "path": square(5.0), "fills": [{"kind": "solid", "color": {"cmyk": [0, 0, 0, 0.5], "mods": [["gray"]]}}]});
     // A recoloured, B dropped, C kept; new objects around them.
-    let out = json!({"objects": [new("n1"), {"id": a, "fills": [null, {"kind": "solid", "color": {"model": "rgb", "r": 5, "g": 0, "b": 0}}]}, new("n2"), {"id": c}, new("n3")]});
+    let out =
+        json!({"objects": [new("n1"), {"id": a, "fills": [null, {"kind": "solid", "color": {"rgb": "#FF0000"}}]}, new("n2"), {"id": c}, new("n3")]});
     let sel = apply_output(&mut d, &ids, decode_json(out).unwrap(), None).unwrap();
     assert_eq!(names(&d, layer), ["n1", "A", "n2", "C", "n3", "?", "?"]);
     assert_eq!(sel.len(), 5);
     assert!(d.node(NodeId(b)).is_none());
     let na = d.node(NodeId(a)).unwrap();
     let fills = paints(&na.appearance, true);
-    assert_eq!(fills, [&Paint::None, &Paint::solid(Color::rgb(1.0, 0.0, 0.0))], "a second fill was added; colours are clamped");
+    assert_eq!(fills, [&Paint::None, &Paint::solid(Color::rgb(1.0, 0.0, 0.0))], "a second fill was added");
     let n1 = d.node(sel[0]).unwrap();
     assert_eq!(n1.appearance.fill_paint(), Paint::solid(Color::gray(0.5)));
     assert!(n1.appearance.stroke().is_none());
@@ -96,7 +98,7 @@ fn geometry_type_and_strokes_change() {
     let (mut d, ids, _) = doc();
     let a = ids[0];
     let two = PathData::new(square(0.0).subpaths.into_iter().chain(square(2.0).subpaths).collect());
-    let blue = json!({"kind": "solid", "color": {"model": "rgb", "r": 0, "g": 0, "b": 1}});
+    let blue = json!({"kind": "solid", "color": {"rgb": "#0000FF"}});
     let out = json!({"objects": [{"id": a.0, "type": "compound", "path": two, "fillRule": "evenodd", "strokes": [{"paint": blue, "width": 4000}], "opacity": 0.5, "name": ""}]});
     apply_output(&mut d, &[a], decode_json(out).unwrap(), None).unwrap();
     let n = d.node(a).unwrap();
@@ -118,10 +120,10 @@ fn changed_paints_lose_swatch_links_and_patterns_must_exist() {
     let (mut d, ids, _) = doc();
     let a = ids[0];
     d.node_mut(a).unwrap().appearance.set_fill(Paint::Solid { color: Color::rgb(1.0, 0.0, 0.0), swatch: Some("Red".into()), tint: 0.5 });
-    let linked = json!({"kind": "solid", "color": {"model": "rgb", "r": 1.0, "g": 0.0, "b": 0.0}, "swatch": "Red", "tint": 0.5});
+    let linked = json!({"kind": "solid", "color": {"rgb": "#FF0000"}, "swatch": "Red", "tint": 0.5});
     apply_output(&mut d, &[a], decode_json(json!({"objects": [{"id": a.0, "fills": [linked]}]})).unwrap(), None).unwrap();
     assert!(matches!(d.node(a).unwrap().appearance.fill_paint(), Paint::Solid { swatch: Some(_), .. }), "unchanged: kept");
-    let other = json!({"kind": "solid", "color": {"model": "rgb", "r": 0.0, "g": 1.0, "b": 0.0}, "swatch": "Red", "tint": 0.5});
+    let other = json!({"kind": "solid", "color": {"rgb": "#00FF00"}, "swatch": "Red", "tint": 0.5});
     apply_output(&mut d, &[a], decode_json(json!({"objects": [{"id": a.0, "fills": [other]}]})).unwrap(), None).unwrap();
     assert_eq!(d.node(a).unwrap().appearance.fill_paint(), Paint::solid(Color::rgb(0.0, 1.0, 0.0)));
     let pattern = json!({"objects": [{"id": a.0, "fills": [{"kind": "pattern", "pattern": "Dots"}]}]});

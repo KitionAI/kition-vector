@@ -211,13 +211,19 @@ mod tests {
         let mut t = loaded(3);
         t.pointer(&c, &ev(PointerKind::Down, 10.0, 10.0));
         let acts = t.pointer(&c, &ev(PointerKind::Up, 11.0, 10.0));
-        assert_eq!(acts, vec![Action::Exec("file.place".into(), json!({"path": "f0.png", "frame": {"x": 10.0, "y": 10.0, "width": 40.0, "height": 20.0}}))]);
+        assert_eq!(
+            acts,
+            vec![Action::Exec("file.place".into(), json!({"path": "f0.png", "frame": {"x": 10.0, "y": 10.0, "width": 40.0, "height": 20.0}}))]
+        );
         // A drag up and to the left grows the box from the press point, aspect kept.
         t.pointer(&c, &ev(PointerKind::Down, 100.0, 100.0));
         t.pointer(&c, &ev(PointerKind::Drag, 20.0, 90.0));
         assert_eq!(t.overlays(&c), vec![Overlay::Marquee(Rect::new(20.0, 60.0, 100.0, 100.0))]);
         let acts = t.pointer(&c, &ev(PointerKind::Up, 20.0, 90.0));
-        assert_eq!(acts[0], Action::Exec("file.place".into(), json!({"path": "f1.png", "frame": {"x": 20.0, "y": 60.0, "width": 80.0, "height": 40.0}})));
+        assert_eq!(
+            acts[0],
+            Action::Exec("file.place".into(), json!({"path": "f1.png", "frame": {"x": 20.0, "y": 60.0, "width": 80.0, "height": 40.0}}))
+        );
         assert_eq!(t.options()["count"], 1);
         // Placing the last file returns to the previous tool.
         t.pointer(&c, &ev(PointerKind::Down, 0.0, 0.0));

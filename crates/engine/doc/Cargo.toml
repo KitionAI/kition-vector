@@ -12,6 +12,7 @@ workspace = true
 [dependencies]
 kition-vector-geom = { workspace = true }
 kition-vector-color = { workspace = true }
+kition-kdm = { workspace = true }
 kurbo = { workspace = true }
 image = { workspace = true }
 tiff = { workspace = true }

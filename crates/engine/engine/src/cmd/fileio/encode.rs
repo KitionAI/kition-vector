@@ -272,8 +272,8 @@ fn parse<T: Default>(v: Option<&str>, from_id: fn(&str) -> Option<T>, name: &str
     v.map(|s| from_id(s).ok_or_else(|| bad(C, format!("{name} `{s}`: {ids}")))).transpose().map(Option::unwrap_or_default)
 }
 
-/// A raster background: `transparent` (also `none` or null), `white`, `black` or a colour
-/// (`"#rrggbb"`, `[r, g, b]` 0–1, `{c, m, y, k}`, `{gray}`) → opaque RGB, `None` = transparent.
+/// A raster background: `transparent` (also `none` or null), `white`, `black` or a colour (a
+/// `kdm.Color` or `"#RRGGBB"`, as [`color_value`] reads it) → opaque RGB, `None` = transparent.
 pub(crate) fn background(v: &Value) -> std::result::Result<Option<[u8; 3]>, String> {
     match v {
         Value::Null => Ok(None),

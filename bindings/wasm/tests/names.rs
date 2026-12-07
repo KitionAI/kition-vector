@@ -49,7 +49,7 @@ fn a_file_with_a_name_twice_in_a_table_opens_with_each_name_once() {
     let d = &mut file["document"];
     // A second `Brand`, red, in the first colour group (swatches and groups share one namespace).
     let mut brand = named(&d["swatches"], "Brand").clone();
-    brand["paint"] = json!({"kind":"solid","color":{"model":"rgb","r":1.0,"g":0.0,"b":0.0}});
+    brand["paint"] = json!({"kind":"solid","color":{"rgb": "#FF0000"}});
     d["swatchGroups"][0]["swatches"].as_array_mut().unwrap().push(brand);
     // A colour group named `Brand` too.
     d["swatchGroups"].as_array_mut().unwrap().push(json!({"name":"Brand","swatches":[]}));
@@ -80,7 +80,7 @@ fn a_file_with_a_name_twice_in_a_table_opens_with_each_name_once() {
     let r = doc.execute("shape.rectangle", json!({"x":1,"y":1,"width":5,"height":5})).unwrap()["id"].clone();
     doc.execute("paint.setFill", json!({"ids":[r],"swatch":"Brand"})).unwrap();
     let fill = doc.execute("file.node", json!({"id":r})).unwrap()["appearance"]["items"][0]["paint"]["color"].clone();
-    assert!(fill["r"].as_f64().unwrap() < 0.5, "the first Brand (#123456): {fill}");
+    assert_eq!(fill, serde_json::json!({"rgb": "#123456"}), "the first Brand (#123456): {fill}");
 }
 
 fn premise_ids(premises: &[Premise]) -> Vec<String> {

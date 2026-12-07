@@ -206,7 +206,7 @@ fn a_cmyk_document_starts_with_cmyk_swatches_and_stores_new_colours_as_cmyk() {
     let a = rect_filled(&mut s, json!({"color": "#ff0000"}));
     assert_eq!(fill(&s, a), Paint::solid(Color::cmyk(0.0, 1.0, 1.0, 0.0)));
     // Gray stays Gray; keepModel keeps RGB; gradient stops follow the document too.
-    run(&mut s, "paint.setFill", json!({"ids": [a.0], "color": {"gray": 0.4}}));
+    run(&mut s, "paint.setFill", json!({"ids": [a.0], "color": {"cmyk": [0, 0, 0, 0.4], "mods": [["gray"]]}}));
     assert_eq!(fill(&s, a), Paint::solid(Color::gray(0.4)));
     run(&mut s, "paint.setFill", json!({"ids": [a.0], "color": "#ff0000", "keepModel": true}));
     assert_eq!(fill(&s, a), Paint::solid(Color::rgb(1.0, 0.0, 0.0)));
@@ -231,7 +231,7 @@ fn rgb_documents_keep_colours_as_given_and_edits_keep_the_source_model() {
     assert_eq!(doc(&s).swatch("Black").and_then(|w| w.paint.color()), Some(Color::rgb(0.0, 0.0, 0.0)));
     let a = rect_filled(&mut s, json!({"color": "#ff0000"}));
     assert_eq!(fill(&s, a), Paint::solid(Color::rgb(1.0, 0.0, 0.0)));
-    let b = rect_filled(&mut s, json!({"color": {"c": 0.0, "m": 1.0, "y": 0.0, "k": 0.0}}));
+    let b = rect_filled(&mut s, json!({"color": {"cmyk": [0.0, 1.0, 0.0, 0.0]}}));
     assert_eq!(fill(&s, b), Paint::solid(Color::cmyk(0.0, 1.0, 0.0, 0.0)), "an RGB document doesn't convert CMYK either");
     // Recolor Artwork keeps the replaced colour's model.
     run(&mut s, "select.set", json!({"ids": [b.0]}));

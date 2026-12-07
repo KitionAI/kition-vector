@@ -70,7 +70,7 @@ fn document_mode_conversion_is_idempotent() {
     let _g = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
     let mut s = session();
     rect(&mut s, 0.0, 0.0, 10.0, 10.0, json!("#336699"));
-    rect(&mut s, 20.0, 0.0, 10.0, 10.0, json!({"gray": 40}));
+    rect(&mut s, 20.0, 0.0, 10.0, 10.0, json!({"cmyk": [0, 0, 0, 0.4], "mods": [["gray"]]}));
     s.execute("file.documentColorMode", &json!({"mode": "cmyk"})).unwrap();
     let once = s.doc().unwrap().doc.clone();
     let r = s.execute("file.documentColorMode", &json!({"mode": "cmyk"})).unwrap();
@@ -125,7 +125,7 @@ fn gamut_check_flags_unprintable_colours() {
     let hexes: Vec<&str> = r["outOfGamut"].as_array().unwrap().iter().map(|v| v["hex"].as_str().unwrap()).collect();
     assert!(hexes.contains(&"#0000ff"), "{r}");
     assert!(!hexes.contains(&"#cc9980"), "{r}");
-    let r = s.execute("color.gamutCheck", &json!({"colors": ["#00ff00", {"c": 100, "m": 0, "y": 0, "k": 0}]})).unwrap();
+    let r = s.execute("color.gamutCheck", &json!({"colors": ["#00ff00", {"cmyk": [1, 0, 0, 0]}]})).unwrap();
     assert_eq!(r["checked"], 2);
     assert_eq!(r["outOfGamut"].as_array().unwrap().len(), 1);
 }
@@ -182,8 +182,8 @@ fn proof_colors_simulate_press_on_screen() {
 fn separation_plates_render_ink_coverage() {
     let _g = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
     let mut s = session();
-    rect(&mut s, 0.0, 0.0, 50.0, 100.0, json!({"c": 100, "m": 0, "y": 0, "k": 0}));
-    rect(&mut s, 50.0, 0.0, 50.0, 100.0, json!({"c": 0, "m": 50, "y": 0, "k": 0}));
+    rect(&mut s, 0.0, 0.0, 50.0, 100.0, json!({"cmyk": [1, 0, 0, 0]}));
+    rect(&mut s, 50.0, 0.0, 50.0, 100.0, json!({"cmyk": [0, 0.5, 0, 0]}));
     let doc = s.doc().unwrap().doc.clone();
     let plate = |name: &str| {
         render(&doc, RenderOptions { proof: Some(ProofSetup { separations: Some(vec![name.into()]), ..Default::default() }), ..Default::default() })
@@ -240,7 +240,7 @@ fn rgb_art_separates_with_gcr() {
 fn spot_colours_get_their_own_plate() {
     let _g = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
     let mut s = session();
-    s.execute("swatch.new", &json!({"name": "Brand Orange", "color": {"c": 0, "m": 60, "y": 100, "k": 0}, "global": true})).unwrap();
+    s.execute("swatch.new", &json!({"name": "Brand Orange", "color": {"cmyk": [0, 0.6, 1, 0]}, "global": true})).unwrap();
     s.execute("swatch.setSpot", &json!({"name": "Brand Orange"})).unwrap();
     assert!(s.execute("swatch.setSpot", &json!({"name": "Nope"})).is_err());
     let a = NodeId(s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 100, "height": 100})).unwrap()["id"].as_u64().unwrap());
@@ -272,8 +272,8 @@ fn spot_colours_get_their_own_plate() {
 fn overprint_black_multiplies_in_preview() {
     let _g = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
     let mut s = session();
-    rect(&mut s, 0.0, 0.0, 100.0, 100.0, json!({"c": 100, "m": 0, "y": 0, "k": 0}));
-    let k = rect(&mut s, 25.0, 25.0, 50.0, 50.0, json!({"c": 0, "m": 0, "y": 0, "k": 100}));
+    rect(&mut s, 0.0, 0.0, 100.0, 100.0, json!({"cmyk": [1, 0, 0, 0]}));
+    let k = rect(&mut s, 25.0, 25.0, 50.0, 50.0, json!({"cmyk": [0, 0, 0, 1]}));
     let rgbk = rect(&mut s, 0.0, 0.0, 10.0, 10.0, json!("#000000"));
     s.execute("select.set", &json!({"ids": [k.0, rgbk.0]})).unwrap();
     let r = s.execute("edit.colors.overprintBlack", &json!({})).unwrap();
@@ -345,7 +345,7 @@ fn pdf_cmyk_document_writes_device_cmyk() {
 fn pdf_spot_colour_is_a_separation() {
     let _g = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
     let mut s = session();
-    s.execute("swatch.new", &json!({"name": "PMSish 123", "color": {"c": 0, "m": 20, "y": 90, "k": 0}, "global": true})).unwrap();
+    s.execute("swatch.new", &json!({"name": "PMSish 123", "color": {"cmyk": [0, 0.2, 0.9, 0]}, "global": true})).unwrap();
     s.execute("swatch.setSpot", &json!({"name": "PMSish 123"})).unwrap();
     let a = NodeId(s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 10, "height": 10})).unwrap()["id"].as_u64().unwrap());
     s.execute("paint.setFill", &json!({"ids": [a.0], "swatch": "PMSish 123"})).unwrap();

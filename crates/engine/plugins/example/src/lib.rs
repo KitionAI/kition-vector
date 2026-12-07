@@ -58,38 +58,53 @@ pub unsafe extern "C" fn vc_run(input: *const u8, input_len: u32, params: *const
     output(&json!({"objects": doc["objects"]}))
 }
 
-/// Every colour (an object with a `model`) inside `v`, moved `k` of the way to grey.
+/// Every colour (a `kdm.Color`: `{"rgb": "#RRGGBB"}`, `{"cmyk": [c, m, y, k]}`, `{"lab": [l, a, b]}`)
+/// inside `v`, moved `k` of the way to grey in its own model. A grey (`{"cmyk": [0, 0, 0, k]}`
+/// marked `["gray"]`) is grey already.
 fn desaturate(v: &mut Value, k: f64) {
     match v {
         Value::Object(o) => {
-            let model = o.get("model").and_then(Value::as_str).map(str::to_string);
-            let get = |key: &str| o.get(key).and_then(Value::as_f64).unwrap_or(0.0);
-            let new: Option<Vec<(&str, f64)>> = match model.as_deref() {
-                Some("rgb") => {
-                    let (r, g, b) = (get("r"), get("g"), get("b"));
+            if let Some(Value::String(hex)) = o.get("rgb") {
+                if let Some([r, g, b]) = parse_hex(hex) {
                     let y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-                    Some(vec![("r", r + (y - r) * k), ("g", g + (y - g) * k), ("b", b + (y - b) * k)])
+                    o.insert("rgb".into(), json!(format_hex([r + (y - r) * k, g + (y - g) * k, b + (y - b) * k])));
                 }
-                Some("cmyk") => {
-                    let (c, m, y) = (get("c"), get("m"), get("y"));
-                    let mean = (c + m + y) / 3.0;
-                    Some(vec![("c", c + (mean - c) * k), ("m", m + (mean - m) * k), ("y", y + (mean - y) * k)])
-                }
-                Some("lab") => Some(vec![("a", get("a") * (1.0 - k)), ("b", get("b") * (1.0 - k))]),
-                _ => None,
-            };
-            match new {
-                Some(new) => {
-                    for (key, x) in new {
-                        o.insert(key.into(), json!(x));
+            } else if let Some(Value::Array(cmyk)) = o.get_mut("cmyk") {
+                let get = |i: usize| cmyk.get(i).and_then(Value::as_f64).unwrap_or(0.0);
+                let (c, m, y) = (get(0), get(1), get(2));
+                let mean = (c + m + y) / 3.0;
+                for (i, x) in [c, m, y].into_iter().enumerate() {
+                    if let Some(slot) = cmyk.get_mut(i) {
+                        *slot = json!(x + (mean - x) * k);
                     }
                 }
-                None => o.values_mut().for_each(|c| desaturate(c, k)),
+            } else if let Some(Value::Array(lab)) = o.get_mut("lab") {
+                for i in [1, 2] {
+                    if let Some(slot) = lab.get_mut(i) {
+                        *slot = json!(slot.as_f64().unwrap_or(0.0) * (1.0 - k));
+                    }
+                }
+            } else {
+                o.values_mut().for_each(|c| desaturate(c, k));
             }
         }
         Value::Array(a) => a.iter_mut().for_each(|c| desaturate(c, k)),
         _ => {}
     }
+}
+
+/// The red, green and blue (0 to 1) of `#RRGGBB`.
+fn parse_hex(s: &str) -> Option<[f64; 3]> {
+    let hex = s.strip_prefix('#')?;
+    let byte = |i: usize| hex.get(i..i + 2).and_then(|h| u8::from_str_radix(h, 16).ok()).map(|b| f64::from(b) / 255.0);
+    (hex.len() == 6).then_some(())?;
+    Some([byte(0)?, byte(2)?, byte(4)?])
+}
+
+/// `#RRGGBB` of red, green and blue (0 to 1).
+fn format_hex(rgb: [f64; 3]) -> String {
+    let [r, g, b] = rgb.map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8);
+    format!("#{r:02X}{g:02X}{b:02X}")
 }
 
 /// Keeps `v` serialised in memory for the host to read, as `len << 32 | ptr`.

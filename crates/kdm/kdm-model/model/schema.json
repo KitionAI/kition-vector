@@ -425,23 +425,6 @@
         { "kind": "integer", "description": "The number of a graphic style the drawing lacks." }
       ]
     },
-    "Color": {
-      "tag": "model",
-      "variants": {
-        "rgb": { "members": { "r": { "unit": "ratio" }, "g": { "unit": "ratio" }, "b": { "unit": "ratio" } } },
-        "cmyk": { "members": { "c": { "unit": "ratio" }, "m": { "unit": "ratio" }, "y": { "unit": "ratio" }, "k": { "unit": "ratio" } } },
-        "gray": { "members": { "k": { "unit": "ratio", "description": "The amount of black ink." } } },
-        "lab": {
-          "members": {
-            "l": { "kind": "number", "description": "Lightness, 0 to 100." },
-            "a": { "kind": "number", "description": "Green (negative) to red, about -128 to 127." },
-            "b": { "kind": "number", "description": "Blue (negative) to yellow, about -128 to 127." }
-          },
-          "description": "CIE L*a*b*, D50."
-        }
-      },
-      "description": "A colour in the model `model` names."
-    },
     "BlendMode": {
       "values": [
         "normal",
@@ -469,7 +452,7 @@
         "none": { "description": "No paint." },
         "solid": {
           "members": {
-            "color": { "type": "Color", "description": "The colour shown: with a swatch link, the swatch's colour at `tint`." },
+            "color": { "type": "kdm.Color", "description": "The colour shown: with a swatch link, the swatch's colour at `tint`." },
             "swatch": { "type": "NameRef", "description": "The global or spot swatch the colour is linked to.", "optional": true },
             "tint": { "unit": "ratio", "description": "The tint of the linked swatch.", "default": 1 }
           }
@@ -503,7 +486,7 @@
     "GradientStop": {
       "members": {
         "offset": { "unit": "ratio", "description": "Where along the gradient." },
-        "color": { "type": "Color" },
+        "color": { "type": "kdm.Color" },
         "opacity": { "unit": "ratio" },
         "midpoint": { "unit": "ratio", "description": "The midpoint to the next stop (0.13 to 0.87)." },
         "swatch": { "type": "NameRef", "description": "The swatch the stop's colour is linked to.", "optional": true },
@@ -532,7 +515,7 @@
     "FreeformPoint": {
       "members": {
         "at": { "type": "Point" },
-        "color": { "type": "Color" },
+        "color": { "type": "kdm.Color" },
         "opacity": { "unit": "ratio" },
         "spread": { "unit": "ratio", "description": "The radius of the disc of pure colour around the point." }
       }
@@ -875,7 +858,7 @@
     },
     "LayerData": {
       "members": {
-        "color": { "type": "LayerColor", "description": "The layer's highlight colour." },
+        "color": { "type": "kdm.Color", "description": "The layer's highlight colour." },
         "template": { "kind": "boolean" },
         "printable": { "kind": "boolean" },
         "children": {
@@ -999,13 +982,6 @@
         "placement": { "type": "PlacementOptions", "optional": true }
       }
     },
-    "LayerColor": {
-      "tag": "kind",
-      "variants": {
-        "preset": { "members": { "index": { "kind": "integer", "description": "One of the preset colours." } } },
-        "custom": { "members": { "color": { "format": "rgb" } } }
-      }
-    },
     "LiveShape": {
       "tag": "kind",
       "variants": {
@@ -1127,7 +1103,7 @@
     "MeshPoint": {
       "members": {
         "p": { "type": "Point" },
-        "color": { "type": "Color" },
+        "color": { "type": "kdm.Color" },
         "opacity": { "unit": "ratio" },
         "handles": {
           "tuple": [{ "type": "Vec2" }, { "type": "Vec2" }, { "type": "Vec2" }, { "type": "Vec2" }],
@@ -1387,7 +1363,7 @@
         "highlightSubstitutedFonts": { "kind": "boolean" },
         "highlightSubstitutedGlyphs": { "kind": "boolean" },
         "gridSize": { "values": ["small", "medium", "large"] },
-        "gridColors": { "tuple": [{ "type": "Color" }, { "type": "Color" }], "description": "The transparency grid's colours; the first is also the paper colour." },
+        "gridColors": { "tuple": [{ "type": "kdm.Color" }, { "type": "kdm.Color" }], "description": "The transparency grid's colours; the first is also the paper colour." },
         "simulatePaper": { "kind": "boolean" },
         "flattenerPreset": { "kind": "string", "optional": true },
         "discardWhiteOverprint": { "kind": "boolean" },
@@ -1537,7 +1513,7 @@
         "none": { "description": "The art's own colours." },
         "tints": { "description": "Tints of the stroke colour." },
         "tintsAndShades": { "description": "Tints and shades of the stroke colour." },
-        "hueShift": { "members": { "key": { "type": "Color" } } }
+        "hueShift": { "members": { "key": { "type": "kdm.Color" } } }
       }
     },
     "ArtScale": {

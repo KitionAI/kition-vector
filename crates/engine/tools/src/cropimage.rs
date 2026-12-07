@@ -286,7 +286,9 @@ mod tests {
 
     fn crop_rect(acts: &[Action]) -> Option<Vec<f64>> {
         acts.iter().find_map(|a| match a {
-            Action::Exec(c, v) if c == "object.cropImage" => Some(["x", "y", "width", "height"].iter().filter_map(|k| v["frame"][*k].as_f64()).collect()),
+            Action::Exec(c, v) if c == "object.cropImage" => {
+                Some(["x", "y", "width", "height"].iter().filter_map(|k| v["frame"][*k].as_f64()).collect())
+            }
             _ => None,
         })
     }

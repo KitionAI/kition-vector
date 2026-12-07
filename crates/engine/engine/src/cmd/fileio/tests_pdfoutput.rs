@@ -16,7 +16,7 @@ fn export_pdf_converts_colours_writes_the_output_intent_and_real_text() {
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 200, "height": 100})).unwrap();
     s.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 40, "height": 40})).unwrap();
-    s.execute("paint.setFill", &json!({"color": {"model": "rgb", "r": 1.0, "g": 0.0, "b": 0.0}})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#FF0000"}})).unwrap();
     s.execute("text.add", &json!({"x": 80, "y": 60, "text": "Press ready"})).unwrap();
     let generic = kition_vector_color::cms::GENERIC_CMYK;
     let p = json!({

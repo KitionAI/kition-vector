@@ -124,7 +124,8 @@ Affinity, DXF) are written from the Rust values, so their output does not follow
   the entries that are set: a graph's `seriesKinds` (`[{"series":1,"kind":"line"}]`), a blend's
   `starts` (`[{"key":0,"anchor":3}]`); a width profile's points are `{"at","left","right"}`, a
   recorded pressure's `{"at","pressure"}`, an object's data attributes `{"name","value"}`.
-- **Shared print forms.** A colour is `{"model":"rgb"|"cmyk"|"gray"|"lab", …}`, a gradient
+- **Shared print forms.** A colour is the shared `kdm.Color` (`{"rgb":"#RRGGBB"}`, `{"cmyk":[…]}`,
+  `{"lab":[…]}`; a grey is CMYK black marked `["gray"]`), a gradient
   `{"kind","stops":[{"offset","color","opacity","midpoint"}]}` and a path
   `{"subpaths":[{"anchors":[{"p":[x,y],"in"?,"out"?,"kind"?}],"closed"}]}`, the forms kition-layout
   stores too; only their names and words follow the rules above.

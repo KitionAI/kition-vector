@@ -258,7 +258,7 @@ fn a_path_text_gradient_and_image_are_stored_as_the_rules_give() {
     let image_id = doc.insert(Some(layer), usize::MAX, image).unwrap();
 
     let content = content(&doc);
-    let rgb = |r: u8, g: u8, b: u8| json!({"model": "rgb", "r": r, "g": g, "b": b});
+    let rgb = |r: u8, g: u8, b: u8| json!({"rgb": format!("#{:02X}{:02X}{:02X}", r * 255, g * 255, b * 255)});
     let no_stroke = json!({"kind": "stroke", "paint": {"kind": "none"}, "width": 0});
 
     assert_eq!(
@@ -362,7 +362,7 @@ fn push(v: &mut Value, key: &str, item: Value) {
 fn small(id: u64, x: f64) -> Value {
     json!({
         "id": id,
-        "appearance": {"items": [{"kind": "fill", "paint": {"kind": "solid", "color": {"model": "rgb", "r": 1, "g": 0, "b": 0}}}]},
+        "appearance": {"items": [{"kind": "fill", "paint": {"kind": "solid", "color": {"rgb": "#FF0000"}}}]},
         "kind": {"kind": "path", "path": {"subpaths": [{"anchors": [{"p": [x, 600]}, {"p": [x + 10.0, 600]}, {"p": [x + 10.0, 610]}], "closed": true}]}}
     })
 }
@@ -412,11 +412,11 @@ fn every_feature() -> (Document, Vec<String>) {
     let mut v = serde_json::to_value(&doc).unwrap();
     let b = v["nextId"].as_u64().unwrap();
     let tri = json!({"subpaths": [{"anchors": [{"p": [0, 0]}, {"p": [10, 0]}, {"p": [10, 10], "in": [10, 5], "out": [10, 15], "kind": "smooth"}], "closed": true}]});
-    let red = json!({"model": "rgb", "r": 1, "g": 0, "b": 0});
+    let red = json!({"rgb": "#FF0000"});
     let style = json!({
         "fontFamily": "Source Sans 3", "fontVersion": "2.0", "size": 12, "leading": 15, "kerning": -20,
-        "fill": {"kind": "solid", "color": {"model": "cmyk", "c": 0, "m": 0.5, "y": 1, "k": 0}},
-        "stroke": {"kind": "solid", "color": {"model": "rgb", "r": 0, "g": 0, "b": 0}}, "strokeWidth": 0.5,
+        "fill": {"kind": "solid", "color": {"cmyk": [0, 0.5, 1, 0]}},
+        "stroke": {"kind": "solid", "color": {"rgb": "#000000"}}, "strokeWidth": 0.5,
         "underline": true, "strikethrough": true, "allCaps": true, "features": ["dlig", "-liga"], "overprintFill": true, "overprintStroke": true,
         "strokeCap": "round", "strokeJoin": "round", "strokeMiterLimit": 4, "strokeDash": {"pattern": [1, 1]},
         "position": {"kind": "superscript", "size": 58.3, "position": 33.3}, "smallCaps": 70, "charAlign": "emBoxCenter"
@@ -431,9 +431,9 @@ fn every_feature() -> (Document, Vec<String>) {
             "wrap": {"offset": 6, "invert": true},
             "appearance": {
                 "items": [
-                    {"kind": "fill", "paint": {"kind": "solid", "color": {"model": "lab", "l": 50, "a": 20, "b": -30}}, "opacity": 0.8, "blend": "screen",
+                    {"kind": "fill", "paint": {"kind": "solid", "color": {"lab": [50, 20, -30]}}, "opacity": 0.8, "blend": "screen",
                      "visible": false, "overprint": true, "effects": [{"id": "distort.roughen", "params": {"size": 2}}]},
-                    {"kind": "stroke", "paint": {"kind": "solid", "color": {"model": "gray", "k": 0.6}, "swatch": "Brand", "tint": 0.5}, "width": 3,
+                    {"kind": "stroke", "paint": {"kind": "solid", "color": {"cmyk": [0, 0, 0, 0.6], "mods": [["gray"]]}, "swatch": "Brand", "tint": 0.5}, "width": 3,
                      "cap": "round", "join": "bevel", "miterLimit": 4, "align": "inside", "dash": {"pattern": [4, 2], "offset": 1, "alignCorners": true},
                      "startArrow": "circle", "endArrow": "triangle", "arrowScale": [50, 150],
                      "profile": {"points": [{"at": 0, "left": 1, "right": 1}, {"at": 1, "left": 0.5, "right": 0.5}]}, "brush": "3 pt. Round",
@@ -518,25 +518,17 @@ fn every_feature() -> (Document, Vec<String>) {
             "name": "Faded", "appearance": {"items": []}, "id": 900, "opacity": 0.5, "blend": "multiply", "isolate": true, "knockout": "off", "unitBox": true
         }),
     );
-    push(
-        &mut v,
-        "swatches",
-        json!({"name": "Spot ink", "paint": {"kind": "solid", "color": {"model": "lab", "l": 60, "a": 10, "b": 10}}, "global": true, "spot": true}),
-    );
-    push(
-        &mut v,
-        "swatches",
-        json!({"name": "Process", "paint": {"kind": "solid", "color": {"model": "cmyk", "c": 0.1, "m": 0.2, "y": 0.3, "k": 0.4}}}),
-    );
+    push(&mut v, "swatches", json!({"name": "Spot ink", "paint": {"kind": "solid", "color": {"lab": [60, 10, 10]}}, "global": true, "spot": true}));
+    push(&mut v, "swatches", json!({"name": "Process", "paint": {"kind": "solid", "color": {"cmyk": [0.1, 0.2, 0.3, 0.4]}}}));
     push(
         &mut v,
         "swatches",
         json!({"name": "Freeform", "paint": {
             "kind": "gradient",
-            "gradient": {"kind": "freeform", "stops": [{"offset": 0, "color": red, "swatch": "Brand", "tint": 0.5}, {"offset": 1, "color": {"model": "gray", "k": 1}}]},
+            "gradient": {"kind": "freeform", "stops": [{"offset": 0, "color": red, "swatch": "Brand", "tint": 0.5}, {"offset": 1, "color": {"cmyk": [0, 0, 0, 1], "mods": [["gray"]]}}]},
             "angle": 0, "geom": {"start": {"x": 0, "y": 0}, "end": {"x": 10, "y": 0}, "aspect": 2, "focal": {"x": 1, "y": 1}},
-            "freeform": {"points": [{"at": {"x": 0, "y": 0}, "color": {"model": "rgb", "r": 0, "g": 1, "b": 0}, "opacity": 0.5, "spread": 0.3},
-                                    {"at": {"x": 5, "y": 5}, "color": {"model": "rgb", "r": 0, "g": 0, "b": 1}}],
+            "freeform": {"points": [{"at": {"x": 0, "y": 0}, "color": {"rgb": "#00FF00"}, "opacity": 0.5, "spread": 0.3},
+                                    {"at": {"x": 5, "y": 5}, "color": {"rgb": "#0000FF"}}],
                          "lines": [[0, 1]], "mode": "lines"}
         }}),
     );
@@ -647,7 +639,7 @@ fn an_f32_is_stored_as_the_shortest_decimal_that_names_it_and_reads_back_the_sam
 
     let content = content(&doc);
     let node = node_named(&content, "Tinted");
-    assert_eq!(node["appearance"]["items"][0]["paint"]["color"], json!({"model": "rgb", "r": 0.8, "g": 0.15, "b": 0.3}));
+    assert_eq!(node["appearance"]["items"][0]["paint"]["color"], json!({"rgb": "#CC264D"}));
     assert_eq!(node["props"], json!({"opacity": 0.15}));
     let text = kdm_model::file::content_text(&kdm_model::file::save(&doc));
     assert!(text.contains(r#""r":0.8,"#) || text.contains(r#""r":0.8}"#), "{text}");
@@ -710,7 +702,7 @@ fn the_minimal_file_on_the_format_page_is_what_the_kit_stores() {
     let id = doc.alloc_id();
     let path: Node = serde_json::from_value(json!({
         "id": id.0, "name": "Box",
-        "appearance": {"items": [{"kind": "fill", "paint": {"kind": "solid", "color": {"model": "rgb", "r": 1, "g": 0.5, "b": 0}}}]},
+        "appearance": {"items": [{"kind": "fill", "paint": {"kind": "solid", "color": {"rgb": "#FF8000"}}}]},
         "kind": {"kind": "path", "path": {"subpaths": [{"anchors": [{"p": [20, 20]}, {"p": [120, 20]}, {"p": [120, 80]}, {"p": [20, 80]}], "closed": true}]}}
     }))
     .unwrap();

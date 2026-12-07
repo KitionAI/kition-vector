@@ -105,7 +105,8 @@ fn an_overlong_font_name_leaves_the_other_fonts_searchable() {
     text(&mut s, 20.0, &"L".repeat(300), "Regular");
     text(&mut s, 60.0, "Findme Sans 3", "Regular");
     let listed = s.execute("text.missingFonts", &json!({})).unwrap();
-    let fonts: Vec<Value> = listed["fonts"].as_array().unwrap().iter().map(|f| json!({"fontFamily": f["fontFamily"], "fontStyle": f["fontStyle"]})).collect();
+    let fonts: Vec<Value> =
+        listed["fonts"].as_array().unwrap().iter().map(|f| json!({"fontFamily": f["fontFamily"], "fontStyle": f["fontStyle"]})).collect();
     assert_eq!(fonts, [json!({"fontFamily": "Findme Sans 3", "fontStyle": "Regular"})]);
     s.execute("text.findFontFiles", &json!({"folder": root, "fonts": fonts})).unwrap();
     assert_eq!(finished(&mut s)["fonts"][0]["files"], json!([root.join("Findme.otf")]));

@@ -43,7 +43,7 @@ fn cmyk_of(c: Color) -> Color {
 /// A document with the Lab spot swatch "Lab Ink" and a rectangle filled with 40 % of it.
 fn lab_ink() -> (Session, NodeId) {
     let mut s = session();
-    run(&mut s, "swatch.new", json!({"name": "Lab Ink", "color": {"l": 55, "a": 60, "b": 40}, "spot": true}));
+    run(&mut s, "swatch.new", json!({"name": "Lab Ink", "color": {"lab": [55, 60, 40]}, "spot": true}));
     let id = NodeId(run(&mut s, "shape.rectangle", json!({"x": 10, "y": 10, "width": 30, "height": 30}))["id"].as_u64().unwrap());
     run(&mut s, "paint.setFill", json!({"ids": [id.0], "swatch": "Lab Ink", "tint": 0.4}));
     (s, id)
@@ -53,7 +53,7 @@ fn lab_ink() -> (Session, NodeId) {
 fn swatch_options_define_spot_colours_in_lab() {
     let _g = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
     let mut s = session();
-    run(&mut s, "swatch.new", json!({"name": "Ink", "color": {"c": 0, "m": 80, "y": 60, "k": 0}, "spot": true}));
+    run(&mut s, "swatch.new", json!({"name": "Ink", "color": {"cmyk": [0, 0.8, 0.6, 0]}, "spot": true}));
     let id = NodeId(run(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 10, "height": 10}))["id"].as_u64().unwrap());
     run(&mut s, "paint.setFill", json!({"ids": [id.0], "swatch": "Ink"}));
     // Lab mode converts the swatch's colour through the CMS; linked art follows.
@@ -65,12 +65,12 @@ fn swatch_options_define_spot_colours_in_lab() {
     assert!(c < 0.03 && (m - 0.8).abs() < 0.03 && (y - 0.6).abs() < 0.03 && k < 0.03, "Lab of C0 M80 Y60 K0 separates back: {back:?}");
     assert_eq!(fill(&s, id), Paint::Solid { color: lab, swatch: Some("Ink".into()), tint: 1.0 });
     // Lab values given directly; the swatch list reports the model.
-    let r = run(&mut s, "swatch.edit", json!({"name": "Ink", "color": {"l": 55, "a": 60, "b": 40}}));
+    let r = run(&mut s, "swatch.edit", json!({"name": "Ink", "color": {"lab": [55, 60, 40]}}));
     assert_eq!(r["relinked"], 1);
     assert_eq!(fill(&s, id).color(), Some(LAB));
     let list = run(&mut s, "swatch.list", json!({}));
     let ink = list["swatches"].as_array().unwrap().iter().find(|w| w["name"] == "Ink").unwrap();
-    assert_eq!((ink["color"]["model"].as_str(), ink["spot"].as_bool()), (Some("lab"), Some(true)));
+    assert_eq!((ink["color"]["lab"].is_array(), ink["spot"].as_bool()), (true, Some(true)));
     assert!(s.execute("swatch.edit", &json!({"name": "Ink", "mode": "xyz"})).unwrap_err().to_string().contains("lab"));
 }
 
@@ -118,15 +118,15 @@ fn spot_colors_options_switch_lab_spots_between_lab_and_cmyk() {
 fn colour_values_parse_lab() {
     let mut s = session();
     let id = NodeId(run(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 10, "height": 10}))["id"].as_u64().unwrap());
-    run(&mut s, "paint.setFill", json!({"ids": [id.0], "color": {"l": 50, "a": -20, "b": 30.5}}));
+    run(&mut s, "paint.setFill", json!({"ids": [id.0], "color": {"lab": [50, -20, 30.5]}}));
     assert_eq!(fill(&s, id).color(), Some(Color::lab(50.0, -20.0, 30.5)));
-    run(&mut s, "paint.setFill", json!({"ids": [id.0], "color": {"model": "lab", "l": 20, "a": 1, "b": 2}}));
+    run(&mut s, "paint.setFill", json!({"ids": [id.0], "color": {"lab": [20, 1, 2]}}));
     assert_eq!(fill(&s, id).color(), Some(Color::lab(20.0, 1.0, 2.0)));
     // Lab colours keep their model through colour operations.
     run(&mut s, "select.set", json!({"ids": [id.0]}));
     run(&mut s, "paint.complement", json!({}));
     assert_eq!(fill(&s, id).color(), Some(Color::lab(20.0, -1.0, -2.0))); // A Lab swatch is named by its values.
-    let r = run(&mut s, "swatch.new", json!({"color": {"l": 50.4, "a": -20, "b": -0.2}}));
+    let r = run(&mut s, "swatch.new", json!({"color": {"lab": [50.4, -20, -0.2]}}));
     assert_eq!(r["name"], "L=50 a=-20 b=0");
 }
 

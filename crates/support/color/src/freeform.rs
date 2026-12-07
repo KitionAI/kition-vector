@@ -568,7 +568,7 @@ mod tests {
 
     #[test]
     fn serde_defaults_and_mode() {
-        let f: Freeform = serde_json::from_str(r#"{"points":[{"at":{"x":1.0,"y":2.0},"color":{"model":"rgb","r":1.0,"g":0.0,"b":0.0}}]}"#).unwrap();
+        let f: Freeform = serde_json::from_str(r##"{"points":[{"at":{"x":1.0,"y":2.0},"color":{"rgb":"#FF0000"}}]}"##).unwrap();
         assert_eq!((f.points[0].opacity, f.points[0].spread, f.mode), (1.0, DEFAULT_SPREAD, FreeformMode::Points));
         let s = serde_json::to_string(&f).unwrap();
         assert!(!s.contains("\"lines\"") && !s.contains("\"mode\""), "{s}");

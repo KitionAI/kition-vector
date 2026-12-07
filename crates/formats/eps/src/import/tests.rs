@@ -151,7 +151,10 @@ fn line_state_reaches_the_stroke() {
     assert_eq!((st.cap, st.join, st.miter_limit), (LineCap::Round, LineJoin::Bevel, 4.0));
     let dash = st.dash.as_ref().unwrap();
     let want = [6.0 / 0.75, 2.0 / 0.75, 1.0 / 0.75];
-    assert!(dash.pattern.len() == 2 && [dash.pattern[0], dash.pattern[1], dash.offset].iter().zip(want).all(|(g, w)| (g - w).abs() < 1e-12), "{dash:?}");
+    assert!(
+        dash.pattern.len() == 2 && [dash.pattern[0], dash.pattern[1], dash.offset].iter().zip(want).all(|(g, w)| (g - w).abs() < 1e-12),
+        "{dash:?}"
+    );
     // A zero-width line is a hairline.
     assert!(stroke(&objects(&read("0 setlinewidth 0 0 moveto 9 9 lineto stroke").document)[0]).unwrap().width > 0.0);
 }
@@ -228,7 +231,10 @@ fn shadings_become_gradients() {
     assert_eq!(g.gradient.stops[1].color, Color::rgb(0.0, 0.0, 1.0));
     let geom = g.geom.unwrap();
     // The file's points in pixels (0.75 pt each).
-    assert!(geom.start.distance(Point::new(0.0 / 0.75, 100.0 / 0.75)) < 1e-9 && geom.end.distance(Point::new(100.0 / 0.75, 100.0 / 0.75)) < 1e-9, "{geom:?}");
+    assert!(
+        geom.start.distance(Point::new(0.0 / 0.75, 100.0 / 0.75)) < 1e-9 && geom.end.distance(Point::new(100.0 / 0.75, 100.0 / 0.75)) < 1e-9,
+        "{geom:?}"
+    );
     // Stitched functions keep their bounds as stops; radial shadings, and shading patterns.
     let radial = "<< /ShadingType 3 /ColorSpace /DeviceGray /Coords [50 50 0 50 50 40] /Function << /FunctionType 3 /Domain [0 1] /Bounds [0.25] /Encode [0 1 0 1] /Functions [<< /FunctionType 2 /Domain [0 1] /C0 [0] /C1 [1] /N 1 >> << /FunctionType 2 /Domain [0 1] /C0 [1] /C1 [0] /N 1 >>] >> >>";
     let r = read(&format!("<< /PatternType 2 /Shading {radial} >> matrix makepattern setpattern 0 0 100 100 rectfill"));
@@ -323,7 +329,14 @@ fn the_writers_own_output_reads_back() {
         assert!(near(b, Rect::new(10.0, 10.0, 90.0, 60.0)), "{b:?}");
         let st = objs.iter().find_map(|n| stroke(n)).unwrap();
         let dash = st.dash.as_ref().unwrap().pattern.clone();
-        assert!((st.width - 4.0).abs() < 1e-9 && st.cap == LineCap::Round && dash.len() == 2 && (dash[0] - 6.0).abs() < 1e-9 && (dash[1] - 3.0).abs() < 1e-9, "{st:?}");
+        assert!(
+            (st.width - 4.0).abs() < 1e-9
+                && st.cap == LineCap::Round
+                && dash.len() == 2
+                && (dash[0] - 6.0).abs() < 1e-9
+                && (dash[1] - 3.0).abs() < 1e-9,
+            "{st:?}"
+        );
         // Level 3 writes the gradient as a shading (a gradient again); level 2 as bands.
         let gradients = objs.iter().filter(|n| matches!(fill(n), Some(Paint::Gradient(_)))).count();
         assert_eq!(gradients, usize::from(level == Level::Three), "{level:?}");
