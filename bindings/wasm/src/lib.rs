@@ -106,15 +106,15 @@ impl FileParts {
     }
 
     /// The parts of the file `name` holds: a `.kvector`'s, or those of the `.kvector` file an
-    /// SVG carries as its editing data; and whether `name` is such an SVG (its editing data
-    /// intact and readable).
-    pub(crate) fn of_file(name: &str, bytes: &[u8]) -> (Self, bool) {
+    /// SVG carries as its editing data; and, when `name` is such an SVG (its editing data intact
+    /// and readable), that `.kvector` file.
+    pub(crate) fn of_file(name: &str, bytes: &[u8]) -> (Self, Option<Vec<u8>>) {
         if extension(name) != "svg" {
-            return (Self::of(bytes), false);
+            return (Self::of(bytes), None);
         }
         match kition_vector_engine::cmd::fileio::svg_editing_package(bytes) {
-            Some(native) if kition_vector_format::read(&native).is_ok() => (Self::of(&native), true),
-            _ => (Self::default(), false),
+            Some(native) if kition_vector_format::read(&native).is_ok() => (Self::of(&native), Some(native)),
+            _ => (Self::default(), None),
         }
     }
 }
@@ -224,9 +224,21 @@ impl VectorDocument {
     /// whether it is an SVG carrying the drawing's editing data (`restored`: the engine opened the
     /// drawing from that data), whose save writes such an SVG again, the document's own format.
     pub(crate) fn adopt_file(&mut self, name: &str, bytes: &[u8], restored: bool) {
-        let (parts, own_svg) = FileParts::of_file(name, bytes);
+        let (parts, native) = FileParts::of_file(name, bytes);
         self.file = parts;
-        self.set_own_svg(own_svg && restored);
+        let native = native.filter(|_| restored);
+        self.set_own_svg(native.is_some());
+        // The drawing keeps the title its editing data holds, as a `.kvector` drawing keeps its own
+        // (the engine names a drawing opened from an SVG after the file): saved again unchanged,
+        // the SVG is the same bytes.
+        let title = native.and_then(|native| kdm_model::file::load(&native).ok()).map(|drawing| drawing.title).filter(|title| !title.is_empty());
+        if let Some(title) = title
+            && let Some(state) = self.session.active_mut()
+            && state.doc.title != title
+        {
+            std::sync::Arc::make_mut(&mut state.doc).title = title;
+            state.mark_saved();
+        }
     }
 
     /// Makes an SVG with the drawing's editing data the drawing's own file, or not: the format its
@@ -769,7 +781,9 @@ impl KitDocument for VectorDocument {
     /// one, with the assets it names now. `.svg`, for a drawing whose own file is an SVG carrying
     /// its editing data (made as one, or opened from one): the first artboard's art as SVG with
     /// that `.kvector` file in `<metadata>`, a package carrying every asset it names, so the SVG
-    /// opens as the same drawing anywhere. Every other format is an export.
+    /// opens as the same drawing anywhere; both are of the drawing in the form a read of the file
+    /// gives it, so opening it and saving unchanged writes the same bytes. Every other format is
+    /// an export.
     fn save(&self, name: Option<&str>) -> Result<Vec<u8>, String> {
         let extension = extension(name.unwrap_or(&self.name));
         let svg = extension == "svg" && self.own_svg;
@@ -784,8 +798,14 @@ impl KitDocument for VectorDocument {
         };
         let drawing = checkpoint.as_ref().unwrap_or(&state.doc);
         if svg {
-            let native = kdm_model::file::encode_with(drawing, kdm_model::file::Carry::Everything, extras).map_err(|error| error.to_string())?;
-            return kition_vector_engine::cmd::fileio::svg_with_editing_data(drawing, &native);
+            // The drawing as a read of its file gives it (kdm-model's file form: a symbol's art
+            // numbered by the read, graphic styles by position), so the SVG of a drawing opened
+            // from it and saved unchanged is the same bytes, markup and editing data alike.
+            let package = |drawing: &kition_vector_doc::Document| {
+                kdm_model::file::encode_with(drawing, kdm_model::file::Carry::Everything, extras).map_err(|error| error.to_string())
+            };
+            let settled = kdm_model::file::load(&package(drawing)?).map_err(|error| error.to_string())?;
+            return kition_vector_engine::cmd::fileio::svg_with_editing_data(&settled, &package(&settled)?);
         }
         let carry = if self.file.package { kdm_model::file::Carry::Everything } else { kdm_model::file::Carry::Nothing };
         kdm_model::file::encode_with(drawing, carry, extras).map_err(|error| error.to_string())
