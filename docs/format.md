@@ -1403,7 +1403,7 @@ The print settings the drawing changed from the defaults.
 | `overlap` | number | pixels |  |  |
 | `tileRange` | string |  |  |  |
 | `margin` | number | pixels |  |  |
-| `marks` | object: `trim`, `registration`, `colorBars`, `pageInfo`, `kind`, `weight`, `offset` |  |  |  |
+| `marks` | object: `trim`, `registration`, `colorBars`, `pageInfo`, `kind`, `strokeWidth`, `offset` |  |  |  |
 | `bleed` | object: `useDocument`, `top`, `bottom`, `left`, `right` |  |  |  |
 | `output` | object: `mode`, `emulsion`, `image`, `spotsToProcess`, `inks` |  |  |  |
 | `graphics` | object: `autoFlatness`, `flatness`, `fonts` |  |  |  |
@@ -1435,7 +1435,7 @@ The print settings the drawing changed from the defaults.
 | `colorBars` | boolean |  |  |  |
 | `pageInfo` | boolean |  |  |  |
 | `kind` | one of `roman`, `japanese` |  |  |  |
-| `weight` | number | pixels |  |  |
+| `strokeWidth` | number | pixels |  |  |
 | `offset` | number | pixels |  |  |
 
 `PrintSetup.bleed` members:
@@ -1642,7 +1642,7 @@ One subpath: its anchor points in order, and whether it closes back to the first
 | `para` | [`ParaAttrs`](#paraattrs) |  |  | The attributes of every paragraph `paras` does not list. Left out of a Node's `data`. |
 | `paras` | array of [`ParaAttrs`](#paraattrs) |  |  | Each paragraph's attributes. Left out of a Node's `data`. |
 | `area` | [`AreaOptions`](#areaoptions) |  |  |  |
-| `pathEffect` | one of `rainbow`, `skew`, `3dRibbon`, `stairStep`, `gravity` |  | `"rainbow"` |  |
+| `pathEffect` | one of `rainbow`, `skew`, `ribbon3d`, `stairStep`, `gravity` |  | `"rainbow"` |  |
 | `pathAlign` | one of `ascender`, `descender`, `center`, `baseline` |  | `"baseline"` |  |
 | `pathSpacing` | number | pixels | `0` |  |
 | `wrap` | array of [`WrapShape`](#wrapshape) |  |  | Objects the area type wraps around, as the engine resolved them. |
