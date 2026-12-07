@@ -15,7 +15,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Move Artboard Up/Down",
             [],
             None,
-            "{id: \"artboard:<n>\" (as file.inspect reads artboards[].id), to: its new place in the list, from 0} change an artboard's number",
+            "{id: \"artboard:<n>\" (as file.inspect reads artboards[].id), to: its new place in the list (from 0)} change an artboard's number",
             has_doc,
             artboard_reorder
         ),
