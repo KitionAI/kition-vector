@@ -125,7 +125,9 @@ pub fn specs() -> Vec<CommandSpec> {
 fn intent_param(p: &Value, cmd: &str) -> Result<Option<Intent>> {
     match str_param(p, "intent") {
         None => Ok(None),
-        Some(i) => Intent::parse(i).map(Some).ok_or_else(|| bad(cmd, format!("unknown intent `{i}`"))),
+        Some(i) => Intent::parse(i)
+            .map(Some)
+            .ok_or_else(|| bad(cmd, format!("`intent` must be one of {}, not `{i}`", Intent::ALL.map(|i| i.id()).join(", ")))),
     }
 }
 
@@ -419,7 +421,12 @@ fn proof_setup(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "view.proofSetup";
     let mut v = proof::view();
     if let Some(t) = str_param(p, "target") {
-        let t = ProofTarget::parse(t).ok_or_else(|| bad(C, format!("unknown proof target `{t}`")))?;
+        let t = ProofTarget::parse(t).ok_or_else(|| {
+            bad(
+                C,
+                format!("`target` must be workingCmyk, cmyk:<profile name>, legacyMacRgb, srgb, monitorRgb, protanopia or deuteranopia, not `{t}`"),
+            )
+        })?;
         if let ProofTarget::Cmyk(name) = &t
             && !cms::profile(name).is_some_and(|k| k.kind == cms::ProfileKind::Cmyk)
         {
@@ -468,7 +475,9 @@ fn separations(s: &mut Session, p: &Value) -> Result<Value> {
         .active()
         .map(|d| proof::plates(&d.doc).into_iter().map(|p| p.name).collect())
         .unwrap_or_else(|| cms::PROCESS_PLATES.iter().map(|s| s.to_string()).collect());
-    let check = |n: &str| if all.iter().any(|a| a == n) { Ok(n.to_string()) } else { Err(bad(C, format!("unknown plate `{n}`"))) };
+    let check = |n: &str| {
+        if all.iter().any(|a| a == n) { Ok(n.to_string()) } else { Err(bad(C, format!("no plate `{n}`: the plates are {}", all.join(", ")))) }
+    };
     if let Some(on) = p.get("on").and_then(Value::as_bool) {
         v.separations = if on { Some(v.separations.take().unwrap_or_else(|| all.clone())) } else { None };
     }

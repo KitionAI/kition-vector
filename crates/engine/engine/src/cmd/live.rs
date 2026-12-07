@@ -911,7 +911,12 @@ fn warp_kind(p: &Value, cmd: &str, cur: Option<&EnvelopeKind>) -> Result<Envelop
     if let Some(s) = str_param(p, "style") {
         let s = s.strip_prefix("warp.").unwrap_or(s);
         if live::WarpStyle::from_id(s).is_none() {
-            return Err(bad(cmd, format!("unknown warp style `{s}`")));
+            return Err(bad(
+                cmd,
+                format!(
+                    "`style` must be one of arc, arcLower, arcUpper, arch, bulge, shellLower, shellUpper, flag, wave, fish, rise, fisheye, inflate, squeeze or twist, not `{s}`"
+                ),
+            ));
         }
         style = s.to_string();
     }

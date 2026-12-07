@@ -683,19 +683,19 @@ fn curvature_edit(s: &mut Session, p: &Value) -> Result<Value> {
     let start = match str_param(p, "end") {
         None | Some("end") => false,
         Some("start") => true,
-        Some(e) => return Err(bad(C, format!("unknown end {e:?}"))),
+        Some(e) => return Err(bad(C, format!("`end` must be \"start\" or \"end\", not {e:?}"))),
     };
     let how = match str_param(p, "from") {
         None => EndCurve::Keep,
-        Some(f) => EndCurve::parse(f).ok_or_else(|| bad(C, format!("unknown from {f:?}")))?,
+        Some(f) => EndCurve::parse(f).ok_or_else(|| bad(C, format!("`from` must be \"keep\", \"smooth\" or \"corner\", not {f:?}")))?,
     };
     let op = match str_param(p, "op") {
         Some("move") => CurvatureOp::Move(usize_req(p, "anchor", C)?, to()?),
         Some("insert") => CurvatureOp::Insert(usize_req(p, "segment", C)?, f64_or(p, "t", 0.5), at),
         Some("extend") => CurvatureOp::Extend(to()?),
         Some("close") => CurvatureOp::Close,
-        Some(o) => return Err(bad(C, format!("unknown op {o:?}"))),
-        None => return Err(bad(C, "missing op")),
+        Some(o) => return Err(bad(C, format!("`op` must be \"move\", \"insert\", \"extend\" or \"close\", not {o:?}"))),
+        None => return Err(bad(C, "missing `op`: \"move\", \"insert\", \"extend\" or \"close\"")),
     };
     let anchor = s.edit("Curvature", |d, sel| {
         let path = path_mut(d, id)?;

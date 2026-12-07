@@ -739,7 +739,9 @@ impl Session {
 
 fn preview(s: &mut Session, p: &Value) -> Result<Value> {
     let h = match str_param(p, "highlight") {
-        Some(v) => Highlight::parse(v).ok_or_else(|| bad("flattener.preview", format!("unknown highlight `{v}`")))?,
+        Some(v) => Highlight::parse(v).ok_or_else(|| {
+            bad("flattener.preview", format!("`highlight` must be one of {}, not `{v}`", Highlight::ALL.map(Highlight::id).join(", ")))
+        })?,
         None => Highlight::None,
     };
     let (o, r) = s.flattener_report(p)?;

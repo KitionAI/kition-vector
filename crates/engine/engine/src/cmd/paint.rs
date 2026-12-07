@@ -334,7 +334,14 @@ pub(crate) fn paint_from(s: &Session, p: &Value) -> Result<Option<Paint>> {
         return Ok(Some(Paint::Gradient(Box::new(gp))));
     }
     if let Some(c) = p.get("color") {
-        let c = color_value(c).ok_or_else(|| bad("paint", format!("bad color {c}")))?;
+        let c = color_of(c).map_err(|e| {
+            bad(
+                "paint",
+                format!(
+                    "`color` must be a kdm.Color such as {{\"rgb\": \"#FF0000\"}}, {{\"cmyk\": [0, 1, 1, 0]}}, {{\"gray\": 0.5}} or \"#RRGGBB\": {e}"
+                ),
+            )
+        })?;
         return Ok(Some(Paint::solid(new_color(c))));
     }
     Ok(None)
@@ -636,12 +643,12 @@ fn transparency(s: &mut Session, p: &Value) -> Result<Value> {
     if let Some(b) = &blend
         && b.as_str().and_then(BlendMode::parse).is_none()
     {
-        return Err(bad(C, format!("unknown blend mode {b}")));
+        return Err(bad(C, format!("`blend` must be {}, not {b}", blend_words())));
     }
     if let Some(k) = q.get("knockout")
         && kition_vector_doc::Knockout::from_value(k).is_none()
     {
-        return Err(bad(C, format!("unknown knockout state {k}")));
+        return Err(bad(C, format!("`knockout` must be \"on\", \"off\" or \"neutral\", not {k}")));
     }
     if opacity.is_some() || blend.is_some() {
         let ids: Vec<u64> = item_ids.iter().map(|id| id.0).collect();

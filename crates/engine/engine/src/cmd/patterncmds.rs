@@ -735,7 +735,10 @@ fn repeat_options(s: &mut Session, p: &Value) -> Result<Value> {
         return Err(bad(C, "instances must be 1..1000"));
     }
     let grid_type = match str_param(p, "gridType") {
-        Some(t) => Some(TileType::parse(t, num("brickOffset")).ok_or_else(|| bad(C, format!("unknown gridType `{t}`")))?),
+        Some(t) => Some(
+            TileType::parse(t, num("brickOffset"))
+                .ok_or_else(|| bad(C, format!("`gridType` must be one of {}, not `{t}`", kition_vector_doc::pattern::TileType::IDS.join("|"))))?,
+        ),
         None => None,
     };
     let center = point_param(p, "center");

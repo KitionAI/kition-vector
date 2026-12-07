@@ -286,3 +286,22 @@ fn transform_each_turns_about_the_origin_named() {
     let e = s.execute("object.transformEach", &json!({"origin": 4})).unwrap_err().to_string();
     assert!(e.contains("\"topLeft\""), "{e}");
 }
+
+#[test]
+fn a_wrong_value_is_refused_with_the_values_to_write() {
+    let mut s = session();
+    let id = rect(&mut s);
+    let err = |s: &mut Session, command: &str, params: Value| s.execute(command, &params).unwrap_err().to_string();
+    let e = err(&mut s, "object.setProps", json!({"ids": [id], "blend": "add"}));
+    assert!(e.contains("multiply") && e.contains("luminosity"), "{e}");
+    let e = err(&mut s, "object.setProps", json!({"ids": [id], "opacity": 50}));
+    assert!(e.contains("write 0.5"), "{e}");
+    let e = err(&mut s, "appearance.setItem", json!({"ids": [id], "index": 0, "opacity": 40}));
+    assert!(e.contains("write 0.4"), "{e}");
+    let e = err(&mut s, "paint.setFill", json!({"ids": [id], "color": {"r": 1, "g": 0, "b": 0}}));
+    assert!(e.contains("{\"rgb\": \"#FF0000\"}"), "{e}");
+    let e = err(&mut s, "stroke.set", json!({"ids": [id], "endArrow": "pointy"}));
+    assert!(e.contains("arrowOpen") && e.contains("`endArrow`"), "{e}");
+    let e = err(&mut s, "file.new", json!({"units": "furlongs"}));
+    assert!(e.contains("millimeters"), "{e}");
+}

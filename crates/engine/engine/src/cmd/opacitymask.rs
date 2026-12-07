@@ -146,9 +146,17 @@ pub(crate) fn transparency_targets(s: &Session, p: &Value) -> Result<Vec<NodeId>
     })
 }
 
-/// An opacity parameter: a ratio, 0..1 everywhere, as the model keeps it.
-pub(crate) fn ratio(o: f64) -> f32 {
-    o.clamp(0.0, 1.0) as f32
+/// The `opacity` parameter of `cmd`: a ratio from 0 to 1. A number above 1 (a percentage) is
+/// refused with the ratio to write.
+pub(crate) fn opacity_param(p: &Value, cmd: &str) -> Result<Option<f32>> {
+    match p.get("opacity").filter(|v| !v.is_null()) {
+        None => Ok(None),
+        Some(v) => match v.as_f64() {
+            Some(o) if (0.0..=1.0).contains(&o) => Ok(Some(o as f32)),
+            Some(o) if o > 1.0 && o <= 100.0 => Err(bad(cmd, format!("`opacity` is a ratio from 0 to 1: write {} for {o}%", o / 100.0))),
+            _ => Err(bad(cmd, format!("`opacity` must be a ratio from 0 to 1, not {v}"))),
+        },
+    }
 }
 
 /// The [`transparency_targets`] that have an opacity mask.

@@ -321,7 +321,7 @@ fn anchors(s: &mut Session, p: &Value) -> Result<Value> {
         None | Some("set") => "set",
         Some("add") => "add",
         Some("toggle") => "toggle",
-        Some(m) => return Err(bad(C, format!("unknown mode {m:?}"))),
+        Some(m) => return Err(bad(C, format!("`mode` must be \"set\", \"add\" or \"toggle\", not {m:?}"))),
     };
     s.select(|_, sel| {
         if mode == "set" {
@@ -354,7 +354,7 @@ fn anchors_many(s: &mut Session, p: &Value) -> Result<Value> {
     // `add: true` is the older spelling of mode add.
     let mode = match str_param(p, "mode") {
         Some(m @ ("set" | "add" | "toggle" | "subtract")) => m,
-        Some(m) => return Err(bad("select.anchorsMany", format!("unknown mode {m:?}"))),
+        Some(m) => return Err(bad("select.anchorsMany", format!("`mode` must be \"set\", \"add\", \"toggle\" or \"subtract\", not {m:?}"))),
         None if bool_or(p, "add", false) => "add",
         None => "set",
     };

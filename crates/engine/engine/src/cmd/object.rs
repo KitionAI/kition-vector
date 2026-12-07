@@ -12,7 +12,6 @@ use kition_vector_geom::{Affine, FillRule, Point, Rect, Vec2};
 use serde_json::{Value, json};
 
 use super::edit::{duplicate_in, selected_roots};
-use super::opacitymask::ratio;
 use super::*;
 use crate::EngineError;
 
@@ -815,9 +814,9 @@ fn data_param(m: &serde_json::Map<String, Value>) -> Result<Vec<(String, Option<
 
 fn set_props(s: &mut Session, p: &Value) -> Result<Value> {
     let ids = targets(s, p)?;
-    let opacity = p.get("opacity").and_then(Value::as_f64).map(ratio);
+    let opacity = super::opacitymask::opacity_param(p, "object.setProps")?;
     let blend = match str_param(p, "blend") {
-        Some(b) => Some(BlendMode::parse(b).ok_or_else(|| bad("object.setProps", format!("unknown blend mode `{b}`")))?),
+        Some(b) => Some(BlendMode::parse(b).ok_or_else(|| bad("object.setProps", format!("`blend` must be {}, not `{b}`", blend_words())))?),
         None => None,
     };
     let data = match p.get("data") {

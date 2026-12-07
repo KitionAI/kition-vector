@@ -189,7 +189,10 @@ fn stroke_set(s: &mut Session, p: &Value) -> Result<Value> {
         match p.get(k) {
             None => Ok(None),
             Some(Value::Null) => Ok(Some(None)),
-            Some(v) => serde_json::from_value::<Arrowhead>(v.clone()).map(|a| Some(Some(a))).map_err(|_| bad(C, format!("unknown arrowhead {v}"))),
+            Some(v) => serde_json::from_value::<Arrowhead>(v.clone()).map(|a| Some(Some(a))).map_err(|_| {
+                let names: Vec<String> = Arrowhead::ALL.iter().filter_map(|a| serde_json::to_value(a).ok()?.as_str().map(str::to_owned)).collect();
+                bad(C, format!("`{k}` must be null or one of {}, not {v}", names.join("|")))
+            }),
         }
     };
     let (sa, ea) = (arrow("startArrow")?, arrow("endArrow")?);

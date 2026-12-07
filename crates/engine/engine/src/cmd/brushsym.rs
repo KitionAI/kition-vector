@@ -342,12 +342,12 @@ fn save_library(s: &mut Session, label: &str, lib: Vec<Brush>, rename: Option<(S
 
 fn brush_new(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "brush.new";
-    let ty = str_param(p, "kind").ok_or_else(|| bad(C, "missing `kind`"))?;
+    let ty = str_param(p, "kind").ok_or_else(|| bad(C, "missing `kind`: calligraphic, bristle, scatter, art or pattern"))?;
     let art_key = match ty {
         "calligraphic" | "bristle" => None,
         "scatter" | "art" => Some("art"),
         "pattern" => Some("side"),
-        o => return Err(bad(C, format!("unknown brush type `{o}`"))),
+        o => return Err(bad(C, format!("`kind` must be calligraphic, bristle, scatter, art or pattern, not `{o}`"))),
     };
     let mut lib = brush::library(&s.doc()?.doc);
     let base_name = str_param(p, "name").map(str::to_string).unwrap_or_else(|| format!("New {} Brush", ty[..1].to_uppercase() + &ty[1..]));
@@ -919,9 +919,9 @@ pub(super) fn instance_center(n: &Node) -> Option<Point> {
 
 fn symbol_adjust(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "symbol.adjust";
-    let tool = str_param(p, "tool").ok_or_else(|| bad(C, "missing `tool`"))?.to_string();
+    let tool = str_param(p, "tool").ok_or_else(|| bad(C, "missing `tool`: shift, scrunch, size, spin, stain, screen or style"))?.to_string();
     if !["shift", "scrunch", "size", "spin", "stain", "screen", "style"].contains(&tool.as_str()) {
-        return Err(bad(C, format!("unknown tool `{tool}`")));
+        return Err(bad(C, format!("`tool` must be shift, scrunch, size, spin, stain, screen or style, not `{tool}`")));
     }
     let pts = points(p, C)?;
     let radius = f64_or(p, "radius", 40.0).clamp(1.0, 2000.0);

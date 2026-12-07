@@ -452,6 +452,11 @@ pub(crate) fn targets(s: &Session, p: &Value) -> Result<Vec<NodeId>> {
     }
 }
 
+/// The blend mode words commands take (`blend`), for an error naming the allowed values.
+pub(crate) fn blend_words() -> String {
+    kition_vector_color::BlendMode::ALL.map(kition_vector_color::BlendMode::word).join("|")
+}
+
 pub(crate) fn ok() -> Result<Value> {
     Ok(Value::Null)
 }

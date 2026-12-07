@@ -820,8 +820,12 @@ fn regenerate(d: &mut Document, id: NodeId, mut spec: GraphSpec) -> Result<()> {
 
 fn create(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "graph.add";
-    let kind =
-        str_param(p, "kind").map(|t| GraphKind::parse(t).ok_or_else(|| bad(C, format!("unknown graph type `{t}`")))).transpose()?.unwrap_or_default();
+    let kind = str_param(p, "kind")
+        .map(|t| {
+            GraphKind::parse(t).ok_or_else(|| bad(C, format!("`kind` must be one of {}, not `{t}`", GraphKind::ALL.map(GraphKind::id).join(", "))))
+        })
+        .transpose()?
+        .unwrap_or_default();
     let (x, y) = (f64_req(p, "x", C)?, f64_req(p, "y", C)?);
     let (w, h) = (f64_or(p, "width", 200.0).abs().max(1.0), f64_or(p, "height", 150.0).abs().max(1.0));
     let mut spec = GraphSpec { kind, rect: Rect::new(x, y, x + w, y + h), ..GraphSpec::default() };
@@ -1060,7 +1064,8 @@ fn set_type(s: &mut Session, p: &Value) -> Result<Value> {
     // Series picked with Group Selection stay selected through the regeneration (their groups are new nodes).
     let reselect: Vec<u32> = if p.get("seriesIndexes").is_none() { picked.iter().filter_map(|i| u32::try_from(*i).ok()).collect() } else { vec![] };
     if let Some(t) = str_param(p, "kind") {
-        let kind = GraphKind::parse(t).ok_or_else(|| bad(C, format!("unknown graph type `{t}`")))?;
+        let kind = GraphKind::parse(t)
+            .ok_or_else(|| bad(C, format!("`kind` must be one of {}, not `{t}`", GraphKind::ALL.map(GraphKind::id).join(", "))))?;
         if picked.is_empty() {
             spec.kind = kind;
         } else {

@@ -23,7 +23,6 @@ use kition_vector_geom::Rect;
 use serde_json::{Value, json};
 
 use super::edit::selected_roots;
-use super::opacitymask::ratio;
 use super::paint::paint_from;
 use super::*;
 use super::{AppearanceAttrs, EyedropperAttrs, FillAttrs, StrokeAttrs};
@@ -518,12 +517,13 @@ fn set_item(s: &mut Session, p: &Value) -> Result<Value> {
     if ids.is_empty() {
         return Err(bad("appearance.setItem", "select objects or give ids"));
     }
+    let opacity = super::opacitymask::opacity_param(p, "appearance.setItem")?;
     if let Some(w) = p.get("weight") {
         return Err(bad("appearance.setItem", format!("a stroke item's width is `width` (px): write {{\"width\": {w}}}, not `weight`")));
     }
     let blend = match str_param(p, "blend") {
         None => None,
-        Some(b) => Some(BlendMode::parse(b).ok_or_else(|| bad("appearance.setItem", format!("unknown blend mode `{b}`")))?),
+        Some(b) => Some(BlendMode::parse(b).ok_or_else(|| bad("appearance.setItem", format!("`blend` must be {}, not `{b}`", blend_words())))?),
     };
     // The item must be there to be set: none having it is refused, and so, for an agent, is any
     // target without it (a person's panel edits the objects that have it).
@@ -551,8 +551,8 @@ fn set_item(s: &mut Session, p: &Value) -> Result<Value> {
             if let Some(pa) = &paint {
                 *pp = super::gradient::place_paint(pa, p, bounds);
             }
-            if let Some(o) = p.get("opacity").and_then(Value::as_f64) {
-                *op = ratio(o);
+            if let Some(o) = opacity {
+                *op = o;
             }
             if let Some(b) = blend {
                 *bl = b;

@@ -422,11 +422,27 @@ fn path_options(s: &mut Session, p: &Value) -> Result<Value> {
     let end = p.get("end").map(|_| fraction("end")).transpose()?;
     let flip = bool_or(p, "flip", false);
     let effect = match str_param(p, "effect") {
-        Some(e) => Some(kition_vector_doc::PathEffect::parse(e).ok_or_else(|| bad(C, format!("unknown effect `{e}`")))?),
+        Some(e) => Some(kition_vector_doc::PathEffect::parse(e).ok_or_else(|| {
+            bad(
+                C,
+                format!(
+                    "`effect` must be one of {}, not `{e}`",
+                    kition_vector_doc::PathEffect::ALL.map(kition_vector_doc::PathEffect::id).join(", ")
+                ),
+            )
+        })?),
         None => None,
     };
     let align = match str_param(p, "alignToPath") {
-        Some(a) => Some(kition_vector_doc::PathAlign::parse(a).ok_or_else(|| bad(C, format!("unknown alignToPath `{a}`")))?),
+        Some(a) => Some(kition_vector_doc::PathAlign::parse(a).ok_or_else(|| {
+            bad(
+                C,
+                format!(
+                    "`alignToPath` must be one of {}, not `{a}`",
+                    kition_vector_doc::PathAlign::ALL.map(kition_vector_doc::PathAlign::id).join(", ")
+                ),
+            )
+        })?),
         None => None,
     };
     let spacing = p.get("spacing").and_then(Value::as_f64).filter(|x| x.is_finite()).map(|x| x.clamp(-1000.0, 1000.0));

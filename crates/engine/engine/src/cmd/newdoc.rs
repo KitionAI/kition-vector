@@ -193,7 +193,9 @@ impl DocSettings {
     pub fn with_params(mut self, p: &Value, cmd: &str) -> Result<Self> {
         if let Some(u) = p.get("units").filter(|v| !v.is_null()) {
             let u = u.as_str().unwrap_or("");
-            self.units = Unit::from_key(u).ok_or_else(|| bad(cmd, format!("unknown units `{u}`")))?;
+            self.units = Unit::from_key(u).ok_or_else(|| {
+                bad(cmd, format!("`units` must be one of {}, not `{u}`", kition_vector_doc::Unit::ALL.map(kition_vector_doc::Unit::key).join(", ")))
+            })?;
         }
         // Numbers are pixels; strings may carry their unit ("210 mm"), else the document's.
         let length = |k: &str, units: Unit| -> Result<Option<f64>> {

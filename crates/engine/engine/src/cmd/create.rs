@@ -137,7 +137,7 @@ fn draw_mode(s: &mut Session, p: &Value) -> Result<Value> {
             crate::DrawMode::Behind if s.doc()?.selection.len() == 1 => crate::DrawMode::Inside,
             _ => crate::DrawMode::Normal,
         },
-        Some(o) => return Err(bad("view.drawMode", format!("unknown mode `{o}`"))),
+        Some(o) => return Err(bad("view.drawMode", format!("`mode` must be \"normal\", \"behind\" or \"inside\", not `{o}`"))),
     };
     if mode == crate::DrawMode::Inside {
         let st = s.doc()?;
