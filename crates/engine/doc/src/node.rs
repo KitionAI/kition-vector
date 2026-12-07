@@ -418,9 +418,8 @@ pub struct ImageObject {
     pub height: u32,
     /// Maps pixel space (0..w, 0..h) into the document.
     pub xf: Affine,
-    /// The file a linked image shows (File → Place with Link); `None`: embedded. Files saved
-    /// before links had details hold just the path.
-    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "crate::links::de_link")]
+    /// The file a linked image shows (File → Place with Link); `None`: embedded.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub link: Option<crate::LinkInfo>,
     /// Links panel → Placement Options: how a file read again takes this image's place.
     #[serde(default, skip_serializing_if = "crate::skip::is_default")]

@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::io::Cursor;
 use std::sync::Arc;
 
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::{Deserialize, Serialize};
 
 use crate::{Document, ImageBlob, ImageObject, Node, NodeKind};
 
@@ -64,20 +64,6 @@ impl From<&str> for LinkInfo {
     fn from(path: &str) -> Self {
         Self::new(path)
     }
-}
-
-/// [`ImageObject::link`] from a link object or, as files saved before links had details, a path.
-pub(crate) fn de_link<'de, D: Deserializer<'de>>(d: D) -> Result<Option<LinkInfo>, D::Error> {
-    #[derive(Deserialize)]
-    #[serde(untagged)]
-    enum Repr {
-        Path(String),
-        Info(LinkInfo),
-    }
-    Ok(Option::<Repr>::deserialize(d)?.map(|r| match r {
-        Repr::Path(path) => LinkInfo::new(path),
-        Repr::Info(info) => info,
-    }))
 }
 
 /// A hash of `bytes` (FNV-1a), the same for identical files: `img` and 16 hex digits.
@@ -352,10 +338,7 @@ mod tests {
     }
 
     #[test]
-    fn a_path_string_from_older_files_reads_as_a_link() {
-        let old: ImageObject = serde_json::from_str(r#"{"key":"k","width":2,"height":1,"xf":[1,0,0,1,0,0],"link":"C:\\art\\photo.png"}"#).unwrap();
-        let link = old.link.unwrap();
-        assert_eq!((link.path.as_str(), link.name(), link.hash.as_deref()), ("C:\\art\\photo.png", "photo.png", None));
+    fn a_link_reads_and_writes_as_an_object() {
         let new: ImageObject =
             serde_json::from_str(r#"{"key":"k","width":2,"height":1,"xf":[1,0,0,1,0,0],"link":{"path":"/a/b.png","size":9,"page":2}}"#).unwrap();
         assert_eq!(new.link, Some(LinkInfo { size: Some(9), page: Some(2), ..LinkInfo::new("/a/b.png") }));

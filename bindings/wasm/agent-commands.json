@@ -3281,7 +3281,14 @@
    },
    "frame": {
     "type": "object",
-    "description": "{x, y, width, height} in px"
+    "description": "{x, y, width, height} in px",
+    "properties": {
+     "x": {"type": "number"},
+     "y": {"type": "number"},
+     "width": {"type": "number"},
+     "height": {"type": "number"}
+    },
+    "additionalProperties": false
    }
   }
  },
@@ -4951,7 +4958,14 @@
   "params": {
    "frame": {
     "type": "object",
-    "description": "{x, y, width, height} in px"
+    "description": "{x, y, width, height} in px",
+    "properties": {
+     "x": {"type": "number"},
+     "y": {"type": "number"},
+     "width": {"type": "number"},
+     "height": {"type": "number"}
+    },
+    "additionalProperties": false
    }
   }
  },

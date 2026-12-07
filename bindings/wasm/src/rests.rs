@@ -27401,7 +27401,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
     ),
     (
         "object.transformEach",
-        &["rotate"],
+        &["rotation"],
         Rest {
             id: "object.transformEach",
             leaf: Some(&["appearance", "data", "props.bboxAngle"]),
@@ -31579,7 +31579,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
     ),
     (
         "text.setRangeStyle",
-        &["end", "size", "start"],
+        &["end", "fontSize", "start"],
         Rest {
             id: "text.setRangeStyle",
             leaf: Some(&[]),
@@ -31653,7 +31653,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
     ),
     (
         "text.setStyle",
-        &["font=Arial"],
+        &["fontFamily=Arial"],
         Rest {
             id: "text.setStyle",
             leaf: Some(&[]),
@@ -31690,7 +31690,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
     ),
     (
         "text.setStyle",
-        &["size"],
+        &["fontSize"],
         Rest {
             id: "text.setStyle",
             leaf: Some(&[]),
