@@ -171,7 +171,6 @@ const EXTRA: &[(&str, &[(&str, Kind)])] = &[
     ("object.pattern.make", &[("id", Kind::IndexOrName)]),
     ("object.pinWarp", &[("bend", Kind::Number), ("horizontal", Kind::Number), ("vertical", Kind::Number), ("orientation", Kind::String)]),
     ("object.scale", &[("matrix", Kind::Array), ("ids", Kind::Array), ("typeAreas", Kind::Boolean)]),
-    ("object.setBounds", &[("sx", Kind::Number), ("sy", Kind::Number), ("origin", Kind::Array)]),
     ("object.setOverprint", &[("id", Kind::IndexOrName), ("scope", Kind::String)]),
     ("object.setProps", &[("dataBase64", Kind::String), ("row", Kind::Row), ("scope", Kind::String)]),
     ("object.slice.combine", &[("htmlText", Kind::String)]),

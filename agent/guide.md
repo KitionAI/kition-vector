@@ -38,7 +38,10 @@ your draft of the drawing and leave the file as it is; only the person merges or
   `height`) and each object's `frame`: its bounding box as an unturned `x`, `y`, `width`,
   `height` box, turned about its centre by `rotation` (left out at 0). Hand a frame read there to
   [`object.setFrame`](/kits/vector/commands/object.setFrame/) `{id, frame}` to move, size or turn
-  the object; written back unchanged it changes nothing. Layers have no `frame`. Every length a command takes or answers (sizes, stroke weights, font sizes, offsets) is in px.
+  the object; written back unchanged it changes nothing. Its `origin` (`"topLeft"`, `"center"`,
+  `"bottomRight"`, ... default `"topLeft"`) names the point of the box that `x`, `y` place and that a
+  new `width` or `height` grows away from; `measure: "visual"` sizes the box with its strokes.
+  Layers have no `frame`. Every length a command takes or answers (sizes, stroke weights, font sizes, offsets) is in px.
 - **Angles** are degrees, positive from `x+` toward `y+`: clockwise on the page.
   **Ratios** (an object's opacity, a tint, scales, gradient positions) run from 0 to 1 (`0.5` is
   50%); a time is integer milliseconds. A live effect's `params` are in the units its entry in

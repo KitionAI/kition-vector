@@ -1479,15 +1479,20 @@ const ROWS: &[Row] = &[
         "selection",
         &[("$T", "data,appearance,props.bboxAngle", false)],
     ),
-    // object.setFrame: given_roots (id or ids, required; no selection); their oriented geometric bounds give the scale, turn and move; transform as object.transform (strokes/corners/patterns from the preferences).
+    // object.setFrame: given_roots (id or ids, required; no selection); their oriented geometric (with measure visual, also the visual) bounds give the scale, turn and move; transform as object.transform (strokes/corners/patterns from the preferences).
     r("object.setFrame", r#"{"id":"$R","frame":{"x":5,"width":40}}"#, &[], "mode", &[("$R", "data,appearance,props.bboxAngle", false)]),
-    // object.setBounds: selected_roots; oriented geometric (and with prefs preview) bounds give the scale and move; transform as object.transform.
-    r("object.setBounds", r#"{"width":200}"#, &["$R"], "mode,selection", &[("$R", "data,appearance,props.bboxAngle", false)]),
     r(
-        "object.setBounds",
-        r#"{"x":10,"y":10}"#,
-        &["$G"],
-        "mode,selection",
+        "object.setFrame",
+        r#"{"id":"$R","frame":{"width":200},"origin":"center","measure":"visual"}"#,
+        &[],
+        "mode",
+        &[("$R", "data,appearance,props.bboxAngle", false)],
+    ),
+    r(
+        "object.setFrame",
+        r#"{"id":"$G","frame":{"x":10,"y":10}}"#,
+        &[],
+        "mode",
         &[
             ("$G", "data,appearance,props.bboxAngle", false),
             ("children:$G", "-", false),

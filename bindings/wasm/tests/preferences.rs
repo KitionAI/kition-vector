@@ -32,7 +32,6 @@ const READERS: &[&str] = &[
     "object.reflect",
     "object.rotate",
     "object.scale",
-    "object.setBounds",
     "object.setFrame",
     "object.shear",
     "object.transform",

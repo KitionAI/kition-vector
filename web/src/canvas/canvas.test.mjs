@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { canvasKey, singleKeyCommands } from './keys.ts'
-import { boundsParams } from './bounds.ts'
+import { frameParams } from './bounds.ts'
 import { TOOL_DIALOG_NAMES, toolDialog } from './toolDialogs.ts'
 import { contextRows } from './contextRows.ts'
 import { wheelFactor, WHEEL_STEP } from './zoomTool.ts'
@@ -51,12 +51,13 @@ test('Cmd+1 is actual size, Cmd+0 fits the artboards, Cmd+Alt+0 everything; Cmd+
 })
 
 test('X, Y, W and H run about the top-left the fields show; W or H not above 0 runs nothing (regression issue-bounds-shift)', () => {
-  assert.deepEqual(boundsParams('x', 100), { x: 100, reference: 0 })
-  assert.deepEqual(boundsParams('width', 90), { width: 90, reference: 0 })
-  assert.equal(boundsParams('height', 0), null)
-  assert.equal(boundsParams('width', -5), null)
-  assert.equal(boundsParams('y', Number.NaN), null)
-  assert.deepEqual(boundsParams('y', -20), { y: -20, reference: 0 }, 'a place above the artboard is fine')
+  const box = { x: 10, y: 20, width: 100, height: 50 }
+  assert.deepEqual(frameParams([3], box, 'x', 100), { ids: [3], frame: { x: 100, y: 20, width: 100, height: 50 }, origin: 'topLeft' })
+  assert.deepEqual(frameParams([3], box, 'width', 90), { ids: [3], frame: { x: 10, y: 20, width: 90, height: 50 }, origin: 'topLeft' })
+  assert.equal(frameParams([3], box, 'height', 0), null)
+  assert.equal(frameParams([3], box, 'width', -5), null)
+  assert.equal(frameParams([3], box, 'y', Number.NaN), null)
+  assert.deepEqual(frameParams([3], box, 'y', -20), { ids: [3], frame: { x: 10, y: -20, width: 100, height: 50 }, origin: 'topLeft' }, 'a place above the artboard is fine')
 })
 
 test('every dialog a tool asks for opens, its fields labelled in Chinese and titled', () => {

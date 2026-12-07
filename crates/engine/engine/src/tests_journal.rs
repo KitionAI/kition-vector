@@ -257,13 +257,13 @@ fn a_failed_batch_gives_back_the_highlighted_rows_and_the_current_layer() {
 fn an_undo_group_is_one_undo_step() {
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
-    s.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 100, "height": 50})).unwrap();
+    let id = s.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 100, "height": 50})).unwrap()["id"].clone();
     let width = |s: &Session| s.transform_box(&s.doc().unwrap().selection.objects).unwrap().rect.width();
     let undo_len = |s: &Session| s.doc().unwrap().history.undo.len();
     let (undo, journal) = (undo_len(&s), s.journal.len());
     s.begin_undo_group();
     for w in [101, 102, 103] {
-        s.execute("object.setBounds", &json!({"width": w})).unwrap();
+        s.execute("object.setFrame", &json!({"id": id, "frame": {"width": w}})).unwrap();
     }
     // A live drag committed in the group (the Transparency panel's opacity field) joins it too.
     s.begin_interaction("Opacity").unwrap();
@@ -282,14 +282,14 @@ fn an_undo_group_is_one_undo_step() {
     // Escape: back where it started, with no trace in the history or the journal.
     let (undo, journal) = (undo_len(&s), s.journal.len());
     s.begin_undo_group();
-    s.execute("object.setBounds", &json!({"width": 150})).unwrap();
-    s.execute("object.setBounds", &json!({"width": 160})).unwrap();
+    s.execute("object.setFrame", &json!({"id": id, "frame": {"width": 150}})).unwrap();
+    s.execute("object.setFrame", &json!({"id": id, "frame": {"width": 160}})).unwrap();
     s.end_undo_group(true);
     assert!((width(&s) - 103.0).abs() < 1e-9);
     assert_eq!((undo_len(&s), s.journal.len()), (undo, journal));
     // Closed: the next edits are steps of their own again.
-    s.execute("object.setBounds", &json!({"width": 110})).unwrap();
-    s.execute("object.setBounds", &json!({"width": 120})).unwrap();
+    s.execute("object.setFrame", &json!({"id": id, "frame": {"width": 110}})).unwrap();
+    s.execute("object.setFrame", &json!({"id": id, "frame": {"width": 120}})).unwrap();
     assert_eq!(undo_len(&s), undo + 2);
     // A group with no edits records nothing, and cancelling it undoes nothing.
     s.begin_undo_group();

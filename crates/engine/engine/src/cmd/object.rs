@@ -176,20 +176,11 @@ pub fn specs() -> Vec<CommandSpec> {
             distribute_spacing
         ),
         cmd!(
-            "object.setBounds",
-            "Set Bounds",
-            [],
-            None,
-            "{x?, y?, width?, height?, reference?: 0..8 (9-point grid), proportional?, strokes?, corners?} (Transform panel; width/height and the reference point follow the bounding box, rotated with rotated objects; x, y are page coordinates; with Use Preview Bounds the values measure the visual bounds; strokes/corners as object.scale)",
-            has_selection,
-            set_bounds
-        ),
-        cmd!(
             "object.setFrame",
             "Set Frame",
             [],
             None,
-            "{ids?|id?, frame: {x?, y?, width?, height?, rotation?}, strokes?, corners?} set the box of the objects (`id`, or `ids` together as one box; one is required): frame is in px and degrees, an unturned width × height box with its top-left corner at x, y, turned clockwise (from x+ toward y+) about its centre by rotation; a member left out keeps its value; strokes and corners as object.scale. It takes the frame file.inspect and file.node {summary: true} read for an object (selectionFrame for the selection): written back unchanged it changes nothing → {ids}",
+            "{id|ids, frame: {x?, y?, width?, height?, rotation?}, origin?: \"topLeft\"|\"top\"|\"topRight\"|\"left\"|\"center\"|\"right\"|\"bottomLeft\"|\"bottom\"|\"bottomRight\" (default \"topLeft\"), measure?: \"geometric\"|\"visual\" (default \"geometric\"), strokes?, corners?} set the box of the objects (`id`, or `ids` together as one box; one is required): frame is in px and degrees, an unturned width × height box with its `origin` point at x, y, turned clockwise (from x+ toward y+) about its centre by rotation; a member left out keeps its value (x, y: where the `origin` point of the unturned box is now, so a new width or height grows away from that point); measure \"visual\" sizes the box with its strokes; strokes and corners as object.scale. With origin and measure left out it takes the frame file.inspect and file.node {summary: true} read for an object (selectionFrame for the selection): written back unchanged it changes nothing → {ids}",
             has_doc,
             set_frame
         ),
@@ -1072,51 +1063,14 @@ fn distribute_spacing(s: &mut Session, p: &Value) -> Result<Value> {
     ok()
 }
 
-fn set_bounds(s: &mut Session, p: &Value) -> Result<Value> {
-    let ids = selected_roots(s)?;
-    let d = &s.doc()?.doc;
-    // Sizes are measured square to the bounding box, which a rotation turns with the objects:
-    // the math below runs in its frame.
-    let frame = d.oriented_bounds(&ids, false).ok_or_else(|| EngineError::Other("no bounds".into()))?;
-    let g = frame.rect;
-    // With Use Preview Bounds the values measure the visual box, whose margins around the
-    // geometric box (left, top, right, bottom) scale with the strokes or stay.
-    let v = if s.prefs.use_preview_bounds { d.oriented_bounds(&ids, true).map_or(g, |b| b.rect) } else { g };
-    let m = [g.x0 - v.x0, g.y0 - v.y0, v.x1 - g.x1, v.y1 - g.y1];
-    let refi = p.get("reference").and_then(Value::as_u64).unwrap_or(4) as usize;
-    let rp = kition_vector_geom::reference_point(v, refi);
-    let mut w = f64_or(p, "width", v.width());
-    let mut h = f64_or(p, "height", v.height());
-    if bool_or(p, "proportional", false) {
-        if p.get("width").is_some() && v.width() > 0.0 {
-            h = v.height() * w / v.width();
-        } else if p.get("height").is_some() && v.height() > 0.0 {
-            w = v.width() * h / v.height();
-        }
-    }
-    // The geometric scale that gives the visual size: margins grow by the strokes' scale `f`
-    // (exact for proportional scales, which scale the visual box alike).
-    let strokes = bool_or(p, "strokes", s.prefs.scale_strokes);
-    let ratio = |size: f64, geo: f64, margin: f64| if geo > 1e-9 { (size - margin) / geo } else { 1.0 };
-    let f = |sx: f64, sy: f64| if strokes { (sx * sy).abs().sqrt() } else { 1.0 };
-    let (lx, ly) = (ratio(w, v.width(), 0.0), ratio(h, v.height(), 0.0));
-    let f0 = f(if g.width() > 1e-9 { lx } else { 1.0 }, if g.height() > 1e-9 { ly } else { 1.0 });
-    let sx = ratio(w, g.width(), (m[0] + m[2]) * f0);
-    let sy = ratio(h, g.height(), (m[1] + m[3]) * f0);
-    let scale = about(rp, Affine::scale_non_uniform(sx, sy));
-    // Move the new visual box's reference point to x, y (default: where it was): the geometric
-    // box's reference point moves with the art, the margin from it to the visual one by `f`.
-    let gp = kition_vector_geom::reference_point(g, refi);
-    let new_rp = scale * gp + (rp - gp) * f(sx, sy);
-    // x, y place the reference point on the page.
-    let page = frame.to_doc() * rp;
-    let to = frame.to_local(Point::new(f64_or(p, "x", page.x), f64_or(p, "y", page.y)));
-    apply_transform(s, "Transform", ids, frame.conjugate(Affine::translate(to - new_rp) * scale), p)
-}
+/// The nine points of a box by the word `origin` takes, row-major from its top-left (as
+/// [`kition_vector_geom::reference_point`] counts them).
+pub(crate) const ORIGINS: [&str; 9] = ["topLeft", "top", "topRight", "left", "center", "right", "bottomLeft", "bottom", "bottomRight"];
 
-/// `object.setFrame`: the box of `ids` (square to the angle they share) becomes `frame`. Its size
-/// scales along the box's own sides about its centre, then it turns about its centre to the new
-/// angle, then its centre moves; a frame equal to the one read changes nothing (no undo step).
+/// `object.setFrame`: the box of `ids` (square to the angle they share, with their strokes for
+/// `measure: "visual"`) becomes `frame`, whose x, y place its `origin` point. Its size scales along
+/// the box's own sides, then it turns about its centre to the new angle, then it moves into place;
+/// a frame equal to the one read changes nothing (no undo step).
 fn set_frame(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "object.setFrame";
     const MEMBERS: [&str; 5] = ["x", "y", "width", "height", "rotation"];
@@ -1130,36 +1084,83 @@ fn set_frame(s: &mut Session, p: &Value) -> Result<Value> {
     if let Some(k) = f.keys().find(|k| !MEMBERS.contains(&k.as_str())) {
         return Err(bad(C, format!("`frame` has no member `{k}`: it takes {}", MEMBERS.join(", "))));
     }
+    let origin = match p.get("origin").filter(|v| !v.is_null()) {
+        None => 0,
+        Some(v) => v
+            .as_str()
+            .and_then(|w| ORIGINS.iter().position(|o| *o == w))
+            .ok_or_else(|| bad(C, format!("`origin` must be one of \"{}\", not {v}", ORIGINS.join("\", \""))))?,
+    };
+    let visual = match p.get("measure").filter(|v| !v.is_null()) {
+        None => false,
+        Some(v) => match v.as_str() {
+            Some("visual") => true,
+            Some("geometric") => false,
+            _ => return Err(bad(C, format!("`measure` must be \"geometric\" (the paths) or \"visual\" (with strokes), not {v}"))),
+        },
+    };
     let num = |k: &str, now: f64| -> Result<f64> {
         match f.get(k) {
             None | Some(Value::Null) => Ok(now),
             Some(v) => v.as_f64().filter(|x| x.is_finite()).ok_or_else(|| bad(C, format!("`frame.{k}` must be a number, not {v}"))),
         }
     };
-    let b = s.doc()?.doc.oriented_bounds(&ids, false).ok_or_else(|| bad(C, "the objects have no bounds to set (an empty group or empty type)"))?;
-    let [x0, y0, w0, h0, r0] = b.frame();
-    let (x, y, w, h, r) = (num("x", x0)?, num("y", y0)?, num("width", w0)?, num("height", h0)?, num("rotation", r0)?);
+    let d = &s.doc()?.doc;
+    let b = d.oriented_bounds(&ids, false).ok_or_else(|| bad(C, "the objects have no bounds to set (an empty group or empty type)"))?;
+    // Sizes are measured square to the box, which turns with the objects: the scale runs in its
+    // frame. The visual box's margins around the geometric one (left, top, right, bottom) scale
+    // with the strokes or stay.
+    let g = b.rect;
+    let v = if visual { d.oriented_bounds(&ids, true).map_or(g, |vb| vb.rect) } else { g };
+    let m = [g.x0 - v.x0, g.y0 - v.y0, v.x1 - g.x1, v.y1 - g.y1];
+    let [fx, fy, w0, h0, r0] = OrientedBox { angle: b.angle, rect: v }.frame();
+    // Where the origin point sits in the box, as a fraction of its width and height.
+    let (ox, oy) = ((origin % 3) as f64 / 2.0, (origin / 3) as f64 / 2.0);
+    let (x, y) = (num("x", fx + w0 * ox)?, num("y", fy + h0 * oy)?);
+    let (w, h, r) = (num("width", w0)?, num("height", h0)?, num("rotation", r0)?);
     const EPS: f64 = 1e-9;
-    let ratio = |new: f64, old: f64, k: &str| -> Result<f64> {
+    for (k, new, old, geo) in [("width", w, w0, g.width()), ("height", h, h0, g.height())] {
         if (new - old).abs() <= EPS {
-            Ok(1.0)
-        } else if new <= 0.0 {
-            Err(bad(C, format!("`frame.{k}` must be more than 0, not {new} (object.reflect mirrors)")))
-        } else if old <= EPS {
-            Err(bad(C, format!("the box has no {k} to scale: leave `frame.{k}` at {old}")))
-        } else {
-            Ok(new / old)
+            continue;
         }
+        if new <= 0.0 {
+            return Err(bad(C, format!("`frame.{k}` must be more than 0, not {new} (object.reflect mirrors)")));
+        }
+        if geo <= EPS {
+            return Err(bad(C, format!("the box has no {k} to scale: leave `frame.{k}` at {old}")));
+        }
+    }
+    // The geometric scale that gives the size asked for: the margins grow by the strokes' scale
+    // (exact for proportional scales, which scale the visual box alike).
+    let strokes = bool_or(p, "strokes", s.prefs.scale_strokes);
+    let stroke_scale = |sx: f64, sy: f64| if strokes { (sx * sy).abs().sqrt() } else { 1.0 };
+    let changed = |new: f64, old: f64| (new - old).abs() > EPS;
+    let f0 = stroke_scale(if changed(w, w0) { w / w0 } else { 1.0 }, if changed(h, h0) { h / h0 } else { 1.0 });
+    let scale_for = |k: &str, new: f64, old: f64, geo: f64, margin: f64| -> Result<f64> {
+        if geo <= EPS || (!changed(new, old) && f0 == 1.0) {
+            return Ok(1.0);
+        }
+        let to = (new - margin * f0) / geo;
+        if to <= 0.0 {
+            return Err(bad(C, format!("`frame.{k}` must be more than its strokes take ({}), not {new}", margin * f0)));
+        }
+        Ok(to)
     };
-    let (sx, sy) = (ratio(w, w0, "width")?, ratio(h, h0, "height")?);
+    let sx = scale_for("width", w, w0, g.width(), m[0] + m[2])?;
+    let sy = scale_for("height", h, h0, g.height(), m[1] + m[3])?;
+    // The measured box after the scale (about the geometric box's centre), in the box's frame.
+    let scale = about(g.center(), Affine::scale_non_uniform(sx, sy));
+    let gs = scale.transform_rect_bbox(g);
+    let k = stroke_scale(sx, sy);
+    let vs = if visual { Rect::new(gs.x0 - m[0] * k, gs.y0 - m[1] * k, gs.x1 + m[2] * k, gs.y1 + m[3] * k) } else { gs };
+    let c = b.to_doc() * vs.center();
+    // The unturned box with its origin point at x, y: its centre, which the turn keeps.
+    let to = Point::new(x + vs.width() * (0.5 - ox), y + vs.height() * (0.5 - oy)) - c;
     let turn = kition_vector_geom::normalize_deg(r - r0);
-    let c = b.center();
-    let to = Point::new(x + w / 2.0, y + h / 2.0) - Point::new(x0 + w0 / 2.0, y0 + h0 / 2.0);
     if sx == 1.0 && sy == 1.0 && turn.abs() <= EPS && to.hypot() <= EPS {
         return Ok(json!({ "ids": ids.iter().map(|i| i.0).collect::<Vec<_>>() }));
     }
-    let scale = b.conjugate(about(b.rect.center(), Affine::scale_non_uniform(sx, sy)));
-    let xf = Affine::translate(to) * about(c, Affine::rotate(turn.to_radians())) * scale;
+    let xf = Affine::translate(to) * about(c, Affine::rotate(turn.to_radians())) * b.conjugate(scale);
     apply_transform(s, "Set Frame", ids, xf, p)
 }
 

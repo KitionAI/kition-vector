@@ -5504,22 +5504,8 @@
  "object.scale": {
   "description": "Scales the selection by the ratios sx and sy (1: the same size) about an origin, optionally as a copy and scaling strokes, corners and patterns."
  },
- "object.setBounds": {
-  "description": "Sets the selection's position and size as the Transform panel does, about one of nine reference points, optionally keeping proportions and scaling strokes and corners.",
-  "params": {
-   "corners": {
-    "type": "boolean"
-   },
-   "proportional": {
-    "type": "boolean"
-   },
-   "strokes": {
-    "type": "boolean"
-   }
-  }
- },
  "object.setFrame": {
-  "description": "Sets the box of the given objects (one object, or several as one box): its position, size and angle, as the frame file.inspect and file.node {summary: true} read for an object, or selectionFrame for the selection. A frame written back unchanged changes nothing.",
+  "description": "Sets the box of the given objects (one object, or several as one box): its position, size and angle, as the frame file.inspect and file.node {summary: true} read for an object, or selectionFrame for the selection; x and y place the box's origin point (default its top-left), and measure visual sizes it with its strokes. A frame written back unchanged changes nothing.",
   "output": {
    "additionalProperties": false,
    "properties": {
@@ -5555,15 +5541,38 @@
       "type": "number"
      },
      "x": {
-      "description": "px: the unturned box's left edge",
+      "description": "px: where the unturned box's origin point is (with the default origin, its left edge)",
       "type": "number"
      },
      "y": {
-      "description": "px: the unturned box's top edge",
+      "description": "px: where the unturned box's origin point is (with the default origin, its top edge)",
       "type": "number"
      }
     },
     "type": "object"
+   },
+   "measure": {
+    "description": "what the box measures: the paths, or the paths with their strokes (default geometric)",
+    "enum": [
+     "geometric",
+     "visual"
+    ],
+    "type": "string"
+   },
+   "origin": {
+    "description": "the point of the box that x and y place, and that a new width or height grows away from (default topLeft)",
+    "enum": [
+     "topLeft",
+     "top",
+     "topRight",
+     "left",
+     "center",
+     "right",
+     "bottomLeft",
+     "bottom",
+     "bottomRight"
+    ],
+    "type": "string"
    },
    "strokes": {
     "type": "boolean"

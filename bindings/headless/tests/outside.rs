@@ -832,7 +832,7 @@ async fn s11_the_mixed_table() {
             let step: (&str, Value) = match change {
                 Change::Rename => ("object.setProps", json!({"ids":[id],"name":"Theirs"})),
                 Change::Fill => ("paint.setFill", json!({"ids":[id],"color":"#00aa00"})),
-                Change::Move => ("object.setBounds", json!({"ids":[id],"x":500,"y":500})),
+                Change::Move => ("object.setFrame", json!({"ids":[id],"frame":{"x":500,"y":500}})),
                 Change::Delete => ("edit.delete", json!({"ids":[id]})),
                 Change::Create => ("shape.rectangle", json!({"x":600,"y":400,"width":10,"height":10})),
                 Change::SwatchAdded => ("swatch.new", json!({"name":"Other","color":"#abcdef"})),

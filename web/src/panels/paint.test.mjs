@@ -9,7 +9,7 @@ import { addStop, engineStops, fromPaint, midpointPlaces, moveStop, removeStop, 
 import { evaluate, formatNumber } from './arithmetic.ts'
 import { createLiveEdit } from './live.ts'
 import { alignTo, dashFields, swatchParams, swatchView, withDash, BLEND_MODES } from './model.ts'
-import { boundsParams, referencePoint } from '../canvas/bounds.ts'
+import { frameParams, referencePoint } from '../canvas/bounds.ts'
 import { CATALOGS } from '../strings.ts'
 import { ARROWHEADS } from './model.ts'
 
@@ -173,7 +173,7 @@ test('the panels\' pure parts', () => {
   assert.deepEqual(swatchView({ name: 'K=40', kind: 'color', group: 'Grays', color: { gray: 0.6 } }), { kind: 'color', hex: '#999999' })
   assert.equal(swatchView({ name: 'Sunset', kind: 'gradient', group: null, gradient: 'linear', stops: [{ offset: 0, color: '#ff0000' }, { offset: 1, color: '#0000ff' }] }).kind, 'gradient')
   assert.deepEqual(swatchView({ name: '[None]', kind: 'none', group: null }), { kind: 'none' })
-  assert.deepEqual(boundsParams('x', 10, 4), { x: 10, reference: 4 })
+  assert.deepEqual(frameParams([3], { x: 10, y: 20, width: 100, height: 50 }, 'x', 10, 4), { ids: [3], frame: { x: 10, y: 45, width: 100, height: 50 }, origin: 'center' })
   assert.deepEqual(referencePoint({ x: 10, y: 20, width: 100, height: 50 }, 8), { x: 110, y: 70 })
   assert.deepEqual(referencePoint({ x: 10, y: 20, width: 100, height: 50 }, 4), { x: 60, y: 45 })
   // A turned frame: the corner turns about the centre with it (90° clockwise puts the top-left at the top right).
@@ -258,8 +258,8 @@ test('the Stroke, Appearance and Align panels\' parameters run', { skip }, () =>
   for (const [blend] of BLEND_MODES) execute(doc, 'transparency.set', { blend })
   execute(doc, 'transparency.set', { opacity: 0.4 })
   assert.equal(execute(doc, 'transparency.info').opacity, 0.4)
-  execute(doc, 'object.setBounds', boundsParams('x', 100, 4))
-  const bounds = JSON.parse(doc.inspect()).selectionBounds
+  execute(doc, 'object.setFrame', frameParams([3], JSON.parse(doc.inspect()).selectionFrame, 'x', 100, 4))
+  const bounds = JSON.parse(doc.inspect()).selectionFrame
   assert.equal(Math.round(bounds.x + bounds.width / 2), 100)
   execute(doc, 'select.set', { ids: [2, 3, 5] })
   execute(doc, 'object.distribute', { horizontal: 'center' })

@@ -135,7 +135,7 @@ fn shaper_source_move_resize_native_roundtrip_and_release_preserve_live_art() {
     assert_eq!(fill(&s, g, 30.0, 15.0).as_deref(), Some("#ff0000"));
     assert_eq!(node(&s, a).geometric_bounds().unwrap().x0, 20.0);
     s.execute("select.set", &json!({"ids":[a.0]})).unwrap();
-    s.execute("object.setBounds", &json!({"width":120.0,"height":110.0,"reference":0})).unwrap();
+    s.execute("object.setFrame", &json!({"id":a.0,"frame":{"width":120.0,"height":110.0}})).unwrap();
     assert!(matches!(node(&s, a).kind, NodeKind::Path { live: Some(LiveShape::Rectangle { .. }), .. }));
     let doc = &s.doc().unwrap().doc;
     let back = kdm_model::file::load(&kdm_model::file::save(doc)).unwrap();

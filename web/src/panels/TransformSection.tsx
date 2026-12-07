@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { LinkIcon as Link, UnlinkIcon as Unlink } from '@kition/tessera/icons/react'
 import { IconButton, PanelSection, useKitEditor, useReadOnly } from '@kition/sdk/editor'
 import { ReferencePointPicker, type ReferencePoint as ReferencePointValue } from '@kition/tessera/ui'
-import { boundsParams, referencePoint, type BoundsKey } from '../canvas/bounds'
+import { frameParams, referencePoint, type BoundsKey } from '../canvas/bounds'
 import { fromPixels, pixelsPer, toPixels, unitAbbreviation, unitDecimals } from '../dialogs/units'
 import type { VectorInfo } from '../vector'
 import { PanelNumber } from './fields'
@@ -31,10 +31,7 @@ export function TransformSection({ info }: { info: VectorInfo }) {
   const unit = info.units
   const at = bounds ? referencePoint(bounds, reference) : null
   const shown = (key: BoundsKey) => (!bounds || !at ? null : fromPixels(key === 'x' ? at.x : key === 'y' ? at.y : bounds[key], unit))
-  const params = (key: BoundsKey, value: number) => {
-    const base = boundsParams(key, toPixels(value, unit), reference)
-    return base && locked && (key === 'width' || key === 'height') ? { ...base, proportional: true } : base
-  }
+  const params = (key: BoundsKey, value: number) => (bounds ? frameParams(info.selection, bounds, key, toPixels(value, unit), reference, locked) : null)
   // The field is counter-clockwise; `object.rotate` takes clockwise degrees.
   const rotateParams = (angle: number) => ({ angle: 0 - angle, absolute: true, ...(at ? { origin: [at.x, at.y] } : {}) })
   return (
@@ -57,14 +54,14 @@ export function TransformSection({ info }: { info: VectorInfo }) {
                 pixelsPerUnit={pixelsPer(unit)}
                 onSet={(value) => {
                   const next = params(key, value)
-                  if (next) void run('object.setBounds', next)
+                  if (next) void run('object.setFrame', next)
                   return next !== null
                 }}
                 onScrub={(value, final) => {
                   const next = params(key, value)
                   if (!next) return
-                  if (final) void live.commit('object.setBounds', next)
-                  else live.set('object.setBounds', next)
+                  if (final) void live.commit('object.setFrame', next)
+                  else live.set('object.setFrame', next)
                 }}
                 onScrubCancel={() => void live.cancel()}
                 testId={`vector-bounds-${label}`}

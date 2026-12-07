@@ -642,8 +642,8 @@ pub struct Prefs {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub print_presets: Vec<cmd::printpresets::PrintPreset>,
     /// Constrain Width and Height Proportions: the link between W and H in the Transform panel,
-    /// the Properties panel and the Control bar (their size fields pass `proportional` to
-    /// `object.setBounds`).
+    /// the Properties panel and the Control bar (their size fields keep W and H in proportion in
+    /// the frame they give `object.setFrame`).
     pub constrain_proportions: bool,
     /// The tools' persistent options by store (a tool id, or a store a family shares: `liquify`
     /// holds the Liquify tools' Global Brush Dimensions), see [`kition_vector_tools::settings`]:

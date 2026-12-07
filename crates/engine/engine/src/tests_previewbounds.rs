@@ -83,18 +83,18 @@ fn the_w_field_sets_the_visual_width() {
     preview(&mut s, true);
     assert_eq!(s.transform_bounds(&[id]).unwrap().width(), 110.0);
     // Strokes scale: the whole visual box doubles, from its left edge.
-    run(&mut s, "object.setBounds", json!({"width": 220, "reference": 0, "proportional": true, "strokes": true}));
+    run(&mut s, "object.setFrame", json!({"id": id.0, "frame": {"width": 220, "height": 220}, "measure": "visual", "strokes": true}));
     let v = s.transform_bounds(&[id]).unwrap();
     assert!((v.width() - 220.0).abs() < 1e-9 && (v.x0 - 95.0).abs() < 1e-9, "{v:?}");
     assert!((geometric(&s, id).width() - 200.0).abs() < 1e-9);
     run(&mut s, "edit.undo", json!({}));
     // Strokes kept: the path takes the difference.
-    run(&mut s, "object.setBounds", json!({"width": 220, "reference": 0, "strokes": false}));
+    run(&mut s, "object.setFrame", json!({"id": id.0, "frame": {"width": 220}, "measure": "visual", "strokes": false}));
     let v = s.transform_bounds(&[id]).unwrap();
     assert!((v.width() - 220.0).abs() < 1e-9 && (v.x0 - 95.0).abs() < 1e-9, "{v:?}");
     assert!((geometric(&s, id).width() - 210.0).abs() < 1e-9);
     // X places the visual box's reference point.
-    run(&mut s, "object.setBounds", json!({"x": 0, "reference": 0}));
+    run(&mut s, "object.setFrame", json!({"id": id.0, "frame": {"x": 0}, "measure": "visual"}));
     assert!((s.transform_bounds(&[id]).unwrap().x0).abs() < 1e-9);
     assert!((geometric(&s, id).x0 - 5.0).abs() < 1e-9);
 }

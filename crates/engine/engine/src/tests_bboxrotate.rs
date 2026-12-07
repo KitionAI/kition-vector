@@ -109,13 +109,15 @@ fn transform_panel_sizes_follow_the_turned_box() {
     let mut s = session();
     let a = turned_rect(&mut s);
     let n = undo_len(&s);
-    s.execute("object.setBounds", &json!({"width": 200, "reference": 4})).unwrap();
+    s.execute("object.setFrame", &json!({"id": a.0, "frame": {"width": 200}, "origin": "center"})).unwrap();
     assert_eq!(undo_len(&s), n + 1);
     let b = selection_box(&s);
     assert!(near(b.rect.width(), 200.0) && near(b.rect.height(), 50.0) && near(b.angle, 45.0), "{b:?}");
     assert!(b.center().distance(Point::new(200.0, 200.0)) < 1e-6);
-    // X/Y place the box's own reference point on the page.
-    s.execute("object.setBounds", &json!({"x": 300, "y": 100, "reference": 0})).unwrap();
+    // X/Y place the box's own reference point on the page: the frame's x, y move with it.
+    let [x, y, ..] = b.frame();
+    let to = Point::new(300.0, 100.0) - b.reference_point(0);
+    s.execute("object.setFrame", &json!({"id": a.0, "frame": {"x": x + to.x, "y": y + to.y}})).unwrap();
     let b = selection_box(&s);
     assert!(b.reference_point(0).distance(Point::new(300.0, 100.0)) < 1e-6, "{b:?}");
     assert!(near(angle(&s, a), 45.0));

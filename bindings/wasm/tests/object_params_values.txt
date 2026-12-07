@@ -128,7 +128,6 @@ object.repeat.options	cols	a value, no object: a count of columns
 object.repeat.options	instances	a value, no object: a count of instances
 object.repeat.options	rows	a value, no object: a count of rows
 object.repeat.radial	instances	a value, no object: a count of instances
-object.setBounds	reference	a position inside the target object's own geometry or paint, held by the target's premise (9-point reference grid (0-based 0..8, default 4 = cent)
 object.setLiveShape	sides	a value, no object: a count of sides
 object.setOverprint	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 object.setProps	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance

@@ -2795,17 +2795,6 @@ pub(crate) const TABLE: &[D] = &[
         add: &[],
     },
     D {
-        id: "object.setBounds",
-        targets: None,
-        objects: &[],
-        all_objects: &[],
-        types: &[],
-        places: &[],
-        names: &[],
-        reads: &[R::Mode, R::Selection],
-        add: &[],
-    },
-    D {
         id: "object.setFrame",
         targets: Some("ids"),
         objects: &["id"],

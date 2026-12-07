@@ -32,7 +32,7 @@ registerCommandIcons({
   "object.rasterize": Grid3x3Icon,
   "object.repeat.radial": ArrayPolarIcon,
   "object.repeat.release": UnlinkIcon,
-  "object.setBounds": ScalingIcon,
+  "object.setFrame": ScalingIcon,
   "object.setProps": SlidersHorizontalIcon,
   "object.shear": ParallelogramIcon,
   "perspective.plane.set": Move3dIcon,
