@@ -400,7 +400,7 @@ const ROWS: ReadonlyArray<readonly [string, string, string]> = [
   ['option.lower', 'lowercase', '全部小写'],
   ['option.title', 'Title Case', '词首大写'],
   ['option.sentence', 'Sentence case', '句首大写'],
-  ['option.3dRibbon', '3D Ribbon', '3D 带状效果'],
+  ['option.ribbon3d', '3D Ribbon', '3D 带状效果'],
   ['option.unknown', 'Unknown', '未知'],
   ['option.copyrighted', 'Copyrighted', '受版权保护'],
   ['option.publicDomain', 'Public Domain', '公共域'],

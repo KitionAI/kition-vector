@@ -10613,7 +10613,7 @@
     "enum": [
      "rainbow",
      "skew",
-     "3dRibbon",
+     "ribbon3d",
      "stairStep",
      "gravity"
     ],

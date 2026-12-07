@@ -639,7 +639,6 @@ pub enum PathEffect {
     /// Vertical edges stay vertical; the baseline follows the path.
     Skew,
     /// Horizontal edges stay horizontal; vertical edges are perpendicular to the path.
-    #[serde(rename = "3dRibbon")]
     Ribbon3d,
     /// No rotation: the left end of each glyph's baseline sits on the path.
     StairStep,
@@ -653,14 +652,14 @@ impl PathEffect {
         match self {
             PathEffect::Rainbow => "rainbow",
             PathEffect::Skew => "skew",
-            PathEffect::Ribbon3d => "3dRibbon",
+            PathEffect::Ribbon3d => "ribbon3d",
             PathEffect::StairStep => "stairStep",
             PathEffect::Gravity => "gravity",
         }
     }
+    /// The effect whose [`PathEffect::id`] is `s`, exactly.
     pub fn parse(s: &str) -> Option<Self> {
-        let k = s.to_ascii_lowercase().replace([' ', '-', '_'], "");
-        Self::ALL.into_iter().find(|e| e.id().to_ascii_lowercase() == k || (k == "ribbon3d" && *e == PathEffect::Ribbon3d))
+        Self::ALL.into_iter().find(|e| e.id() == s)
     }
 }
 
@@ -689,8 +688,9 @@ impl PathAlign {
             PathAlign::Baseline => "baseline",
         }
     }
+    /// The alignment whose [`PathAlign::id`] is `s`, exactly.
     pub fn parse(s: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|a| a.id().eq_ignore_ascii_case(s.trim()))
+        Self::ALL.into_iter().find(|a| a.id() == s)
     }
 }
 

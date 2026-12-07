@@ -365,8 +365,9 @@ fn on_path_effects_orient_glyphs() {
     t.path_effect = PathEffect::Gravity;
     let b = layout(db(), &t).glyphs[0].outline.bounding_box();
     assert!((a.center() - b.center()).hypot() < 2.0, "{a:?} {b:?}");
-    assert_eq!(PathEffect::parse("3D Ribbon"), Some(PathEffect::Ribbon3d));
-    assert_eq!(PathEffect::parse("stair step"), Some(PathEffect::StairStep));
+    assert_eq!(PathEffect::parse("ribbon3d"), Some(PathEffect::Ribbon3d));
+    assert_eq!(PathEffect::parse("stairStep"), Some(PathEffect::StairStep));
+    assert_eq!((PathEffect::parse("3D Ribbon"), PathEffect::parse("stair step")), (None, None));
 }
 
 #[test]

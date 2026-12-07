@@ -913,7 +913,7 @@
         },
         "paras": { "items": { "type": "ParaAttrs" }, "description": "Each paragraph's attributes. Left out of a Node's `data`.", "optional": true },
         "area": { "type": "AreaOptions", "optional": true },
-        "pathEffect": { "values": ["rainbow", "skew", "3dRibbon", "stairStep", "gravity"], "default": "rainbow" },
+        "pathEffect": { "values": ["rainbow", "skew", "ribbon3d", "stairStep", "gravity"], "default": "rainbow" },
         "pathAlign": { "values": ["ascender", "descender", "center", "baseline"], "default": "baseline" },
         "pathSpacing": { "unit": "px", "default": 0 },
         "wrap": { "items": { "type": "WrapShape" }, "description": "Objects the area type wraps around, as the engine resolved them.", "optional": true }
