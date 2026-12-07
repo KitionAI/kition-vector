@@ -16,8 +16,8 @@ steps:
       turns:
         - >-
           As a draft for me to review (leave shapes.kvector itself unchanged), draw a 30 by 15
-          point rectangle at x 40, y 75 in shapes.kvector.
-        - In the same draft, give that new rectangle a 4-point stroke.
+          pixel rectangle at x 40, y 75 in shapes.kvector.
+        - In the same draft, give that new rectangle a 4-pixel stroke.
       max_turns: 25
   - inspect: { path: shapes.kvector, args: { draft: true }, as: draft, missing_ok: true }
   - inspect: { path: shapes.kvector, as: after }
