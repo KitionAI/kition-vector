@@ -243,7 +243,7 @@ impl KitAdapter for VectorKit {
             (11, Some(id)) => {
                 let layers = layers(doc);
                 let Some(&layer) = rng.pick(&layers) else { return Ok(None) };
-                ("to layer", attempt(doc, "layer.move", json!({ "ids": [id], "target": layer, "place": "inside" }))?)
+                ("to layer", attempt(doc, "layer.move", json!({ "ids": [id], "to": layer, "place": "inside" }))?)
             }
             (12, _) => {
                 let text: String = [CJK_MIDDLE, CJK_TEXT, EMOJI_GRIN].iter().collect();
@@ -298,7 +298,7 @@ impl KitAdapter for VectorKit {
                 let groups = groups(doc);
                 let (Some(&a), Some(&b)) = (groups.first(), groups.get(1)) else { return Ok(false) };
                 let (moved, into) = if *which == 0 { (a, b) } else { (b, a) };
-                exec(doc, "layer.move", json!({ "ids": [moved], "target": into, "place": "inside" }))?;
+                exec(doc, "layer.move", json!({ "ids": [moved], "to": into, "place": "inside" }))?;
             }
             Script::InsertBlob { seed } => {
                 let data = kition_vector_format::base64_encode(&png(*seed));

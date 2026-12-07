@@ -411,10 +411,10 @@ fn stored(bytes: Vec<u8>, mime: &'static str, (width, height): (u32, u32), ppi: 
 }
 
 /// An image as a document of its physical size at the resolution it declares (as Place sizes it;
-/// 72 ppi, 1 px = 1 pt, when it declares none), the image named after the file.
+/// 96 ppi, one drawing unit a pixel, when it declares none), the image named after the file.
 pub(super) fn raster_doc(name: &str, bytes: &[u8]) -> Result<Document> {
     let RasterImage { key, blob, width, height, ppi } = raster_image(bytes)?;
-    let (sx, sy) = crate::cmd::place::pt_per_px(ppi);
+    let (sx, sy) = crate::cmd::place::units_per_px(ppi);
     let mut d = Document::new(width as f64 * sx, height as f64 * sy);
     let layer = d.layers[0].id;
     let id = d.alloc_id();

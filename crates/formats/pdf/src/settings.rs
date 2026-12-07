@@ -5,6 +5,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::PdfError;
+use kition_vector_doc::setup::MAX_BLEED;
 
 /// A closed list of choices (a settings enum), for UIs that show it as a dropdown.
 pub trait Choice: Copy + 'static {
@@ -304,9 +305,9 @@ pub struct MarkSettings {
     pub color_bars: bool,
     pub page_info: bool,
     pub kind: MarkKind,
-    /// Trim mark weight (pt).
+    /// Trim mark weight (px, the drawing's unit).
     pub weight: f64,
-    /// Distance of the marks from the artboard (pt).
+    /// Distance of the marks from the artboard (px).
     pub offset: f64,
 }
 
@@ -323,7 +324,7 @@ impl MarkSettings {
     }
 }
 
-/// Bleed (Marks and Bleeds section), in points.
+/// Bleed (Marks and Bleeds section), in pixels (the drawing's unit).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct BleedSettings {
@@ -363,8 +364,8 @@ pub struct OutputSettings {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct AdvancedSettings {
-    /// Embed whole fonts when more than this share (%) of their characters is used.
-    pub font_subset_percent: f64,
+    /// Embed whole fonts when more than this share (a ratio, 1: all) of their characters is used.
+    pub font_subset: f64,
     /// Text as glyph outlines; off, text is real (selectable, searchable) text in embedded subset
     /// fonts.
     pub outline_text: bool,
@@ -373,7 +374,7 @@ pub struct AdvancedSettings {
 
 impl Default for AdvancedSettings {
     fn default() -> Self {
-        Self { font_subset_percent: 100.0, outline_text: false, overprint: Overprint::Preserve }
+        Self { font_subset: 1.0, outline_text: false, overprint: Overprint::Preserve }
     }
 }
 
@@ -446,7 +447,7 @@ impl PdfSettings {
         }
         self.marks.check()?;
         self.bleed.check()?;
-        within("advanced.fontSubsetPercent", self.advanced.font_subset_percent, 0.0, 100.0, "%")
+        within("advanced.fontSubset", self.advanced.font_subset, 0.0, 1.0, "")
     }
 
     /// Layers and sublayers are written as PDF layers: asked for, at a version that has them.
@@ -474,8 +475,8 @@ impl PdfSettings {
         [
             (self.create_layers && !self.compatibility.has_layers(), "PDF layers need PDF 1.5 or later: every layer is plain page content"),
             (
-                !self.advanced.outline_text && self.advanced.font_subset_percent < 100.0,
-                "fonts are embedded as subsets of the characters used: a subset threshold below 100% is not applied",
+                !self.advanced.outline_text && self.advanced.font_subset < 1.0,
+                "fonts are embedded as subsets of the characters used: a subset threshold below 1 (100%) is not applied",
             ),
             (
                 !s.protected()
@@ -499,8 +500,8 @@ impl PdfSettings {
 impl MarkSettings {
     /// Refuse a weight or offset out of range (PDF export and print).
     pub(crate) fn check(&self) -> Result<(), PdfError> {
-        within("marks.weight", self.weight, 0.05, 2.0, " pt")?;
-        within("marks.offset", self.offset, 0.0, 72.0, " pt")
+        within("marks.weight", self.weight, 0.05, 2.0, " px")?;
+        within("marks.offset", self.offset, 0.0, 96.0, " px")
     }
 }
 
@@ -508,7 +509,7 @@ impl BleedSettings {
     /// Refuse a side out of range (PDF export and print).
     pub(crate) fn check(&self) -> Result<(), PdfError> {
         for (side, v) in ["top", "bottom", "left", "right"].iter().zip(self.values()) {
-            within(&format!("bleed.{side}"), v, 0.0, 72.0, " pt")?;
+            within(&format!("bleed.{side}"), v, 0.0, MAX_BLEED, " px")?;
         }
         Ok(())
     }

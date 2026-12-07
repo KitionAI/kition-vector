@@ -104,14 +104,14 @@ fn text_styles_come_from_the_selected_type_and_apply_in_one_step() {
     let mut s = session();
     let lib = run(&mut s, "library.new", json!({}))["id"].as_str().unwrap().to_string();
     assert!(s.execute("library.add", &json!({"library": lib, "kind": "charStyle"})).is_err(), "no type selected");
-    let t = run(&mut s, "text.add", json!({"x": 10, "y": 50, "text": "Heading", "size": 31}))["id"].clone();
+    let t = run(&mut s, "text.add", json!({"x": 10, "y": 50, "text": "Heading", "fontSize": 31}))["id"].clone();
     run(&mut s, "select.set", json!({"ids": [t]}));
     let name = run(&mut s, "library.add", json!({"library": lib, "kind": "charStyle"}))["name"].as_str().unwrap().to_string();
-    assert!(name.ends_with("31 pt"), "{name}");
+    assert!(name.ends_with("31 px"), "{name}");
     run(&mut s, "library.add", json!({"library": lib, "kind": "paraStyle"}));
     // Another document: the style is added and applied, and one undo takes both back.
     run(&mut s, "file.new", json!({"width": 200, "height": 200}));
-    let u = run(&mut s, "text.add", json!({"x": 10, "y": 50, "text": "Body", "size": 9}))["id"].clone();
+    let u = run(&mut s, "text.add", json!({"x": 10, "y": 50, "text": "Body", "fontSize": 9}))["id"].clone();
     run(&mut s, "select.set", json!({"ids": [u]}));
     let undo = s.doc().unwrap().history.undo.len();
     let r = run(&mut s, "library.use", json!({"library": lib, "kind": "charStyle", "item": name}));
@@ -126,7 +126,7 @@ fn text_styles_come_from_the_selected_type_and_apply_in_one_step() {
     assert_eq!(size(&s), 9.0);
     assert!(s.doc().unwrap().doc.char_styles.iter().all(|c| c.name != name), "the style went with the undo");
     // A style of that name with other attributes in the document: the library's comes in numbered.
-    run(&mut s, "charStyle.new", json!({"name": name, "attrs": {"size": 5}}));
+    run(&mut s, "charStyle.new", json!({"name": name, "attrs": {"fontSize": 5}}));
     let r = run(&mut s, "library.use", json!({"library": lib, "kind": "charStyle", "item": name}));
     assert_eq!(r["style"], format!("{name} 2"));
 }
@@ -172,7 +172,7 @@ fn brand() -> (Session, String, String, String) {
     run(&mut s, "select.set", json!({"ids": [r]}));
     let g = run(&mut s, "library.add", json!({"kind": "graphic", "name": "Logo"}))["id"].as_str().unwrap().to_string();
     let c = run(&mut s, "library.add", json!({"kind": "fillColor"}))["name"].as_str().unwrap().to_string();
-    let t = run(&mut s, "text.add", json!({"x": 10, "y": 80, "text": "Type", "size": 18}))["id"].clone();
+    let t = run(&mut s, "text.add", json!({"x": 10, "y": 80, "text": "Type", "fontSize": 18}))["id"].clone();
     run(&mut s, "select.set", json!({"ids": [t]}));
     let st = run(&mut s, "library.add", json!({"kind": "charStyle"}))["name"].as_str().unwrap().to_string();
     (s, g, c, st)

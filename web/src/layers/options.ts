@@ -43,7 +43,9 @@ export function layerOptionsDialog(node: VectorNode, title: string, memory: stri
       for (const [key, value] of Object.entries(values)) {
         if (value === null || value === undefined) continue
         if (key === 'name' && (typeof value !== 'string' || !value.trim())) continue
-        params[key] = key === 'name' ? (value as string).trim() : value
+        if (key === 'visible') params.hidden = value !== true
+        else if (key === 'dimImages' && typeof value === 'number') params.dimImages = value / 100
+        else params[key] = key === 'name' ? (value as string).trim() : value
       }
       // A layer whose Dim Images box is left empty stops dimming.
       if (layer && values.dimImages == null && node.dimImages !== null) params.dimImages = false

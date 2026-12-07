@@ -254,7 +254,7 @@ export function VectorDialogs({ api, info, effects, onEffectApplied }: { api: Re
   if (!open) return null
   const close = () => setOpen(null)
   const words = editor
-  const units = info?.units ?? 'Points'
+  const units = info?.units ?? 'pixels'
   const dialog = ((): ReactNode => {
     switch (open.kind) {
       case 'newDocument':

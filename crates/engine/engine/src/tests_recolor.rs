@@ -157,7 +157,7 @@ fn tints_of_a_global_swatch_share_its_row() {
     let other = rect(&mut s, json!("#0000ff"));
     // Both linked to the swatch; the second as a 50% tint.
     run(&mut s, "paint.setFill", json!({"ids": [full.0], "swatch": "Brand"}));
-    run(&mut s, "paint.setFill", json!({"ids": [tint.0], "swatch": "Brand", "tint": 50}));
+    run(&mut s, "paint.setFill", json!({"ids": [tint.0], "swatch": "Brand", "tint": 0.5}));
     assert!(close(fill(&s, tint), brand.tinted(0.5)));
     select_all(&mut s);
     let colors = run(&mut s, "recolor.colors", json!({}));

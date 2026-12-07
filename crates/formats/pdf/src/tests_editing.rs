@@ -52,7 +52,7 @@ fn the_native_document_comes_back_intact() {
 #[test]
 fn changed_pages_are_noticed() {
     let r = pdf_with(Some(b"native"), false);
-    let resized = patched(&r.bytes, b"/MediaBox[0 0 100 100]", b"/MediaBox[0 0 100 101]");
+    let resized = patched(&r.bytes, b"/MediaBox[0 0 75 75]", b"/MediaBox[0 0 75 76]");
     assert!(!editing(&resized).unwrap().intact, "another page size");
     // Drawing changed elsewhere: the rectangle's first corner moves.
     let moved = patched(&r.bytes, b"10 10 m", b"10 11 m");

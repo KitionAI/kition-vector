@@ -53,8 +53,10 @@ pub(super) fn stroke(n: &Node) -> Option<&kition_vector_doc::StrokeLayer> {
     })
 }
 
+/// `n`'s bounds in the file's points (the drawing is in pixels, 0.75 pt each).
 pub(super) fn bounds(n: &Node) -> Rect {
-    n.geometric_bounds().unwrap()
+    let b = n.geometric_bounds().unwrap();
+    Rect::new(b.x0 * 0.75, b.y0 * 0.75, b.x1 * 0.75, b.y1 * 0.75)
 }
 
 pub(super) fn near(a: Rect, b: Rect) -> bool {
@@ -144,9 +146,12 @@ fn line_state_reaches_the_stroke() {
     let n = &objects(&r.document)[0];
     let st = stroke(n).unwrap();
     // The width and dashes grow with the transform.
-    assert_eq!((st.width, st.cap, st.join, st.miter_limit), (4.0, LineCap::Round, LineJoin::Bevel, 4.0));
+    // The file's points in pixels (0.75 pt each).
+    assert!((st.width - 4.0 / 0.75).abs() < 1e-12, "{}", st.width);
+    assert_eq!((st.cap, st.join, st.miter_limit), (LineCap::Round, LineJoin::Bevel, 4.0));
     let dash = st.dash.as_ref().unwrap();
-    assert_eq!((dash.pattern.clone(), dash.offset), (vec![6.0, 2.0], 1.0));
+    let want = [6.0 / 0.75, 2.0 / 0.75, 1.0 / 0.75];
+    assert!(dash.pattern.len() == 2 && [dash.pattern[0], dash.pattern[1], dash.offset].iter().zip(want).all(|(g, w)| (g - w).abs() < 1e-12), "{dash:?}");
     // A zero-width line is a hairline.
     assert!(stroke(&objects(&read("0 setlinewidth 0 0 moveto 9 9 lineto stroke").document)[0]).unwrap().width > 0.0);
 }
@@ -222,7 +227,8 @@ fn shadings_become_gradients() {
     assert_eq!(g.gradient.stops.len(), 2);
     assert_eq!(g.gradient.stops[1].color, Color::rgb(0.0, 0.0, 1.0));
     let geom = g.geom.unwrap();
-    assert_eq!((geom.start, geom.end), (Point::new(0.0, 100.0), Point::new(100.0, 100.0)));
+    // The file's points in pixels (0.75 pt each).
+    assert!(geom.start.distance(Point::new(0.0 / 0.75, 100.0 / 0.75)) < 1e-9 && geom.end.distance(Point::new(100.0 / 0.75, 100.0 / 0.75)) < 1e-9, "{geom:?}");
     // Stitched functions keep their bounds as stops; radial shadings, and shading patterns.
     let radial = "<< /ShadingType 3 /ColorSpace /DeviceGray /Coords [50 50 0 50 50 40] /Function << /FunctionType 3 /Domain [0 1] /Bounds [0.25] /Encode [0 1 0 1] /Functions [<< /FunctionType 2 /Domain [0 1] /C0 [0] /C1 [1] /N 1 >> << /FunctionType 2 /Domain [0 1] /C0 [1] /C1 [0] /N 1 >>] >> >>";
     let r = read(&format!("<< /PatternType 2 /Shading {radial} >> matrix makepattern setpattern 0 0 100 100 rectfill"));
@@ -271,9 +277,9 @@ fn type_becomes_point_type_in_the_font_named() {
     assert_eq!(t.plain_text(), "Hi");
     let style = &t.runs[0].style;
     assert_eq!((style.font_family.as_str(), style.font_style.as_str()), ("Helvetica", "Bold"));
-    assert!((style.size - 12.0).abs() < 1e-6);
-    // On the baseline at (10, 80) in the document, upright.
-    assert!((t.xf.translation().x - 10.0).abs() < 1e-6 && (t.xf.translation().y - 80.0).abs() < 1e-6, "{:?}", t.xf);
+    assert!((style.size - 12.0 / 0.75).abs() < 1e-6);
+    // On the baseline at (10, 80) pt in the document, upright.
+    assert!((t.xf.translation().x - 10.0 / 0.75).abs() < 1e-6 && (t.xf.translation().y - 80.0 / 0.75).abs() < 1e-6, "{:?}", t.xf);
     assert!((t.xf.as_coeffs()[0] - 1.0).abs() < 1e-6 && (t.xf.as_coeffs()[3] - 1.0).abs() < 1e-6, "{:?}", t.xf);
     // The second show starts where the first ended.
     let NodeKind::Text(t2) = &o[1].kind else { panic!() };
@@ -312,9 +318,12 @@ fn the_writers_own_output_reads_back() {
         assert_eq!(back.document.artboards[0].rect, Rect::new(0.0, 0.0, 200.0, 100.0));
         let objs = all(&back.document);
         let rect = objs.iter().find(|n| fill(n).is_some_and(|p| p.color() == Some(Color::rgb(1.0, 0.0, 0.0)))).unwrap();
-        assert!(near(bounds(rect), Rect::new(10.0, 10.0, 90.0, 60.0)), "{:?}", bounds(rect));
+        // Written in points and read back: the drawing's own pixels again.
+        let b = rect.geometric_bounds().unwrap();
+        assert!(near(b, Rect::new(10.0, 10.0, 90.0, 60.0)), "{b:?}");
         let st = objs.iter().find_map(|n| stroke(n)).unwrap();
-        assert_eq!((st.width, st.cap, st.dash.as_ref().unwrap().pattern.clone()), (4.0, LineCap::Round, vec![6.0, 3.0]));
+        let dash = st.dash.as_ref().unwrap().pattern.clone();
+        assert!((st.width - 4.0).abs() < 1e-9 && st.cap == LineCap::Round && dash.len() == 2 && (dash[0] - 6.0).abs() < 1e-9 && (dash[1] - 3.0).abs() < 1e-9, "{st:?}");
         // Level 3 writes the gradient as a shading (a gradient again); level 2 as bands.
         let gradients = objs.iter().filter(|n| matches!(fill(n), Some(Paint::Gradient(_)))).count();
         assert_eq!(gradients, usize::from(level == Level::Three), "{level:?}");
@@ -362,7 +371,7 @@ fn the_bounding_box_comes_from_the_header_or_the_trailer() {
     assert_eq!((d.bbox, d.pages), (Some([0.0, 0.0, 10.0, 20.0]), Some(3)));
     let r = import(b"%!PS-Adobe-3.0\n%%Pages: 2\n0 0 5 5 rectfill showpage 0 0 9 9 rectfill showpage\n").unwrap();
     // No bounding box: a letter page; only the first page.
-    assert_eq!(r.document.artboards[0].rect, Rect::new(0.0, 0.0, 612.0, 792.0));
+    assert_eq!(r.document.artboards[0].rect, Rect::new(0.0, 0.0, 816.0, 1056.0));
     assert_eq!(objects(&r.document).len(), 1);
     assert!(r.warnings.iter().any(|w| w.contains("first of the file's 2 pages")), "{:?}", r.warnings);
 }

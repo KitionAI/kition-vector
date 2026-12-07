@@ -97,7 +97,7 @@ fn editing_splits_and_merges_paragraph_styles() {
 fn return_in_the_type_tool_continues_the_paragraph_it_splits() {
     let mut s = session();
     let v = ViewInfo::default();
-    let id = s.execute("text.add", &json!({"x": 100, "y": 100, "text": "one\ntwo", "size": 20})).unwrap()["id"].as_u64().unwrap();
+    let id = s.execute("text.add", &json!({"x": 100, "y": 100, "text": "one\ntwo", "fontSize": 20})).unwrap()["id"].as_u64().unwrap();
     s.execute("text.setStyle", &json!({"id": id, "justify": "right", "start": 0, "end": 0})).unwrap();
     s.execute("text.setStyle", &json!({"id": id, "justify": "center", "start": 5, "end": 5})).unwrap();
     s.select_tool("type", v).unwrap();

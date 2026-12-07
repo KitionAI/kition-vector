@@ -105,7 +105,7 @@ pub(super) fn play(bytes: &[u8]) -> Result<Imported, String> {
         Some((b, inch)) if b.width() > 0.0 && b.height() > 0.0 => (Some(b), inch),
         _ => (window(bytes, start).filter(|w| w.width() > 0.0 && w.height() > 0.0), DEFAULT_INCH),
     };
-    let k = 72.0 / inch;
+    let k = 96.0 / inch;
     let origin = frame.map_or(Point::ZERO, |f| f.origin());
     let artboard = frame.map_or(Rect::new(0.0, 0.0, 1.0, 1.0), |f| Rect::new(0.0, 0.0, f.width() * k, f.height() * k));
     let mut p = Player::new(Kind::Wmf, Affine::scale(k) * Affine::translate(-origin.to_vec2()), 25.4 / inch, artboard);

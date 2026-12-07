@@ -81,8 +81,8 @@ try {
   step('adds a layer', (await details()).layers.length === 3)
   const top = (await details()).layers[0].id
   await kit.getByTestId(`vector-layer-visibility-${top}`).click()
-  await until(async () => (await details()).layers[0].visible === false)
-  step('hides a layer', (await details()).layers[0].visible === false)
+  await until(async () => (await details()).layers[0].hidden === true)
+  step('hides a layer', (await details()).layers[0].hidden === true)
 
   const run = await page.evaluate(async () => window.devHost.connection().ai.run([{ command: 'shape.rectangle', params: { x: 20, y: 20, width: 40, height: 40 } }], false))
   await page.waitForTimeout(300)

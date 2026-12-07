@@ -99,7 +99,7 @@ impl CropImageTool {
         if let Some((_, image, r)) = current
             && !same(r, image)
         {
-            out.push(Action::Exec("object.cropImage".into(), json!({ "rect": [r.x0, r.y0, r.width(), r.height()] })));
+            out.push(Action::Exec("object.cropImage".into(), json!({ "frame": { "x": r.x0, "y": r.y0, "width": r.width(), "height": r.height() } })));
         }
         out.push(Action::SwitchTool("selection".into()));
         out
@@ -217,27 +217,26 @@ impl Tool for CropImageTool {
         }
     }
 
-    /// `rect`: the box as `[x, y, width, height]` once it's been dragged or set (until then it's
+    /// `frame`: the box as `{x, y, width, height}` once it's been dragged or set (until then it's
     /// [`initial_box`]).
     fn options(&self) -> Value {
         match self.rect {
-            Some((_, r)) => json!({ "rect": [r.x0, r.y0, r.width(), r.height()] }),
+            Some((_, r)) => json!({ "frame": { "x": r.x0, "y": r.y0, "width": r.width(), "height": r.height() } }),
             None => json!({}),
         }
     }
 
-    /// `rect` `[x, y, width, height]` sets the box (kept within the selected image when used);
+    /// `frame` `{x, y, width, height}` sets the box (kept within the selected image when used);
     /// anything else puts it back where it starts.
     fn set_option(&mut self, key: &str, value: &Value) {
-        if key != "rect" {
+        if key != "frame" {
             return;
         }
-        // Invalid components must discard the whole box, not silently shift the
-        // coordinates by dropping a non-numeric entry.
+        // Invalid components must discard the whole box, not take a part of it.
         let numbers = value
-            .as_array()
-            .filter(|a| a.len() == 4)
-            .and_then(|a| a.iter().map(Value::as_f64).collect::<Option<Vec<_>>>())
+            .as_object()
+            .filter(|o| o.len() == 4)
+            .and_then(|o| ["x", "y", "width", "height"].iter().map(|k| o.get(*k).and_then(Value::as_f64)).collect::<Option<Vec<_>>>())
             .filter(|a| a.iter().all(|n| n.is_finite()));
         self.rect = match numbers.as_deref() {
             Some([x, y, w, h]) => Some((None, Rect::new(*x, *y, x + w, y + h))),
@@ -287,7 +286,7 @@ mod tests {
 
     fn crop_rect(acts: &[Action]) -> Option<Vec<f64>> {
         acts.iter().find_map(|a| match a {
-            Action::Exec(c, v) if c == "object.cropImage" => Some(v["rect"].as_array()?.iter().filter_map(Value::as_f64).collect()),
+            Action::Exec(c, v) if c == "object.cropImage" => Some(["x", "y", "width", "height"].iter().filter_map(|k| v["frame"][*k].as_f64()).collect()),
             _ => None,
         })
     }
@@ -304,12 +303,12 @@ mod tests {
         assert!(t.claims_key(&cx, ToolKey::Enter));
         // The top-left handle in, then the box dragged left past the image's edge: it stops there.
         drag(&mut t, &cx, (50.0, 60.0), (80.0, 70.0));
-        assert_eq!(t.options()["rect"], json!([80.0, 70.0, 170.0, 90.0]));
+        assert_eq!(t.options()["frame"], json!({"x": 80.0, "y": 70.0, "width": 170.0, "height": 90.0}));
         drag(&mut t, &cx, (150.0, 110.0), (50.0, 110.0));
-        assert_eq!(t.options()["rect"], json!([50.0, 70.0, 170.0, 90.0]));
+        assert_eq!(t.options()["frame"], json!({"x": 50.0, "y": 70.0, "width": 170.0, "height": 90.0}));
         // A handle dragged past the opposite side leaves the box at least a point wide.
         drag(&mut t, &cx, (220.0, 115.0), (0.0, 115.0));
-        assert_eq!(t.options()["rect"], json!([50.0, 70.0, 1.0, 90.0]));
+        assert_eq!(t.options()["frame"], json!({"x": 50.0, "y": 70.0, "width": 1.0, "height": 90.0}));
         drag(&mut t, &cx, (51.0, 115.0), (180.0, 115.0));
         // The outside of the box is dimmed, the box drawn with its handles.
         let ov = t.overlays(&cx);
@@ -319,7 +318,7 @@ mod tests {
         let acts = t.key(&cx, ToolKey::Enter, Mods::default());
         assert_eq!(crop_rect(&acts), Some(vec![50.0, 70.0, 130.0, 90.0]));
         assert_eq!(acts.last(), Some(&Action::SwitchTool("selection".into())));
-        assert!(t.options().get("rect").is_none(), "the next crop starts afresh");
+        assert!(t.options().get("frame").is_none(), "the next crop starts afresh");
         assert!(crop_rect(&t.key(&cx, ToolKey::Enter, Mods::default())).is_none(), "the whole image: nothing to cut");
     }
 
@@ -334,7 +333,7 @@ mod tests {
         assert_eq!(t.key(&cx, ToolKey::Escape, Mods::default()), vec![Action::SwitchTool("selection".into())]);
         assert_eq!(crop_rect(&t.key(&cx, ToolKey::Enter, Mods::default())), Some(vec![0.0, 100.0, 150.0, 100.0]));
         // The Control bar sets the box; it stays within the image.
-        t.set_option("rect", &json!([100, 120, 500, 20]));
+        t.set_option("frame", &json!({"x": 100, "y": 120, "width": 500, "height": 20}));
         assert_eq!(crop_rect(&t.key(&cx, ToolKey::Enter, Mods::default())), Some(vec![100.0, 120.0, 50.0, 20.0]));
         // Nothing selected: no box, and the keys go elsewhere.
         let none = Selection::default();
@@ -345,12 +344,18 @@ mod tests {
     #[test]
     fn crop_box_option_requires_exactly_four_finite_numeric_values() {
         let mut tool = CropImageTool::default();
-        for invalid in [json!([10, "ignored", 20, 30, 40]), json!([10, 20, 30, null, 40]), json!([10, 20, 30, 40, 50]), json!("not a rectangle")] {
-            tool.set_option("rect", &invalid);
-            assert!(tool.options().get("rect").is_none(), "invalid box should reset crop: {invalid}");
+        for invalid in [
+            json!({"x": 10, "y": "ignored", "width": 20, "height": 30}),
+            json!({"x": 10, "y": 20, "width": 30, "height": null}),
+            json!({"x": 10, "y": 20, "width": 30, "height": 40, "depth": 50}),
+            json!({"x": 10, "y": 20, "width": 30}),
+            json!("not a rectangle"),
+        ] {
+            tool.set_option("frame", &invalid);
+            assert!(tool.options().get("frame").is_none(), "invalid box should reset crop: {invalid}");
         }
-        tool.set_option("rect", &json!([10, 20, 30, 40]));
-        assert_eq!(tool.options()["rect"], json!([10.0, 20.0, 30.0, 40.0]));
+        tool.set_option("frame", &json!({"x": 10, "y": 20, "width": 30, "height": 40}));
+        assert_eq!(tool.options()["frame"], json!({"x": 10.0, "y": 20.0, "width": 30.0, "height": 40.0}));
     }
 
     #[test]

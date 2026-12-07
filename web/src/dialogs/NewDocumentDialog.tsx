@@ -4,9 +4,22 @@ import { engineManifest } from '../engine'
 import { announceWritten } from '../io/VectorFileIo'
 import { ChoiceRow, NumberRow, TextRow } from './controls'
 import { DIALOG_BUTTONS, DIALOG_TEST_ID, useDialogPlace } from './DialogFrame'
-import { fromPoints, toPoints, unitAbbreviation, unitDecimals, UNITS } from './units'
+import { fromPixels, toPixels, unitAbbreviation, unitDecimals, unitKey, UNITS } from './units'
 
 /** One preset of `file.newPresets` (sizes in points). */
+/** The English label of each `file.newPresets` category key, which the editor translates. */
+const CATEGORY_LABELS: Readonly<Record<string, string>> = {
+  recent: 'Recent',
+  saved: 'Saved',
+  mobile: 'Mobile',
+  web: 'Web',
+  print: 'Print',
+  filmAndVideo: 'Film & Video',
+  artAndIllustration: 'Art & Illustration',
+  branding: 'Branding',
+  social: 'Social',
+}
+
 export type NewPreset = { name: string; size?: string; width: number; height: number; units: string; orientation?: string; artboards?: number }
 /** `file.newPresets`'s answer: the presets by category (Recent, Saved, Mobile, Web, Print, …). */
 export type NewPresets = { categories: Array<{ name: string; presets: NewPreset[] }> }
@@ -33,14 +46,14 @@ export function NewDocumentDialog({ presets, onClose }: { presets: NewPresets | 
   const { t, phrase, host } = useKitEditor()
   // Categories with presets, Recent and Saved only when they have some.
   const categories = useMemo(() => (presets?.categories ?? []).filter((category) => category.presets.length > 0), [presets])
-  const first = categories.find((category) => category.name === 'Print') ?? categories[0]
+  const first = categories.find((category) => category.name === 'print') ?? categories[0]
   const [name, setName] = useState(() => t('dialog.untitled'))
   const [category, setCategory] = useState(first?.name ?? '')
   const [preset, setPreset] = useState(first?.presets[0]?.name ?? CUSTOM)
   const chosen = categories.find((item) => item.name === category)?.presets.find((item) => item.name === preset) ?? null
-  const [units, setUnits] = useState(chosen?.units ?? 'Points')
-  const [width, setWidth] = useState(chosen?.width ?? 612)
-  const [height, setHeight] = useState(chosen?.height ?? 792)
+  const [units, setUnits] = useState(unitKey(chosen?.units ?? 'pixels'))
+  const [width, setWidth] = useState(chosen?.width ?? 816)
+  const [height, setHeight] = useState(chosen?.height ?? 1056)
   const [artboards, setArtboards] = useState(chosen?.artboards ?? 1)
   const [busy, setBusy] = useState(false)
   const valid = width >= 1 && height >= 1 && width <= 16_383 && height <= 16_383 && Number.isInteger(artboards) && artboards >= 1 && artboards <= 1000
@@ -49,7 +62,7 @@ export function NewDocumentDialog({ presets, onClose }: { presets: NewPresets | 
     if (!next) return
     setWidth(next.width)
     setHeight(next.height)
-    setUnits(next.units)
+    setUnits(unitKey(next.units))
     setArtboards(next.artboards ?? 1)
   }
   const presetsOf = (name: string) => categories.find((item) => item.name === name)?.presets ?? []
@@ -94,7 +107,7 @@ export function NewDocumentDialog({ presets, onClose }: { presets: NewPresets | 
           <ChoiceRow
             label={t('dialog.category')}
             value={category}
-            choices={categories.map((item) => [item.name, phrase(item.name)] as const)}
+            choices={categories.map((item) => [item.name, phrase(CATEGORY_LABELS[item.name] ?? item.name)] as const)}
             onChange={(next) => {
               setCategory(next)
               choose(presetsOf(next)[0] ?? null)
@@ -109,8 +122,8 @@ export function NewDocumentDialog({ presets, onClose }: { presets: NewPresets | 
           onChange={(next) => choose(presetsOf(category).find((item) => item.name === next) ?? null)}
           testId="vector-dialog-preset"
         />
-        <NumberRow label={t('dialog.width')} value={fromPoints(width, units)} min={0} max={1_000_000} decimals={decimals} unit={unit} onChange={(next) => { setPreset(CUSTOM); setWidth(toPoints(next ?? 0, units)) }} testId="vector-dialog-width" />
-        <NumberRow label={t('dialog.height')} value={fromPoints(height, units)} min={0} max={1_000_000} decimals={decimals} unit={unit} onChange={(next) => { setPreset(CUSTOM); setHeight(toPoints(next ?? 0, units)) }} testId="vector-dialog-height" />
+        <NumberRow label={t('dialog.width')} value={fromPixels(width, units)} min={0} max={1_000_000} decimals={decimals} unit={unit} onChange={(next) => { setPreset(CUSTOM); setWidth(toPixels(next ?? 0, units)) }} testId="vector-dialog-width" />
+        <NumberRow label={t('dialog.height')} value={fromPixels(height, units)} min={0} max={1_000_000} decimals={decimals} unit={unit} onChange={(next) => { setPreset(CUSTOM); setHeight(toPixels(next ?? 0, units)) }} testId="vector-dialog-height" />
         <ChoiceRow label={t('dialog.units')} value={units} choices={UNITS.map((item) => [item, t(`unit.${item}`)] as const)} onChange={setUnits} testId="vector-dialog-units" />
         <ChoiceRow
           label={t('dialog.orientation')}

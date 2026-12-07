@@ -134,14 +134,16 @@ pub struct BlendDefaults {
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum EnvelopeKind {
     /// One of the 15 warp styles (`arc`, `arcLower`, … — see [`WarpStyle::from_id`]); bend and
-    /// distortions in percent (-100..100).
+    /// distortions in percent (-100..100), stored as ratios (-1..1).
     Warp {
         style: String,
-        #[serde(default)]
+        #[serde(default, with = "crate::stored::percent")]
         bend: f64,
-        #[serde(default)]
+        /// Horizontal distortion (stored as `horizontalDistortion`).
+        #[serde(default, rename = "horizontalDistortion", with = "crate::stored::percent")]
         h: f64,
-        #[serde(default)]
+        /// Vertical distortion (stored as `verticalDistortion`).
+        #[serde(default, rename = "verticalDistortion", with = "crate::stored::percent")]
         v: f64,
         #[serde(default = "yes")]
         horizontal: bool,

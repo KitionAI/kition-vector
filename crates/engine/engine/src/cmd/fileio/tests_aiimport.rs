@@ -35,7 +35,9 @@ fn check_sample(s: &Session) {
     let doc = &s.doc().unwrap().doc;
     assert_eq!(names(&doc.layers), ["Art", "Hidden"]);
     assert_eq!(doc.artboards.len(), 1);
-    assert_eq!(doc.artboards[0].rect, kition_vector_geom::Rect::new(0.0, 0.0, 200.0, 100.0));
+    // The file's points in pixels (0.75 pt each).
+    let px = 1.0 / kition_vector_doc::PT_PER_PX;
+    assert_eq!(doc.artboards[0].rect, kition_vector_geom::Rect::new(0.0, 0.0, 200.0 * px, 100.0 * px));
     let art = doc.layers[0].children().unwrap();
     assert_eq!(names(art), ["Pair", "Ring", "Window"]);
     let pair = art[0].children().unwrap();
@@ -139,8 +141,9 @@ fn fit_to_artwork_bounds_leaves_out_the_hidden_art_and_guides_the_editing_data_h
     assert_eq!(kids.len(), 3, "{r}");
     assert!(!kids[1].visible && matches!(kids[2].kind, NodeKind::Path { guide: true, .. }));
     s.execute("artboard.fitToArt", &json!({})).unwrap();
-    // The square, 50 to 90 down the 100-point page.
-    assert_eq!(s.doc().unwrap().doc.artboards[0].rect, kition_vector_geom::Rect::new(10.0, 50.0, 50.0, 90.0));
+    // The square, 50 to 90 pt down the 100-point page, in pixels.
+    let px = 1.0 / kition_vector_doc::PT_PER_PX;
+    assert_eq!(s.doc().unwrap().doc.artboards[0].rect, kition_vector_geom::Rect::new(10.0 * px, 50.0 * px, 50.0 * px, 90.0 * px));
 }
 
 #[test]

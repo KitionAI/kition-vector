@@ -23,7 +23,7 @@ use kition_vector_geom::Rect;
 use serde_json::{Value, json};
 
 use super::edit::selected_roots;
-use super::opacitymask::percent;
+use super::opacitymask::ratio;
 use super::paint::paint_from;
 use super::*;
 use super::{AppearanceAttrs, EyedropperAttrs, FillAttrs, StrokeAttrs};
@@ -72,7 +72,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Appearance Item",
             [],
             None,
-            "{index: paint-order item index, ids? (default: the selection), target?: \"object\"|\"contents\", opacity?: 0..100, blend?: name, visible?: bool, weight?: pt (strokes), color?|none?|swatch?|gradient? (as paint.setFill)} edit one fill/stroke of each target object's own appearance stack",
+            "{index: paint-order item index, ids? (default: the selection), target?: \"object\"|\"contents\", opacity?: 0..1, blend?: name, hidden?: bool, weight?: px (strokes), color?|none?|swatch?|gradient? (as paint.setFill)} edit one fill/stroke of each target object's own appearance stack",
             has_doc,
             set_item
         ),
@@ -153,7 +153,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Move Appearance",
             [],
             None,
-            "{source: id, target: id, copy?: bool} give `target` (a layer, group or object) the appearance (fills, strokes, effects) and transparency (opacity, blend mode, isolation, knockout) of `source`, as dragging a target circle onto another in the Layers panel does; the source is left with a cleared appearance (as appearance.clear) unless `copy` (Alt-drag). Opacity masks stay; placed gradients keep their place relative to each object's bounds → {source, target}",
+            "{source: id, id, copy?: bool} give `id` (a layer, group or object) the appearance (fills, strokes, effects) and transparency (opacity, blend mode, isolation, knockout) of `source`, as dragging a target circle onto another in the Layers panel does; the source is left with a cleared appearance (as appearance.clear) unless `copy` (Alt-drag). Opacity masks stay; placed gradients keep their place relative to each object's bounds → {source, id}",
             has_doc,
             transfer
         ),
@@ -451,9 +451,9 @@ fn clear(n: &mut Node) {
 fn transfer(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "appearance.transfer";
     let source = id_param(p, "source")?.ok_or_else(|| bad(C, "missing `source` id"))?;
-    let target = id_param(p, "target")?.ok_or_else(|| bad(C, "missing `target` id"))?;
+    let target = id_param(p, "id")?.ok_or_else(|| bad(C, "missing `id`"))?;
     if source == target {
-        return Err(bad(C, "`source` and `target` are the same object"));
+        return Err(bad(C, "`source` and `id` are the same object"));
     }
     let copy = bool_or(p, "copy", false);
     s.edit(if copy { "Copy Appearance" } else { "Move Appearance" }, |d, _| {
@@ -476,7 +476,7 @@ fn transfer(s: &mut Session, p: &Value) -> Result<Value> {
         Ok(())
     })?;
     s.active_appearance_item = None;
-    Ok(json!({ "source": source.0, "target": target.0 }))
+    Ok(json!({ "source": source.0, "id": target.0 }))
 }
 
 /// A group or layer (no fill or stroke rows of its own unless added).
@@ -549,12 +549,12 @@ fn set_item(s: &mut Session, p: &Value) -> Result<Value> {
                 *pp = super::gradient::place_paint(pa, p, bounds);
             }
             if let Some(o) = p.get("opacity").and_then(Value::as_f64) {
-                *op = percent(o);
+                *op = ratio(o);
             }
             if let Some(b) = blend {
                 *bl = b;
             }
-            if let Some(v) = p.get("visible").and_then(Value::as_bool) {
+            if let Some(v) = p.get("hidden").and_then(Value::as_bool).map(|h| !h) {
                 *vis = v;
             }
         }

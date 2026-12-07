@@ -13,7 +13,7 @@ use super::*;
 
 /// Point type "HELLO" (48 pt) at (430, 400), attached to the right plane.
 fn persp_text(s: &mut Session) -> NodeId {
-    let r = s.execute("text.add", &json!({"x": 430, "y": 400, "text": "HELLO", "size": 48})).unwrap();
+    let r = s.execute("text.add", &json!({"x": 430, "y": 400, "text": "HELLO", "fontSize": 48})).unwrap();
     let id = NodeId(r["id"].as_u64().unwrap());
     s.execute("perspective.attach", &json!({"ids": [id.0], "plane": "right"})).unwrap();
     id
@@ -189,7 +189,7 @@ fn release_keeps_the_look_of_type_in_perspective() {
 #[test]
 fn flare_spiral_and_polar_grid_draw_in_perspective() {
     let (mut s, _) = persp_session();
-    s.execute("perspective.grid.show", &json!({"visible": true})).unwrap();
+    s.execute("perspective.grid.show", &json!({"hidden": false})).unwrap();
     s.execute("perspective.plane.set", &json!({"plane": "left"})).unwrap();
     for (tool, pts) in [("spiral", [(300.0, 380.0), (320.0, 390.0), (330.0, 400.0)]), ("polarGrid", [(250.0, 350.0), (280.0, 380.0), (300.0, 410.0)])]
     {
@@ -208,7 +208,7 @@ fn flare_spiral_and_polar_grid_draw_in_perspective() {
 #[test]
 fn click_to_size_dialogs_draw_on_the_active_plane_in_plane_units() {
     let (mut s, _) = persp_session();
-    s.execute("perspective.grid.show", &json!({"visible": true})).unwrap();
+    s.execute("perspective.grid.show", &json!({"hidden": false})).unwrap();
     s.execute("perspective.plane.set", &json!({"plane": "right"})).unwrap();
     let at = Point::new(470.0, 300.0);
     let (cmd, p) = crate::perspective_click(&s, "shape.rectangle", &json!({"x": at.x, "y": at.y, "width": 50, "height": 30}), at).unwrap();

@@ -19,13 +19,14 @@ use super::entity::{Alpha, Col, Converter, Geom, InsertItem, Item, Lw, Props, Sp
 use super::reader::{Drawing, LayoutDef};
 use crate::{CAP_HEIGHT, MAX_NEST};
 
-/// Points per millimetre.
-const PT_PER_MM: f64 = 72.0 / 25.4;
-/// The stroke weight of lineweight 0 (CAD apps draw it one device pixel wide), in points.
-const THINNEST: f64 = 0.25;
+/// Drawing pixels (96 an inch) per millimetre.
+const PX_PER_MM: f64 = 96.0 / 25.4;
+/// The stroke weight of lineweight 0 (CAD apps draw it one device pixel wide): a quarter point, in
+/// pixels.
+const THINNEST: f64 = 0.25 / kition_vector_doc::PT_PER_PX;
 /// The most objects an import makes.
 const MAX_NODES: usize = 2_000_000;
-/// How far from the origin art may lie (points): the canvas.
+/// How far from the origin art may lie (pixels): the canvas.
 pub(crate) const MAX_EXTENT: f64 = 4.0e6;
 
 const NESTED: &str = "blocks nested more than 8 deep, or inside themselves, are left out";
@@ -65,22 +66,22 @@ pub(crate) struct Build<'d, 'a> {
     warnings: Vec<String>,
 }
 
-/// The unit of `$INSUNITS` code `code` in points (0, unitless: none).
-pub(crate) fn insunits_points(code: i64) -> Option<f64> {
-    let m = 72.0 / 0.0254;
+/// The unit of `$INSUNITS` code `code` in drawing pixels, 96 an inch (0, unitless: none).
+pub(crate) fn insunits_px(code: i64) -> Option<f64> {
+    let m = 96.0 / 0.0254;
     // The US survey foot: exactly 1200/3937 m.
     let survey_ft = m * 1200.0 / 3937.0;
     Some(match code {
-        1 => 72.0,
-        2 => 864.0,
-        3 => 72.0 * 63_360.0,
-        4 => PT_PER_MM,
-        5 => PT_PER_MM * 10.0,
+        1 => 96.0,
+        2 => 1152.0,
+        3 => 96.0 * 63_360.0,
+        4 => PX_PER_MM,
+        5 => PX_PER_MM * 10.0,
         6 => m,
         7 => m * 1e3,
-        8 => 72e-6,
-        9 => 72e-3,
-        10 => 2592.0,
+        8 => 96e-6,
+        9 => 96e-3,
+        10 => 3456.0,
         11 => m * 1e-10,
         12 => m * 1e-9,
         13 => m * 1e-6,
@@ -125,7 +126,7 @@ impl<'d, 'a> Build<'d, 'a> {
         }
     }
 
-    /// Import `layout`; `natural` and `ratio` are points per drawing unit in the drawing's own
+    /// Import `layout`; `natural` and `ratio` are pixels per drawing unit in the drawing's own
     /// unit and at the scale asked for (fitting computes its own).
     pub fn run(mut self, layout: &LayoutDef, natural: f64, ratio: f64) -> Result<(Document, Vec<String>), String> {
         let items = self.conv.items(&self.d.layout_records(layout));
@@ -188,7 +189,7 @@ impl<'d, 'a> Build<'d, 'a> {
         if !fits {
             let (w, h) = (b.width() * k, b.height() * k);
             return Err(format!(
-                "at this scale the drawing is {w:.0} × {h:.0} pt, more than the canvas holds: choose a smaller scale or fit it to the artboard"
+                "at this scale the drawing is {w:.0} × {h:.0} px, more than the canvas holds: choose a smaller scale or fit it to the artboard"
             ));
         }
         Ok((k, size, offset))
@@ -358,7 +359,7 @@ impl<'d, 'a> Build<'d, 'a> {
         }
     }
 
-    /// A dash pattern in points for `linetype` drawn `scale` points per drawing unit.
+    /// A dash pattern in pixels for `linetype` drawn `scale` pixels per drawing unit.
     fn dash(&self, linetype: &str, p: &Props, scale: f64) -> Option<(Dash, bool)> {
         let pattern = self.d.linetypes.get(linetype)?;
         let k = self.d.header.ltscale * p.ltscale * scale;
@@ -458,7 +459,7 @@ impl<'d, 'a> Build<'d, 'a> {
             } else if lw == 0 {
                 THINNEST
             } else {
-                f64::from(lw) / 100.0 * PT_PER_MM * self.lw_scale
+                f64::from(lw) / 100.0 * PX_PER_MM * self.lw_scale
             };
             let mut ap = Appearance::basic(Paint::None, paint, w);
             if let Some(AppearanceItem::Stroke(s)) = ap.items.last_mut()
@@ -494,7 +495,7 @@ impl<'d, 'a> Build<'d, 'a> {
     }
 
     fn text(&mut self, t: &TextItem, p: &Props, map: Affine, inh: &Inherit) -> Option<Node> {
-        // Text space is y-down points; the item's is y-up drawing units.
+        // Text space is y-down pixels; the item's is y-up drawing units.
         let m = map * t.xf * Affine::FLIP_Y;
         let s = m.determinant().abs().sqrt();
         if !(s > 1e-12 && s.is_finite()) {
@@ -596,7 +597,7 @@ impl<'d, 'a> Build<'d, 'a> {
 }
 
 /// Fit text stretched or squeezed across, aligned text scaled as a whole, to run its span
-/// (`s`: points per drawing unit), measured in the font it is set in.
+/// (`s`: pixels per drawing unit), measured in the font it is set in.
 fn fill_span(obj: &mut TextObject, span: Span, s: f64) {
     let layout = kition_vector_text::layout(kition_vector_text::FontDb::global(), obj);
     let natural = layout.lines.iter().map(|l| l.x1 - l.x0).fold(0.0, f64::max);

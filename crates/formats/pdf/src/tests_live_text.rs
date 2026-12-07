@@ -55,11 +55,12 @@ fn lines_of_text_in_installed_fonts_come_in_as_point_type() {
     let first = t.iter().find(|t| t.plain_text() == "Gagaku Concert").unwrap();
     let st = first.first_style();
     assert_eq!((st.font_family.as_str(), st.font_style.as_str()), ("Source Sans 3", "Regular"));
-    assert!((st.size - 24.0).abs() < 0.01);
+    // The file's points in the drawing's pixels (0.75 pt each).
+    assert!((st.size - 24.0 / 0.75).abs() < 0.01);
     let origin = first.xf * kurbo::Point::ZERO;
-    assert!((origin.x - 20.0).abs() < 0.01 && (origin.y - 50.0).abs() < 0.01, "on the PDF's baseline: {origin:?}");
+    assert!((origin.x - 20.0 / 0.75).abs() < 0.01 && (origin.y - 50.0 / 0.75).abs() < 0.01, "on the PDF's baseline: {origin:?}");
     assert!(st.tracking.abs() <= 1.0, "set as Kition Vector sets it: {}", st.tracking);
-    assert!(t.iter().any(|t| t.plain_text() == "Hall A" && (t.first_style().size - 12.0).abs() < 0.01));
+    assert!(t.iter().any(|t| t.plain_text() == "Hall A" && (t.first_style().size - 12.0 / 0.75).abs() < 0.01));
     assert!(!r.warnings.iter().any(|w| w.contains("outlines")), "{:?}", r.warnings);
 }
 
@@ -96,7 +97,7 @@ fn letter_spacing_in_the_pdf_becomes_tracking() {
     assert_eq!(t.len(), 1, "{t:?}");
     assert_eq!(t[0].plain_text(), "Wide");
     assert!((t[0].first_style().tracking - 100.0).abs() <= 1.0, "2 pt at 20 pt = 100/1000 em: {}", t[0].first_style().tracking);
-    let expected = (x - 2.0 - 20.0) as f64 + 2.0;
+    let expected = ((x - 2.0 - 20.0) as f64 + 2.0) / 0.75;
     assert!((ink_width(&t[0]) - expected).abs() < 0.3, "{} vs {expected}", ink_width(&t[0]));
 }
 

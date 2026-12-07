@@ -44,12 +44,11 @@
 //!
 //! ## Import approximations
 //!
-//! * One CSS pixel (user unit) is one point, as on export, and absolute lengths (`in`, `cm`, `mm`,
-//!   `pt`, `pc`) keep their physical size (72 pt per inch): `font-size="12pt"` is 12 pt. A root
-//!   `width`/`height` in absolute units keeps its physical size, so a 210 mm SVG opens on a 210 mm
-//!   artboard, its user units being CSS pixels of it (96 per inch), the other side's too when only
-//!   one is absolute. The document's units follow the unit of the root `width` (pixels when it has
-//!   none).
+//! * One CSS pixel (user unit) is one pixel of the drawing, as on export, and absolute lengths
+//!   (`in`, `cm`, `mm`, `pt`, `pc`) keep their physical size (96 px per inch): `font-size="12pt"`
+//!   is 16 px. A root `width`/`height` in absolute units keeps its physical size, so a 210 mm SVG
+//!   opens on a 210 mm artboard, its user units being CSS pixels of it. The document's units follow
+//!   the unit of the root `width` (pixels when it has none).
 //! * `<mask>` imports as a luminance opacity mask; a mask we exported keeps its options and art
 //!   (its `data-kition-vector-mask="noclip invert"` lists the options that differ from clipping and
 //!   not inverted). Nested clip paths (`<clipPath clip-path>`) are clip groups in clip groups.

@@ -7,7 +7,7 @@ use super::Unit;
 fn every_unit_round_trips_through_its_field_text() {
     for u in Unit::ALL {
         // Field text keeps three decimals of the unit: half a step is the most a round trip loses.
-        let tol = 0.0005 * u.points() + 1e-9;
+        let tol = 0.0005 * u.px() + 1e-9;
         for pt in [0.0, 1.0, 12.5, 72.0, 100.0, 595.28, 1234.5678, -36.0] {
             let shown = u.format(pt);
             let back = u.parse(&shown).unwrap_or_else(|| panic!("{u:?} can't read back `{shown}`"));
@@ -23,14 +23,14 @@ fn every_unit_round_trips_through_its_field_text() {
 
 #[test]
 fn typed_units_win_over_the_fields_unit() {
-    let mm = 72.0 / 25.4;
+    let mm = 96.0 / 25.4;
     assert_eq!(Unit::Millimeters.parse("10"), Some(10.0 * mm));
-    assert_eq!(Unit::Millimeters.parse("12 pt"), Some(12.0));
-    assert_eq!(Unit::Millimeters.parse("1in"), Some(72.0));
+    assert_eq!(Unit::Millimeters.parse("12 pt"), Some(16.0));
+    assert_eq!(Unit::Millimeters.parse("1in"), Some(96.0));
     assert_eq!(Unit::Points.parse("5 mm"), Some(5.0 * mm));
-    assert_eq!(Unit::Centimeters.parse("2p6"), Some(30.0));
+    assert_eq!(Unit::Centimeters.parse("2p6"), Some(40.0));
     assert_eq!(Unit::Millimeters.parse("10+5"), Some(15.0 * mm));
-    assert_eq!(Unit::Inches.parse("1 + 36 pt"), Some(108.0));
+    assert_eq!(Unit::Inches.parse("1 + 36 pt"), Some(144.0));
     assert_eq!(Unit::Pixels.parse("-4"), Some(-4.0));
 }
 
@@ -57,12 +57,13 @@ fn units_are_named_by_label_key_or_suffix() {
 
 #[test]
 fn readouts_show_two_decimals() {
-    assert_eq!(Unit::Points.readout(15.0), "15.00 pt");
-    assert_eq!(Unit::Millimeters.readout(72.0), "25.40 mm");
-    assert_eq!(Unit::Inches.readout(-36.0), "-0.50 in");
-    assert_eq!(Unit::Millimeters.number(1.0), "0.3528");
+    assert_eq!(Unit::Points.readout(20.0), "15.00 pt");
+    assert_eq!(Unit::Pixels.readout(15.0), "15.00 px");
+    assert_eq!(Unit::Millimeters.readout(96.0), "25.40 mm");
+    assert_eq!(Unit::Inches.readout(-48.0), "-0.50 in");
+    assert_eq!(Unit::Millimeters.number(1.0), "0.2646");
     // Four decimals for the large units, three for the small ones.
-    assert_eq!(Unit::Inches.number(0.5616), "0.0078");
-    assert_eq!((Unit::Inches.number(595.2756), Unit::Points.number(595.2756)), ("8.2677".into(), "595.276".into()));
+    assert_eq!(Unit::Inches.number(0.7488), "0.0078");
+    assert_eq!((Unit::Inches.number(793.7008), Unit::Points.number(793.7008)), ("8.2677".into(), "595.276".into()));
     assert_eq!(Unit::Points.number(-0.00001), "0");
 }

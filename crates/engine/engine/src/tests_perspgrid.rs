@@ -61,9 +61,10 @@ fn define_sets_the_grid_from_the_dialog_fields_in_one_undo_step() {
     assert_eq!(undo_len(&s), n + 1);
     assert_eq!(r["units"], json!("inches"));
     let g = grid(&s);
-    assert!(near(g.cell, 36.0) && near(g.origin[1] - g.horizon, 144.0));
+    // Inches are 96 px.
+    assert!(near(g.cell, 48.0) && near(g.origin[1] - g.horizon, 192.0));
     let st = g.station();
-    assert!(near(st.distance, 288.0) && near(st.x, before.station().x), "the viewer stays put");
+    assert!(near(st.distance, 384.0) && near(st.x, before.station().x), "the viewer stays put");
     assert!(near(g.viewing_angle(), 30.0));
     assert_eq!((g.left_color, g.opacity, g.name.as_str()), (Rgb([0, 255, 0]), 75.0, ""), "no longer the preset");
     // Unchanged fields leave the grid alone: no undo step.
@@ -90,7 +91,8 @@ fn define_switches_the_type_around_the_station_point() {
     assert!(near(g.vp_left, st.x) && near(g.distance, st.distance), "one-point looks straight at the station's centre of vision");
     run(&mut s, "perspective.grid.define", json!({"kind": 3, "thirdVp": [0, 500]}));
     let g = grid(&s);
-    assert!(near(g.vp_vertical[0], g.station().x) && near(g.horizon - g.vp_vertical[1], 500.0));
+    // In Define Grid's points: 500 pt is 666.67 px.
+    assert!(near(g.vp_vertical[0], g.station().x) && near(g.horizon - g.vp_vertical[1], 500.0 * 96.0 / 72.0));
 }
 
 #[test]
@@ -402,7 +404,7 @@ fn the_plane_widget_stays_on_screen_and_takes_clicks_with_any_tool() {
     assert!(s.doc().unwrap().selection.is_empty());
     assert_eq!(undo_len(&s), n);
     // A hidden grid takes no clicks; choosing a perspective tool shows it.
-    run(&mut s, "perspective.grid.show", json!({"visible": false}));
+    run(&mut s, "perspective.grid.show", json!({"hidden": true}));
     let q = face(&s, view, WidgetCorner::TopLeft, Plane::Ground);
     click(&mut s, q, view);
     assert_eq!(grid(&s).plane, Plane::Right);

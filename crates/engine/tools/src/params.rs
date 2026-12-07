@@ -24,7 +24,7 @@ pub fn stops_json(stops: &[GradientStop]) -> Value {
                 let mut v = json!({"offset": s.offset, "color": color_json(&s.color), "opacity": s.opacity, "midpoint": s.midpoint});
                 if let Some(n) = &s.swatch {
                     v["swatch"] = json!(n);
-                    v["tint"] = json!(s.tint * 100.0);
+                    v["tint"] = json!(s.tint);
                 }
                 v
             })
@@ -47,18 +47,19 @@ pub fn freeform_json(f: &Freeform) -> Value {
 }
 
 /// A gradient paint as the `gradient` param of `paint.setFill` / `swatch.new`: kind, stops (with
-/// opacity and midpoint), angle, the linked swatch and, once placed, the vector, aspect (%) and
+/// opacity and midpoint), angle, the linked swatch and, once placed, the vector, aspect (a ratio) and
 /// focal point, and the freeform points.
 pub fn gradient_params(g: &GradientPaint) -> Value {
     let mut v = json!({
         "kind": g.gradient.kind.label().to_lowercase(),
-        "angle": g.angle,
+        // Clockwise (from x+ toward y+), as the commands take it; kept counter-clockwise.
+        "angle": 0.0 - g.angle,
         "stops": stops_json(&g.gradient.stops),
     });
     if let Some(geom) = g.geom {
         v["start"] = json!([geom.start.x, geom.start.y]);
         v["end"] = json!([geom.end.x, geom.end.y]);
-        v["aspect"] = json!(geom.aspect * 100.0);
+        v["aspect"] = json!(geom.aspect);
         if let Some(f) = geom.focal {
             v["focal"] = json!([f.x, f.y]);
         }
@@ -88,13 +89,13 @@ mod tests {
         g.geom = Some(GradientGeom { start: Point::new(1.0, 2.0), end: Point::new(3.0, 4.0), aspect: 0.5, focal: None });
         g.swatch = Some("Sky".into());
         let v = gradient_params(&g);
-        assert_eq!((v["start"].clone(), v["end"].clone(), v["aspect"].clone()), (json!([1.0, 2.0]), json!([3.0, 4.0]), json!(50.0)));
+        assert_eq!((v["start"].clone(), v["end"].clone(), v["aspect"].clone()), (json!([1.0, 2.0]), json!([3.0, 4.0]), json!(0.5)));
         assert_eq!(v["swatch"], "Sky");
         assert!(v["stops"][0].get("swatch").is_none(), "unlinked stops carry no link");
         g.gradient.stops[1].swatch = Some("Ink".into());
         g.gradient.stops[1].tint = 0.25;
         let v = gradient_params(&g);
-        assert_eq!((v["stops"][1]["swatch"].clone(), v["stops"][1]["tint"].clone()), (json!("Ink"), json!(25.0)));
+        assert_eq!((v["stops"][1]["swatch"].clone(), v["stops"][1]["tint"].clone()), (json!("Ink"), json!(0.25)));
         assert_eq!(color_json(&Color::gray(0.25)), json!({"gray": 0.25}));
     }
 }

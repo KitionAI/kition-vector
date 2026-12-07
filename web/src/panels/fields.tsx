@@ -30,7 +30,7 @@ export function PanelNumber({
   min = -Infinity,
   max = Infinity,
   step = 1,
-  pointsPerUnit = 1,
+  pixelsPerUnit = 1,
   lengths = false,
   placeholder,
   onSet,
@@ -49,8 +49,8 @@ export function PanelNumber({
   min?: number
   max?: number
   step?: number
-  /** Points in one of the field's units, for the lengths typed with a unit. */
-  pointsPerUnit?: number
+  /** Pixels in one of the field's units, for the lengths typed with a unit. */
+  pixelsPerUnit?: number
   /** Whether the field is a length (units may be typed). */
   lengths?: boolean
   placeholder?: string
@@ -76,7 +76,7 @@ export function PanelNumber({
       unit={unit}
       precision={decimals}
       format={(shown) => formatNumber(shown, decimals)}
-      parse={(text) => evaluate(text, pointsPerUnit, lengths)}
+      parse={(text) => evaluate(text, pixelsPerUnit, lengths)}
       min={Number.isFinite(min) ? min : undefined}
       max={Number.isFinite(max) ? max : undefined}
       step={step}

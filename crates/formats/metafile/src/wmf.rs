@@ -58,10 +58,10 @@ pub(crate) fn is_wmf(bytes: &[u8]) -> bool {
     placeable || (matches!(u16_at(0), Some(1 | 2)) && u16_at(2) == Some(9) && matches!(u16_at(4), Some(0x0100 | 0x0300)))
 }
 
-/// The logical units an inch for a picture `w` × `h` points: the most, up to 1440, that keep its
-/// size within 16 bits.
+/// The logical units an inch for a picture `w` × `h` drawing pixels (96 an inch): the most, up to
+/// 1440, that keep its size within 16 bits.
 pub(crate) fn units_per_inch(w: f64, h: f64) -> u16 {
-    let side_in = w.max(h) / 72.0;
+    let side_in = w.max(h) / 96.0;
     let fit = if side_in > 0.0 { (MAX_I16 / side_in).floor() } else { MAX_INCH };
     fit.clamp(1.0, MAX_INCH) as u16
 }
@@ -124,7 +124,7 @@ struct Writer {
 /// Write `ops` (curves flattened, no clips) as a placeable WMF of `region` (document space).
 pub(crate) fn write(ops: &[Op], region: Rect, warnings: &mut Vec<String>) -> Vec<u8> {
     let inch = units_per_inch(region.width(), region.height());
-    let k = f64::from(inch) / 72.0;
+    let k = f64::from(inch) / 96.0;
     let size = |v: f64| (v * k).round().clamp(1.0, MAX_I16) as i16;
     let (w, h) = (size(region.width()), size(region.height()));
     let mut wr = Writer {

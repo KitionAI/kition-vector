@@ -13,7 +13,7 @@ export function useProxies(info: VectorInfo): Proxies | null {
   return useEngineQuery<Proxies>('paint.proxies', {}, stateKey(info))
 }
 
-/** The selection's opacity (0 to 100) and blending mode (`transparency.info`; null where they differ). */
+/** The selection's opacity (a ratio, 0 to 1) and blending mode (`transparency.info`; null where they differ). */
 export function useTransparency(info: VectorInfo): { opacity: number | null; blend: string | null } | null {
   return useEngineQuery<{ opacity: number | null; blend: string | null }>('transparency.info', {}, stateKey(info))
 }

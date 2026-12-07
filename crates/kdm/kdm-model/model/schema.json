@@ -36,7 +36,7 @@
               "optional": true
             },
             "variables": { "type": "Variables", "optional": true },
-            "grid": { "members": { "spacing": { "unit": "pt" }, "subdivisions": { "kind": "integer" } }, "description": "The grid." },
+            "grid": { "members": { "spacing": { "unit": "px" }, "subdivisions": { "kind": "integer" } }, "description": "The grid." },
             "rasterEffectsPpi": { "kind": "number", "description": "The resolution of raster effects, pixels per inch." },
             "unknown": { "type": "KitData", "optional": true },
             "pageIsolate": { "kind": "boolean", "optional": true },
@@ -91,7 +91,7 @@
       "fields": {
         "id": { "kind": "integer", "readOnly": true, "optional": true },
         "name": { "kind": "string", "optional": true },
-        "visible": { "kind": "boolean", "optional": true, "label": "shown" },
+        "hidden": { "kind": "boolean", "optional": true, "label": "hidden" },
         "locked": { "kind": "boolean", "optional": true, "label": "locked" },
         "appearance": { "kind": "json", "optional": true, "type": "Appearance" },
         "props": { "kind": "json", "optional": true, "type": "NodeProps" },
@@ -102,17 +102,17 @@
             "fontFamily": { "expand": "after", "kind": "string", "description": "The font family." },
             "fontStyle": { "expand": "after", "kind": "string", "description": "The style in the family." },
             "fontVersion": { "expand": "after", "kind": "string", "description": "The installed version of the font." },
-            "size": { "expand": "after", "unit": "pt", "description": "The type size." },
-            "leading": { "expand": "after", "unit": "pt", "description": "Left out: Auto (120% of the size)." },
+            "fontSize": { "expand": "after", "unit": "px", "description": "The type size." },
+            "leading": { "expand": "after", "unit": "px", "description": "Left out: Auto (120% of the size)." },
             "tracking": { "expand": "after", "type": "EmThousandths" },
             "kerning": { "expand": "after", "type": "EmThousandths", "description": "Manual kerning; left out: from the font's metrics." },
-            "baselineShift": { "expand": "after", "unit": "pt" },
-            "hScale": { "expand": "after", "type": "Percent" },
-            "vScale": { "expand": "after", "type": "Percent" },
-            "rotation": { "expand": "after", "unit": "deg", "description": "Counter-clockwise." },
+            "baselineShift": { "expand": "after", "unit": "px" },
+            "hScale": { "expand": "after", "unit": "ratio" },
+            "vScale": { "expand": "after", "unit": "ratio" },
+            "rotation": { "expand": "after", "unit": "deg", "description": "Clockwise: from x+ toward y+ on the y-down page." },
             "fill": { "expand": "after", "type": "Paint" },
             "stroke": { "expand": "after", "type": "Paint" },
-            "strokeWidth": { "expand": "after", "unit": "pt" },
+            "strokeWidth": { "expand": "after", "unit": "px" },
             "underline": { "expand": "after", "kind": "boolean" },
             "strikethrough": { "expand": "after", "kind": "boolean" },
             "allCaps": { "expand": "after", "kind": "boolean" },
@@ -125,15 +125,15 @@
             "strokeMiterLimit": { "expand": "after", "type": "Multiple", "description": "A multiple of the stroke weight." },
             "strokeDash": { "expand": "after", "type": "Dash" },
             "position": { "expand": "after", "type": "CharPosition" },
-            "smallCaps": { "expand": "after", "type": "Percent", "description": "Of the type size." },
+            "smallCaps": { "expand": "after", "unit": "ratio", "description": "Of the type size." },
             "charAlign": { "expand": "after", "values": ["romanBaseline", "emBoxTop", "emBoxCenter", "emBoxBottom", "icfTop", "icfBottom"] },
             "paraJustify": { "expand": "none", "values": ["auto", "left", "center", "right", "justifyLeft", "justifyCenter", "justifyRight", "justifyAll"] },
             "paraJustifyAuto": { "expand": "none", "kind": "boolean" },
-            "paraLeftIndent": { "expand": "none", "unit": "pt" },
-            "paraRightIndent": { "expand": "none", "unit": "pt" },
-            "paraFirstLineIndent": { "expand": "none", "unit": "pt" },
-            "paraSpaceBefore": { "expand": "none", "unit": "pt" },
-            "paraSpaceAfter": { "expand": "none", "unit": "pt" },
+            "paraLeftIndent": { "expand": "none", "unit": "px" },
+            "paraRightIndent": { "expand": "none", "unit": "px" },
+            "paraFirstLineIndent": { "expand": "none", "unit": "px" },
+            "paraSpaceBefore": { "expand": "none", "unit": "px" },
+            "paraSpaceAfter": { "expand": "none", "unit": "px" },
             "paraHyphenate": { "expand": "none", "kind": "boolean" },
             "paraComposer": { "expand": "none", "values": ["singleLine", "everyLine"] },
             "paraTabs": { "expand": "none", "items": { "type": "TabStop" } },
@@ -154,7 +154,7 @@
       "label": "props.name",
       "fields": {
         "id": { "kind": "integer", "readOnly": true, "optional": true },
-        "rect": { "kind": "json", "optional": true, "type": "Rect" },
+        "frame": { "kind": "json", "optional": true, "type": "Frame" },
         "props": {
           "kind": "json",
           "optional": true,
@@ -254,13 +254,13 @@
           "kind": "json",
           "optional": true,
           "members": {
-            "tile": { "type": "Rect", "description": "The tile, in the art's space." },
+            "tile": { "type": "Frame", "description": "The tile, in the art's space." },
             "tileType": { "type": "TileType" },
             "art": { "items": { "type": "Art" } },
             "overlap": { "members": { "rightInFront": { "kind": "boolean" }, "bottomInFront": { "kind": "boolean" } } },
             "sizeTileToArt": { "kind": "boolean" },
-            "hSpacing": { "unit": "pt" },
-            "vSpacing": { "unit": "pt" },
+            "hSpacing": { "unit": "px" },
+            "vSpacing": { "unit": "px" },
             "copies": { "kind": "integer", "description": "Pattern editing's copies per side." },
             "dimCopies": { "unit": "ratio", "description": "The opacity of pattern editing's copies." },
             "showTileEdge": { "kind": "boolean" },
@@ -274,7 +274,7 @@
       "toolId": { "field": "id" },
       "fields": {
         "id": { "kind": "integer", "readOnly": true, "optional": true },
-        "props": { "kind": "json", "optional": true, "members": { "rect": { "type": "Rect" }, "options": { "type": "SliceOptions", "optional": true } } }
+        "props": { "kind": "json", "optional": true, "members": { "frame": { "type": "Frame" }, "options": { "type": "SliceOptions", "optional": true } } }
       }
     },
     "Asset": {
@@ -320,17 +320,17 @@
             "fontFamily": { "expand": "after", "kind": "string", "description": "The font family." },
             "fontStyle": { "expand": "after", "kind": "string", "description": "The style in the family." },
             "fontVersion": { "expand": "after", "kind": "string", "description": "The installed version of the font." },
-            "size": { "expand": "after", "unit": "pt", "description": "The type size." },
-            "leading": { "expand": "after", "unit": "pt", "description": "Left out: Auto (120% of the size)." },
+            "fontSize": { "expand": "after", "unit": "px", "description": "The type size." },
+            "leading": { "expand": "after", "unit": "px", "description": "Left out: Auto (120% of the size)." },
             "tracking": { "expand": "after", "type": "EmThousandths" },
             "kerning": { "expand": "after", "type": "EmThousandths", "description": "Manual kerning; left out: from the font's metrics." },
-            "baselineShift": { "expand": "after", "unit": "pt" },
-            "hScale": { "expand": "after", "type": "Percent" },
-            "vScale": { "expand": "after", "type": "Percent" },
-            "rotation": { "expand": "after", "unit": "deg", "description": "Counter-clockwise." },
+            "baselineShift": { "expand": "after", "unit": "px" },
+            "hScale": { "expand": "after", "unit": "ratio" },
+            "vScale": { "expand": "after", "unit": "ratio" },
+            "rotation": { "expand": "after", "unit": "deg", "description": "Clockwise: from x+ toward y+ on the y-down page." },
             "fill": { "expand": "after", "type": "Paint" },
             "stroke": { "expand": "after", "type": "Paint" },
-            "strokeWidth": { "expand": "after", "unit": "pt" },
+            "strokeWidth": { "expand": "after", "unit": "px" },
             "underline": { "expand": "after", "kind": "boolean" },
             "strikethrough": { "expand": "after", "kind": "boolean" },
             "allCaps": { "expand": "after", "kind": "boolean" },
@@ -343,15 +343,15 @@
             "strokeMiterLimit": { "expand": "after", "type": "Multiple", "description": "A multiple of the stroke weight." },
             "strokeDash": { "expand": "after", "type": "Dash" },
             "position": { "expand": "after", "type": "CharPosition" },
-            "smallCaps": { "expand": "after", "type": "Percent", "description": "Of the type size." },
+            "smallCaps": { "expand": "after", "unit": "ratio", "description": "Of the type size." },
             "charAlign": { "expand": "after", "values": ["romanBaseline", "emBoxTop", "emBoxCenter", "emBoxBottom", "icfTop", "icfBottom"] },
             "paraJustify": { "expand": "none", "values": ["auto", "left", "center", "right", "justifyLeft", "justifyCenter", "justifyRight", "justifyAll"] },
             "paraJustifyAuto": { "expand": "none", "kind": "boolean" },
-            "paraLeftIndent": { "expand": "none", "unit": "pt" },
-            "paraRightIndent": { "expand": "none", "unit": "pt" },
-            "paraFirstLineIndent": { "expand": "none", "unit": "pt" },
-            "paraSpaceBefore": { "expand": "none", "unit": "pt" },
-            "paraSpaceAfter": { "expand": "none", "unit": "pt" },
+            "paraLeftIndent": { "expand": "none", "unit": "px" },
+            "paraRightIndent": { "expand": "none", "unit": "px" },
+            "paraFirstLineIndent": { "expand": "none", "unit": "px" },
+            "paraSpaceBefore": { "expand": "none", "unit": "px" },
+            "paraSpaceAfter": { "expand": "none", "unit": "px" },
             "paraHyphenate": { "expand": "none", "kind": "boolean" },
             "paraComposer": { "expand": "none", "values": ["singleLine", "everyLine"] },
             "paraTabs": { "expand": "none", "items": { "type": "TabStop" } },
@@ -368,17 +368,17 @@
     }
   },
   "definitions": {
-    "Point": { "members": { "x": { "unit": "pt" }, "y": { "unit": "pt" } }, "description": "A point in the drawing's space (y down)." },
-    "Vec2": { "members": { "x": { "unit": "pt" }, "y": { "unit": "pt" } }, "description": "An offset in the drawing's space (y down)." },
-    "XY": { "tuple": [{ "unit": "pt", "description": "x" }, { "unit": "pt", "description": "y" }], "description": "A point as `[x, y]` (y down)." },
-    "Rect": {
+    "Point": { "members": { "x": { "unit": "px" }, "y": { "unit": "px" } }, "description": "A point in the drawing's space (y down)." },
+    "Vec2": { "members": { "x": { "unit": "px" }, "y": { "unit": "px" } }, "description": "An offset in the drawing's space (y down)." },
+    "XY": { "tuple": [{ "unit": "px", "description": "x" }, { "unit": "px", "description": "y" }], "description": "A point as `[x, y]` (y down)." },
+    "Frame": {
       "members": {
-        "x0": { "unit": "pt", "description": "Left." },
-        "y0": { "unit": "pt", "description": "Top." },
-        "x1": { "unit": "pt", "description": "Right." },
-        "y1": { "unit": "pt", "description": "Bottom." }
+        "x": { "unit": "px", "description": "Left." },
+        "y": { "unit": "px", "description": "Top." },
+        "width": { "unit": "px" },
+        "height": { "unit": "px" }
       },
-      "description": "A rectangle by its edges, in the drawing's space (y down)."
+      "description": "A rectangle by its top-left corner and size, in the drawing's space (y down)."
     },
     "Affine": {
       "tuple": [
@@ -386,8 +386,8 @@
         { "kind": "number", "description": "b" },
         { "kind": "number", "description": "c" },
         { "kind": "number", "description": "d" },
-        { "unit": "pt", "description": "e: the horizontal move." },
-        { "unit": "pt", "description": "f: the vertical move." }
+        { "unit": "px", "description": "e: the horizontal move." },
+        { "unit": "px", "description": "f: the vertical move." }
       ],
       "description": "An affine transform `[a, b, c, d, e, f]` mapping (x, y) to (a·x + c·y + e, b·x + d·y + f)."
     },
@@ -477,12 +477,12 @@
         "gradient": {
           "members": {
             "gradient": { "type": "Gradient" },
-            "geom": {
+            "geometry": {
               "type": "GradientGeom",
               "description": "Where the gradient lies; left out: fitted to the object's bounds at `angle`.",
               "optional": true
             },
-            "angle": { "unit": "deg", "description": "The angle a fitted gradient runs at, counter-clockwise." },
+            "angle": { "unit": "deg", "description": "The angle a fitted gradient runs at. Clockwise: from x+ toward y+ on the y-down page." },
             "swatch": { "type": "NameRef", "description": "The gradient swatch it is linked to.", "optional": true },
             "freeform": { "type": "Freeform", "description": "A freeform gradient's points; left out: placed on the object's box.", "optional": true }
           }
@@ -555,7 +555,7 @@
         "paint": { "type": "Paint" },
         "opacity": { "unit": "ratio", "default": 1 },
         "blend": { "type": "BlendMode", "default": "normal" },
-        "visible": { "kind": "boolean", "default": true },
+        "hidden": { "kind": "boolean", "default": false },
         "effects": { "items": { "type": "Effect" }, "optional": true },
         "overprint": { "kind": "boolean", "default": false }
       }
@@ -563,7 +563,7 @@
     "StrokeLayer": {
       "members": {
         "paint": { "type": "Paint" },
-        "width": { "unit": "pt", "description": "The stroke weight." },
+        "width": { "unit": "px", "description": "The stroke weight." },
         "cap": { "values": ["butt", "round", "square"], "default": "butt" },
         "join": { "values": ["miter", "round", "bevel"], "default": "miter" },
         "miterLimit": { "type": "Multiple", "description": "The miter limit, a multiple of the stroke weight.", "default": 10 },
@@ -660,7 +660,7 @@
           "optional": true
         },
         "arrowScale": {
-          "tuple": [{ "type": "Percent", "description": "Start." }, { "type": "Percent", "description": "End." }],
+          "tuple": [{ "unit": "ratio", "description": "Start." }, { "unit": "ratio", "description": "End." }],
           "description": "The arrowheads' scale.",
           "default": [100, 100]
         },
@@ -668,7 +668,7 @@
         "brush": { "kind": "string", "description": "The brush applied to the stroke, by name.", "optional": true },
         "opacity": { "unit": "ratio", "default": 1 },
         "blend": { "type": "BlendMode", "default": "normal" },
-        "visible": { "kind": "boolean", "default": true },
+        "hidden": { "kind": "boolean", "default": false },
         "effects": { "items": { "type": "Effect" }, "optional": true },
         "arrowAlign": { "values": ["extend", "tip"], "default": "extend" },
         "overprint": { "kind": "boolean", "default": false },
@@ -688,14 +688,14 @@
           "description": "The effect's parameters by name; a parameter left out takes the effect's default.",
           "optional": true
         },
-        "visible": { "kind": "boolean" }
+        "hidden": { "kind": "boolean", "default": false }
       },
       "description": "A live effect."
     },
     "Dash": {
       "members": {
-        "pattern": { "items": { "unit": "pt" }, "description": "Dash, gap, dash, gap..." },
-        "offset": { "unit": "pt" },
+        "pattern": { "items": { "unit": "px" }, "description": "Dash, gap, dash, gap..." },
+        "offset": { "unit": "px" },
         "alignCorners": { "kind": "boolean", "description": "Dashes are adjusted to fit corners and path ends." }
       }
     },
@@ -718,7 +718,6 @@
         "points": { "items": { "members": { "at": { "unit": "ratio", "description": "The position along the path." }, "pressure": { "unit": "ratio" } } } }
       }
     },
-    "Percent": { "kind": "number", "description": "Percent, 100 being 100% (the kit's type and brush settings keep percentages; see the format page)." },
     "Multiple": { "kind": "number", "description": "A multiple of another length, named where it is used." },
     "EmThousandths": { "kind": "number", "description": "Thousandths of an em (of the type size)." },
     "CharAttrs": {
@@ -730,17 +729,17 @@
           "description": "The installed version of the font, when several are installed and the text was set in one the family and style alone would not pick.",
           "optional": true
         },
-        "size": { "unit": "pt", "description": "The type size.", "optional": true },
-        "leading": { "unit": "pt", "description": "Left out: Auto (120% of the size).", "optional": true },
+        "fontSize": { "unit": "px", "description": "The type size.", "optional": true },
+        "leading": { "unit": "px", "description": "Left out: Auto (120% of the size).", "optional": true },
         "tracking": { "type": "EmThousandths", "default": 0 },
         "kerning": { "type": "EmThousandths", "description": "Manual kerning; left out: from the font's metrics.", "optional": true },
-        "baselineShift": { "unit": "pt", "default": 0 },
-        "hScale": { "type": "Percent", "description": "Horizontal scale.", "default": 100 },
-        "vScale": { "type": "Percent", "description": "Vertical scale.", "default": 100 },
-        "rotation": { "unit": "deg", "description": "Counter-clockwise.", "default": 0 },
+        "baselineShift": { "unit": "px", "default": 0 },
+        "hScale": { "unit": "ratio", "description": "Horizontal scale.", "default": 1 },
+        "vScale": { "unit": "ratio", "description": "Vertical scale.", "default": 1 },
+        "rotation": { "unit": "deg", "description": "Clockwise: from x+ toward y+ on the y-down page.", "default": 0 },
         "fill": { "type": "Paint", "optional": true },
         "stroke": { "type": "Paint", "default": { "kind": "none" } },
-        "strokeWidth": { "unit": "pt", "default": 0 },
+        "strokeWidth": { "unit": "px", "default": 0 },
         "underline": { "kind": "boolean", "default": false },
         "strikethrough": { "kind": "boolean", "default": false },
         "allCaps": { "kind": "boolean", "default": false },
@@ -753,7 +752,7 @@
         "strokeMiterLimit": { "type": "Multiple", "description": "A multiple of the stroke weight.", "default": 10 },
         "strokeDash": { "type": "Dash", "optional": true },
         "position": { "type": "CharPosition", "default": { "kind": "normal" } },
-        "smallCaps": { "type": "Percent", "description": "Small caps at this percentage of the size; left out: off.", "optional": true },
+        "smallCaps": { "unit": "ratio", "description": "Small caps at this fraction of the size; left out: off.", "optional": true },
         "charAlign": { "values": ["romanBaseline", "emBoxTop", "emBoxCenter", "emBoxBottom", "icfTop", "icfBottom"], "default": "romanBaseline" }
       },
       "description": "Character attributes. A run's style holds every attribute without a default; a character style holds the attributes it sets."
@@ -765,19 +764,19 @@
     },
     "ScriptMetrics": {
       "members": {
-        "size": { "type": "Percent", "description": "Of the type size." },
-        "position": { "type": "Percent", "description": "The baseline offset, of the type size." }
+        "size": { "unit": "ratio", "description": "Of the type size." },
+        "position": { "unit": "ratio", "description": "The baseline offset, of the type size." }
       }
     },
     "ParaAttrs": {
       "members": {
         "justify": { "values": ["auto", "left", "center", "right", "justifyLeft", "justifyCenter", "justifyRight", "justifyAll"], "default": "left" },
         "justifyAuto": { "kind": "boolean", "default": false },
-        "leftIndent": { "unit": "pt", "default": 0 },
-        "rightIndent": { "unit": "pt", "default": 0 },
-        "firstLineIndent": { "unit": "pt", "default": 0 },
-        "spaceBefore": { "unit": "pt", "default": 0 },
-        "spaceAfter": { "unit": "pt", "default": 0 },
+        "leftIndent": { "unit": "px", "default": 0 },
+        "rightIndent": { "unit": "px", "default": 0 },
+        "firstLineIndent": { "unit": "px", "default": 0 },
+        "spaceBefore": { "unit": "px", "default": 0 },
+        "spaceAfter": { "unit": "px", "default": 0 },
         "hyphenate": { "kind": "boolean", "default": false },
         "composer": { "values": ["singleLine", "everyLine"], "default": "everyLine" },
         "tabs": { "items": { "type": "TabStop" }, "description": "Tab stops by position.", "optional": true },
@@ -792,7 +791,7 @@
     },
     "TabStop": {
       "members": {
-        "position": { "unit": "pt" },
+        "position": { "unit": "px" },
         "align": { "values": ["left", "center", "right", "decimal"] },
         "leader": { "kind": "string", "description": "Leader characters repeated across the gap.", "optional": true },
         "alignOn": { "format": "char", "description": "A decimal tab aligns on this character." }
@@ -802,7 +801,7 @@
       "members": {
         "symbol": { "type": "NameRef", "description": "The symbol drawn in the text." },
         "scale": { "type": "Multiple", "description": "The art's height, a multiple of the type size." },
-        "baselineShift": { "unit": "pt", "description": "Positive is up." }
+        "baselineShift": { "unit": "px", "description": "Positive is up." }
       },
       "description": "An inline graphic: a symbol set in the text as one character."
     },
@@ -829,10 +828,10 @@
       "members": {
         "rows": { "kind": "integer" },
         "columns": { "kind": "integer" },
-        "gutter": { "unit": "pt" },
-        "inset": { "unit": "pt" },
+        "gutter": { "unit": "px" },
+        "inset": { "unit": "px" },
         "firstBaseline": { "values": ["ascent", "capHeight", "xHeight", "leading", "fixed"] },
-        "firstBaselineMin": { "unit": "pt" },
+        "firstBaselineMin": { "unit": "px" },
         "verticalAlign": { "values": ["top", "center", "bottom", "justify"] },
         "fit": { "type": "AreaFit", "default": { "kind": "none" } }
       },
@@ -843,16 +842,16 @@
       "variants": {
         "none": { "description": "The frame keeps its size." },
         "autoHeight": { "description": "The frame's height follows the text." },
-        "shrinkText": { "members": { "minPercent": { "type": "Percent", "description": "The smallest scale the text shrinks to." } } }
+        "shrinkText": { "members": { "minScale": { "unit": "ratio", "description": "The smallest scale the text shrinks to." } } }
       }
     },
     "WrapShape": {
-      "members": { "path": { "type": "PathData" }, "offset": { "unit": "pt" }, "invert": { "kind": "boolean" } },
+      "members": { "path": { "type": "PathData" }, "offset": { "unit": "px" }, "invert": { "kind": "boolean" } },
       "description": "An object area type wraps around, in text space."
     },
     "TextWrap": {
       "members": {
-        "offset": { "unit": "pt", "description": "The distance kept between the text and the object." },
+        "offset": { "unit": "px", "description": "The distance kept between the text and the object." },
         "invert": { "kind": "boolean", "description": "Text flows inside the object." }
       }
     },
@@ -933,7 +932,7 @@
         "area": { "type": "AreaOptions", "optional": true },
         "pathEffect": { "values": ["rainbow", "skew", "3dRibbon", "stairStep", "gravity"], "default": "rainbow" },
         "pathAlign": { "values": ["ascender", "descender", "center", "baseline"], "default": "baseline" },
-        "pathSpacing": { "unit": "pt", "default": 0 },
+        "pathSpacing": { "unit": "px", "default": 0 },
         "wrap": { "items": { "type": "WrapShape" }, "description": "Objects the area type wraps around, as the engine resolved them.", "optional": true }
       }
     },
@@ -994,8 +993,8 @@
         "link": { "type": "LinkInfo", "description": "The file; its `page` is the artboard shown." },
         "key": { "kind": "string", "description": "The `key` of the Image object with the file's bytes." },
         "bounding": { "kind": "boolean", "description": "The art's bounds instead of the artboard.", "default": false },
-        "width": { "unit": "pt", "description": "The artboard's (or the art's) width at 100%." },
-        "height": { "unit": "pt" },
+        "width": { "unit": "px", "description": "The artboard's (or the art's) width at 100%." },
+        "height": { "unit": "px" },
         "xf": { "type": "Affine" },
         "placement": { "type": "PlacementOptions", "optional": true }
       }
@@ -1012,30 +1011,31 @@
       "variants": {
         "rectangle": {
           "members": {
-            "w": { "unit": "pt" },
-            "h": { "unit": "pt" },
-            "radii": { "tuple": [{ "unit": "pt" }, { "unit": "pt" }, { "unit": "pt" }, { "unit": "pt" }], "description": "The corner radii." },
+            "width": { "unit": "px" },
+            "height": { "unit": "px" },
+            "radii": { "tuple": [{ "unit": "px" }, { "unit": "px" }, { "unit": "px" }, { "unit": "px" }], "description": "The corner radii." },
             "kinds": { "tuple": [{ "type": "CornerKind" }, { "type": "CornerKind" }, { "type": "CornerKind" }, { "type": "CornerKind" }], "optional": true },
             "xf": { "type": "Affine" }
           }
         },
         "ellipse": {
           "members": {
-            "w": { "unit": "pt" },
-            "h": { "unit": "pt" },
+            "width": { "unit": "px" },
+            "height": { "unit": "px" },
             "pie": {
               "tuple": [{ "unit": "deg", "description": "Start." }, { "unit": "deg", "description": "End." }],
-              "description": "The pie's angles, counter-clockwise."
+              "description": "The pie runs from `start` to `end`. Clockwise: from x+ toward y+ on the y-down page. Left out: the whole ellipse.",
+              "optional": true
             },
             "xf": { "type": "Affine" }
           }
         },
         "polygon": {
           "members": {
-            "radius": { "unit": "pt" },
+            "radius": { "unit": "px" },
             "sides": { "kind": "integer" },
             "xf": { "type": "Affine" },
-            "radii": { "items": { "unit": "pt" }, "optional": true },
+            "radii": { "items": { "unit": "px" }, "optional": true },
             "kinds": { "items": { "type": "CornerKind" }, "optional": true }
           }
         },
@@ -1043,7 +1043,7 @@
         "path": {
           "members": {
             "base": { "type": "PathData", "description": "The path before its live corners." },
-            "radii": { "items": { "unit": "pt" }, "optional": true },
+            "radii": { "items": { "unit": "px" }, "optional": true },
             "kinds": { "items": { "type": "CornerKind" }, "optional": true }
           }
         }
@@ -1054,7 +1054,7 @@
       "members": {
         "path": { "kind": "string", "description": "The file's absolute path." },
         "relative": { "kind": "string", "description": "The path relative to the drawing's folder.", "optional": true },
-        "modified": { "kind": "integer", "description": "The file's modification time when last read, milliseconds since the Unix epoch.", "optional": true },
+        "modified": { "kind": "string", "description": "The file's modification time when last read, an ISO 8601 UTC date (to the millisecond).", "optional": true },
         "size": { "kind": "integer", "description": "The file's size in bytes when last read.", "optional": true },
         "hash": { "kind": "string", "description": "The hash of the file's bytes when last read.", "optional": true },
         "page": { "kind": "integer", "description": "The page shown (1-based).", "optional": true }
@@ -1085,7 +1085,7 @@
       "variants": {
         "smoothColor": { "description": "Steps from the colour difference." },
         "steps": { "members": { "steps": { "kind": "integer" } } },
-        "distance": { "members": { "distance": { "unit": "pt" } } }
+        "distance": { "members": { "distance": { "unit": "px" } } }
       }
     },
     "EnvelopeKind": {
@@ -1094,9 +1094,9 @@
         "warp": {
           "members": {
             "style": { "kind": "string", "description": "One of the warp styles (`arc`, `arcLower`, ...)." },
-            "bend": { "type": "Percent", "description": "-100 to 100." },
-            "h": { "type": "Percent", "description": "-100 to 100." },
-            "v": { "type": "Percent", "description": "-100 to 100." },
+            "bend": { "unit": "ratio", "description": "-1 to 1." },
+            "horizontalDistortion": { "unit": "ratio", "description": "-1 to 1." },
+            "verticalDistortion": { "unit": "ratio", "description": "-1 to 1." },
             "horizontal": { "kind": "boolean" }
           }
         },
@@ -1141,17 +1141,17 @@
         "radial": {
           "members": {
             "instances": { "kind": "integer" },
-            "radius": { "unit": "pt" },
+            "radius": { "unit": "px" },
             "center": { "type": "Point" },
             "reverseOverlap": { "kind": "boolean" },
-            "startAngle": { "unit": "deg" },
-            "endAngle": { "unit": "deg" }
+            "startAngle": { "unit": "deg", "description": "Clockwise: from x+ toward y+ on the y-down page." },
+            "endAngle": { "unit": "deg", "description": "Clockwise: from x+ toward y+ on the y-down page." }
           }
         },
         "grid": {
           "members": {
-            "hSpacing": { "unit": "pt" },
-            "vSpacing": { "unit": "pt" },
+            "hSpacing": { "unit": "px" },
+            "vSpacing": { "unit": "px" },
             "rows": { "kind": "integer" },
             "cols": { "kind": "integer" },
             "gridType": { "type": "TileType" },
@@ -1159,7 +1159,7 @@
             "flipCols": { "kind": "boolean" }
           }
         },
-        "mirror": { "members": { "angle": { "unit": "deg", "description": "The axis' angle (90: vertical)." }, "center": { "type": "Point" } } }
+        "mirror": { "members": { "angle": { "unit": "deg", "description": "The axis' angle (90: vertical). Clockwise: from x+ toward y+ on the y-down page." }, "center": { "type": "Point" } } }
       }
     },
     "TileType": {
@@ -1189,7 +1189,7 @@
         "graphicStyle": { "type": "ObjectRef", "description": "The graphic style the object is linked to.", "optional": true },
         "attrs": { "type": "ObjectAttributes", "optional": true },
         "slice": { "type": "SliceOptions", "description": "An object slice.", "optional": true },
-        "bboxAngle": { "unit": "deg", "description": "The angle of the object's bounding box, counter-clockwise.", "default": 0 },
+        "bboxAngle": { "unit": "deg", "description": "The angle of the object's bounding box. Clockwise: from x+ toward y+ on the y-down page.", "default": 0 },
         "perspective": { "type": "PerspectiveAttachment", "optional": true }
       },
       "description": "Everything of an object besides its name, visibility, lock, appearance and data."
@@ -1200,7 +1200,7 @@
       "members": {
         "id": { "kind": "integer" },
         "name": { "kind": "string", "optional": true },
-        "visible": { "kind": "boolean", "default": true },
+        "hidden": { "kind": "boolean", "default": false },
         "locked": { "kind": "boolean", "default": false },
         "appearance": { "type": "Appearance", "optional": true },
         "kind": { "type": "NodeData", "description": "What the object is, its geometry and its children." }
@@ -1250,7 +1250,7 @@
             "members": {
               "fill": { "type": "Paint", "optional": true },
               "stroke": { "type": "Paint", "optional": true },
-              "strokeWidth": { "unit": "pt", "optional": true }
+              "strokeWidth": { "unit": "px", "optional": true }
             }
           },
           "description": "By series."
@@ -1261,7 +1261,7 @@
           "description": "The series drawn as another kind.",
           "optional": true
         },
-        "rect": { "type": "Rect", "description": "The plot rectangle." },
+        "frame": { "type": "Frame", "description": "The plot rectangle." },
         "series": { "items": { "kind": "string" } },
         "categories": { "items": { "kind": "string" } },
         "rows": { "items": { "items": { "kind": "number" } }, "description": "The data, by category." },
@@ -1296,7 +1296,7 @@
         "markPoints": { "kind": "boolean" },
         "connectPoints": { "kind": "boolean" },
         "edgeToEdge": { "kind": "boolean" },
-        "placed": { "type": "Rect", "description": "The art's bounds when it was last generated.", "optional": true }
+        "placed": { "type": "Frame", "description": "The art's bounds when it was last generated.", "optional": true }
       }
     },
     "GraphKind": { "values": ["column", "stackedColumn", "bar", "stackedBar", "line", "area", "scatter", "pie", "radar"] },
@@ -1348,14 +1348,14 @@
         "alt": { "kind": "string", "optional": true },
         "text": { "kind": "string", "optional": true },
         "background": { "kind": "string", "description": "`matte` or `#rrggbb`.", "optional": true },
-        "hAlign": { "values": ["default", "left", "center", "right"], "default": "default" },
-        "vAlign": { "values": ["default", "top", "middle", "baseline", "bottom"], "default": "default" }
+        "align": { "values": ["default", "left", "center", "right"], "default": "default" },
+        "verticalAlign": { "values": ["default", "top", "center", "baseline", "bottom"], "default": "default" }
       }
     },
     "PerspectiveAttachment": {
       "members": {
         "plane": { "values": ["left", "right", "ground"], "optional": true },
-        "depth": { "unit": "pt", "default": 0 },
+        "depth": { "unit": "px", "default": 0 },
         "projection": {
           "tuple": [
             { "kind": "number" },
@@ -1377,10 +1377,10 @@
       "members": {
         "bleed": {
           "tuple": [
-            { "unit": "pt", "description": "Top." },
-            { "unit": "pt", "description": "Bottom." },
-            { "unit": "pt", "description": "Left." },
-            { "unit": "pt", "description": "Right." }
+            { "unit": "px", "description": "Top." },
+            { "unit": "px", "description": "Bottom." },
+            { "unit": "px", "description": "Left." },
+            { "unit": "px", "description": "Right." }
           ]
         },
         "outlineImages": { "kind": "boolean" },
@@ -1398,7 +1398,7 @@
         "typographersQuotes": { "kind": "boolean" },
         "superscript": { "type": "ScriptMetrics" },
         "subscript": { "type": "ScriptMetrics" },
-        "smallCapsSize": { "type": "Percent", "description": "Of the type size." },
+        "smallCapsSize": { "unit": "ratio", "description": "Of the type size." },
         "exportText": { "values": ["editable", "appearance"] },
         "background": { "values": ["transparent", "white"] }
       },
@@ -1425,7 +1425,7 @@
         "background": { "values": ["transparent", "white"] },
         "antiAlias": { "kind": "boolean" },
         "clippingMask": { "kind": "boolean" },
-        "addAround": { "unit": "pt" },
+        "addAround": { "unit": "px" },
         "preserveSpotColors": { "kind": "boolean" }
       },
       "description": "Document Raster Effects Settings besides the resolution."
@@ -1453,7 +1453,7 @@
     },
     "DataValue": {
       "tag": "kind",
-      "variants": { "text": { "members": { "text": { "kind": "string" } } }, "visible": { "members": { "visible": { "kind": "boolean" } } } }
+      "variants": { "text": { "members": { "text": { "kind": "string" } } }, "visibility": { "members": { "hidden": { "kind": "boolean" } } } }
     },
     "SavedView": { "members": { "name": { "kind": "string" }, "center": { "type": "Point" }, "zoom": { "unit": "ratio" }, "rotation": { "unit": "deg" } } },
     "Brush": {
@@ -1462,14 +1462,14 @@
       "variants": {
         "calligraphic": {
           "members": {
-            "angle": { "unit": "deg", "description": "Counter-clockwise from horizontal." },
-            "roundness": { "type": "Percent" },
-            "size": { "unit": "pt" },
+            "angle": { "unit": "deg", "description": "The nib's angle. Clockwise: from x+ toward y+ on the y-down page." },
+            "roundness": { "unit": "ratio" },
+            "size": { "unit": "px" },
             "variation": {
               "tuple": [
                 { "unit": "deg", "description": "Angle." },
-                { "type": "Percent", "description": "Roundness." },
-                { "unit": "pt", "description": "Size." }
+                { "unit": "ratio", "description": "Roundness." },
+                { "unit": "px", "description": "Size." }
               ],
               "description": "How far each varies either way."
             },
@@ -1479,9 +1479,9 @@
         "scatter": {
           "members": {
             "art": { "type": "Art" },
-            "size": { "tuple": [{ "type": "Percent" }, { "type": "Percent" }] },
-            "spacing": { "tuple": [{ "type": "Percent" }, { "type": "Percent" }] },
-            "scatter": { "tuple": [{ "type": "Percent" }, { "type": "Percent" }] },
+            "size": { "tuple": [{ "unit": "ratio" }, { "unit": "ratio" }] },
+            "spacing": { "tuple": [{ "unit": "ratio" }, { "unit": "ratio" }] },
+            "scatter": { "tuple": [{ "unit": "ratio" }, { "unit": "ratio" }] },
             "rotation": { "tuple": [{ "unit": "deg" }, { "unit": "deg" }] },
             "rotationRelativeToPath": { "kind": "boolean" },
             "colorization": { "type": "Colorization" },
@@ -1493,7 +1493,7 @@
             "art": { "type": "Art" },
             "direction": { "values": ["leftToRight", "rightToLeft", "topToBottom", "bottomToTop"] },
             "scale": { "type": "ArtScale" },
-            "width": { "type": "Percent" },
+            "width": { "unit": "ratio" },
             "flipAlong": { "kind": "boolean" },
             "flipAcross": { "kind": "boolean" },
             "colorization": { "type": "Colorization" }
@@ -1506,8 +1506,8 @@
             "innerCorner": { "type": "Art", "optional": true },
             "start": { "type": "Art", "optional": true },
             "end": { "type": "Art", "optional": true },
-            "scale": { "type": "Percent" },
-            "spacing": { "type": "Percent" },
+            "scale": { "unit": "ratio" },
+            "spacing": { "unit": "ratio" },
             "fit": { "values": ["stretch", "addSpace", "approximate"] },
             "flipAlong": { "kind": "boolean" },
             "flipAcross": { "kind": "boolean" },
@@ -1519,12 +1519,12 @@
             "shape": {
               "values": ["roundPoint", "flatPoint", "roundBlunt", "flatBlunt", "roundCurve", "flatCurve", "roundAngle", "flatAngle", "roundFan", "flatFan"]
             },
-            "size": { "unit": "pt" },
-            "length": { "type": "Percent" },
-            "density": { "type": "Percent" },
-            "thickness": { "type": "Percent" },
-            "opacity": { "type": "Percent" },
-            "stiffness": { "type": "Percent" }
+            "size": { "unit": "px" },
+            "length": { "unit": "ratio" },
+            "density": { "unit": "ratio" },
+            "thickness": { "unit": "ratio" },
+            "opacity": { "unit": "ratio" },
+            "stiffness": { "unit": "ratio" }
           }
         }
       },
@@ -1553,16 +1553,16 @@
     "PerspectiveGrid": {
       "members": {
         "kind": { "kind": "integer", "description": "1, 2 or 3-point perspective." },
-        "origin": { "tuple": [{ "unit": "pt" }, { "unit": "pt" }], "description": "Where the planes meet at ground level." },
-        "horizon": { "unit": "pt", "description": "The horizon's height (y)." },
-        "vpLeft": { "unit": "pt", "description": "The left vanishing point's x." },
-        "vpRight": { "unit": "pt", "description": "The right vanishing point's x." },
-        "vpVertical": { "tuple": [{ "unit": "pt" }, { "unit": "pt" }], "description": "The third vanishing point." },
-        "distance": { "unit": "pt", "description": "The viewing distance." },
-        "cell": { "unit": "pt", "description": "A gridline every this much." },
-        "extent": { "unit": "pt" },
-        "height": { "unit": "pt" },
-        "visible": { "kind": "boolean" },
+        "origin": { "tuple": [{ "unit": "px" }, { "unit": "px" }], "description": "Where the planes meet at ground level." },
+        "horizon": { "unit": "px", "description": "The horizon's height (y)." },
+        "vpLeft": { "unit": "px", "description": "The left vanishing point's x." },
+        "vpRight": { "unit": "px", "description": "The right vanishing point's x." },
+        "vpVertical": { "tuple": [{ "unit": "px" }, { "unit": "px" }], "description": "The third vanishing point." },
+        "distance": { "unit": "px", "description": "The viewing distance." },
+        "cell": { "unit": "px", "description": "A gridline every this much." },
+        "extent": { "unit": "px" },
+        "height": { "unit": "px" },
+        "hidden": { "kind": "boolean", "default": false },
         "plane": { "values": ["left", "right", "ground", "none"], "description": "The active plane." },
         "attached": {
           "kind": "object",
@@ -1577,15 +1577,15 @@
         "leftColor": { "format": "rgb" },
         "rightColor": { "format": "rgb" },
         "groundColor": { "format": "rgb" },
-        "opacity": { "type": "Percent", "description": "Of the gridlines." },
-        "leftOffset": { "unit": "pt", "default": 0 },
-        "rightOffset": { "unit": "pt", "default": 0 },
-        "groundOffset": { "unit": "pt", "default": 0 },
+        "opacity": { "unit": "ratio", "description": "Of the gridlines." },
+        "leftOffset": { "unit": "px", "default": 0 },
+        "rightOffset": { "unit": "px", "default": 0 },
+        "groundOffset": { "unit": "px", "default": 0 },
         "locked": { "kind": "boolean", "default": false },
         "lockStation": { "kind": "boolean", "default": false },
         "snap": { "kind": "boolean" },
         "rulers": { "kind": "boolean", "default": false },
-        "extentRight": { "unit": "pt", "optional": true }
+        "extentRight": { "unit": "px", "optional": true }
       },
       "description": "The perspective grid."
     },
@@ -1597,7 +1597,7 @@
         "currentSymbol": { "kind": "string", "description": "The symbol the Symbol Sprayer places.", "optional": true },
         "symbolSizes": {
           "kind": "object",
-          "members": { "*": { "tuple": [{ "unit": "pt", "description": "Width." }, { "unit": "pt", "description": "Height." }] } },
+          "members": { "*": { "tuple": [{ "unit": "px", "description": "Width." }, { "unit": "px", "description": "Height." }] } },
           "description": "By symbol name.",
           "optional": true
         },
@@ -1615,8 +1615,8 @@
         "range": { "kind": "string", "description": "Artboards, 1-based (`1-3, 5`).", "optional": true },
         "skipBlank": { "kind": "boolean", "optional": true },
         "media": { "values": ["letter", "legal", "tabloid", "a3", "a4", "a5", "b4", "b5", "custom"], "optional": true },
-        "width": { "unit": "pt", "description": "A custom paper's width.", "optional": true },
-        "height": { "unit": "pt", "optional": true },
+        "width": { "unit": "px", "description": "A custom paper's width.", "optional": true },
+        "height": { "unit": "px", "optional": true },
         "orientation": { "values": ["portrait", "landscape", "portraitFlipped", "landscapeFlipped"], "optional": true },
         "autoRotate": { "kind": "boolean", "optional": true },
         "transverse": { "kind": "boolean", "optional": true },
@@ -1624,16 +1624,16 @@
         "placement": {
           "members": {
             "origin": { "values": ["topLeft", "top", "topRight", "left", "center", "right", "bottomLeft", "bottom", "bottomRight"], "optional": true },
-            "x": { "unit": "pt", "optional": true },
-            "y": { "unit": "pt", "optional": true }
+            "x": { "unit": "px", "optional": true },
+            "y": { "unit": "px", "optional": true }
           },
           "optional": true
         },
         "scaling": { "values": ["none", "fit", "custom", "tileFull", "tileImageable"], "optional": true },
-        "scale": { "members": { "width": { "type": "Percent", "optional": true }, "height": { "type": "Percent", "optional": true } }, "optional": true },
-        "overlap": { "unit": "pt", "optional": true },
+        "scale": { "members": { "width": { "unit": "ratio", "optional": true }, "height": { "unit": "ratio", "optional": true } }, "optional": true },
+        "overlap": { "unit": "px", "optional": true },
         "tileRange": { "kind": "string", "optional": true },
-        "margin": { "unit": "pt", "optional": true },
+        "margin": { "unit": "px", "optional": true },
         "marks": {
           "members": {
             "trim": { "kind": "boolean", "optional": true },
@@ -1641,18 +1641,18 @@
             "colorBars": { "kind": "boolean", "optional": true },
             "pageInfo": { "kind": "boolean", "optional": true },
             "kind": { "values": ["roman", "japanese"], "optional": true },
-            "weight": { "unit": "pt", "optional": true },
-            "offset": { "unit": "pt", "optional": true }
+            "weight": { "unit": "px", "optional": true },
+            "offset": { "unit": "px", "optional": true }
           },
           "optional": true
         },
         "bleed": {
           "members": {
             "useDocument": { "kind": "boolean", "optional": true },
-            "top": { "unit": "pt", "optional": true },
-            "bottom": { "unit": "pt", "optional": true },
-            "left": { "unit": "pt", "optional": true },
-            "right": { "unit": "pt", "optional": true }
+            "top": { "unit": "px", "optional": true },
+            "bottom": { "unit": "px", "optional": true },
+            "left": { "unit": "px", "optional": true },
+            "right": { "unit": "px", "optional": true }
           },
           "optional": true
         },
@@ -1693,7 +1693,7 @@
           "optional": true
         },
         "tileOrigin": {
-          "members": { "placed": { "kind": "boolean", "optional": true }, "x": { "unit": "pt", "optional": true }, "y": { "unit": "pt", "optional": true } },
+          "members": { "placed": { "kind": "boolean", "optional": true }, "x": { "unit": "px", "optional": true }, "y": { "unit": "px", "optional": true } },
           "optional": true
         },
         "advanced": {

@@ -48,7 +48,7 @@ pub struct Variable {
 }
 
 /// One value a dataset gives a variable. Stored as `{"kind": "text", "text": "…"}` or
-/// `{"kind": "visible", "visible": true}`.
+/// `{"kind": "visibility", "hidden": true}`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(from = "DataValueForm", into = "DataValueForm")]
 pub enum DataValue {
@@ -61,14 +61,14 @@ pub enum DataValue {
 #[serde(tag = "kind", rename_all = "camelCase")]
 enum DataValueForm {
     Text { text: String },
-    Visible { visible: bool },
+    Visibility { hidden: bool },
 }
 
 impl From<DataValue> for DataValueForm {
     fn from(v: DataValue) -> Self {
         match v {
             DataValue::Text(text) => Self::Text { text },
-            DataValue::Visible(visible) => Self::Visible { visible },
+            DataValue::Visible(visible) => Self::Visibility { hidden: !visible },
         }
     }
 }
@@ -77,7 +77,7 @@ impl From<DataValueForm> for DataValue {
     fn from(f: DataValueForm) -> Self {
         match f {
             DataValueForm::Text { text } => Self::Text(text),
-            DataValueForm::Visible { visible } => Self::Visible(visible),
+            DataValueForm::Visibility { hidden } => Self::Visible(!hidden),
         }
     }
 }

@@ -257,10 +257,10 @@ fn spot_colours_get_their_own_plate() {
     assert_eq!(plate("Magenta"), [255, 255, 255, 255], "spot ink isn't on the process plates");
     // Panel commands: only / toggle.
     let r = s.execute("view.separationsPreview", &json!({"only": "Brand Orange"})).unwrap();
-    let vis: Vec<bool> = r["plates"].as_array().unwrap().iter().map(|p| p["visible"].as_bool().unwrap()).collect();
+    let vis: Vec<bool> = r["plates"].as_array().unwrap().iter().map(|p| !p["hidden"].as_bool().unwrap()).collect();
     assert_eq!(vis, [false, false, false, false, true]);
     let r = s.execute("view.separationsPreview", &json!({"toggle": "Cyan"})).unwrap();
-    assert_eq!(r["plates"][0]["visible"], true);
+    assert_eq!(r["plates"][0]["hidden"], false);
     assert_eq!(kition_vector_render::proof::active_proof().unwrap().separations.unwrap().len(), 2);
     assert!(kition_vector_render::proof::overprint_preview_on(), "separations imply overprint preview");
     assert!(s.execute("view.separationsPreview", &json!({"only": "Mauve"})).is_err());

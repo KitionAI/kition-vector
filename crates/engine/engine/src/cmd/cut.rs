@@ -42,7 +42,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Rectangle Cut",
             [],
             None,
-            "{rect: [x, y, width, height]} or {from: [x,y], to: [x,y]} (opposite corners) crop the selected paths and compound paths to the rectangle as real geometry (not a clipping mask): filled shapes are intersected with it, open paths keep their parts inside, art wholly outside is deleted; as one undo step → {ids, removed}",
+            "{frame: {x, y, width, height}} or {from: [x,y], to: [x,y]} (opposite corners) crop the selected paths and compound paths to the rectangle as real geometry (not a clipping mask): filled shapes are intersected with it, open paths keep their parts inside, art wholly outside is deleted; as one undo step → {ids, removed}",
             has_selection,
             rect_cut
         ),
@@ -219,12 +219,8 @@ fn split_by_line(pd: &PathData, rule: FillRule, axis: &Axis) -> Option<Vec<PathD
 
 fn rect_cut(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "path.rectCut";
-    let rect = match p.get("rect") {
-        Some(v) => {
-            // All four or nothing: a malformed entry dropped would cut a different region.
-            let [x, y, w, h] = finite_numbers(v).ok_or_else(|| bad(C, "rect must be [x, y, width, height]"))?;
-            Rect::new(x, y, x + w, y + h).abs()
-        }
+    let rect = match frame_param(p, "frame", C)? {
+        Some(r) => r.abs(),
         None => Rect::from_points(point_req(p, "from", C)?, point_req(p, "to", C)?),
     };
     let finite = [rect.x0, rect.y0, rect.x1, rect.y1].iter().all(|v| v.is_finite() && v.abs() <= MAX_COORD);

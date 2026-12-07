@@ -14,7 +14,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Rectangle",
             [],
             None,
-            "{x, y, width, height, radius?: pt, rotation?: deg (about centre)} → {id}",
+            "{x, y, width, height, radius?: px, rotation?: deg (about centre)} → {id}",
             has_doc,
             rectangle
         ),
@@ -26,7 +26,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Flare",
             [],
             None,
-            "{cx, cy, diameter?: pt=100, opacity?: percent=50, brightness?: percent=30, growth?: percent=20, fuzziness?: percent=50, rays?: 15, longest?: percent=300, rayFuzziness?: percent=100, x2?, y2? (ring end; else pathLength at direction), pathLength?: pt=300, rings?: 10, largest?: percent=50, direction?: deg=45, seed?} → {id}",
+            "{cx, cy, diameter?: px=100, opacity?: ratio=0.5, brightness?: ratio=0.3, growth?: ratio=0.2, fuzziness?: ratio=0.5, rays?: 15, longest?: ratio=3, rayFuzziness?: ratio=1, x2?, y2? (ring end; else pathLength at direction), pathLength?: px=300, rings?: 10, largest?: ratio=0.5, direction?: deg=-45 (clockwise from x+), seed?} → {id}",
             has_doc,
             flare
         ),
@@ -58,7 +58,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Create Text",
             [],
             None,
-            "{x, y, text, vertical?: bool = false, size?: pt, font?: family, style?, color?, area?: {width, height, fit?: none|autoHeight|shrinkText, fitMinPercent?}, placeholder?: bool (fill it with placeholder text instead, as the Type tools do with prefs placeholderText), leadingModel?: \"romanBaseline\"|\"emBoxTop\", charAlign?: \"romanBaseline\"|\"emBoxTop\"|\"emBoxCenter\"|\"emBoxBottom\"|\"icfTop\"|\"icfBottom\" (default: emBoxTop and emBoxCenter while the interface is in Japanese, else romanBaseline)} → {id}; new area type gets Auto Size (fit autoHeight) when the autoSizeAreaType preference is on",
+            "{x, y, text, vertical?: bool = false, fontSize?: px, fontFamily?: string, fontStyle?, color?, area?: {width, height, fit?: none|autoHeight|shrinkText, fitMinScale?: ratio}, placeholder?: bool (fill it with placeholder text instead, as the Type tools do with prefs placeholderText), leadingModel?: \"romanBaseline\"|\"emBoxTop\", charAlign?: \"romanBaseline\"|\"emBoxTop\"|\"emBoxCenter\"|\"emBoxBottom\"|\"icfTop\"|\"icfBottom\" (default: emBoxTop and emBoxCenter while the interface is in Japanese, else romanBaseline)} → {id}; new area type gets Auto Size (fit autoHeight) when the autoSizeAreaType preference is on",
             has_doc,
             text_create
         ),
@@ -226,22 +226,23 @@ fn star(s: &mut Session, p: &Value) -> Result<Value> {
 fn flare(s: &mut Session, p: &Value) -> Result<Value> {
     use kition_vector_color::{BlendMode, Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop, Paint};
     let c = Point::new(f64_req(p, "cx", "shape.flare")?, f64_req(p, "cy", "shape.flare")?);
-    let pct = |k: &str, d: f64| (f64_or(p, k, d) / 100.0).clamp(0.0, 10.0);
+    let pct = |k: &str, d: f64| f64_or(p, k, d).clamp(0.0, 10.0);
     let r = (f64_or(p, "diameter", 100.0) / 2.0).max(0.5);
-    let opacity = pct("opacity", 50.0).min(1.0) as f32;
-    let brightness = pct("brightness", 30.0).min(1.0) as f32;
-    let growth = pct("growth", 20.0);
-    let fuzz = pct("fuzziness", 50.0).min(1.0);
+    let opacity = pct("opacity", 0.5).min(1.0) as f32;
+    let brightness = pct("brightness", 0.3).min(1.0) as f32;
+    let growth = pct("growth", 0.2);
+    let fuzz = pct("fuzziness", 0.5).min(1.0);
     let rays = p.get("rays").and_then(Value::as_u64).unwrap_or(15).min(50) as usize;
-    let longest = pct("longest", 300.0);
-    let ray_fuzz = pct("rayFuzziness", 100.0).min(1.0);
+    let longest = pct("longest", 3.0);
+    let ray_fuzz = pct("rayFuzziness", 1.0).min(1.0);
     let rings = p.get("rings").and_then(Value::as_u64).unwrap_or(10).min(50) as usize;
-    let largest = pct("largest", 50.0);
+    let largest = pct("largest", 0.5);
     let end = match (p.get("x2").and_then(Value::as_f64), p.get("y2").and_then(Value::as_f64)) {
         (Some(x), Some(y)) => Point::new(x, y),
         _ => {
-            let a = f64_or(p, "direction", 45.0).to_radians();
-            c + kition_vector_geom::Vec2::new(a.cos(), -a.sin()) * f64_or(p, "pathLength", 300.0)
+            // Clockwise from x+ (toward y+, y down).
+            let a = f64_or(p, "direction", -45.0).to_radians();
+            c + kition_vector_geom::Vec2::new(a.cos(), a.sin()) * f64_or(p, "pathLength", 300.0)
         }
     };
     // Deterministic pseudo-random sizes (same parameters → same flare).
@@ -500,24 +501,24 @@ pub(crate) fn new_type_alignment(s: &mut Session, p: &Value, cmd: &str, t: &mut 
     Ok(())
 }
 
-/// The fit new area type gets: `fit`/`fitMinPercent` from `p` (as `text.areaOptions` takes
+/// The fit new area type gets: `fit`/`fitMinScale` from `p` (as `text.areaOptions` takes
 /// them), else Auto Size when the "Auto Size New Area Type" preference is on.
 pub(crate) fn new_area_fit(s: &Session, p: &Value, c: &str) -> Result<kition_vector_doc::AreaFit> {
     let default = if s.prefs.auto_size_area_type { kition_vector_doc::AreaFit::AutoHeight } else { kition_vector_doc::AreaFit::None };
     Ok(super::typecmd::fit_param(p, default, c)?.unwrap_or(default))
 }
 
-/// The character style new type gets: `size`, `font`, `style` and `color` from `p`, else the
+/// The character style new type gets: `fontSize`, `fontFamily`, `fontStyle` and `color` from `p`, else the
 /// defaults, filled with the current fill unless that is None or white (black then).
 pub(crate) fn new_type_style(s: &Session, p: &Value) -> CharStyle {
     let mut style = CharStyle::default();
-    if let Some(sz) = p.get("size").and_then(Value::as_f64) {
+    if let Some(sz) = p.get("fontSize").and_then(Value::as_f64) {
         style.size = sz.clamp(0.1, 1296.0);
     }
-    if let Some(f) = str_param(p, "font") {
+    if let Some(f) = str_param(p, "fontFamily") {
         style.font_family = f.to_string();
     }
-    if let Some(f) = str_param(p, "style") {
+    if let Some(f) = str_param(p, "fontStyle") {
         style.font_style = f.to_string();
     }
     style.fill = match p.get("color").and_then(color_value) {

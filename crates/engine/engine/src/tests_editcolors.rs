@@ -33,21 +33,21 @@ fn adjust_balance_modes() {
     let mut s = session();
     let a = rect(&mut s, json!({"c": 20, "m": 40, "y": 0, "k": 10}));
     // CMYK channels on a CMYK colour stay CMYK.
-    s.execute("edit.colors.adjustBalance", &json!({"mode": "cmyk", "c": 10, "k": -10})).unwrap();
+    s.execute("edit.colors.adjustBalance", &json!({"mode": "cmyk", "c": 0.1, "k": -0.1})).unwrap();
     let Color::Cmyk { c, m, k, .. } = fill_of(&s, a) else { panic!("kept CMYK") };
     assert!((c - 0.3).abs() < 1e-5 && (m - 0.4).abs() < 1e-5 && k.abs() < 1e-5, "{c} {m} {k}");
     // RGB channels keep the colour's model unless Convert is on.
-    s.execute("edit.colors.adjustBalance", &json!({"mode": "rgb", "r": 10})).unwrap();
+    s.execute("edit.colors.adjustBalance", &json!({"mode": "rgb", "r": 0.1})).unwrap();
     assert!(matches!(fill_of(&s, a), Color::Cmyk { .. }));
     s.execute("edit.colors.adjustBalance", &json!({"mode": "rgb", "convert": true})).unwrap();
     assert!(matches!(fill_of(&s, a), Color::Rgb { .. }), "converted to RGB");
     // Gray with Convert makes a grey of the colour darkened by the shift.
     let b = rect(&mut s, json!("#808080"));
-    s.execute("edit.colors.adjustBalance", &json!({"mode": "gray", "gray": 20, "convert": true})).unwrap();
+    s.execute("edit.colors.adjustBalance", &json!({"mode": "gray", "gray": 0.2, "convert": true})).unwrap();
     let Color::Gray { k } = fill_of(&s, b) else { panic!("converted to grey") };
     assert!((k - 0.698).abs() < 0.01, "{k}");
     // Mode follows the channels given when it is left out.
-    s.execute("edit.colors.adjustBalance", &json!({"gray": -20})).unwrap();
+    s.execute("edit.colors.adjustBalance", &json!({"gray": -0.2})).unwrap();
     assert!(matches!(fill_of(&s, b), Color::Gray { .. }));
     assert!(s.execute("edit.colors.adjustBalance", &json!({"mode": "lab"})).is_err());
 }
@@ -59,7 +59,7 @@ fn balance_previews_and_commits_one_step() {
     let undo = s.doc().unwrap().history.undo.len();
     s.begin_interaction("Adjust Colors").unwrap();
     for r in [10, 30, 20] {
-        s.preview("edit.colors.adjustBalance", &json!({"mode": "rgb", "r": r})).unwrap();
+        s.preview("edit.colors.adjustBalance", &json!({"mode": "rgb", "r": f64::from(r) / 100.0})).unwrap();
     }
     assert_eq!(fill_of(&s, a).to_hex(), "#b38080", "each preview starts from the original");
     s.commit_interaction().unwrap();

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useState } from 'react'
 import { HAND_TOOL, Select, useKitEditor, useUi, type KitEditor, type KitPointer, type KitTool, type RasterDecoration } from '@kition/sdk/editor'
-import { fromPoints, unitAbbreviation } from '../dialogs/units'
+import { fromPixels, unitAbbreviation } from '../dialogs/units'
 import { VECTOR_ZOOM_TOOL } from './zoomTool'
 
 const LABELS = { selection: 'Selection Tool', hand: 'Hand Tool', zoom: 'Zoom Tool', measure: 'Measure Tool' } as const
@@ -70,7 +70,7 @@ export function useViewerTools(editor: KitEditor, units: string) {
     ctx.stroke()
     ctx.restore()
   }), [measuring])
-  const length = (n: number) => `${fromPoints(n, units)} ${unitAbbreviation(units)}`
+  const length = (n: number) => `${fromPixels(n, units)} ${unitAbbreviation(units)}`
   const reading = measuring && `D: ${length(Math.hypot(measuring.dx, measuring.dy))} · ${(-Math.atan2(measuring.dy, measuring.dx) * 180 / Math.PI).toFixed(1)}° · Δx ${length(measuring.dx)} · Δy ${length(measuring.dy)}`
   return { tool, choice, choose, decorate, reading }
 }

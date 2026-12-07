@@ -150,7 +150,7 @@ fn options_set_tile_type_spacing_and_overlap() {
     make_dots(&mut s);
     s.execute(
         "pattern.options",
-        &json!({"name": "Dots", "tileType": "brickByColumn", "brickOffset": 0.25, "overlap": {"h": "right", "v": "bottom"}, "copies": 7, "dimCopies": 40}),
+        &json!({"name": "Dots", "tileType": "brickByColumn", "brickOffset": 0.25, "overlap": {"h": "right", "v": "bottom"}, "copies": 7, "dimCopies": 0.4}),
     )
     .unwrap();
     let def = doc(&s).pattern("Dots").unwrap();

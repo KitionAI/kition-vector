@@ -19,7 +19,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Make",
             ["Object", "Text Wrap"],
             None,
-            "{offset?: pt (6), invert?: bool, ids?} area type below the selected objects (same layer) wraps around them → {ids}",
+            "{offset?: px (6), invert?: bool, ids?} area type below the selected objects (same layer) wraps around them → {ids}",
             has_selection,
             make
         ),
@@ -29,7 +29,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Text Wrap Options…",
             ["Object", "Text Wrap"],
             None,
-            "{offset?: pt, invert?: bool, ids?} set the options of the selected wrap objects; no options → the current {offset, invert}",
+            "{offset?: px, invert?: bool, ids?} set the options of the selected wrap objects; no options → the current {offset, invert}",
             has_selection,
             options
         ),
@@ -233,7 +233,7 @@ mod tests {
         let mut s = Session::new();
         s.execute("file.new", &json!({"width": 600, "height": 600})).unwrap();
         let text = "word ".repeat(200);
-        let t = s.execute("text.add", &json!({"x": 0, "y": 0, "text": text, "size": 12, "area": {"width": 400, "height": 400}})).unwrap()["id"]
+        let t = s.execute("text.add", &json!({"x": 0, "y": 0, "text": text, "fontSize": 12, "area": {"width": 400, "height": 400}})).unwrap()["id"]
             .as_u64()
             .unwrap();
         let plain = lines(&s, t);
@@ -270,7 +270,7 @@ mod tests {
         let mut s = Session::new();
         s.execute("file.new", &json!({"width": 600, "height": 600})).unwrap();
         let t = s
-            .execute("text.add", &json!({"x": 0, "y": 0, "text": "word ".repeat(300), "size": 12, "area": {"width": 400, "height": 400}}))
+            .execute("text.add", &json!({"x": 0, "y": 0, "text": "word ".repeat(300), "fontSize": 12, "area": {"width": 400, "height": 400}}))
             .unwrap()["id"]
             .as_u64()
             .unwrap();

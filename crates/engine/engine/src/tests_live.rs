@@ -321,7 +321,7 @@ fn envelope_warp_make_and_content_stays_inside_bounds() {
     let mut s = session();
     let a = text_rect(&mut s);
     sel(&mut s, &[a]);
-    let e = id_of(&s.execute("object.envelope.makeWithWarp", &json!({"style": "arc", "bend": 50})).unwrap());
+    let e = id_of(&s.execute("object.envelope.makeWithWarp", &json!({"style": "arc", "bend": 0.5})).unwrap());
     let n = node(&s, e);
     assert!(matches!(n.kind, NodeKind::Envelope { .. }));
     assert_eq!(n.children().unwrap()[0].id, a);
@@ -389,7 +389,7 @@ fn envelope_release_and_expand() {
     let mut s = session();
     let a = text_rect(&mut s);
     sel(&mut s, &[a]);
-    let e = id_of(&s.execute("object.envelope.makeWithWarp", &json!({"style": "bulge", "bend": 40})).unwrap());
+    let e = id_of(&s.execute("object.envelope.makeWithWarp", &json!({"style": "bulge", "bend": 0.4})).unwrap());
     let r = s.execute("object.envelope.release", &json!({})).unwrap();
     assert_eq!(r["ids"][0].as_u64(), Some(a.0));
     assert!(s.doc().unwrap().doc.node(e).is_none());
@@ -410,8 +410,8 @@ fn envelope_options_and_edit_contents() {
     let mut s = session();
     let a = text_rect(&mut s);
     sel(&mut s, &[a]);
-    let e = id_of(&s.execute("object.envelope.makeWithWarp", &json!({"style": "arc", "bend": 50})).unwrap());
-    s.execute("object.envelope.options", &json!({"fidelity": 90, "bend": -30})).unwrap();
+    let e = id_of(&s.execute("object.envelope.makeWithWarp", &json!({"style": "arc", "bend": 0.5})).unwrap());
+    s.execute("object.envelope.options", &json!({"fidelity": 90, "bend": -0.3})).unwrap();
     match &node(&s, e).kind {
         NodeKind::Envelope { fidelity, kind: EnvelopeKind::Warp { bend, style, .. }, .. } => {
             assert!(close(*fidelity, 90.0) && close(*bend, -30.0) && style == "arc");
@@ -432,7 +432,7 @@ fn envelope_renders_distorted() {
     let mut s = session();
     let a = text_rect(&mut s);
     sel(&mut s, &[a]);
-    s.execute("object.envelope.makeWithWarp", &json!({"style": "arch", "bend": 60})).unwrap();
+    s.execute("object.envelope.makeWithWarp", &json!({"style": "arch", "bend": 0.6})).unwrap();
     let img = render(&s, Rect::new(0.0, 0.0, 400.0, 300.0));
     // Arch lifts the middle: red above the original top edge at the centre, not at the sides.
     let mid = img.pixel(200, 85);
@@ -487,7 +487,7 @@ fn mesh_to_center_highlight() {
     let a = rect(&mut s, 0.0, 0.0, 100.0, 100.0);
     fill(&mut s, a, "#ff0000");
     sel(&mut s, &[a]);
-    s.execute("object.mesh.add", &json!({"rows": 2, "cols": 2, "appearance": "center", "highlight": 100})).unwrap();
+    s.execute("object.mesh.add", &json!({"rows": 2, "cols": 2, "appearance": "center", "highlight": 1})).unwrap();
     let m = mesh_of(&s, a);
     assert_eq!(m.points[4].color.to_hex(), "#ffffff");
     assert_eq!(m.points[0].color.to_hex(), "#ff0000");
@@ -503,7 +503,7 @@ fn mesh_renders_corner_and_centre_colours() {
     let a = rect(&mut s, 0.0, 0.0, 100.0, 100.0);
     fill(&mut s, a, "#ff0000");
     sel(&mut s, &[a]);
-    s.execute("object.mesh.add", &json!({"rows": 2, "cols": 2, "appearance": "center", "highlight": 100})).unwrap();
+    s.execute("object.mesh.add", &json!({"rows": 2, "cols": 2, "appearance": "center", "highlight": 1})).unwrap();
     let img = render(&s, Rect::new(0.0, 0.0, 100.0, 100.0));
     let c = img.pixel(50, 50);
     assert!(c[0] > 240 && c[1] > 220 && c[2] > 220, "centre near white {c:?}");
@@ -623,10 +623,10 @@ fn live_doc() -> Session {
     let (_, _, _) = blend(&mut s, json!({"steps": 2}));
     let a = rect(&mut s, 100.0, 300.0, 100.0, 50.0);
     sel(&mut s, &[a]);
-    s.execute("object.envelope.makeWithWarp", &json!({"style": "wave", "bend": 30})).unwrap();
+    s.execute("object.envelope.makeWithWarp", &json!({"style": "wave", "bend": 0.3})).unwrap();
     let m = rect(&mut s, 400.0, 300.0, 100.0, 100.0);
     sel(&mut s, &[m]);
-    s.execute("object.mesh.add", &json!({"rows": 2, "cols": 2, "appearance": "edge", "highlight": 50})).unwrap();
+    s.execute("object.mesh.add", &json!({"rows": 2, "cols": 2, "appearance": "edge", "highlight": 0.5})).unwrap();
     s
 }
 

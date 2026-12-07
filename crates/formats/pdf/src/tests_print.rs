@@ -91,41 +91,41 @@ fn defaults_and_json() {
     for bad in [json!({"copies": 0}), json!({"scale": {"width": 0}}), json!({"media": "custom", "width": 10}), json!({"marks": {"weight": 9}})] {
         assert!(matches!(settings(bad.clone()).check(), Err(PdfError::BadSetting(_))), "{bad}");
     }
-    assert_eq!(Media::A4.size().map(|(w, h)| (w.round(), h.round())), Some((595.0, 842.0)));
+    assert_eq!(Media::A4.size().map(|(w, h)| (w.round(), h.round())), Some((794.0, 1123.0)));
 }
 
 #[test]
 fn fit_to_letter_scales_the_artboard_into_the_paper() {
-    // Twice Letter, landscape, a red square in its top-left quarter.
-    let d = doc(1584.0, 1224.0, &[(Rect::new(0.0, 0.0, 792.0, 612.0), rgb(1.0, 0.0, 0.0))]);
+    // Twice Letter (1056 × 816 px landscape), a red square in its top-left quarter.
+    let d = doc(2112.0, 1632.0, &[(Rect::new(0.0, 0.0, 1056.0, 816.0), rgb(1.0, 0.0, 0.0))]);
     let r = job(&d, json!({"scaling": "fit"}));
     assert_eq!(r.pages, 1);
     let p = pages(&r.bytes);
-    assert_eq!(p[0].0, (792.0, 612.0), "auto-rotate turns Letter landscape");
-    assert!(near(p[0].1[0].0, Rect::new(0.0, 0.0, 396.0, 306.0)), "half size from the corner: {:?}", p[0].1);
+    assert_eq!(p[0].0, (1056.0, 816.0), "auto-rotate turns Letter landscape");
+    assert!(near(p[0].1[0].0, Rect::new(0.0, 0.0, 528.0, 408.0)), "half size from the corner: {:?}", p[0].1);
     // Without auto-rotate a portrait Letter fits it smaller, centred.
     let r = job(&d, json!({"scaling": "fit", "autoRotate": false}));
     let p = pages(&r.bytes);
-    assert_eq!(p[0].0, (612.0, 792.0));
-    let s = 612.0 / 1584.0;
-    let top = (792.0 - 1224.0 * s) / 2.0;
-    assert!(near(p[0].1[0].0, Rect::new(0.0, top, 792.0 * s, top + 612.0 * s)), "{:?}", p[0].1);
+    assert_eq!(p[0].0, (816.0, 1056.0));
+    let s = 816.0 / 2112.0;
+    let top = (1056.0 - 1632.0 * s) / 2.0;
+    assert!(near(p[0].1[0].0, Rect::new(0.0, top, 1056.0 * s, top + 816.0 * s)), "{:?}", p[0].1);
     let pv = preview(&d, &settings(json!({"scaling": "fit", "autoRotate": false}))).unwrap();
-    assert!((pv.sheets[0].scale[0] - s * 100.0).abs() < 1e-9 && pv.sheets[0].orientation == Orientation::Portrait);
+    assert!((pv.sheets[0].scale[0] - s).abs() < 1e-9 && pv.sheets[0].orientation == Orientation::Portrait);
     // With marks the artboard shrinks to leave them room on the paper.
     let pv = preview(&d, &settings(json!({"scaling": "fit", "marks": {"trim": true}}))).unwrap();
-    assert!(pv.sheets[0].scale[0] < 50.0 && pv.warnings.is_empty(), "{pv:?}");
+    assert!(pv.sheets[0].scale[0] < 0.5 && pv.warnings.is_empty(), "{pv:?}");
 }
 
 #[test]
 fn placement_and_custom_scale() {
     let d = doc(100.0, 100.0, &[(Rect::new(0.0, 0.0, 100.0, 100.0), rgb(0.0, 0.0, 1.0))]);
     let at = |v| pages(&job(&d, v).bytes)[0].1[0].0;
-    assert!(near(at(json!({})), Rect::new(256.0, 346.0, 356.0, 446.0)), "centred");
+    assert!(near(at(json!({})), Rect::new(358.0, 478.0, 458.0, 578.0)), "centred");
     assert!(near(at(json!({"placement": {"origin": "topLeft", "x": 10, "y": 20}})), Rect::new(10.0, 20.0, 110.0, 120.0)));
-    assert!(near(at(json!({"placement": {"origin": "bottomRight"}, "margin": 18})), Rect::new(494.0, 674.0, 594.0, 774.0)), "inside the margin");
+    assert!(near(at(json!({"placement": {"origin": "bottomRight"}, "margin": 18})), Rect::new(698.0, 938.0, 798.0, 1038.0)), "inside the margin");
     assert!(near(
-        at(json!({"placement": {"origin": "topLeft"}, "scaling": "custom", "scale": {"width": 200, "height": 50}})),
+        at(json!({"placement": {"origin": "topLeft"}, "scaling": "custom", "scale": {"width": 2, "height": 0.5}})),
         Rect::new(0.0, 0.0, 200.0, 50.0)
     ));
     // Art larger than the paper is cut off, with a warning.
@@ -135,17 +135,17 @@ fn placement_and_custom_scale() {
 
 #[test]
 fn tiles_cover_the_artboard_with_overlap() {
-    // 1000 × 700 on Letter tiles (612 × 792), 36 pt overlap: 2 × 1.
-    let d = doc(1000.0, 700.0, &[(Rect::new(560.0, 100.0, 600.0, 140.0), rgb(0.0, 0.6, 0.0))]);
+    // 1000 × 700 on Letter tiles (816 × 1056 px), 36 px overlap: 2 × 1.
+    let d = doc(1000.0, 700.0, &[(Rect::new(784.0, 100.0, 808.0, 140.0), rgb(0.0, 0.6, 0.0))]);
     let set = json!({"scaling": "tileFull", "overlap": 36, "autoRotate": false});
     let pv = preview(&d, &settings(set.clone())).unwrap();
     assert_eq!((pv.pages, pv.tiles[0].columns, pv.tiles[0].rows), (2, 2, 1));
-    assert_eq!(pv.tiles[0].tiles[1][0], 576.0, "the second tile starts a tile less the overlap along");
+    assert_eq!(pv.tiles[0].tiles[1][0], 780.0, "the second tile starts a tile less the overlap along");
     let p = pages(&job(&d, set).bytes);
     assert_eq!(p.len(), 2);
     // The square lies in the overlap: on both pages, where each tile shows it.
-    assert!(near(p[0].1[0].0, Rect::new(560.0, 100.0, 600.0, 140.0)), "{:?}", p[0].1);
-    assert!(near(p[1].1[0].0, Rect::new(-16.0, 100.0, 24.0, 140.0)), "{:?}", p[1].1);
+    assert!(near(p[0].1[0].0, Rect::new(784.0, 100.0, 808.0, 140.0)), "{:?}", p[0].1);
+    assert!(near(p[1].1[0].0, Rect::new(4.0, 100.0, 28.0, 140.0)), "{:?}", p[1].1);
     // 1100 × 1400: 2 × 2, and a tile range.
     let d = doc(1100.0, 1400.0, &[]);
     let pv = preview(&d, &settings(json!({"scaling": "tileFull", "overlap": 36, "autoRotate": false}))).unwrap();
@@ -155,9 +155,9 @@ fn tiles_cover_the_artboard_with_overlap() {
     assert_eq!(pv.sheets.iter().map(|s| s.tile).collect::<Vec<_>>(), [Some(2), Some(3)]);
     assert!(preview(&d, &settings(json!({"scaling": "tileFull", "tileRange": "9"}))).is_err());
     // Imageable-area tiles are smaller (inside the margin).
-    let pv = preview(&d, &settings(json!({"scaling": "tileImageable", "margin": 72, "autoRotate": false}))).unwrap();
+    let pv = preview(&d, &settings(json!({"scaling": "tileImageable", "margin": 180, "autoRotate": false}))).unwrap();
     assert_eq!((pv.tiles[0].columns, pv.tiles[0].rows), (3, 3));
-    assert!(preview(&d, &settings(json!({"scaling": "tileFull", "overlap": 400}))).is_err(), "overlap of half a tile");
+    assert!(preview(&d, &settings(json!({"scaling": "tileFull", "overlap": 530}))).is_err(), "overlap of half a tile");
 }
 
 #[test]
@@ -276,9 +276,10 @@ fn trim_marks_surround_the_artboard_on_the_paper() {
     let r = job(&d, json!({"marks": {"trim": true}, "autoRotate": false}));
     let pdf = info(&r.bytes, None).unwrap();
     let trim = pdf.pages[0].boxes.iter().find(|(c, _)| *c == CropTo::Trim).unwrap().1;
-    assert_eq!((trim.width().round(), trim.height().round()), (200.0, 100.0), "the TrimBox is the artboard on the paper");
+    // The PDF's boxes are in points, 0.75 a pixel.
+    assert_eq!((trim.width().round(), trim.height().round()), (150.0, 75.0), "the TrimBox is the artboard on the paper");
     let back = import(&r.bytes).unwrap();
-    let ab = Rect::new(206.0, 346.0, 406.0, 446.0) + back.artboards[0].rect.origin().to_vec2();
+    let ab = Rect::new(308.0, 478.0, 508.0, 578.0) + back.artboards[0].rect.origin().to_vec2();
     let mut marks = vec![];
     back.walk(|n| {
         if n.appearance.stroke().is_some_and(|s| s.paint.is_registration())
@@ -294,10 +295,10 @@ fn trim_marks_surround_the_artboard_on_the_paper() {
     bled.setup.bleed = [9.0; 4];
     let pdf = info(&job(&bled, json!({"autoRotate": false})).bytes, None).unwrap();
     let bleed = pdf.pages[0].boxes.iter().find(|(c, _)| *c == CropTo::Bleed).unwrap().1;
-    assert_eq!((bleed.width().round(), bleed.height().round()), (218.0, 118.0));
+    assert_eq!((bleed.width().round(), bleed.height().round()), (164.0, 89.0));
     let pdf = info(&job(&bled, json!({"autoRotate": false, "bleed": {"useDocument": false}})).bytes, None).unwrap();
     let bleed = pdf.pages[0].boxes.iter().find(|(c, _)| *c == CropTo::Bleed).unwrap().1;
-    assert_eq!((bleed.width().round(), bleed.height().round()), (200.0, 100.0));
+    assert_eq!((bleed.width().round(), bleed.height().round()), (150.0, 75.0));
 }
 
 #[test]
@@ -309,12 +310,12 @@ fn turns_mirror_and_negative() {
         s[k] = v;
         s
     };
-    assert!(near(first(with("output", json!({"emulsion": "down"}))).1[0].0, Rect::new(562.0, 0.0, 612.0, 100.0)), "mirrored");
-    assert!(near(first(with("orientation", json!("portraitFlipped"))).1[0].0, Rect::new(562.0, 692.0, 612.0, 792.0)), "upside down");
-    assert_eq!(first(with("orientation", json!("landscape"))).0, (792.0, 612.0));
+    assert!(near(first(with("output", json!({"emulsion": "down"}))).1[0].0, Rect::new(766.0, 0.0, 816.0, 100.0)), "mirrored");
+    assert!(near(first(with("orientation", json!("portraitFlipped"))).1[0].0, Rect::new(766.0, 956.0, 816.0, 1056.0)), "upside down");
+    assert_eq!(first(with("orientation", json!("landscape"))).0, (1056.0, 816.0));
     let p = first(with("transverse", json!(true)));
-    assert_eq!(p.0, (792.0, 612.0), "a quarter turn");
-    assert!(near(p.1[0].0, Rect::new(692.0, 0.0, 792.0, 50.0)), "{:?}", p.1);
+    assert_eq!(p.0, (1056.0, 816.0), "a quarter turn");
+    assert!(near(p.1[0].0, Rect::new(956.0, 0.0, 1056.0, 50.0)), "{:?}", p.1);
     // A negative: black paper, the red square cyan.
     let back = import(&job(&d, with("output", json!({"image": "negative"}))).bytes).unwrap();
     let img = render_region(&back, back.artboards[0].rect, 1.0);
@@ -340,9 +341,9 @@ fn expected_page_one() {
     let r = job(&d, json!({"marks": {"trim": true, "registration": true, "weight": 2}}));
     let back = import(&r.bytes).unwrap();
     let page = back.artboards[0].rect;
-    assert_eq!((page.width(), page.height()), (792.0, 612.0));
+    assert_eq!((page.width(), page.height()), (1056.0, 816.0));
     let img = render_region(&back, page, 1.0);
-    let (x, y) = (246, 206);
+    let (x, y) = (378, 308);
     for (px, py, want) in [
         (x + 75, y + 100, [255, 0, 0]),
         (x + 225, y + 100, [0, 0, 255]),
@@ -350,7 +351,7 @@ fn expected_page_one() {
         (x + 150, y + 10, [0, 0, 0]),
         (40, 40, [255, 255, 255]),
         (x - 3, y + 100, [255, 255, 255]),
-        // A trim mark along the top edge, left of the corner past the 6 pt offset.
+        // A trim mark along the top edge, left of the corner past the 6 px offset.
         (x - 12, y, [0, 0, 0]),
     ] {
         let c = img.over_white(px, py);

@@ -70,7 +70,7 @@ function commandScopes(scene: Scene, command: string, params: Params, agent?: Ag
   if (/^shape\.|^(text\.(add|editRange)|symbol\.place|file\.place|edit\.(duplicate|paste|pasteInFront|pasteInBack|undo|redo))$/.test(command)) return []
   const saved = agent?.state.state ? JSON.parse(agent.state.state) : null
   const selection: unknown[] = agent?.set?.on ?? saved?.selection?.objects ?? scene.presence.selection
-  const named = [params.ids, params.id, params.source, params.parent, ...(command === 'layer.move' ? [] : [params.target])].flat().filter(id => id != null)
+  const named = [params.ids, params.id, params.source, params.parent].flat().filter(id => id != null)
   const active = saved?.currentLayer ?? scene.activeLayer
   const highlighted: unknown[] = saved?.layerRows ?? scene.layerRows
   const base = named.length ? named : command.startsWith('layer.') ? highlighted.length ? highlighted : [active] : selection
@@ -112,7 +112,7 @@ function commandScopes(scene: Scene, command: string, params: Params, agent?: Ag
   const scopes = nodeScopes(scene, rows, order)
   if (command === 'arrange.sendToCurrentLayer' && currentLayer) scopes.push(page(currentLayer.id))
   if (command === 'layer.move') {
-    const dest = scene.nodes.find(n => n.local === params.target)
+    const dest = scene.nodes.find(n => n.local === params.to)
     if (dest) {
       const beside = params.place === 'above' || params.place === 'below'
       const inside = !beside || (dest.parent === 'drawing' && rows.some(n => !n.layer))

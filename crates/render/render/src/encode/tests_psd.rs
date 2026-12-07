@@ -191,15 +191,15 @@ fn flat_writes_the_merged_image_alone_on_white() {
     let p = parse(&file);
     assert_eq!((p.channels, p.mode, p.count), (3, 3, 0));
     assert!(p.records.is_empty());
-    // The resolution resource: 72 ppi in 16.16 fixed point.
+    // The resolution resource: 96 ppi in 16.16 fixed point.
     assert_eq!(&p.resources[..6], b"8BIM\x03\xed");
-    assert_eq!(u32_at(p.resources, 12), 72 << 16);
+    assert_eq!(u32_at(p.resources, 12), 96 << 16);
     let img = Renderer::new().render_region_with(&doc, doc.artboards[0].rect, 1.0, &o.render_options(RasterFormat::Psd));
     assert_eq!(merged(&file), img.to_straight(), "the composite is the flat render");
     // The same flat file from a rendered image.
     assert_eq!(o.encode(&img, RasterFormat::Psd).unwrap(), file);
-    let file = export(&doc, &RasterExportOptions { ppi: 150.0, ..o });
-    assert_eq!(u32_at(parse(&file).resources, 12), 150 << 16);
+    let file = export(&doc, &RasterExportOptions { ppi: 200.0, ..o });
+    assert_eq!(u32_at(parse(&file).resources, 12), 200 << 16);
     assert_eq!(::psd::Psd::from_bytes(&file).unwrap().width(), 208);
 }
 
@@ -317,7 +317,7 @@ fn the_profile_and_the_size_limit() {
     let resources = parse(&file).resources;
     let icc = resources.windows(6).position(|w| w == b"8BIM\x04\x0f").expect("the profile resource");
     assert!(u32_at(resources, icc + 8) > 100);
-    let o = RasterExportOptions { ppi: 72.0 * 301.0, ..RasterExportOptions::default() };
+    let o = RasterExportOptions { ppi: 96.0 * 301.0, ..RasterExportOptions::default() };
     let err = Renderer::new().export_region(&doc, doc.artboards[0].rect, RasterFormat::Psd, &o).unwrap_err();
     assert!(err.contains(&MAX_SIDE.to_string()), "{err}");
 }

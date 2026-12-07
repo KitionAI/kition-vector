@@ -68,7 +68,7 @@ fn fancy(s: &mut Session) -> NodeId {
     run(s, "appearance.addFill", json!({}));
     run(s, "paint.setFill", json!({"color": "#0000ff"}));
     run(s, "effect.apply", json!({"effect": "stylize.dropShadow"}));
-    run(s, "transparency.set", json!({"opacity": 50}));
+    run(s, "transparency.set", json!({"opacity": 0.5}));
     id
 }
 
@@ -91,7 +91,7 @@ fn with_basic_appearance_off_new_art_takes_the_last_selections_whole_appearance(
     assert!(n.appearance.approx_eq(&from.appearance));
     assert_eq!((n.opacity, n.blend), (0.5, BlendMode::Normal));
     let q = run(&mut s, "appearance.newArt", json!({}));
-    assert_eq!((q["basic"].clone(), q["inherited"].clone(), q["opacity"].clone()), (json!(false), json!(true), json!(50.0)));
+    assert_eq!((q["basic"].clone(), q["inherited"].clone(), q["opacity"].clone()), (json!(false), json!(true), json!(0.5)));
     // Back on, new art takes only the basic fill and stroke again.
     run(&mut s, "appearance.setNewArtBasic", json!({"on": true}));
     run(&mut s, "edit.deselectAll", json!({}));

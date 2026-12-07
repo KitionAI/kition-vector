@@ -86,7 +86,7 @@ struct Cell {
     style: CharStyle,
     fill: Option<usize>,
     stroke: Option<usize>,
-    /// Space added after the character, in points (becomes manual kerning).
+    /// Space added after the character, in pixels (becomes manual kerning).
     kern: f64,
     /// Its stroke paints before its fill (`paint-order`).
     stroke_first: bool,
@@ -679,7 +679,7 @@ fn stroke_under(cells: &mut [Cell], label: &str, warnings: &mut Vec<String>) -> 
     first
 }
 
-/// The type sizes the Character panel takes, in points.
+/// The type sizes the Character panel takes, in pixels.
 const SIZES: RangeInclusive<f64> = 0.1..=1296.0;
 
 /// How much of `xf` (text space → document) [`fold_scale`] makes the type's size: the scale

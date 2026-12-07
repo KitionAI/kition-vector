@@ -4,7 +4,7 @@
 
 use std::fmt::Write;
 
-use kition_vector_doc::{Document, Node};
+use kition_vector_doc::{Document, Node, PT_PER_PX};
 use kition_vector_geom::{Affine, Rect};
 use kurbo::Shape;
 
@@ -16,7 +16,7 @@ use crate::{EpsOptions, EpsOutput, Level, comments, ps};
 pub struct PrintPage<'a> {
     /// The document the sheet draws: the job's, or a separation's plate.
     pub doc: &'a Document,
-    /// The page size in points.
+    /// The page size in pixels (the drawing's unit); the paper is 0.75 pt each.
     pub size: (f64, f64),
     /// Drawing space → page space (y down from the top-left corner).
     pub view: Affine,
@@ -72,6 +72,8 @@ fn sheet(p: &PrintPage, job: &PrintJob) -> Result<(String, Vec<Page>), String> {
     let marks_opts = opts(shown);
     let marks = p.marks.map(|m| Scene::new(p.doc, &marks_opts).run_node(m));
     let mut s = String::with_capacity(art.body.len() + art.setup.len() + 1024);
+    // The paper in points.
+    let (w, h) = (w * PT_PER_PX, h * PT_PER_PX);
     let (wi, hi) = (w.ceil() as i64, h.ceil() as i64);
     let _ = writeln!(s, "%%PageBoundingBox: 0 0 {wi} {hi}");
     if let Some((name, _, _)) = p.ink {
@@ -91,8 +93,8 @@ fn sheet(p: &PrintPage, job: &PrintJob) -> Result<(String, Vec<Page>), String> {
     if let Some(f) = job.flatness {
         let _ = writeln!(s, "{} setflat", ps::num(f));
     }
-    // Page space (y down) onto the paper (y up), then the drawing space.
-    let _ = writeln!(s, "[1 0 0 -1 0 {}] cm", ps::num(h));
+    // Page space (y down, pixels) onto the paper (y up, points), then the drawing space.
+    let _ = writeln!(s, "[{k} 0 0 -{k} 0 {}] cm", ps::num(h), k = ps::num(PT_PER_PX));
     let _ = writeln!(s, "{} cm", ps::matrix(p.view));
     if let Some(t) = p.window {
         ps::push_path(&mut s, &t.to_path(0.1));
@@ -141,7 +143,7 @@ pub fn print(pages: &[PrintPage], order: &[usize], job: &PrintJob) -> Result<Eps
         }
         drawn.push(s);
     }
-    let (w, h) = pages.iter().fold((0.0f64, 0.0f64), |(w, h), p| (w.max(p.size.0), h.max(p.size.1)));
+    let (w, h) = pages.iter().fold((0.0f64, 0.0f64), |(w, h), p| (w.max(p.size.0 * PT_PER_PX), h.max(p.size.1 * PT_PER_PX)));
     let size: usize = order.iter().filter_map(|i| drawn.get(*i)).map(String::len).sum();
     let mut s = String::with_capacity(size + 4096);
     s.push_str("%!PS-Adobe-3.0\n"); // brand-ok: the DSC version line every conforming file starts with

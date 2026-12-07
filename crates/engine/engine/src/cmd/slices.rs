@@ -60,7 +60,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Duplicate Slice",
             ["Object", "Slice"],
             None,
-            "{dx?: pt (default 10), dy?: pt (default 10)} copy the selected slices as user slices with their options, offset by dx, dy; the copies are selected → {ids}",
+            "{dx?: px (default 10), dy?: px (default 10)} copy the selected slices as user slices with their options, offset by dx, dy; the copies are selected → {ids}",
             slices_targeted,
             duplicate
         ),
@@ -78,7 +78,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Divide Slices…",
             ["Object", "Slice"],
             None,
-            "{rows?: slices down, rowHeight?: pt per slice, columns?: slices across, columnWidth?: pt per slice} cut each selected slice into a grid of user slices (evenly by count, or by size with a smaller last one; an object slice is released); the pieces are selected → {ids}",
+            "{rows?: slices down, rowHeight?: px per slice, columns?: slices across, columnWidth?: px per slice} cut each selected slice into a grid of user slices (evenly by count, or by size with a smaller last one; an object slice is released); the pieces are selected → {ids}",
             slices_targeted,
             divide
         ),
@@ -96,7 +96,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Slice Options…",
             ["Object", "Slice"],
             None,
-            "{kind?: \"image\"|\"noImage\"|\"htmlText\" (object slices of type only), name?, url?, target?, message?, alt?: (image), text?: string (cell text, HTML allowed; noImage), background?: \"\"|\"matte\"|\"#rrggbb\", hAlign?: \"default\"|\"left\"|\"center\"|\"right\", vAlign?: \"default\"|\"top\"|\"middle\"|\"baseline\"|\"bottom\"} set the selected slices' options as one undo step; no options: read them → the first slice's {kind, name, url, target, message, alt, text, background, hAlign, vAlign, htmlText: whether HTML Text applies}",
+            "{kind?: \"image\"|\"noImage\"|\"htmlText\" (object slices of type only), name?, url?, target?, message?, alt?: (image), text?: string (cell text, HTML allowed; noImage), background?: \"\"|\"matte\"|\"#rrggbb\", align?: \"default\"|\"left\"|\"center\"|\"right\", verticalAlign?: \"default\"|\"top\"|\"center\"|\"baseline\"|\"bottom\"} set the selected slices' options as one undo step; no options: read them → the first slice's {kind, name, url, target, message, alt, text, background, align, verticalAlign, htmlText: whether HTML Text applies}",
             slices_targeted,
             options
         ),
@@ -272,7 +272,7 @@ fn ids_json(ids: &[NodeId]) -> Value {
 pub(crate) fn options_json(o: &SliceOptions) -> Value {
     json!({
         "kind": o.kind.key(), "name": o.name, "url": o.url, "target": o.target, "message": o.message, "alt": o.alt,
-        "text": o.text, "background": o.background, "hAlign": o.h_align.key(), "vAlign": o.v_align.key(),
+        "text": o.text, "background": o.background, "align": o.h_align.key(), "verticalAlign": o.v_align.key(),
     })
 }
 
@@ -484,11 +484,11 @@ impl Edits {
         let named = |k: &str| text(k).map(|v| v.map(|s| s.trim().to_string()));
         let mut e = Edits {
             kind: named("kind")?.map(|k| SliceKind::parse(&k).ok_or_else(|| bad(C, "`kind` must be image, noImage or htmlText"))).transpose()?,
-            h_align: named("hAlign")?
-                .map(|k| CellAlign::parse(&k).ok_or_else(|| bad(C, "`hAlign` must be default, left, center or right")))
+            h_align: named("align")?
+                .map(|k| CellAlign::parse(&k).ok_or_else(|| bad(C, "`align` must be default, left, center or right")))
                 .transpose()?,
-            v_align: named("vAlign")?
-                .map(|k| CellVAlign::parse(&k).ok_or_else(|| bad(C, "`vAlign` must be default, top, middle, baseline or bottom")))
+            v_align: named("verticalAlign")?
+                .map(|k| CellVAlign::parse(&k).ok_or_else(|| bad(C, "`verticalAlign` must be default, top, center, baseline or bottom")))
                 .transpose()?,
             ..Default::default()
         };

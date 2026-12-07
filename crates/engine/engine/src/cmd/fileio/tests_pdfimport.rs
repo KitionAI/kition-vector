@@ -27,6 +27,11 @@ fn open(s: &mut Session, bytes: &[u8], extra: Value) -> crate::Result<Value> {
     s.execute("file.open", &p)
 }
 
+/// A page's `w` × `h` points as the drawing's pixels (0.75 pt each).
+fn px((w, h): (f64, f64)) -> (f64, f64) {
+    (w / 0.75, h / 0.75)
+}
+
 fn sizes(s: &Session) -> Vec<(f64, f64)> {
     s.active().unwrap().doc.artboards.iter().map(|a| (a.rect.width(), a.rect.height())).collect()
 }
@@ -36,11 +41,11 @@ fn document_open_imports_the_pages_named() {
     let bytes = three_pages();
     let mut s = Session::new();
     open(&mut s, &bytes, json!({"pages": "2-3"})).unwrap();
-    assert_eq!(sizes(&s), [(180.0, 380.0), (300.0, 100.0)]);
+    assert_eq!(sizes(&s), [px((180.0, 380.0)), px((300.0, 100.0))]);
     let layers: Vec<String> = s.active().unwrap().doc.layers.iter().map(|l| l.name.clone().unwrap_or_default()).collect();
     assert_eq!(layers, ["Page 2", "Page 3"]);
     open(&mut s, &bytes, json!({"page": 1})).unwrap();
-    assert_eq!(sizes(&s), [(100.0, 100.0)]);
+    assert_eq!(sizes(&s), [px((100.0, 100.0))]);
     open(&mut s, &bytes, json!({"pages": "all"})).unwrap();
     assert_eq!(sizes(&s).len(), 3);
     let e = open(&mut s, &bytes, json!({"pages": "4"})).unwrap_err().to_string();
@@ -61,11 +66,11 @@ fn document_open_crops_each_page_to_the_box_asked_for() {
         ("bounding", (40.0, 50.0)),
     ] {
         open(&mut s, &bytes, json!({"page": 2, "cropTo": crop})).unwrap();
-        assert_eq!(sizes(&s), [size], "{crop}");
+        assert_eq!(sizes(&s), [px(size)], "{crop}");
     }
     // `crop` is an alias (the file.place name); case doesn't matter.
     open(&mut s, &bytes, json!({"page": 2, "crop": "Art"})).unwrap();
-    assert_eq!(sizes(&s), [(100.0, 200.0)]);
+    assert_eq!(sizes(&s), [px((100.0, 200.0))]);
     let e = open(&mut s, &bytes, json!({"cropTo": "page"})).unwrap_err().to_string();
     assert!(e.contains("bounding, art, crop, trim, bleed, media"), "{e}");
 }
@@ -81,7 +86,7 @@ fn an_encrypted_pdf_needs_its_password() {
     assert!(s.active().is_none(), "nothing opened");
     let r = open(&mut s, &bytes, json!({"password": "open sesame", "pages": "1"})).unwrap();
     assert_eq!(r["format"], "pdf");
-    assert_eq!(sizes(&s), [(100.0, 50.0)]);
+    assert_eq!(sizes(&s), [px((100.0, 50.0))]);
     assert_eq!(s.active().unwrap().doc.node_count(), 2, "the layer and its decrypted rectangle");
 }
 
@@ -128,6 +133,7 @@ fn file_place_crops_a_pdf_page_to_any_box_and_takes_its_password() {
         [("trim", (170.0, 370.0)), ("art", (100.0, 200.0)), ("media", (200.0, 400.0)), ("crop", (180.0, 380.0)), ("bounding", (40.0, 50.0))]
     {
         let r = place(&mut s, &bytes, json!({"page": 2, "crop": crop})).unwrap();
+        let size = (size.0 * (1.0 / 0.75), size.1 * (1.0 / 0.75));
         assert_eq!((r["width"].as_f64(), r["height"].as_f64()), (Some(size.0), Some(size.1)), "{crop}");
     }
     let info = s.execute("file.place.info", &json!({"name": "pages.pdf", "dataBase64": b64(&bytes), "page": 2, "crop": "bleed"})).unwrap();

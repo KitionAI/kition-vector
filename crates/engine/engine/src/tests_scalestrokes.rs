@@ -40,7 +40,7 @@ fn shadow(n: &Node, key: &str) -> f64 {
 fn scaling_200_percent_doubles_the_stroke_dashes_and_shadow() {
     let mut s = session();
     let id = shadowed_dashed_square(&mut s);
-    run(&mut s, "object.scale", json!({"sx": 200, "strokes": true}));
+    run(&mut s, "object.scale", json!({"sx": 2, "strokes": true}));
     let n = node(&s, id);
     let st = n.appearance.stroke().unwrap();
     let dash = st.dash.as_ref().unwrap();
@@ -55,7 +55,7 @@ fn off_nothing_visual_scales() {
     let mut s = session();
     let id = shadowed_dashed_square(&mut s);
     let before = node(&s, id).appearance;
-    run(&mut s, "object.scale", json!({"sx": 200, "strokes": false}));
+    run(&mut s, "object.scale", json!({"sx": 2, "strokes": false}));
     let n = node(&s, id);
     assert_eq!(n.appearance.stroke(), before.stroke());
     assert_eq!(n.appearance.effects, before.effects);
@@ -67,10 +67,10 @@ fn the_preference_applies_when_the_param_is_absent() {
     let mut s = session();
     let id = shadowed_dashed_square(&mut s);
     run(&mut s, "prefs.set", json!({"key": "scaleStrokes", "value": false}));
-    run(&mut s, "object.scale", json!({"sx": 50}));
+    run(&mut s, "object.scale", json!({"sx": 0.5}));
     assert_eq!(node(&s, id).appearance.stroke_width(), 4.0);
     run(&mut s, "prefs.set", json!({"key": "scaleStrokes", "value": true}));
-    run(&mut s, "object.scale", json!({"sx": 50}));
+    run(&mut s, "object.scale", json!({"sx": 0.5}));
     assert_eq!(node(&s, id).appearance.stroke_width(), 2.0);
 }
 
@@ -82,7 +82,7 @@ fn relative_distances_and_fill_and_stroke_effects() {
     run(&mut s, "effect.apply", json!({"effect": "distort.roughen", "params": {"size": 5, "relative": true}}));
     run(&mut s, "effect.apply", json!({"effect": "distort.zigZag", "params": {"size": 4, "relative": false}}));
     run(&mut s, "effect.apply", json!({"effect": "path.offsetPath", "params": {"offset": 3}, "item": 1}));
-    run(&mut s, "object.transformEach", json!({"scaleH": 300, "scaleV": 300, "strokes": true}));
+    run(&mut s, "object.transformEach", json!({"scaleH": 3, "scaleV": 3, "strokes": true}));
     let a = node(&s, id).appearance;
     assert_eq!(a.effects[0].params["size"], json!(5));
     assert_eq!(a.effects[1].params["size"], json!(12.0));
@@ -93,7 +93,7 @@ fn relative_distances_and_fill_and_stroke_effects() {
 fn transform_each_without_strokes_keeps_them() {
     let mut s = session();
     let id = shadowed_dashed_square(&mut s);
-    run(&mut s, "object.transformEach", json!({"scaleH": 200, "scaleV": 200, "strokes": false}));
+    run(&mut s, "object.transformEach", json!({"scaleH": 2, "scaleV": 2, "strokes": false}));
     let n = node(&s, id);
     assert_eq!((n.appearance.stroke_width(), shadow(&n, "x")), (4.0, 7.0));
     assert!((n.geometric_bounds().unwrap().width() - 200.0).abs() < 1e-9);
@@ -102,7 +102,7 @@ fn transform_each_without_strokes_keeps_them() {
 #[test]
 fn off_compensates_the_type_stroke_on_scales_it_with_the_type() {
     let mut s = session();
-    let id = id_of(&run(&mut s, "text.add", json!({"x": 20, "y": 100, "text": "Scale", "size": 24})));
+    let id = id_of(&run(&mut s, "text.add", json!({"x": 20, "y": 100, "text": "Scale", "fontSize": 24})));
     run(&mut s, "select.set", json!({ "ids": [id.0] }));
     run(&mut s, "paint.setStroke", json!({"color": "#ff0000"}));
     run(&mut s, "stroke.set", json!({"weight": 2, "dash": [4, 2], "dashOffset": 1}));
@@ -110,13 +110,13 @@ fn off_compensates_the_type_stroke_on_scales_it_with_the_type() {
         NodeKind::Text(t) => (t.xf.as_coeffs()[0], t.runs[0].style.clone()),
         _ => panic!("not type"),
     };
-    run(&mut s, "object.scale", json!({"sx": 200, "strokes": false}));
+    run(&mut s, "object.scale", json!({"sx": 2, "strokes": false}));
     let (k, st) = style(&s);
     // Drawn in text space (×2), the weight and dashes look as before.
     assert_eq!(k, 2.0);
     let dash = st.stroke_dash.unwrap();
     assert_eq!((st.stroke_width * k, dash.pattern[0] * k, dash.offset * k), (2.0, 4.0, 1.0));
-    run(&mut s, "object.scale", json!({"sx": 200, "strokes": true}));
+    run(&mut s, "object.scale", json!({"sx": 2, "strokes": true}));
     let (k, st) = style(&s);
     assert_eq!((k, st.stroke_width * k), (4.0, 4.0), "the type's scale doubles the stroke");
 }
@@ -129,7 +129,7 @@ fn group_appearance_scales_with_its_members() {
     run(&mut s, "select.set", json!({ "ids": [a.0, b.0] }));
     let g = id_of(&run(&mut s, "arrange.group", json!({})));
     run(&mut s, "effect.apply", json!({"ids": [g.0], "effect": "stylize.dropShadow", "params": {"x": 4, "y": 4}}));
-    run(&mut s, "object.scale", json!({"sx": 50, "strokes": true}));
+    run(&mut s, "object.scale", json!({"sx": 0.5, "strokes": true}));
     let n = node(&s, g);
     assert_eq!(shadow(&n, "x"), 2.0);
     let NodeKind::Group { children, .. } = &n.kind else { panic!("not a group") };
@@ -144,9 +144,9 @@ fn scale_corners_keeps_or_scales_corner_radii() {
     };
     let mut s = session();
     let id = id_of(&run(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 100, "height": 100, "radius": 10})));
-    run(&mut s, "object.scale", json!({"sx": 200, "corners": false}));
+    run(&mut s, "object.scale", json!({"sx": 2, "corners": false}));
     assert!((radius(&s, id) - 10.0).abs() < 1e-9, "corners keep their size");
-    run(&mut s, "object.scale", json!({"sx": 200, "corners": true}));
+    run(&mut s, "object.scale", json!({"sx": 2, "corners": true}));
     assert!((radius(&s, id) - 20.0).abs() < 1e-9);
     // The path follows the live shape.
     let n = node(&s, id);
@@ -171,16 +171,16 @@ fn corner_widgets_stay_circular_when_a_rectangle_is_scaled_unevenly() {
     // A rounded square widened into a long rectangle keeps round corners.
     let mut s = session();
     let id = id_of(&run(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 100, "height": 100, "radius": 10})));
-    run(&mut s, "object.scale", json!({"sx": 300, "sy": 100, "corners": false}));
+    run(&mut s, "object.scale", json!({"sx": 3, "sy": 1, "corners": false}));
     let n = node(&s, id);
     assert!((n.geometric_bounds().unwrap().width() - 300.0).abs() < 1e-9);
     assert!(round_corners(&n, 10.0), "{:?}", corner_spans(&n));
     let NodeKind::Path { live: Some(LiveShape::Rectangle { w, h, radii, .. }), .. } = &n.kind else { panic!("not live") };
     assert!((w - 300.0).abs() < 1e-9 && (h - 100.0).abs() < 1e-9 && (radii[0] - 10.0).abs() < 1e-9, "the panels read document units");
     // Scale Corners on: the radius scales by the mean scale (√(2 × 0.5) = 1 here, 2 below).
-    run(&mut s, "object.scale", json!({"sx": 200, "sy": 50, "corners": true}));
+    run(&mut s, "object.scale", json!({"sx": 2, "sy": 0.5, "corners": true}));
     assert!(round_corners(&node(&s, id), 10.0), "{:?}", corner_spans(&node(&s, id)));
-    run(&mut s, "object.scale", json!({"sx": 100, "sy": 400, "corners": true}));
+    run(&mut s, "object.scale", json!({"sx": 1, "sy": 4, "corners": true}));
     assert!(round_corners(&node(&s, id), 20.0), "{:?}", corner_spans(&node(&s, id)));
     // Undo brings each step back.
     run(&mut s, "edit.undo", json!({}));
@@ -213,12 +213,12 @@ fn the_journal_records_the_scale_options_used() {
     let mut s = session();
     shadowed_dashed_square(&mut s);
     run(&mut s, "prefs.set", json!({"values": {"scaleStrokes": false, "scaleCorners": true}}));
-    run(&mut s, "object.scale", json!({"sx": 150}));
+    run(&mut s, "object.scale", json!({"sx": 1.5}));
     let (cmd, p) = s.journal.last().unwrap().clone();
     assert_eq!(cmd, "object.scale");
-    assert_eq!(p, json!({"sx": 150, "strokes": false, "corners": true}));
+    assert_eq!(p, json!({"sx": 1.5, "strokes": false, "corners": true}));
     // An explicit value stays; moves don't scale, so they record nothing.
-    run(&mut s, "object.scale", json!({"sx": 150, "strokes": true}));
+    run(&mut s, "object.scale", json!({"sx": 1.5, "strokes": true}));
     assert_eq!(s.journal.last().unwrap().1["strokes"], json!(true));
     run(&mut s, "object.move", json!({"dx": 5, "dy": 0}));
     assert_eq!(s.journal.last().unwrap().1, json!({"dx": 5, "dy": 0}));
@@ -235,7 +235,7 @@ fn replaying_the_journal_entry_scales_the_same_way() {
     let mut s = session();
     let id = shadowed_dashed_square(&mut s);
     run(&mut s, "prefs.set", json!({"key": "scaleStrokes", "value": true}));
-    run(&mut s, "object.scale", json!({"sx": 200}));
+    run(&mut s, "object.scale", json!({"sx": 2}));
     let (cmd, p) = s.journal.last().unwrap().clone();
     run(&mut s, "edit.undo", json!({}));
     run(&mut s, "prefs.set", json!({"key": "scaleStrokes", "value": false}));

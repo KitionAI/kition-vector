@@ -225,18 +225,16 @@ fn promote_sublayers(l: &mut Node, marked: &HashSet<NodeId>) {
 /// SVG's initial `font-size` (`medium`) in user units.
 pub(super) const DEFAULT_FONT_SIZE: f64 = 12.0;
 
-/// How lengths become points, from the root `<svg>`'s `width` / `height`.
+/// How lengths become the drawing's, from the root `<svg>`'s `width` / `height`.
 ///
-/// A pixel (and a unitless user unit) is a point, as we export, and absolute lengths keep their
-/// physical size at 72 pt per inch: `font-size="12pt"` is 12 pt, `1in` is 72 pt. A root size in
-/// absolute units (`width="210mm"`) is that physical size, and its user units are CSS pixels of it
-/// (96 per inch, 0.75 pt each), so a drawing without a `viewBox` keeps its proportions. With one
-/// side absolute and the other not (`width="96pt" height="96"`), both are: the unitless side is
-/// CSS pixels too, so the drawing isn't stretched.
+/// The drawing's unit is the CSS pixel, so a user unit (and a pixel) is one unit of the drawing, as
+/// we export, and absolute lengths keep their physical size at 96 pixels per inch:
+/// `font-size="12pt"` is 16 px, `1in` is 96 px. A root size in absolute units (`width="210mm"`) is
+/// that physical size, its user units being CSS pixels of it.
 struct RootUnits {
     /// Pixels per inch usvg (and the text pass) convert absolute lengths at.
     dpi: f64,
-    /// Points per user unit of the root, along both axes.
+    /// Drawing units per user unit of the root, along both axes.
     k: f64,
     /// Document units: those of the root `width` (pixels when it has none).
     unit: Unit,
@@ -246,10 +244,7 @@ impl RootUnits {
     fn of(root: XNode) -> Self {
         let unit = |name: &str| root.attribute(name).and_then(|v| svgtypes::Length::from_str(v.trim()).ok()).map(|l| l.unit);
         use svgtypes::LengthUnit as U;
-        let physical = |u: Option<U>| matches!(u, Some(U::In | U::Cm | U::Mm | U::Pt | U::Pc));
-        let (w, h) = (unit("width"), unit("height"));
-        let (dpi, k) = if physical(w) || physical(h) { (CSS_PX_PER_IN, PT_PER_IN / CSS_PX_PER_IN) } else { (PT_PER_IN, 1.0) };
-        let unit = match w {
+        let unit = match unit("width") {
             Some(U::Mm) => Unit::Millimeters,
             Some(U::Cm) => Unit::Centimeters,
             Some(U::In) => Unit::Inches,
@@ -257,7 +252,7 @@ impl RootUnits {
             Some(U::Pc) => Unit::Picas,
             _ => Unit::Pixels,
         };
-        Self { dpi, k, unit }
+        Self { dpi: CSS_PX_PER_IN, k: 1.0, unit }
     }
 }
 

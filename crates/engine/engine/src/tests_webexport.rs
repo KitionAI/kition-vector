@@ -129,7 +129,7 @@ fn gif_transparency_index_and_map_to_transparent() {
     assert_eq!(img.get_pixel(1, 1)[3], 0);
     assert_eq!(img.get_pixel(15, 15).0, [255, 0, 0, 255]);
     // Without transparency: no transparent index; the background is the matte.
-    let opaque = one(&mut s, json!({"format": "gif", "transparency": false, "matte": "#000000"}));
+    let opaque = one(&mut s, json!({"format": "gif", "alphaChannel": false, "matte": "#000000"}));
     assert_eq!(gif_transparent_index(&opaque), None);
     assert_eq!(pixels(&opaque).get_pixel(1, 1).0, [0, 0, 0, 255]);
     // Map to Transparent: red goes, green stays.
@@ -141,7 +141,7 @@ fn gif_transparency_index_and_map_to_transparent() {
     assert_eq!(pv["mappedToTransparent"], json!(["#ff0000"]));
     assert!(pv["colors"].as_array().unwrap().iter().all(|c| c["source"] != "#ff0000"));
     // An opaque image gets a transparent index for a mapped colour.
-    let gif = one(&mut s, json!({"format": "gif", "transparency": false, "colorTable": {"transparent": ["#00ff00"]}}));
+    let gif = one(&mut s, json!({"format": "gif", "alphaChannel": false, "colorTable": {"transparent": ["#00ff00"]}}));
     let i = gif_transparent_index(&gif).unwrap();
     assert_eq!(pixels(&gif).get_pixel(25, 15)[3], 0, "index {i}");
 }
@@ -183,10 +183,10 @@ fn preview_size_is_the_written_size() {
     let mut s = many_colours();
     for p in [
         json!({"format": "gif", "colors": 32, "lossy": 40}),
-        json!({"format": "png8", "colors": 64, "webSnap": 50, "interlaced": true}),
-        json!({"format": "png24", "transparency": false}),
+        json!({"format": "png8", "colors": 64, "webSnap": 0.5, "interlaced": true}),
+        json!({"format": "png24", "alphaChannel": false}),
         json!({"format": "jpg", "quality": 35, "metadata": "all"}),
-        json!({"format": "gif", "percent": 50, "colorTable": {"sort": "luminance"}}),
+        json!({"format": "gif", "scale": 0.5, "colorTable": {"sort": "luminance"}}),
     ] {
         let file = one(&mut s, p.clone());
         let pv = run(&mut s, "file.exportForWeb.preview", merge(&p, json!({"image": true})));
@@ -194,11 +194,11 @@ fn preview_size_is_the_written_size() {
         assert_eq!(kition_vector_format::base64_decode(pv["dataBase64"].as_str().unwrap()).unwrap(), file, "{p}");
         let img = pixels(&file);
         assert_eq!((pv["width"].as_u64().unwrap() as u32, pv["height"].as_u64().unwrap() as u32), img.dimensions());
-        let seconds = pv["seconds"].as_f64().unwrap();
-        assert!((seconds - file.len() as f64 * 8.0 / 56_600.0).abs() < 1e-9, "at 56.6 kbps by default");
+        let duration = pv["duration"].as_i64().unwrap();
+        assert_eq!(duration, (file.len() as f64 * 8.0 / 56_600.0 * 1000.0).round() as i64, "at 56.6 kbps by default, in whole ms");
     }
     let pv = run(&mut s, "file.exportForWeb.preview", json!({"kbps": 1000}));
-    assert!((pv["seconds"].as_f64().unwrap() * 125_000.0 - pv["bytes"].as_f64().unwrap()).abs() < 1e-6);
+    assert_eq!(pv["duration"].as_i64().unwrap(), (pv["bytes"].as_f64().unwrap() / 125.0).round() as i64);
     assert!(s.execute("file.exportForWeb.preview", &json!({"kbps": 0})).is_err());
 }
 
@@ -244,7 +244,7 @@ fn slices_give_one_image_each_and_a_page() {
     assert_eq!(files(&run(&mut s, "file.exportForWeb", json!({}))).len(), n);
     // A No Image slice is text on the page, not a file.
     run(&mut s, "object.slice.select", json!({"slices": [b]}));
-    run(&mut s, "object.slice.options", json!({"kind": "noImage", "text": "<b>Hi</b>", "background": "#ffffff", "hAlign": "center"}));
+    run(&mut s, "object.slice.options", json!({"kind": "noImage", "text": "<b>Hi</b>", "background": "#ffffff", "align": "center"}));
     let f = files(&run(&mut s, "file.exportForWeb", json!({"output": "html"})));
     assert_eq!(f.len(), n);
     let html = String::from_utf8(f[0].1.clone()).unwrap();
@@ -282,19 +282,19 @@ fn files_are_written_beside_the_path() {
 fn image_size_region_and_metadata() {
     let mut s = two_colours();
     let size = |s: &mut Session, p: Value| pixels(&one(s, p)).dimensions();
-    assert_eq!(size(&mut s, json!({"width": 80})), (80, 60));
-    assert_eq!(size(&mut s, json!({"height": 15})), (20, 15));
-    assert_eq!(size(&mut s, json!({"percent": 150})), (60, 45));
+    assert_eq!(size(&mut s, json!({"pixelWidth": 80})), (80, 60));
+    assert_eq!(size(&mut s, json!({"pixelHeight": 15})), (20, 15));
+    assert_eq!(size(&mut s, json!({"scale": 1.5})), (60, 45));
     // The dialog's fields send decimal numbers: rounded to whole pixels.
-    assert_eq!(size(&mut s, json!({"width": 80.0})), (80, 60));
-    assert_eq!(size(&mut s, json!({"height": 14.6})), (20, 15));
+    assert_eq!(size(&mut s, json!({"pixelWidth": 80.0})), (80, 60));
+    assert_eq!(size(&mut s, json!({"pixelHeight": 14.6})), (20, 15));
     for bad in [
-        json!({"percent": 0}),
-        json!({"width": 0}),
-        json!({"width": 0.2}),
-        json!({"width": -5}),
-        json!({"height": 1e300}),
-        json!({"height": "tall"}),
+        json!({"scale": 0}),
+        json!({"pixelWidth": 0}),
+        json!({"pixelWidth": 0.2}),
+        json!({"pixelWidth": -5}),
+        json!({"pixelHeight": 1e300}),
+        json!({"pixelHeight": "tall"}),
         json!({"format": "bmp"}),
         json!({"colors": "many"}),
         json!({"matte": "plaid"}),
@@ -339,10 +339,10 @@ fn colour_table_lock_web_shift_snap_and_sort() {
     let c = shifted.iter().find(|c| c["source"] == "#123456").unwrap();
     assert_eq!((c["color"].as_str(), c["webShifted"].as_bool(), c["webSafe"].as_bool()), (Some("#003366"), Some(true), Some(true)));
     // Web Snap: near colours snap, far ones don't; locked ones never do.
-    let snapped = colors(&mut s, json!({"webSnap": 5}));
+    let snapped = colors(&mut s, json!({"webSnap": 0.05}));
     assert!(snapped.iter().any(|c| c["source"] == "#fe0101" && c["color"] == "#ff0000"));
     assert!(snapped.iter().any(|c| c["source"] == "#123456" && c["color"] == "#123456"));
-    let locked = colors(&mut s, json!({"webSnap": 100, "colorTable": {"locked": ["#fe0101"]}}));
+    let locked = colors(&mut s, json!({"webSnap": 1, "colorTable": {"locked": ["#fe0101"]}}));
     let c = locked.iter().find(|c| c["source"] == "#fe0101").unwrap();
     assert_eq!((c["color"].as_str(), c["locked"].as_bool()), (Some("#fe0101"), Some(true)));
     // Locked colours survive fewer colours.
@@ -424,7 +424,7 @@ fn setting_keys_are_their_json_values() {
     let s = Session::new();
     let custom = s
         .web_settings(
-            &json!({"format": "png8", "reduction": "web", "dither": "pattern", "antiAlias": "type", "colorTable": {"sort": "hue"}, "percent": 50}),
+            &json!({"format": "png8", "reduction": "web", "dither": "pattern", "antiAlias": "type", "colorTable": {"sort": "hue"}, "scale": 0.5}),
         )
         .unwrap();
     assert_eq!(serde_json::from_value::<cmd::webexport::WebSettings>(custom.to_json()).unwrap(), custom);

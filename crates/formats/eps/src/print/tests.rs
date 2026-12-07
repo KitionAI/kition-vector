@@ -7,7 +7,7 @@ use kition_vector_geom::{Affine, Rect, shapes};
 
 use super::*;
 
-/// A 200 × 100 pt document with a red rectangle.
+/// A 200 × 100 px document with a red rectangle.
 fn doc() -> Document {
     let mut d = Document::new(200.0, 100.0);
     let layer = d.layers[0].id;
@@ -17,11 +17,11 @@ fn doc() -> Document {
     d
 }
 
-/// The document on a letter page, 36 pt in from its top-left corner.
+/// The document on a letter page (816 × 1056 px, 612 × 792 pt), 36 px in from its top-left corner.
 fn page<'a>(d: &'a Document, marks: Option<&'a Node>) -> PrintPage<'a> {
     PrintPage {
         doc: d,
-        size: (612.0, 792.0),
+        size: (816.0, 1056.0),
         view: Affine::IDENTITY,
         window: None,
         place: Affine::translate((36.0, 36.0)),
@@ -41,7 +41,7 @@ fn pages_follow_dsc_and_repeat_for_copies() {
     let d = doc();
     let mark =
         Node::path(NodeId(9999), shapes::rectangle(Rect::new(0.0, 0.0, 10.0, 10.0)), Appearance::basic(Paint::None, Paint::registration(), 0.25));
-    let pages = [page(&d, None), PrintPage { size: (792.0, 612.0), ..page(&d, Some(&mark)) }];
+    let pages = [page(&d, None), PrintPage { size: (1056.0, 816.0), ..page(&d, Some(&mark)) }];
     let job = PrintJob { title: "Job".into(), created: Some(0), ..PrintJob::default() };
     let out = print(&pages, &[0, 1, 0, 1], &job).unwrap();
     let ps = text(&out);
@@ -57,7 +57,7 @@ fn pages_follow_dsc_and_repeat_for_copies() {
     // The marks are drawn in Registration on the pages that have them.
     assert_eq!(ps.matches("/All /DeviceCMYK").count(), 2, "{ps}");
     assert!(out.warnings.is_empty(), "{:?}", out.warnings);
-    // The PostScript reader reads the first page back: the rectangle 36 pt in, clipped to the
+    // The PostScript reader reads the first page back: the rectangle 36 px in, clipped to the
     // artboard.
     let back = crate::import(&out.bytes).unwrap();
     let art = back.document.layers[0].children().unwrap().clone();

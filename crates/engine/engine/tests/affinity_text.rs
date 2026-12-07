@@ -47,7 +47,7 @@ fn unicode_mixed_fonts_line_breaks_and_styles_remain_editable_after_save() {
             &[1],
         )],
         false,
-        96.0,
+        128.0,
         [2.0, 0.0, 30.0, 0.0, 2.0, 40.0],
     );
     let t = texts(&loaded.doc)[0];
@@ -67,7 +67,7 @@ fn unicode_mixed_fonts_line_breaks_and_styles_remain_editable_after_save() {
 #[test]
 fn absent_font_name_uses_named_default_and_postscript_name_is_preserved() {
     let loaded =
-        import(vec![block(utf8("ab"), vec![run(1, Some(attrs("", "OnlyPostScript", 400, false, 12.0))), run(2, None)], &[])], false, 72.0, IDENTITY);
+        import(vec![block(utf8("ab"), vec![run(1, Some(attrs("", "OnlyPostScript", 400, false, 12.0))), run(2, None)], &[])], false, 96.0, IDENTITY);
     let t = texts(&loaded.doc)[0];
     assert_eq!(t.runs[0].style.font_family, "OnlyPostScript");
     assert_eq!(t.runs[1].style.font_family, CharStyle::default().font_family);
@@ -78,7 +78,7 @@ fn absent_font_name_uses_named_default_and_postscript_name_is_preserved() {
 
 #[test]
 fn frame_type_keeps_dimensions_alignment_and_unit_conversion() {
-    let loaded = import(vec![block(utf8("text"), vec![run(4, Some(attrs("Frame", "", 500, false, 20.0)))], &[3])], true, 144.0, IDENTITY);
+    let loaded = import(vec![block(utf8("text"), vec![run(4, Some(attrs("Frame", "", 500, false, 20.0)))], &[3])], true, 192.0, IDENTITY);
     let t = texts(&loaded.doc)[0];
     assert_eq!(t.runs[0].style.size, 10.0);
     assert_eq!(t.runs[0].style.font_style, "Medium");
@@ -103,7 +103,7 @@ fn each_font_weight_and_italic_maps_to_the_expected_style() {
     ];
     for (weight, expected) in cases {
         for italic in [false, true] {
-            let loaded = import(vec![block(utf8("x"), vec![run(1, Some(attrs("Family", "", weight, italic, 12.0)))], &[])], false, 72.0, IDENTITY);
+            let loaded = import(vec![block(utf8("x"), vec![run(1, Some(attrs("Family", "", weight, italic, 12.0)))], &[])], false, 96.0, IDENTITY);
             let style = &texts(&loaded.doc)[0].runs[0].style.font_style;
             let expected = if !italic {
                 expected.into()
@@ -145,7 +145,7 @@ fn caps_and_feature_overrides_pass_through_to_editable_type() {
             ),
         ]);
     }
-    let loaded = import(vec![block(utf8("Mixed"), vec![run(5, Some(a))], &[])], false, 72.0, IDENTITY);
+    let loaded = import(vec![block(utf8("Mixed"), vec![run(5, Some(a))], &[])], false, 96.0, IDENTITY);
     let t = texts(&loaded.doc)[0];
     assert_eq!(t.runs[0].text, "Mixed");
     assert!(t.runs[0].style.all_caps);
@@ -191,7 +191,7 @@ fn installed_postscript_identity_overrides_ambiguous_family_and_weight() {
         return;
     };
     let loaded =
-        import(vec![block(utf8("x"), vec![run(1, Some(attrs("Ambiguous Family", "DejaVuSans", 900, true, 12.0)))], &[])], false, 72.0, IDENTITY);
+        import(vec![block(utf8("x"), vec![run(1, Some(attrs("Ambiguous Family", "DejaVuSans", 900, true, 12.0)))], &[])], false, 96.0, IDENTITY);
     let style = &texts(&loaded.doc)[0].runs[0].style;
     assert_eq!(style.font_family, family);
     assert_eq!(style.font_style, face_style);

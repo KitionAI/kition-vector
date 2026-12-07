@@ -116,10 +116,10 @@ async fn document_setup_bleed_beside_their_language() {
 async fn document_setup_bleed_beside_their_units() {
     both_kept(
         "file.setup bleed after their units",
-        ("file.setup", json!({"units": "Millimeters"})),
+        ("file.setup", json!({"units": "millimeters"})),
         ("file.setup", json!({"bleed": 9})),
         "file.setup",
-        |v| v["units"] == "Millimeters" && v["bleed"][0] == 9.0,
+        |v| v["units"] == "millimeters" && v["bleed"][0] == 9.0,
     )
     .await;
 }

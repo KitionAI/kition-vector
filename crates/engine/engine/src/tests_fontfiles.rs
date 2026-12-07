@@ -44,7 +44,7 @@ fn finished(s: &mut Session) -> Value {
 
 /// New point type in `font` and `style` → its id.
 fn text(s: &mut Session, y: f64, font: &str, style: &str) -> u64 {
-    s.execute("text.add", &json!({"x": 10, "y": y, "text": "Ab", "font": font, "style": style})).unwrap()["id"].as_u64().unwrap()
+    s.execute("text.add", &json!({"x": 10, "y": y, "text": "Ab", "fontFamily": font, "fontStyle": style})).unwrap()["id"].as_u64().unwrap()
 }
 
 fn bundled(file: &str) -> Vec<u8> {
@@ -80,17 +80,17 @@ fn missing_fonts_are_listed_symbols_included() {
         .as_array()
         .unwrap()
         .iter()
-        .map(|f| (f["family"].as_str().unwrap(), f["style"].as_str().unwrap(), f["status"].as_str().unwrap()))
+        .map(|f| (f["fontFamily"].as_str().unwrap(), f["fontStyle"].as_str().unwrap(), f["status"].as_str().unwrap()))
         .collect();
     assert_eq!(
         rows,
         [("No Such Font Family", "Regular", "missing"), ("Source Sans 3", "Black Wide", "substitute"), ("Symbol Only Family", "Bold", "missing")]
     );
-    assert_eq!((r["count"].as_u64(), r["fonts"][1]["resolved"]["family"].as_str()), (Some(3), Some("Source Sans 3")));
+    assert_eq!((r["count"].as_u64(), r["fonts"][1]["resolved"]["fontFamily"].as_str()), (Some(3), Some("Source Sans 3")));
     assert!(r.get("fontsNextToDocument").is_none(), "an unsaved document has no folder");
     let listed = s.execute("text.fonts", &json!({})).unwrap();
-    assert!(!listed.as_array().unwrap().iter().any(|f| f["family"] == "Symbol Only Family"), "Find Font lists the layers' type only");
-    assert!(listed.as_array().unwrap().iter().any(|f| f["family"] == "sans-serif" && f["status"] == "missing"), "{listed}");
+    assert!(!listed.as_array().unwrap().iter().any(|f| f["fontFamily"] == "Symbol Only Family"), "Find Font lists the layers' type only");
+    assert!(listed.as_array().unwrap().iter().any(|f| f["fontFamily"] == "sans-serif" && f["status"] == "missing"), "{listed}");
     assert!(matches!(Session::new().execute("text.missingFonts", &json!({})), Err(EngineError::Disabled(..))));
 }
 
@@ -105,8 +105,8 @@ fn an_overlong_font_name_leaves_the_other_fonts_searchable() {
     text(&mut s, 20.0, &"L".repeat(300), "Regular");
     text(&mut s, 60.0, "Findme Sans 3", "Regular");
     let listed = s.execute("text.missingFonts", &json!({})).unwrap();
-    let fonts: Vec<Value> = listed["fonts"].as_array().unwrap().iter().map(|f| json!({"family": f["family"], "style": f["style"]})).collect();
-    assert_eq!(fonts, [json!({"family": "Findme Sans 3", "style": "Regular"})]);
+    let fonts: Vec<Value> = listed["fonts"].as_array().unwrap().iter().map(|f| json!({"fontFamily": f["fontFamily"], "fontStyle": f["fontStyle"]})).collect();
+    assert_eq!(fonts, [json!({"fontFamily": "Findme Sans 3", "fontStyle": "Regular"})]);
     s.execute("text.findFontFiles", &json!({"folder": root, "fonts": fonts})).unwrap();
     assert_eq!(finished(&mut s)["fonts"][0]["files"], json!([root.join("Findme.otf")]));
 }
@@ -171,17 +171,17 @@ fn a_search_finds_a_missing_fonts_file_by_its_names() {
     let r = finished(&mut s);
     assert_eq!((&r["state"], &r["id"], r.get("stopped")), (&json!("done"), &id, None), "{r}");
     let found = root.join("x").join("y").join("Findme.otf").to_string_lossy().into_owned();
-    let findme = r["fonts"].as_array().unwrap().iter().find(|f| f["family"] == "Findme Sans 3").cloned().unwrap();
+    let findme = r["fonts"].as_array().unwrap().iter().find(|f| f["fontFamily"] == "Findme Sans 3").cloned().unwrap();
     assert_eq!((findme["status"].as_str(), findme["files"].clone()), (Some("missing"), json!([found])));
     assert_eq!(r["searched"]["fontFiles"], 2, "the font files are read, not the text file: {r}");
     assert_eq!(r["folder"], json!(root));
     // Fonts given by name: the search ends once each has a file.
-    let r = s.execute("text.findFontFiles", &json!({"folder": root, "fonts": [{"family": "Findme Sans 3"}]})).unwrap();
+    let r = s.execute("text.findFontFiles", &json!({"folder": root, "fonts": [{"fontFamily": "Findme Sans 3"}]})).unwrap();
     assert_ne!(r["id"], id, "a new search");
     let r = finished(&mut s);
     assert_eq!((&r["state"], &r["fonts"][0]["files"]), (&json!("done"), &json!([found])), "{r}");
     // Fonts that are available aren't looked for.
-    let r = s.execute("text.findFontFiles", &json!({"folder": root, "fonts": [{"family": "Source Sans 3"}]}));
+    let r = s.execute("text.findFontFiles", &json!({"folder": root, "fonts": [{"fontFamily": "Source Sans 3"}]}));
     assert!(matches!(r, Err(EngineError::BadParams { .. })), "{r:?}");
     // Stopped by a new search, or by `stop`.
     s.execute("text.findFontFiles", &json!({"folder": root})).unwrap();
@@ -199,23 +199,23 @@ fn junk_search_params_never_fail_internally() {
     let mut cases = vec![];
     for v in kition_vector_testkit::strategies::junk_values() {
         cases.extend([
-            json!({"folder": root, "maxSeconds": v}),
+            json!({"folder": root, "timeLimit": v}),
             json!({"folder": root, "fonts": v}),
             json!({"folder": root, "stop": v}),
             json!({"folder": v}),
             json!({"folder": root, "fonts": [v]}),
-            json!({"folder": root, "fonts": [{"family": v}]}),
-            json!({"folder": root, "fonts": [{"family": "No Such Font Family", "style": v}]}),
+            json!({"folder": root, "fonts": [{"fontFamily": v}]}),
+            json!({"folder": root, "fonts": [{"fontFamily": "No Such Font Family", "fontStyle": v}]}),
         ]);
         assert!(s.execute("text.addFontFiles", &json!({"files": v})).is_err());
         assert!(s.execute("text.addFontFiles", &json!({"files": [v]})).is_err());
     }
     let long = "x".repeat(257);
-    let many: Vec<Value> = (0..1001).map(|i| json!({"family": format!("No Such Family {i}")})).collect();
+    let many: Vec<Value> = (0..1001).map(|i| json!({"fontFamily": format!("No Such Family {i}")})).collect();
     cases.extend([
-        json!({"folder": root, "fonts": [{"family": long}]}),
-        json!({"folder": root, "fonts": [{"family": "x", "style": long}]}),
-        json!({"folder": root, "fonts": [{"family": "a\u{0}b"}]}),
+        json!({"folder": root, "fonts": [{"fontFamily": long}]}),
+        json!({"folder": root, "fonts": [{"fontFamily": "x", "fontStyle": long}]}),
+        json!({"folder": root, "fonts": [{"fontFamily": "a\u{0}b"}]}),
         json!({"folder": root, "fonts": many}),
         json!({"folder": root, "fonts": many[..1000]}),
         json!({"folder": "/a\u{0}b"}),
@@ -370,7 +370,7 @@ fn a_search_skips_font_files_too_large_to_add() {
     std::fs::File::options().write(true).open(&big).unwrap().set_len(MAX_FONT_FILE + 1).unwrap();
     let mut s = session_for(&root);
     // A font no file has keeps the search going through every folder.
-    s.execute("text.findFontFiles", &json!({"folder": root, "fonts": [{"family": "Sizeme Sans 3"}, {"family": "No Such Sans"}]})).unwrap();
+    s.execute("text.findFontFiles", &json!({"folder": root, "fonts": [{"fontFamily": "Sizeme Sans 3"}, {"fontFamily": "No Such Sans"}]})).unwrap();
     let r = finished(&mut s);
     assert_eq!(r["fonts"][0]["files"], json!([small]), "{r}");
     let _ = std::fs::remove_dir_all(&root);
@@ -397,7 +397,7 @@ fn suitcase_fonts_are_found_and_copied_with_their_fork() {
     // A file without an extension that isn't a suitcase is checked and left out.
     std::fs::write(src.join("README"), b"text").unwrap();
     let mut s = session_for(&root);
-    s.execute("text.findFontFiles", &json!({"folder": src, "fonts": [{"family": "Suitme Sans 3"}]})).unwrap();
+    s.execute("text.findFontFiles", &json!({"folder": src, "fonts": [{"fontFamily": "Suitme Sans 3"}]})).unwrap();
     let r = finished(&mut s);
     assert_eq!(r["fonts"][0]["files"], json!([found]), "{r}");
     // A suitcase with the `.suit` extension is found too, and a `.suit` file that isn't one is left out.
@@ -405,7 +405,7 @@ fn suitcase_fonts_are_found_and_copied_with_their_fork() {
     suitcase(&suit, "Suited Sans 3");
     std::fs::write(src.join("Plain.suit"), b"text").unwrap();
     // A font no file has keeps the search going through every folder.
-    s.execute("text.findFontFiles", &json!({"folder": src, "fonts": [{"family": "Suited Sans 3"}, {"family": "No Such Sans"}]})).unwrap();
+    s.execute("text.findFontFiles", &json!({"folder": src, "fonts": [{"fontFamily": "Suited Sans 3"}, {"fontFamily": "No Such Sans"}]})).unwrap();
     let r = finished(&mut s);
     assert_eq!((r["fonts"][0]["files"].clone(), r["searched"]["fontFiles"].as_u64()), (json!([suit]), Some(2)), "{r}");
     let r = copy_into(std::slice::from_ref(&found), &dest);

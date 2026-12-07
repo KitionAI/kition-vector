@@ -101,7 +101,7 @@ fn compound_clip_keeps_its_hole_and_release_gives_the_compound_back() {
 fn text_on_top_clips_by_its_glyphs() {
     let mut s = session();
     let art = id_of(&s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 100, "height": 100})).unwrap());
-    let t = id_of(&s.execute("text.add", &json!({"x": 5, "y": 80, "text": "O", "size": 90})).unwrap());
+    let t = id_of(&s.execute("text.add", &json!({"x": 5, "y": 80, "text": "O", "fontSize": 90})).unwrap());
     let b = s.doc().unwrap().doc.node(t).unwrap().geometric_bounds().unwrap();
     select(&mut s, &[art, t]);
     let g = id_of(&s.execute("object.clippingMask.make", &json!({})).unwrap());

@@ -77,7 +77,7 @@ impl Fixture {
                 let a = rect(&mut s, 40.0, 40.0, 120.0, 80.0);
                 let b = ellipse(&mut s, 100.0, 60.0, 90.0, 90.0);
                 let c = star(&mut s, 200.0, 150.0, 50.0, 25.0);
-                let t = id_of(&exec(&mut s, "text.add", json!({"x": 20, "y": 250, "text": "Hi", "size": 24})));
+                let t = id_of(&exec(&mut s, "text.add", json!({"x": 20, "y": 250, "text": "Hi", "fontSize": 24})));
                 let p = id_of(&exec(
                     &mut s,
                     "path.add",
@@ -106,31 +106,31 @@ pub fn rich_session() -> Session {
         json!({"gradient": {"kind": "linear", "stops": [{"offset": 0, "color": "#ff0000"}, {"offset": 1, "color": "#0000ff"}], "angle": 30}}),
     );
     let b = ellipse(&mut s, 100.0, 60.0, 120.0, 120.0);
-    exec(&mut s, "transparency.set", json!({"opacity": 60, "blend": "Multiply"}));
+    exec(&mut s, "transparency.set", json!({"opacity": 0.6, "blend": "Multiply"}));
     exec(&mut s, "stroke.set", json!({"weight": 4, "dash": [6, 3], "cap": "round"}));
     let c = star(&mut s, 300.0, 100.0, 60.0, 30.0);
     exec(&mut s, "effect.apply", json!({"effect": "distort.roughen", "params": {"size": 3, "detail": 5, "seed": 7}}));
     let l = id_of(&exec(&mut s, "shape.line", json!({"x1": 20, "y1": 300, "x2": 200, "y2": 350})));
     exec(&mut s, "stroke.set", json!({"weight": 3, "endArrow": "arrow"}));
-    let tx = id_of(&exec(&mut s, "text.add", json!({"x": 250, "y": 300, "text": "Kition Vector", "size": 30})));
+    let tx = id_of(&exec(&mut s, "text.add", json!({"x": 250, "y": 300, "text": "Kition Vector", "fontSize": 30})));
     // A non-default paragraph composer, so format round trips cover it.
     exec(&mut s, "text.setFormat", json!({"ids": [tx.0], "composer": "singleLine"}));
     // Area type with non-default Area Type Options (vertical alignment, inset).
     let area =
-        id_of(&exec(&mut s, "text.add", json!({"x": 250, "y": 340, "text": "Centred area type", "size": 12, "area": {"width": 120, "height": 50}})));
+        id_of(&exec(&mut s, "text.add", json!({"x": 250, "y": 340, "text": "Centred area type", "fontSize": 12, "area": {"width": 120, "height": 50}})));
     select(&mut s, &[area]);
     exec(&mut s, "text.areaOptions", json!({"verticalAlign": "center", "inset": 2}));
     let _ = id_of(&exec(
         &mut s,
         "text.add",
-        json!({"x": 300, "y": 330, "size": 14, "text": "Area type shrinks its text to fit the frame.",
-               "area": {"width": 150, "height": 40, "fit": "shrinkText", "fitMinPercent": 40}}),
+        json!({"x": 300, "y": 330, "fontSize": 14, "text": "Area type shrinks its text to fit the frame.",
+               "area": {"width": 150, "height": 40, "fit": "shrinkText", "fitMinScale": 0.4}}),
     ));
     // Area type whose paragraphs differ (alignment, spacing, tabs).
     let para = id_of(&exec(
         &mut s,
         "text.add",
-        json!({"x": 20, "y": 360, "text": "Heading\nBody one\tx\nBody two", "size": 9, "area": {"width": 160, "height": 36}}),
+        json!({"x": 20, "y": 360, "text": "Heading\nBody one\tx\nBody two", "fontSize": 9, "area": {"width": 160, "height": 36}}),
     ));
     exec(&mut s, "text.setStyle", json!({"id": para, "justify": "center", "start": 0, "end": 0}));
     exec(&mut s, "text.setFormat", json!({"ids": [para], "spaceBefore": 3, "firstLineIndent": 6, "start": 9, "end": 9}));
@@ -149,7 +149,7 @@ pub fn rich_session() -> Session {
     let dot = ellipse(&mut s, 440.0, 40.0, 12.0, 12.0);
     select(&mut s, &[dot]);
     exec(&mut s, "symbol.new", json!({"name": "Dot"}));
-    let t = id_of(&exec(&mut s, "text.add", json!({"x": 250, "y": 370, "text": "Tap  to add", "size": 18})));
+    let t = id_of(&exec(&mut s, "text.add", json!({"x": 250, "y": 370, "text": "Tap  to add", "fontSize": 18})));
     exec(&mut s, "text.insertInline", json!({"id": t.0, "at": 4, "symbol": "Dot"}));
     // Variables (data merge): both kinds, bound to art, with two dataset rows and one applied,
     // so format round trips cover the definitions, the bindings and the rows.

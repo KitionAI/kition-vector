@@ -125,7 +125,7 @@ fn two_half_transparent_rects_give_three_regions_with_their_pixels() {
     let mut s = session();
     let a = rect(&mut s, 10.0, 10.0, 100.0, 100.0, "#ff0000");
     let b = rect(&mut s, 60.0, 60.0, 100.0, 100.0, "#0000ff");
-    run(&mut s, "transparency.set", json!({"ids": [a, b], "opacity": 50}));
+    run(&mut s, "transparency.set", json!({"ids": [a, b], "opacity": 0.5}));
     let before = picture(&s);
     let (ids, vector, rasterized) = flatten(&mut s, json!({"ids": [a, b]}));
     assert_eq!((ids.len(), vector, rasterized), (1, 3, 0));
@@ -150,7 +150,7 @@ fn every_blend_mode_flattens_to_its_pixels() {
             let mut s = session();
             let a = rect(&mut s, 10.0, 10.0, 100.0, 100.0, "#cc6633");
             let b = rect(&mut s, 60.0, 60.0, 100.0, 100.0, "#4d99e6");
-            run(&mut s, "transparency.set", json!({"ids": [b], "blend": mode.label(), "opacity": opacity}));
+            run(&mut s, "transparency.set", json!({"ids": [b], "blend": mode.label(), "opacity": f64::from(*opacity) / 100.0}));
             let before = picture(&s);
             let (ids, vector, _) = flatten(&mut s, json!({"ids": [a, b]}));
             assert_eq!(vector, 3, "{mode:?}");
@@ -176,17 +176,17 @@ fn groups_flatten_as_they_composite() {
             run(s, "select.set", json!({"ids": [b, c]}));
             let g = run(s, "arrange.group", json!({}))["id"].clone();
             run(s, "appearance.addFill", json!({"ids": [g]}));
-            run(s, "appearance.setItem", json!({"ids": [g], "index": 0, "color": "#ffff00", "opacity": 50, "blend": "Multiply"}));
+            run(s, "appearance.setItem", json!({"ids": [g], "index": 0, "color": "#ffff00", "opacity": 0.5, "blend": "Multiply"}));
         }),
         ("knockout shape", |s, _, b, c| {
-            run(s, "transparency.set", json!({"ids": [b], "opacity": 50}));
-            run(s, "transparency.set", json!({"ids": [c], "opacity": 40, "knockoutShape": true}));
+            run(s, "transparency.set", json!({"ids": [b], "opacity": 0.5}));
+            run(s, "transparency.set", json!({"ids": [c], "opacity": 0.4, "knockoutShape": true}));
             run(s, "select.set", json!({"ids": [b, c]}));
             run(s, "arrange.group", json!({}));
             run(s, "transparency.set", json!({"knockout": "on"}));
         }),
         ("knockout group", |s, _, b, c| {
-            run(s, "transparency.set", json!({"ids": [b, c], "opacity": 50}));
+            run(s, "transparency.set", json!({"ids": [b, c], "opacity": 0.5}));
             run(s, "select.set", json!({"ids": [b, c]}));
             run(s, "arrange.group", json!({}));
             run(s, "transparency.set", json!({"knockout": "on"}));
@@ -195,29 +195,29 @@ fn groups_flatten_as_they_composite() {
             run(s, "transparency.set", json!({"ids": [c], "blend": "Multiply"}));
             run(s, "select.set", json!({"ids": [b, c]}));
             run(s, "arrange.group", json!({}));
-            run(s, "transparency.set", json!({"opacity": 60}));
+            run(s, "transparency.set", json!({"opacity": 0.6}));
         }),
         ("isolated group", |s, _, b, c| {
             run(s, "transparency.set", json!({"ids": [c], "blend": "Difference"}));
             run(s, "select.set", json!({"ids": [b, c]}));
             run(s, "arrange.group", json!({}));
-            run(s, "transparency.set", json!({"opacity": 80, "isolate": true}));
+            run(s, "transparency.set", json!({"opacity": 0.8, "isolate": true}));
         }),
         ("blending group with blending content", |s, _, b, c| {
             run(s, "transparency.set", json!({"ids": [c], "blend": "Multiply"}));
             run(s, "select.set", json!({"ids": [b, c]}));
             run(s, "arrange.group", json!({}));
-            run(s, "transparency.set", json!({"blend": "Screen", "opacity": 90}));
+            run(s, "transparency.set", json!({"blend": "Screen", "opacity": 0.9}));
         }),
         ("non-isolated knockout group", |s, _, b, c| {
-            run(s, "transparency.set", json!({"ids": [b], "opacity": 50}));
-            run(s, "transparency.set", json!({"ids": [c], "blend": "Multiply", "opacity": 80}));
+            run(s, "transparency.set", json!({"ids": [b], "opacity": 0.5}));
+            run(s, "transparency.set", json!({"ids": [c], "blend": "Multiply", "opacity": 0.8}));
             run(s, "select.set", json!({"ids": [b, c]}));
             run(s, "arrange.group", json!({}));
             run(s, "transparency.set", json!({"knockout": "on"}));
         }),
         ("clip group", |s, _, b, c| {
-            run(s, "transparency.set", json!({"ids": [b], "opacity": 50}));
+            run(s, "transparency.set", json!({"ids": [b], "opacity": 0.5}));
             let e = run(s, "shape.ellipse", json!({"x": 40, "y": 40, "width": 120, "height": 120}))["id"].clone();
             run(s, "select.set", json!({"ids": [b, c, e]}));
             run(s, "object.clippingMask.make", json!({}));
@@ -245,7 +245,7 @@ fn balance_trades_vector_regions_for_an_image() {
         let mut s = session();
         let a = rect(&mut s, 10.0, 10.0, 100.0, 100.0, "#ff8000");
         let b = rect(&mut s, 60.0, 60.0, 100.0, 100.0, "#0080ff");
-        run(&mut s, "transparency.set", json!({"ids": [b], "opacity": 50, "blend": "Multiply"}));
+        run(&mut s, "transparency.set", json!({"ids": [b], "opacity": 0.5, "blend": "Multiply"}));
         (s, a, b)
     };
     let (mut s, a, b) = setup();
@@ -282,7 +282,7 @@ fn gradients_rasterize_and_flat_areas_stay_vector() {
             json!({"ids": [g], "gradient": {"kind": "linear", "stops": [{"offset": 0, "color": "#ff0000"}, {"offset": 1, "color": "#0000ff"}]}}),
         );
         let t = rect(&mut s, 80.0, 80.0, 100.0, 100.0, "#20c040");
-        run(&mut s, "transparency.set", json!({"ids": [t], "opacity": 50}));
+        run(&mut s, "transparency.set", json!({"ids": [t], "opacity": 0.5}));
         let before = picture(&s);
         let (ids, vector, rasterized) = flatten(&mut s, json!({"ids": [g, t], "preset": "high", "clipComplexRegions": clip}));
         assert_eq!(rasterized, 1, "clip {clip}");
@@ -298,7 +298,7 @@ fn flatten_is_one_undo_step() {
     let mut s = session();
     let a = rect(&mut s, 10.0, 10.0, 100.0, 100.0, "#ff0000");
     let b = rect(&mut s, 60.0, 60.0, 100.0, 100.0, "#0000ff");
-    run(&mut s, "transparency.set", json!({"ids": [b], "opacity": 50}));
+    run(&mut s, "transparency.set", json!({"ids": [b], "opacity": 0.5}));
     let steps = s.doc().unwrap().history.undo.len();
     let doc = s.doc().unwrap().doc.clone();
     flatten(&mut s, json!({"ids": [a, b]}));
@@ -315,10 +315,10 @@ fn objects_without_transparency_stay_unless_outlined() {
     let _settings = settings_lock();
     let mut s = session();
     let a = rect(&mut s, 10.0, 10.0, 50.0, 50.0, "#ff0000");
-    run(&mut s, "transparency.set", json!({"ids": [a], "opacity": 50}));
+    run(&mut s, "transparency.set", json!({"ids": [a], "opacity": 0.5}));
     let far = rect(&mut s, 120.0, 120.0, 50.0, 50.0, "#00ff00");
     run(&mut s, "paint.setStroke", json!({"color": "#000000", "ids": [far]}));
-    let text = run(&mut s, "text.add", json!({"x": 10, "y": 150, "text": "Hi", "size": 24}))["id"].as_u64().unwrap();
+    let text = run(&mut s, "text.add", json!({"x": 10, "y": 150, "text": "Hi", "fontSize": 24}))["id"].as_u64().unwrap();
     // Nothing transparent: nothing happens.
     let steps = s.doc().unwrap().history.undo.len();
     let (ids, vector, rasterized) = flatten(&mut s, json!({"ids": [far, text]}));
@@ -343,7 +343,7 @@ fn preserve_alpha_composites_over_nothing() {
     let _settings = settings_lock();
     let mut s = session();
     let a = rect(&mut s, 10.0, 10.0, 100.0, 100.0, "#ff0000");
-    run(&mut s, "transparency.set", json!({"ids": [a], "opacity": 50}));
+    run(&mut s, "transparency.set", json!({"ids": [a], "opacity": 0.5}));
     let before = picture(&s);
     let (ids, ..) = flatten(&mut s, json!({"ids": [a], "preserveAlpha": true}));
     let r = &regions(&s, ids[0])[0];
@@ -364,7 +364,7 @@ fn single_paints_keep_their_colour_and_overprint() {
     run(&mut s, "paint.setFill", json!({"ids": [a], "color": {"c": 0, "m": 100, "y": 50, "k": 0}}));
     run(&mut s, "object.setOverprint", json!({"ids": [a], "fill": true}));
     let b = rect(&mut s, 60.0, 60.0, 100.0, 100.0, "#0000ff");
-    run(&mut s, "transparency.set", json!({"ids": [b], "opacity": 50}));
+    run(&mut s, "transparency.set", json!({"ids": [b], "opacity": 0.5}));
     let cmyk_region = |s: &Session, ids: &[u64]| regions(s, ids[0]).into_iter().find(|r| outline(r).winding(Point::new(30.0, 30.0)) != 0).unwrap();
     let (ids, ..) = flatten(&mut s, json!({"ids": [a, b]}));
     let r = cmyk_region(&s, &ids);
@@ -392,7 +392,7 @@ fn options_come_from_presets_and_params() {
     }
     let mut s = session();
     let a = rect(&mut s, 10.0, 10.0, 50.0, 50.0, "#ff0000");
-    run(&mut s, "transparency.set", json!({"ids": [a], "opacity": 50}));
+    run(&mut s, "transparency.set", json!({"ids": [a], "opacity": 0.5}));
     assert!(s.execute("object.flattenTransparency", &json!({"ids": [a], "balance": -1})).is_err());
     run(&mut s, "edit.deselectAll", json!({}));
     assert!(s.execute("object.flattenTransparency", &json!({})).is_err(), "nothing to flatten");
@@ -409,14 +409,14 @@ fn a_mixed_scene_looks_the_same_flattened() {
         let r = rect(&mut s, 30.0, 30.0, 80.0, 80.0, "#3355cc");
         run(&mut s, "paint.setStroke", json!({"color": "#000000", "ids": [r]}));
         run(&mut s, "stroke.set", json!({"weight": 8, "ids": [r]}));
-        run(&mut s, "transparency.set", json!({"ids": [r], "opacity": 60}));
-        let t = run(&mut s, "text.add", json!({"x": 40, "y": 170, "text": "Hi", "size": 48, "color": "#e01010"}))["id"].clone();
-        run(&mut s, "transparency.set", json!({"ids": [t], "opacity": 70, "blend": "Multiply"}));
+        run(&mut s, "transparency.set", json!({"ids": [r], "opacity": 0.6}));
+        let t = run(&mut s, "text.add", json!({"x": 40, "y": 170, "text": "Hi", "fontSize": 48, "color": "#e01010"}))["id"].clone();
+        run(&mut s, "transparency.set", json!({"ids": [t], "opacity": 0.7, "blend": "Multiply"}));
         let e = run(&mut s, "shape.ellipse", json!({"x": 120, "y": 40, "width": 60, "height": 60}))["id"].clone();
         run(&mut s, "paint.setFill", json!({"color": "#20a040", "ids": [e]}));
         run(&mut s, "effect.apply", json!({"effect": "stylize.dropShadow", "ids": [e]}));
         let m = rect(&mut s, 130.0, 130.0, 40.0, 40.0, "#8040c0");
-        run(&mut s, "transparency.set", json!({"ids": [m], "opacity": 50}));
+        run(&mut s, "transparency.set", json!({"ids": [m], "opacity": 0.5}));
         run(&mut s, "select.set", json!({"ids": [m]}));
         let sym = run(&mut s, "symbol.new", json!({"name": "Half"}))["id"].as_u64().unwrap();
         assert!(matches!(node(&s, sym).kind, NodeKind::SymbolInstance { .. }));

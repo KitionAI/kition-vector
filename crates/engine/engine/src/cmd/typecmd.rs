@@ -42,7 +42,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Area Type Options…",
             ["Type"],
             None,
-            "{ids?, width?: pt, height?: pt, rows?, columns?, gutter?: pt, inset?: pt, firstBaseline?: ascent|capHeight|xHeight|leading|fixed, firstBaselineMin?: pt, verticalAlign?: top|center|bottom|justify, fit?: none|autoHeight|shrinkText, fitMinPercent?: 10..100} set the selected area type's options; width and height size the type area from its top-left corner, along the type's own axes, and the text reflows at its size (with fit autoHeight, Auto Size, the frame's height follows the text after every edit and height is ignored; setting the height by hand turns it off); fit shrinkText scales overflowing text down (size, leading, baseline shift) by the largest factor down to fitMinPercent % (default 50) that makes it fit (none given: query) → the first object's options, plus overflow (the text doesn't fit its frame) and fitScale (Shrink Text's factor, 1 unshrunk)",
+            "{ids?, width?: px, height?: px, rows?, columns?, gutter?: px, inset?: px, firstBaseline?: ascent|capHeight|xHeight|leading|fixed, firstBaselineMin?: px, verticalAlign?: top|center|bottom|justify, fit?: none|autoHeight|shrinkText, fitMinScale?: 0.1..1} set the selected area type's options; width and height size the type area from its top-left corner, along the type's own axes, and the text reflows at its size (with fit autoHeight, Auto Size, the frame's height follows the text after every edit and height is ignored; setting the height by hand turns it off); fit shrinkText scales overflowing text down (size, leading, baseline shift) by the largest factor down to fitMinScale (default 0.5) that makes it fit (none given: query) → the first object's options, plus overflow (the text doesn't fit its frame) and fitScale (Shrink Text's factor, 1 unshrunk)",
             has_selection,
             area_options
         ),
@@ -69,7 +69,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Character",
             [],
             None,
-            "{ids?|id?, font?, style?, size?: pt, leading?: pt|\"auto\", tracking?: 1/1000 em, justify?: \"auto\" (the start of each paragraph's direction)|\"left\"|\"center\"|\"right\"|\"justifyAll\", fill?: colour, features?: [\"dlig\", \"-liga\", …] OpenType, start?: byte, end?: byte} (with a range: the character attributes style that range and justify the paragraphs it touches; without: all the text)",
+            "{ids?|id?, fontFamily?, fontStyle?, fontSize?: px, leading?: px|\"auto\", tracking?: 1/1000 em, justify?: \"auto\" (the start of each paragraph's direction)|\"left\"|\"center\"|\"right\"|\"justifyAll\", fill?: colour, features?: [\"dlig\", \"-liga\", …] OpenType, start?: byte, end?: byte} (with a range: the character attributes style that range and justify the paragraphs it touches; without: all the text)",
             has_doc,
             set_style
         ),
@@ -395,11 +395,11 @@ fn justify_param(v: &str) -> Option<Justify> {
 
 fn set_style(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "text.setStyle";
-    let font = str_param(p, "font").map(str::to_string);
-    let style = str_param(p, "style").map(str::to_string);
-    let size = len_param(p, "size");
+    let font = str_param(p, "fontFamily").map(str::to_string);
+    let style = str_param(p, "fontStyle").map(str::to_string);
+    let size = len_param(p, "fontSize");
     if size.is_some_and(|v| v <= 0.0) {
-        return Err(bad(C, "size must be positive"));
+        return Err(bad(C, "fontSize must be positive"));
     }
     let leading = match p.get("leading") {
         None | Some(Value::Null) => None,
@@ -537,11 +537,11 @@ fn size_area(t: &mut TextObject, w: Option<f64>, h: Option<f64>) -> bool {
     reshape_area_with(t, |t| t.transform_area(a))
 }
 
-/// The fit `p` asks for (`fit`: none|autoHeight|shrinkText or `{"shrinkText": {"minPercent"}}`,
-/// `fitMinPercent`), starting from `cur`. None when `p` sets neither (or only `fitMinPercent`
+/// The fit `p` asks for (`fit`: none|autoHeight|shrinkText or `{"kind": "shrinkText", "minScale"}`,
+/// `fitMinScale`, a ratio), starting from `cur`. None when `p` sets neither (or only `fitMinScale`
 /// while the fit isn't Shrink Text).
 pub(crate) fn fit_param(p: &Value, cur: AreaFit, c: &str) -> Result<Option<AreaFit>> {
-    let min = p.get("fitMinPercent").and_then(Value::as_f64);
+    let min = p.get("fitMinScale").and_then(Value::as_f64).map(kition_vector_doc::stored::percent::from_fraction);
     let cur_min = match cur {
         AreaFit::ShrinkText { min_percent } => Some(min_percent),
         _ => None,
@@ -566,7 +566,7 @@ pub(crate) fn fit_param(p: &Value, cur: AreaFit, c: &str) -> Result<Option<AreaF
 }
 
 /// Area type's options as `text.areaOptions` reports them: the Area Type Options with `fit` as
-/// its id and `fitMinPercent` beside it, the frame's `width` and `height`, and whether the text
+/// its id and `fitMinScale` (a ratio) beside it, the frame's `width` and `height`, and whether the text
 /// `overflow`s its frame at `fitScale` (Shrink Text to Fit's factor; 1 unshrunk).
 pub(crate) fn area_options_json(t: &TextObject) -> Result<Value> {
     let mut v = serde_json::to_value(&t.area).map_err(|e| EngineError::Other(e.to_string()))?;
@@ -577,7 +577,7 @@ pub(crate) fn area_options_json(t: &TextObject) -> Result<Value> {
             AreaFit::ShrinkText { min_percent } => min_percent,
             _ => AreaFit::DEFAULT_MIN_PERCENT,
         };
-        o.insert("fitMinPercent".into(), json!(min));
+        o.insert("fitMinScale".into(), json!(kition_vector_doc::stored::percent::to_fraction(min)));
         if let Some((w, h, _)) = area_size(t) {
             o.insert("width".into(), json!(w));
             o.insert("height".into(), json!(h));
@@ -991,7 +991,7 @@ mod headline_tests {
         let mut s = Session::new();
         s.execute("file.new", &json!({"width": 400, "height": 400})).unwrap();
         let id = s
-            .execute("text.add", &json!({"x": 10, "y": 10, "text": "HEADLINE\nbody text", "size": 24, "area": {"width": 300, "height": 120}}))
+            .execute("text.add", &json!({"x": 10, "y": 10, "text": "HEADLINE\nbody text", "fontSize": 24, "area": {"width": 300, "height": 120}}))
             .unwrap()["id"]
             .as_u64()
             .unwrap();

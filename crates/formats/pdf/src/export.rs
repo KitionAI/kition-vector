@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use kition_vector_color::{BlendMode, Color, GradientKind, Paint};
-use kition_vector_doc::{AppearanceItem, Document, LineCap, LineJoin, Node, NodeKind, StrokeAlign, StrokeLayer, TextObject};
+use kition_vector_doc::{AppearanceItem, Document, LineCap, LineJoin, Node, NodeKind, PT_PER_PX, StrokeAlign, StrokeLayer, TextObject};
 use kition_vector_effects::stroke::{self, WrittenShape};
 use kition_vector_geom::{Affine, BezPath, FillRule, Rect};
 use kition_vector_text::TextLayout;
@@ -139,9 +139,10 @@ pub(crate) struct Writer {
 /// One page as [`Writer::page`] draws it: the art placed in a drawing space ([`Self::place`]),
 /// which [`Self::view`] maps onto the page.
 pub(crate) struct Sheet<'a> {
-    /// The page's size in points.
+    /// The page's size in the drawing's unit (pixels); the page is written at
+    /// [`PT_PER_PX`] points each.
     pub size: (f64, f64),
-    /// The TrimBox and BleedBox, in page space (y down from the top-left corner).
+    /// The TrimBox and BleedBox, in page space (pixels, y down from the top-left corner).
     pub trim: Rect,
     pub bleed: Rect,
     /// Drawing space → page space.
@@ -220,11 +221,15 @@ impl Writer {
 
     /// Draw one page: the art of `ex`'s document placed as `sheet` says, then its marks.
     pub(crate) fn page(&mut self, ex: &mut Exporter, sheet: &Sheet) -> Result<(), PdfError> {
+        // The sheet is in the drawing's unit (pixels); the page is in points, 0.75 each.
         let (w, h) = sheet.size;
-        let size = Size::from_wh(w.max(1.0) as f32, h.max(1.0) as f32).ok_or_else(|| PdfError::BadSetting(format!("page size {w} × {h}")))?;
-        let at = |b: Rect| krilla::geom::Rect::from_ltrb(b.x0 as f32, b.y0 as f32, b.x1 as f32, b.y1 as f32);
+        let size = Size::from_wh((w * PT_PER_PX).max(1.0) as f32, (h * PT_PER_PX).max(1.0) as f32)
+            .ok_or_else(|| PdfError::BadSetting(format!("page size {w} × {h} px")))?;
+        let k = PT_PER_PX;
+        let at = |b: Rect| krilla::geom::Rect::from_ltrb((b.x0 * k) as f32, (b.y0 * k) as f32, (b.x1 * k) as f32, (b.y1 * k) as f32);
         let mut page = self.pdf.start_page_with(PageSettings::new(size).with_trim_box(at(sheet.trim)).with_bleed_box(at(sheet.bleed)));
         let mut s = page.surface();
+        s.push_transform(&xf(Affine::scale(PT_PER_PX)));
         let paper = Rect::new(0.0, 0.0, w, h);
         if sheet.negative {
             cover(&mut s, paper, 255, 1.0);
@@ -286,6 +291,7 @@ impl Writer {
             cover(&mut s, paper, 255, 1.0);
             s.pop();
         }
+        s.pop();
         s.finish();
         page.finish();
         Ok(())
@@ -1131,7 +1137,7 @@ impl Exporter<'_> {
         if !(long > 1e-9 && long.is_finite()) {
             return;
         }
-        let k = (self.doc.raster_effects_ppi / 72.0).min(MAX_FIELD_PX / long);
+        let k = (self.doc.raster_effects_ppi / kition_vector_doc::PX_PER_IN).min(MAX_FIELD_PX / long);
         let along = |len: f64| (len * k).ceil().clamp(1.0, MAX_FIELD_PX) as u16;
         let (cols, rows) = (along(area.width()), along(area.height()));
         let field = g.freeform_on(b).field_with(spread_scale(b), &|c| c.to_rgb());
@@ -1519,7 +1525,7 @@ impl Exporter<'_> {
         font
     }
 
-    /// Image `key` placed `size` points wide and high, resampled and compressed as the Compression
+    /// Image `key` placed `size` drawing pixels wide and high, resampled and compressed as the Compression
     /// settings say ([`crate::images::recode`], [`crate::images::recode_cmyk`] for CMYK images);
     /// cached by key (and size when images are resampled).
     fn load_image(&mut self, key: &str, size: (f64, f64)) -> Option<Image> {

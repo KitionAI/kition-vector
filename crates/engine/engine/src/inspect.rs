@@ -33,16 +33,16 @@ pub fn node_summary_opts(n: &Node, opts: SummaryOpts) -> Value {
         "id": n.id.0,
         "name": n.display_name(),
         "kind": n.kind_label(),
-        "visible": n.visible,
+        "hidden": !n.visible,
         "locked": n.locked,
         "bounds": rect_json(n.geometric_bounds()),
     });
     if n.opacity < 1.0 {
         v["opacity"] = json!(n.opacity);
     }
-    // The angle of its rotated bounding box (counter-clockwise degrees).
+    // The angle of its rotated bounding box, clockwise (from x+ toward y+), as stored.
     if n.bbox_angle != 0.0 {
-        v["rotation"] = json!(n.bbox_angle);
+        v["rotation"] = json!(0.0 - n.bbox_angle);
     }
     if let NodeKind::Text(t) = &n.kind {
         // Type shows its characters' paint: the first run's, as paint.proxies and the Stroke
@@ -74,7 +74,7 @@ pub fn node_summary_opts(n: &Node, opts: SummaryOpts) -> Value {
             v["template"] = json!(template);
             v["printable"] = json!(printable);
             v["preview"] = json!(preview);
-            v["dimImages"] = json!(dim_images);
+            v["dimImages"] = json!(dim_images.map(|d| f64::from(d) / 100.0));
             v["clip"] = json!(clip);
         }
         NodeKind::Path { path, .. } => {
@@ -142,8 +142,8 @@ pub fn document_opts(s: &Session, opts: SummaryOpts) -> Value {
         "path": st.path,
         "dirty": st.is_dirty(),
         "revision": st.revision,
-        "units": d.units.label(),
-        "colorMode": format!("{:?}", d.color_mode),
+        "units": d.units.key(),
+        "colorMode": d.color_mode,
         "artboards": d.artboards.iter().map(|a| json!({"name": a.name, "x": a.rect.x0, "y": a.rect.y0, "width": a.rect.width(), "height": a.rect.height()})).collect::<Vec<_>>(),
         // Top of the stack first, like the Layers panel.
         "layers": d.layers.iter().rev().map(|l| node_summary_opts(l, opts)).collect::<Vec<_>>(),
@@ -153,8 +153,8 @@ pub fn document_opts(s: &Session, opts: SummaryOpts) -> Value {
         "isolation": st.isolation.map(|l| l.0),
         "selection": st.selection.objects.iter().map(|i| i.0).collect::<Vec<_>>(),
         "selectionBounds": rect_json(d.bounds_of(&st.selection.objects, false)),
-        // The angle the selection's bounding box stands at (counter-clockwise degrees).
-        "selectionRotation": d.bbox_angle(&st.selection.objects),
+        // The angle the selection's bounding box stands at (clockwise degrees, from x+ toward y+).
+        "selectionRotation": 0.0 - d.bbox_angle(&st.selection.objects),
         // The layer, group or object targeted through the Layers panel (`layer.target`).
         "target": st.selection.target.map(|t| t.0),
         "history": st.history.undo.iter().map(|h| h.label.clone()).collect::<Vec<_>>(),

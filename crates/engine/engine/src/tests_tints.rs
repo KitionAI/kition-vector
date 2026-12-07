@@ -50,7 +50,7 @@ fn linked(color: Color, name: &str, tint: f32) -> Paint {
 fn a_swatch_applies_at_a_tint_and_the_tint_follows_swatch_edits() {
     let mut s = inks();
     let a = rect(&mut s);
-    run(&mut s, "paint.setFill", json!({"swatch": "Brand", "tint": 40}));
+    run(&mut s, "paint.setFill", json!({"swatch": "Brand", "tint": 0.4}));
     let brand = Color::from_hex("#3366cc").unwrap();
     assert_eq!(fill(&s, a), linked(brand.tinted(0.4), "Brand", 0.4));
     let undo = s.doc().unwrap().history.undo.len();
@@ -65,27 +65,27 @@ fn a_swatch_applies_at_a_tint_and_the_tint_follows_swatch_edits() {
     run(&mut s, "swatch.delete", json!({"name": "Logo"}));
     assert_eq!(fill(&s, a), Paint::solid(red.tinted(0.4)), "unlinked: tint 100% of its own colour");
     // The proxies report the tint; process colours have none.
-    run(&mut s, "paint.setFill", json!({"swatch": "Ink", "tint": 25}));
+    run(&mut s, "paint.setFill", json!({"swatch": "Ink", "tint": 0.25}));
     assert_eq!(run(&mut s, "paint.proxies", json!({}))["fill"]["tint"], json!(0.25));
-    assert!(s.execute("paint.setFill", &json!({"swatch": "Black", "tint": 50})).unwrap_err().to_string().contains("process"));
-    assert!(s.execute("paint.setFill", &json!({"color": "#ff0000", "tint": 50})).is_err(), "a tint needs a swatch");
+    assert!(s.execute("paint.setFill", &json!({"swatch": "Black", "tint": 0.5})).unwrap_err().to_string().contains("process"));
+    assert!(s.execute("paint.setFill", &json!({"color": "#ff0000", "tint": 0.5})).is_err(), "a tint needs a swatch");
 }
 
 #[test]
 fn new_swatch_saves_a_tint_swatch_linked_to_its_base() {
     let mut s = inks();
     let a = rect(&mut s);
-    run(&mut s, "paint.setFill", json!({"swatch": "Ink", "tint": 40}));
+    run(&mut s, "paint.setFill", json!({"swatch": "Ink", "tint": 0.4}));
     let r = run(&mut s, "swatch.new", json!({}));
     assert_eq!(r["name"], "Ink 40%");
     let w = doc(&s).swatch("Ink 40%").unwrap();
     assert_eq!((w.tint_of(), w.global, w.spot), (Some(("Ink", 0.4)), false, false), "its kind is its base's");
     let listed = run(&mut s, "swatch.list", json!({}));
     let row = listed["swatches"].as_array().unwrap().iter().find(|w| w["name"] == "Ink 40%").unwrap().clone();
-    assert_eq!((row["tintOf"].clone(), row["tint"].clone()), (json!("Ink"), json!(40.0)));
+    assert_eq!((row["tintOf"].clone(), row["tint"].clone()), (json!("Ink"), json!(0.4)));
     // `tint` alone: that tint of the fill's swatch.
-    assert_eq!(run(&mut s, "swatch.new", json!({"tint": 70}))["name"], "Ink 70%");
-    assert_eq!(run(&mut s, "swatch.new", json!({"swatch": "Brand", "tint": 10}))["name"], "Brand 10%");
+    assert_eq!(run(&mut s, "swatch.new", json!({"tint": 0.7}))["name"], "Ink 70%");
+    assert_eq!(run(&mut s, "swatch.new", json!({"swatch": "Brand", "tint": 0.1}))["name"], "Brand 10%");
     // Applying a tint swatch links to the base at that tint.
     let b = rect(&mut s);
     run(&mut s, "paint.setFill", json!({"swatch": "Ink 70%"}));
@@ -111,7 +111,7 @@ fn new_swatch_saves_a_tint_swatch_linked_to_its_base() {
 fn spot_tints_print_their_percentage_of_the_plate() {
     let mut s = inks();
     rect(&mut s);
-    run(&mut s, "paint.setFill", json!({"swatch": "Ink", "tint": 40}));
+    run(&mut s, "paint.setFill", json!({"swatch": "Ink", "tint": 0.4}));
     let d = doc(&s);
     let c = kition_vector_color::cms::active();
     let Paint::Solid { color, .. } = fill(&s, s.doc().unwrap().selection.objects[0]) else { panic!() };
@@ -131,13 +131,13 @@ fn spot_tints_print_their_percentage_of_the_plate() {
 fn global_mode_shifts_tints_of_linked_colours_only() {
     let mut s = inks();
     let a = rect(&mut s);
-    run(&mut s, "paint.setFill", json!({"swatch": "Ink", "tint": 50}));
+    run(&mut s, "paint.setFill", json!({"swatch": "Ink", "tint": 0.5}));
     run(&mut s, "paint.setStroke", json!({"color": "#808080"}));
     let b = rect(&mut s);
     run(&mut s, "paint.setFill", json!({"swatch": "Brand"}));
     run(&mut s, "select.set", json!({"ids": [a.0, b.0]}));
     let undo = s.doc().unwrap().history.undo.len();
-    let r = run(&mut s, "edit.colors.adjustBalance", json!({"tint": -30}));
+    let r = run(&mut s, "edit.colors.adjustBalance", json!({"tint": -0.3}));
     assert_eq!(r["changed"], 2, "two linked fills; the grey stroke isn't global");
     let tint_of = |p: Paint| match p {
         Paint::Solid { color, swatch, tint } => (color, swatch, tint),
@@ -151,10 +151,10 @@ fn global_mode_shifts_tints_of_linked_colours_only() {
     assert_eq!(doc(&s).node(a).unwrap().appearance.stroke_paint(), Paint::solid(Color::from_hex("#808080").unwrap()));
     assert_eq!(s.doc().unwrap().history.undo.len(), undo + 1, "one undo step");
     // Clamped at 100%; nothing left to change leaves the document alone.
-    let r = run(&mut s, "edit.colors.adjustBalance", json!({"mode": "global", "tint": 100}));
+    let r = run(&mut s, "edit.colors.adjustBalance", json!({"mode": "global", "tint": 1}));
     assert_eq!(r["changed"], 2);
     assert_eq!(fill(&s, a), linked(MAGENTA, "Ink", 1.0));
-    let r = run(&mut s, "edit.colors.adjustBalance", json!({"mode": "global", "tint": 10}));
+    let r = run(&mut s, "edit.colors.adjustBalance", json!({"mode": "global", "tint": 0.1}));
     assert_eq!(r["changed"], 0);
 }
 
@@ -162,7 +162,7 @@ fn global_mode_shifts_tints_of_linked_colours_only() {
 fn tints_round_trip_through_the_native_format() {
     let mut s = inks();
     rect(&mut s);
-    run(&mut s, "paint.setFill", json!({"swatch": "Ink", "tint": 35}));
+    run(&mut s, "paint.setFill", json!({"swatch": "Ink", "tint": 0.35}));
     run(&mut s, "swatch.new", json!({}));
     let d = doc(&s).clone();
     let back = kdm_model::file::load(&kdm_model::file::save(&d)).unwrap();
@@ -175,7 +175,7 @@ fn tints_round_trip_through_the_native_format() {
 fn converting_the_document_colour_mode_keeps_tints_exact() {
     let mut s = inks();
     let a = rect(&mut s);
-    run(&mut s, "paint.setFill", json!({"swatch": "Brand", "tint": 30}));
+    run(&mut s, "paint.setFill", json!({"swatch": "Brand", "tint": 0.3}));
     run(&mut s, "file.documentColorMode", json!({"mode": "cmyk"}));
     let base = doc(&s).global_color("Brand").unwrap();
     assert!(matches!(base, Color::Cmyk { .. }));

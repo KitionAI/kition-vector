@@ -18,11 +18,11 @@ export function useDrawingFonts(doc: KitEngine | null) {
         .catch(() => undefined)
     })
     void (async () => {
-      const answer = JSON.parse((await doc.execute('text.missingFonts', {}).catch(() => 'null')) || 'null') as { fonts?: Array<{ family?: string }> } | null
+      const answer = JSON.parse((await doc.execute('text.missingFonts', {}).catch(() => 'null')) || 'null') as { fonts?: Array<{ fontFamily?: string }> } | null
       const catalog = await loadCatalog()
       for (const font of answer?.fonts ?? []) {
         if (!live) return
-        if (font.family && catalog.has(font.family)) await ensureFamily(doc, font.family)
+        if (font.fontFamily && catalog.has(font.fontFamily)) await ensureFamily(doc, font.fontFamily)
       }
     })()
     return () => {

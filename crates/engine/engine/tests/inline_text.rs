@@ -20,7 +20,7 @@ fn setup(inline: bool) -> (kition_vector_engine::Session, NodeId) {
     exec(&mut s, "edit.delete", json!({}));
     // Type is painted with the current fill: black, not the circle's red.
     exec(&mut s, "paint.setFill", json!({"color": "#000000"}));
-    let id = id_of(&exec(&mut s, "text.add", json!({"x": 20, "y": 100, "text": "Tap  now", "size": 20})));
+    let id = id_of(&exec(&mut s, "text.add", json!({"x": 20, "y": 100, "text": "Tap  now", "fontSize": 20})));
     if inline {
         exec(&mut s, "text.insertInline", json!({"id": id.0, "at": 4, "symbol": "Dot"}));
     }
@@ -78,7 +78,7 @@ fn canvas_draws_the_symbol_where_the_layout_puts_it() {
 fn canvas_applies_the_text_objects_opacity_to_its_inline_art() {
     let (mut s, id) = setup(true);
     exec(&mut s, "select.set", json!({"ids": [id.0]}));
-    exec(&mut s, "transparency.set", json!({"opacity": 50}));
+    exec(&mut s, "transparency.set", json!({"opacity": 0.5}));
     let d = doc(&s);
     let r = art_rect(&d, id);
     let img = raster::render_region(&d, Rect::new(0.0, 0.0, 200.0, 150.0), 2.0);

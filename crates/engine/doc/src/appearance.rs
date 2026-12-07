@@ -446,7 +446,7 @@ pub struct Effect {
     /// Left out when there are none (`null`): a member that is not set is not written.
     #[serde(default, skip_serializing_if = "serde_json::Value::is_null")]
     pub params: serde_json::Value,
-    #[serde(default = "yes")]
+    #[serde(rename = "hidden", default = "yes", with = "crate::stored::hidden", skip_serializing_if = "crate::skip::is_true")]
     pub visible: bool,
 }
 
@@ -465,7 +465,7 @@ pub struct FillLayer {
     pub opacity: f32,
     #[serde(default, skip_serializing_if = "crate::skip::is_default")]
     pub blend: BlendMode,
-    #[serde(default = "yes", skip_serializing_if = "crate::skip::is_true")]
+    #[serde(rename = "hidden", default = "yes", with = "crate::stored::hidden", skip_serializing_if = "crate::skip::is_true")]
     pub visible: bool,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub effects: Vec<Effect>,
@@ -501,8 +501,8 @@ pub struct StrokeLayer {
     pub start_arrow: Option<Arrowhead>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub end_arrow: Option<Arrowhead>,
-    /// Arrowhead scale in percent (start, end).
-    #[serde(default = "hundreds", skip_serializing_if = "is_hundreds")]
+    /// Arrowhead scale in percent (start, end), stored as ratios.
+    #[serde(default = "hundreds", with = "crate::stored::percent_pair", skip_serializing_if = "is_hundreds")]
     pub arrow_scale: (f64, f64),
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub profile: Option<WidthProfile>,
@@ -513,7 +513,7 @@ pub struct StrokeLayer {
     pub opacity: f32,
     #[serde(default, skip_serializing_if = "crate::skip::is_default")]
     pub blend: BlendMode,
-    #[serde(default = "yes", skip_serializing_if = "crate::skip::is_true")]
+    #[serde(rename = "hidden", default = "yes", with = "crate::stored::hidden", skip_serializing_if = "crate::skip::is_true")]
     pub visible: bool,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub effects: Vec<Effect>,

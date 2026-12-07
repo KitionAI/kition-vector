@@ -22,7 +22,8 @@ export function AppearanceSection({ info }: { info: VectorInfo }) {
   const some = info.selection.length > 0
   const fill = paintView(proxies?.fill, proxies?.fillMixed === true)
   const stroke = paintView(proxies?.stroke, proxies?.strokeMixed === true)
-  const opacity = (value: number) => ({ opacity: Math.round(value * 100) / 100 })
+  // The field shows percent; `transparency.set` takes a ratio (0..1).
+  const opacity = (value: number) => ({ opacity: Math.round(value * 100) / 10000 })
   return (
     <PanelSection title={p('Appearance')} testId="vector-appearance">
       <div className="vector-fields">
@@ -32,7 +33,7 @@ export function AppearanceSection({ info }: { info: VectorInfo }) {
           <>
             <PanelNumber
               label={t('appearance.opacity')}
-              value={transparency?.opacity ?? null}
+              value={transparency?.opacity == null ? null : Math.round(transparency.opacity * 10000) / 100}
               unit="%"
               decimals={0}
               min={0}

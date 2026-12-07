@@ -29,7 +29,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Perspective Grid",
             [],
             None,
-            "{} → {grid: the model (as perspective.grid.set takes it), define: the Define Grid fields (as perspective.grid.define takes them), station: {x, y, distance} (the viewer: centre of vision on the horizon, distance to the picture plane, pt), defined: false while the document uses the default grid}",
+            "{} → {grid: the model (as perspective.grid.set takes it), define: the Define Grid fields (as perspective.grid.define takes them), station: {x, y, distance} (the viewer: centre of vision on the horizon, distance to the picture plane, px), defined: false while the document uses the default grid}",
             has_doc,
             grid_get
         ),

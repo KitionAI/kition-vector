@@ -53,7 +53,7 @@ pub(super) fn conformal(m: Affine) -> bool {
 }
 
 /// Give the character strokes of `t` (whose `xf` maps text space to the document) the widths and
-/// dashes they have in screen space, `screen` points per screen pixel. `false` when the text is
+/// dashes they have in screen space, `screen` drawing units per screen pixel. `false` when the text is
 /// stretched or skewed, so its strokes can only be approximated.
 pub(super) fn unscale_text(t: &mut TextObject, screen: f64) -> bool {
     let k = screen / t.xf.determinant().abs().sqrt();

@@ -43,7 +43,7 @@ fn rect(s: &mut Session) -> NodeId {
 
 /// Envelope the selection with an arch warp (`bend` %) and `options` → the envelope.
 fn arch(s: &mut Session, bend: f64, options: Value) -> NodeId {
-    let e = id_of(&s.execute("object.envelope.makeWithWarp", &json!({"style": "arch", "bend": bend})).unwrap());
+    let e = id_of(&s.execute("object.envelope.makeWithWarp", &json!({"style": "arch", "bend": bend / 100.0})).unwrap());
     s.execute("object.envelope.options", &options).unwrap();
     e
 }
@@ -77,7 +77,7 @@ fn a_rotated_warp_envelope_turns_with_its_warp() {
     let e = arch(&mut s, 50.0, json!({}));
     let before = anchors(&evaluated(&s, e));
     let c = Point::new(200.0, 150.0);
-    s.execute("object.rotate", &json!({"angle": 90, "origin": [c.x, c.y]})).unwrap();
+    s.execute("object.rotate", &json!({"angle": -90, "origin": [c.x, c.y]})).unwrap();
     let after = anchors(&evaluated(&s, e));
     let turn = Affine::rotate_about(-std::f64::consts::FRAC_PI_2, c);
     assert_eq!(before.len(), after.len());
@@ -86,9 +86,9 @@ fn a_rotated_warp_envelope_turns_with_its_warp() {
     }
     assert_ne!(frame(&s, e), Affine::IDENTITY);
     // Turning back squares the frame with the page again; a plain move or scale never tilts it.
-    s.execute("object.rotate", &json!({"angle": -90, "origin": [c.x, c.y]})).unwrap();
+    s.execute("object.rotate", &json!({"angle": 90, "origin": [c.x, c.y]})).unwrap();
     assert_eq!(frame(&s, e), Affine::IDENTITY);
-    s.execute("object.scale", &json!({"sx": 150, "sy": 50})).unwrap();
+    s.execute("object.scale", &json!({"sx": 1.5, "sy": 0.5})).unwrap();
     assert_eq!(frame(&s, e), Affine::IDENTITY);
     // A reflection keeps a frame: the arch flips with the art.
     s.execute("object.reflect", &json!({"axis": "horizontal"})).unwrap();
@@ -103,7 +103,7 @@ fn the_frame_round_trips_natively() {
     let a = rect(&mut s);
     sel(&mut s, &[a]);
     let e = arch(&mut s, 50.0, json!({}));
-    s.execute("object.rotate", &json!({"angle": 30})).unwrap();
+    s.execute("object.rotate", &json!({"angle": -30})).unwrap();
     let d = &s.doc().unwrap().doc;
     let back = kdm_model::file::load(&kdm_model::file::save(d)).unwrap();
     assert_eq!(back.node(e), d.node(e));

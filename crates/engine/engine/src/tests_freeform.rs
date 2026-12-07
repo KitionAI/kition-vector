@@ -91,7 +91,7 @@ fn transforms_and_warps_move_the_points() {
     run(&mut s, "object.move", json!({"dx": 10, "dy": 5}));
     let moved = points(&s, id);
     assert!(before.points.iter().zip(&moved.points).all(|(a, b)| close(b.at, a.at + kition_vector_geom::Vec2::new(10.0, 5.0))));
-    run(&mut s, "object.rotate", json!({"angle": 90, "origin": [160, 155]}));
+    run(&mut s, "object.rotate", json!({"angle": -90, "origin": [160, 155]}));
     let turned = points(&s, id);
     // The y-down document turns (x, y) about the origin to (x', y') = (160 + (y − 155), 155 − (x − 160)).
     for (a, b) in moved.points.iter().zip(&turned.points) {
@@ -148,8 +148,8 @@ fn add_set_and_delete_points() {
     // Without a colour it takes the gradient's colour there.
     let (want, _) = field.sample(Point::new(150.0, 150.0), 50.0);
     assert!(close(p.at, Point::new(150.0, 150.0)) && p.color.to_hex() == want.to_hex(), "{p:?} vs {want:?}");
-    // The selected point takes edits without an index; opacity and spread take 0..1 or percentages.
-    run(&mut s, "paint.freeform.setPoint", json!({"color": "#00ff00", "opacity": 50, "spread": 0.4, "at": [160, 170]}));
+    // The selected point takes edits without an index; opacity and spread are ratios.
+    run(&mut s, "paint.freeform.setPoint", json!({"color": "#00ff00", "opacity": 0.5, "spread": 0.4, "at": [160, 170]}));
     let p = points(&s, id).points[n];
     assert_eq!((p.color.to_hex().as_str(), p.opacity, p.spread, p.at), ("#00ff00", 0.5, 0.4, Point::new(160.0, 170.0)));
     assert_eq!(fill_gradient(&s, id).gradient.stops[n].color.to_hex(), "#00ff00", "the stops follow");
@@ -229,10 +229,10 @@ fn selection_follows_the_object_and_the_proxy() {
 #[test]
 fn type_objects_keep_points_in_text_space() {
     let mut s = session();
-    let r = run(&mut s, "text.add", json!({"x": 100, "y": 200, "text": "Freeform", "size": 40}));
+    let r = run(&mut s, "text.add", json!({"x": 100, "y": 200, "text": "Freeform", "fontSize": 40}));
     let id = NodeId(r["id"].as_u64().unwrap());
     run(&mut s, "paint.editGradient", json!({"kind": "freeform"}));
-    run(&mut s, "object.rotate", json!({"angle": 90, "origin": [100, 200]}));
+    run(&mut s, "object.rotate", json!({"angle": -90, "origin": [100, 200]}));
     let i = run(&mut s, "paint.freeform.addPoint", json!({"at": [90, 150], "color": "#ff00ff"}))["index"].as_u64().unwrap() as usize;
     let (f, _) = node(&s, id).proxy_freeform(false, None).unwrap();
     assert!(close(f.points[i].at, Point::new(90.0, 150.0)), "back in document coordinates: {:?}", f.points[i].at);

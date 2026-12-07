@@ -30,7 +30,7 @@ pub(super) struct Imported {
 pub(super) fn import(name: &str, bytes: &[u8]) -> Result<Imported> {
     match kition_vector_affinity::read(bytes, kition_vector_affinity::Limits::default()) {
         Ok(d) => {
-            let mut b = Builder { doc: Document::new(0.0, 0.0), warnings: Vec::new(), k: 72.0 / d.dpi, layer: 0 };
+            let mut b = Builder { doc: Document::new(0.0, 0.0), warnings: Vec::new(), k: kition_vector_doc::PX_PER_IN / d.dpi, layer: 0 };
             b.document(&d)?;
             let mut warnings = d.warnings.iter().map(|w| format!("Affinity: not imported or approximated: {w}.")).collect::<Vec<_>>();
             warnings.extend(b.warnings.iter().map(|w| format!("Affinity: {w}.")));

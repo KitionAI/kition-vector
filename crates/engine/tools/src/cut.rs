@@ -98,7 +98,7 @@ impl CutTool {
             "lineCut" => Some(("path.lineCut", json!({"from": [a.x, a.y], "to": [b.x, b.y]}))),
             _ => {
                 let r = drag_rect(a, b, self.mods);
-                (r.width() > 0.0 && r.height() > 0.0).then(|| ("path.rectCut", json!({"rect": [r.x0, r.y0, r.width(), r.height()]})))
+                (r.width() > 0.0 && r.height() > 0.0).then(|| ("path.rectCut", json!({ "frame": { "x": r.x0, "y": r.y0, "width": r.width(), "height": r.height() } })))
             }
         }
     }
@@ -257,7 +257,7 @@ mod tests {
         let cx = cx(&d, &s, &p);
         assert!(drag(&mut t, &cx, (10.0, 10.0), (11.0, 11.0), Mods::default()).is_empty(), "a click doesn't cut");
         let a = drag(&mut t, &cx, (120.0, 120.0), (160.0, 140.0), Mods { shift: true, ..Default::default() });
-        assert!(matches!(&a[a.len() - 2], Action::Preview(c, v) if c == "path.rectCut" && v["rect"] == json!([120.0, 120.0, 40.0, 40.0])));
+        assert!(matches!(&a[a.len() - 2], Action::Preview(c, v) if c == "path.rectCut" && v["frame"] == json!({"x": 120.0, "y": 120.0, "width": 40.0, "height": 40.0})));
     }
 
     #[test]

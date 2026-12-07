@@ -39,9 +39,9 @@ fn entities(e: &[(i32, &str)]) -> Vec<u8> {
     drawing(&[], &[], &[], e)
 }
 
-/// Points at 1:1, not centred: drawing (x, y) lands at document (x, artboard height − y).
+/// Pixels at 1:1, not centred: drawing (x, y) lands at document (x, artboard height − y).
 fn points() -> ImportOptions {
-    ImportOptions { unit: Some(Unit::Points), scale: Some(1.0), center: false, ..ImportOptions::default() }
+    ImportOptions { unit: Some(Unit::Pixels), scale: Some(1.0), center: false, ..ImportOptions::default() }
 }
 
 fn open(bytes: &[u8], o: &ImportOptions) -> Imported {
@@ -111,7 +111,7 @@ fn a_line_comes_in_at_the_drawings_unit_and_origin() {
     assert!(pts.last().unwrap().distance(Point::new(110.0, 50.0 - 70.0)) < 1e-9);
     assert_eq!(stroke_rgb(line), [0, 0, 0, 255], "colour 7 is black on paper");
     let w = line.appearance.stroke().unwrap().width;
-    assert!((w - 0.25 * 72.0 / 25.4).abs() < 1e-9, "the default lineweight is 0.25 mm: {w}");
+    assert!((w - 0.25 * 96.0 / 25.4).abs() < 1e-9, "the default lineweight is 0.25 mm: {w}");
     assert!(line.appearance.fill().is_none_or(|f| f.paint.is_none()));
 }
 
@@ -120,16 +120,16 @@ fn units_choose_the_default_scale() {
     // Millimetres at 1:1: 100 units are 100 mm.
     let mm = drawing(&[(9, "$INSUNITS"), (70, "4")], &[], &[], LINE);
     let doc = open(&mm, &ImportOptions::default()).document;
-    assert!((doc.artboards[0].rect.width() - 100.0 * 72.0 / 25.4).abs() < 1e-6);
+    assert!((doc.artboards[0].rect.width() - 100.0 * 96.0 / 25.4).abs() < 1e-6);
     assert_eq!(doc.units, Unit::Millimeters);
     // Inches; microns (1 mm = 1000 units); unitless imperial drawings read inches.
     let inch = open(&drawing(&[(9, "$INSUNITS"), (70, "1")], &[], &[], LINE), &ImportOptions::default()).document;
-    assert!((inch.artboards[0].rect.width() - 7200.0).abs() < 1e-6);
+    assert!((inch.artboards[0].rect.width() - 9600.0).abs() < 1e-6);
     let um = info(&drawing(&[(9, "$INSUNITS"), (70, "13")], &[], &[], LINE)).unwrap();
     assert_eq!((um.unit, um.units.as_str()), (Unit::Millimeters, "Microns"));
     assert!((um.scale - 1000.0).abs() < 1e-6);
     // US survey inches, yards and miles (from the survey foot, 1200/3937 m), not unitless.
-    let survey_ft = 72.0 / 0.0254 * 1200.0 / 3937.0;
+    let survey_ft = 96.0 / 0.0254 * 1200.0 / 3937.0;
     for (code, name, pt) in [
         ("21", "US survey feet", survey_ft),
         ("22", "US survey inches", survey_ft / 12.0),
@@ -138,16 +138,16 @@ fn units_choose_the_default_scale() {
     ] {
         let i = info(&drawing(&[(9, "$INSUNITS"), (70, code)], &[], &[], LINE)).unwrap();
         assert_eq!((i.unit, i.units.as_str()), (Unit::Millimeters, name));
-        assert!((i.scale * pt - 72.0 / 25.4).abs() < 1e-9, "{name}: 1 mm is {} units", i.scale);
+        assert!((i.scale * pt - 96.0 / 25.4).abs() < 1e-9, "{name}: 1 mm is {} units", i.scale);
     }
     let survey_in = open(&drawing(&[(9, "$INSUNITS"), (70, "22")], &[], &[], LINE), &ImportOptions::default()).document;
-    assert!((survey_in.artboards[0].rect.width() - 7200.0144000288).abs() < 1e-6, "{:?}", survey_in.artboards[0].rect);
+    assert!((survey_in.artboards[0].rect.width() - 9600.0192000384).abs() < 1e-6, "{:?}", survey_in.artboards[0].rect);
     let imperial = info(&drawing(&[(9, "$MEASUREMENT"), (70, "0")], &[], &[], LINE)).unwrap();
     assert_eq!((imperial.unit, imperial.scale), (Unit::Inches, 1.0));
     // A ratio: 1 cm = 10 units is 1:1 in millimetres again.
     let o = ImportOptions { unit: Some(Unit::Centimeters), scale: Some(10.0), ..ImportOptions::default() };
     let cm = open(&mm, &o).document;
-    assert!((cm.artboards[0].rect.width() - 100.0 * 72.0 / 25.4).abs() < 1e-6);
+    assert!((cm.artboards[0].rect.width() - 100.0 * 96.0 / 25.4).abs() < 1e-6);
     assert_eq!(cm.units, Unit::Centimeters);
 }
 
@@ -393,7 +393,7 @@ fn text_and_multiline_text() {
     let t = text_of(single);
     assert_eq!(t.plain_text(), "Room ⌀20");
     let st = t.first_style();
-    assert!((st.size - 10.0).abs() < 1e-9, "a 7-unit cap height is 10 pt type: {}", st.size);
+    assert!((st.size - 10.0).abs() < 1e-9, "a 7-unit cap height is 10 px type: {}", st.size);
     assert_eq!(st.font_family, "DejaVuSans");
     // Turned a quarter counter-clockwise, its baseline starting at the insertion point.
     let origin = t.xf * Point::ZERO;
@@ -758,7 +758,7 @@ fn layers_keep_their_state_colour_lineweight_and_linetype() {
     let h = first(hidden);
     assert_eq!(stroke_rgb(&h), [0, 255, 0, 255]);
     let st = h.appearance.stroke().unwrap();
-    assert!((st.width - 0.5 * 72.0 / 25.4).abs() < 1e-9);
+    assert!((st.width - 0.5 * 96.0 / 25.4).abs() < 1e-9);
     assert_eq!(st.dash.as_ref().unwrap().pattern, [10.0, 5.0]);
     assert_eq!(stroke_rgb(&first(frozen)), [255, 255, 0, 255]);
     assert_eq!(stroke_rgb(&first(locked)), [255, 128, 0, 255], "true colour wins over the index");
@@ -791,30 +791,30 @@ fn entity_colours_lineweights_and_transparency() {
     let doc = open(&entities(&e), &points()).document;
     let [a, b] = &leaves(&doc)[..] else { panic!() };
     assert_eq!(stroke_rgb(a), [255, 127, 0, 255], "index 30 is orange");
-    assert!((a.appearance.stroke().unwrap().width - 72.0 / 25.4).abs() < 1e-9, "1 mm");
+    assert!((a.appearance.stroke().unwrap().width - 96.0 / 25.4).abs() < 1e-9, "1 mm");
     assert!((a.opacity - 127.0 / 255.0).abs() < 1e-6);
     assert_eq!(stroke_rgb(b), [0, 255, 0, 255]);
-    assert_eq!(b.appearance.stroke().unwrap().width, 0.25, "lineweight 0 is the thinnest line");
+    assert_eq!(b.appearance.stroke().unwrap().width, 0.25 / 0.75, "lineweight 0 is the thinnest line (a quarter point)");
     // Scale Lineweights: at 1 pt = 10 units (a tenth of 1:1 in millimetres) they shrink too.
     let o = ImportOptions { unit: Some(Unit::Points), scale: Some(10.0), scale_lineweights: true, ..ImportOptions::default() };
     let doc = open(&drawing(&[(9, "$INSUNITS"), (70, "4")], &[], &[], &e), &o).document;
     let w = leaves(&doc)[0].appearance.stroke().unwrap().width;
-    let k = 0.1 / (72.0 / 25.4);
-    assert!((w - 72.0 / 25.4 * k).abs() < 1e-9, "{w}");
+    let k = (0.1 / 0.75) / (96.0 / 25.4);
+    assert!((w - 96.0 / 25.4 * k).abs() < 1e-9, "{w}");
 }
 
 #[test]
 fn fit_and_centre_place_the_art_on_the_artboard() {
     let doc = open(&entities(LINE), &ImportOptions { fit: true, ..ImportOptions::default() }).document;
     let board = doc.artboards[0].rect;
-    assert_eq!((board.width(), board.height()), (792.0, 612.0), "landscape letter for wide art");
+    assert_eq!((board.width(), board.height()), (1056.0, 816.0), "landscape letter for wide art");
     let b = bounds(&leaves(&doc)[0]);
-    assert!((b.width() - 792.0).abs() < 1e-6 && (b.center().y - 306.0).abs() < 1e-6, "{b:?}");
+    assert!((b.width() - 1056.0).abs() < 1e-6 && (b.center().y - 408.0).abs() < 1e-6, "{b:?}");
     let o = ImportOptions { fit: true, fit_to: (200.0, 100.0), center: false, ..ImportOptions::default() };
     let b = bounds(&leaves(&open(&entities(LINE), &o).document)[0]);
     assert!(close(b, Rect::new(0.0, 0.0, 200.0, 100.0), 1e-6), "bottom-left: {b:?}");
     // Centred at a ratio, the artboard is the art's bounds.
-    let doc = open(&entities(LINE), &ImportOptions { unit: Some(Unit::Points), scale: Some(1.0), ..ImportOptions::default() }).document;
+    let doc = open(&entities(LINE), &ImportOptions { unit: Some(Unit::Pixels), scale: Some(1.0), ..ImportOptions::default() }).document;
     assert!(close(bounds(&leaves(&doc)[0]), doc.artboards[0].rect, 1e-9));
     // Art too large for the canvas at the scale asked for says so.
     let o = ImportOptions { unit: Some(Unit::Meters), scale: Some(0.001), ..ImportOptions::default() };
@@ -879,7 +879,7 @@ fn drawings_the_export_writes_read_back() {
     let circle = shapes::ellipse(Rect::new(140.0, 20.0, 180.0, 60.0));
     doc.insert(Some(layer), 1, Node::path(id, circle, Appearance::basic(Paint::solid(Color::rgb8(255, 0, 0)), Paint::None, 0.0))).unwrap();
     for version in [crate::DxfVersion::R12, crate::DxfVersion::R2000, crate::DxfVersion::R2018] {
-        let opts = crate::DxfOptions { version, unit: Unit::Points, region: doc.artboards[0].rect, ..crate::DxfOptions::default() };
+        let opts = crate::DxfOptions { version, unit: Unit::Pixels, region: doc.artboards[0].rect, ..crate::DxfOptions::default() };
         let out = crate::export(&doc, &opts).unwrap();
         let back = open(&out.bytes, &points());
         let art = leaves(&back.document);

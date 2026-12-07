@@ -178,17 +178,18 @@ struct RasterOptions {
 }
 
 impl RasterOptions {
-    /// The render and encoder settings: `ppi`, else 72 × `scale`, within 0.01–64 pixels per point;
+    /// The render and encoder settings: `ppi`, else 96 × `scale`, within 0.01–64 image pixels per
+    /// drawing pixel;
     /// `background`, else `page` (the document's background).
     fn settings(&self, page: Option<[u8; 3]>) -> Result<RasterExportOptions> {
         if let Some(ppi) = self.ppi.filter(|p| !(p.is_finite() && *p > 0.0)) {
             return Err(bad(C, format!("ppi must be a positive number, not {ppi}")));
         }
-        let ppi = self.ppi.unwrap_or(72.0 * self.scale.unwrap_or(1.0));
+        let ppi = self.ppi.unwrap_or(kition_vector_doc::PX_PER_IN * self.scale.unwrap_or(1.0));
         let color_model = parse(self.color_model.as_deref(), jpeg::ColorModel::from_id, "colorModel", "rgb, cmyk or gray")?;
         let embed_icc = self.embed_icc.unwrap_or(true);
         Ok(RasterExportOptions {
-            ppi: (ppi / 72.0).clamp(0.01, 64.0) * 72.0,
+            ppi: (ppi / kition_vector_doc::PX_PER_IN).clamp(0.01, 64.0) * kition_vector_doc::PX_PER_IN,
             background: match &self.background {
                 Some(v) => background(v).map_err(|e| bad(C, e))?,
                 None => page,

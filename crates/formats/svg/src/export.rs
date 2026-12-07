@@ -1542,7 +1542,7 @@ impl Writer<'_> {
 
     /// A freeform gradient `g` painted over `bounds` (the space [`Self::xf`] maps into user
     /// space), which SVG can't express: an `<image>` of the colour field over its painted box,
-    /// sampled as the canvas samples it (at twice the box's size in points) and clipped to
+    /// sampled as the canvas samples it (at twice the box's size in pixels) and clipped to
     /// `clip` (outlines in user space filled by `rule`), in a group with `props` and the `side`
     /// attribute. Nothing is written for an empty box.
     fn raster_paint(&mut self, g: &GradientPaint, bounds: Rect, clip: &[String], rule: FillRule, props: &Props, side: &str) {
@@ -2113,7 +2113,7 @@ fn doc_path(paths: &[&PathData]) -> BezPath {
     bp
 }
 
-/// How closely stroke outlines that clip an image follow the stroke (points).
+/// How closely stroke outlines that clip an image follow the stroke (pixels).
 const OUTLINE_TOLERANCE: f64 = 0.01;
 
 /// The freeform gradient a paint is, if it is one (SVG has no freeform gradients).

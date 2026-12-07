@@ -263,7 +263,7 @@ impl VectorDocument {
         self.session.active().ok_or_else(|| "no document is open".to_owned())
     }
 
-    /// The artboards' union in points.
+    /// The artboards' union in pixels.
     fn artboards(&self) -> Rect {
         let Ok(state) = self.active() else { return Rect::new(0.0, 0.0, 612.0, 792.0) };
         let mut boards = state.doc.artboards.iter().map(|board| board.rect);
@@ -271,7 +271,7 @@ impl VectorDocument {
         boards.fold(first, |all, board| all.union(board))
     }
 
-    /// The area document pixels cover, in points: the artboards and the art off them
+    /// The area document pixels cover, in pixels: the artboards and the art off them
     /// ([`pasteboard`]). While a gesture lasts its top-left holds where the gesture began (the
     /// page goes on sending the drag in those pixels); it may still grow right and down.
     fn bounds(&self) -> Rect {
@@ -328,7 +328,7 @@ impl VectorDocument {
         Ok(answer)
     }
 
-    /// The visual bounds of the selected objects, in points.
+    /// The visual bounds of the selected objects, in pixels.
     fn selected_bounds(&self) -> Option<Rect> {
         let state = self.active().ok()?;
         state.doc.bounds_of(&state.selection.objects, true)
@@ -340,7 +340,7 @@ impl VectorDocument {
     }
 
     /// `width × height` straight-alpha pixels of the area at document pixel (`x`, `y`), `scale`
-    /// screen pixels per point, as on screen: artboards white (or the transparency grid), the
+    /// screen pixels per drawing pixel, as on screen: artboards white (or the transparency grid), the
     /// View menu's Outline, Pixel Preview, Proof Colors and Overprint Preview.
     fn draw(&self, x: f64, y: f64, scale: f64, width: u32, height: u32) -> Result<Vec<u8>, String> {
         let mut pixels = if self.toggles.pixel_preview && scale > 1.0 {
@@ -379,7 +379,7 @@ impl VectorDocument {
         Ok(rendered.pixels)
     }
 
-    /// Pixel Preview zoomed in: the art drawn at one pixel per point over the whole points the
+    /// Pixel Preview zoomed in: the art drawn at one pixel per drawing pixel over the whole pixels the
     /// area covers, each shown as a square of `scale` screen pixels.
     fn pixel_preview(&self, x: f64, y: f64, scale: f64, width: u32, height: u32) -> Result<Vec<u8>, String> {
         let (x0, y0) = (x.floor(), y.floor());

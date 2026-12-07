@@ -140,7 +140,7 @@ fn brushes_named(s: &Session) -> Vec<String> {
 
 fn brushed() -> Session {
     let mut s = session();
-    s.execute("brush.new", &json!({"type": "calligraphic", "name": "Cal"})).unwrap();
+    s.execute("brush.new", &json!({"kind": "calligraphic", "name": "Cal"})).unwrap();
     let brush = |s: &mut Session, id: NodeId| {
         s.execute("brush.apply", &json!({"name": "Cal", "ids": [id.0]})).unwrap();
     };

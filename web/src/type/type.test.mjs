@@ -28,11 +28,11 @@ test('typing as the engine reports it, and nothing for anything else', () => {
 
 test('character attributes go to the selected characters, else the whole type, else new type', () => {
   // Characters selected in the type being edited: those only.
-  assert.deepEqual(characterStep(editing(2, 5), true, { size: 36 }), { command: 'text.setRangeStyle', params: { id: 7, start: 2, end: 5, size: 36 } })
+  assert.deepEqual(characterStep(editing(2, 5), true, { size: 36 }), { command: 'text.setRangeStyle', params: { id: 7, start: 2, end: 5, fontSize: 36 } })
   // A caret: all of its text.
   assert.deepEqual(characterStep(editing(3, 3), true, { fill: '#ff0000' }), { command: 'text.setRangeStyle', params: { id: 7, fill: '#ff0000' } })
   // Type objects selected: every one (text.setStyle's attributes, else text.setFormat's).
-  assert.deepEqual(characterStep(NO_TYPING, true, { font: 'Lora' }), { command: 'text.setStyle', params: { font: 'Lora' } })
+  assert.deepEqual(characterStep(NO_TYPING, true, { font: 'Lora' }), { command: 'text.setStyle', params: { fontFamily: 'Lora' } })
   assert.deepEqual(characterStep(NO_TYPING, true, { underline: true }), { command: 'text.setFormat', params: { underline: true } })
   // Nothing: what new type is set in (family, style and size only).
   assert.deepEqual(characterStep(NO_TYPING, false, { size: 30, tracking: 100 }), { request: { newType: { size: 30 } } })
@@ -50,7 +50,7 @@ test('paint labels read as paints; byte offsets as the engine counts them', () =
   assert.deepEqual(labelPaint('None'), { kind: 'none' })
   assert.deepEqual(labelPaint('#e03131'), { kind: 'solid', color: '#e03131' })
   assert.deepEqual(labelPaint('Brand (#123456)'), { kind: 'solid', color: '#123456' })
-  assert.equal(labelPaint('Linear gradient').type, 'gradient')
+  assert.equal(labelPaint('Linear gradient').kind, 'gradient')
   assert.equal(labelPaint(null), null)
   assert.equal(byteSlice('A中文B', 1, 7), '中文')
   assert.equal(byteSlice('Hello world', 6, 11), 'world')
@@ -102,7 +102,7 @@ const typed = () => {
   const doc = sdk.VectorDocument.create('type.kvector', 600, 400)
   const execute = (command, params = {}) => JSON.parse(doc.execute(command, JSON.stringify(params)) || 'null')
   const inspect = () => JSON.parse(doc.inspect())
-  const id = execute('text.add', { x: 50, y: 100, text: 'Hello world', size: 24, color: '#000000' }).id
+  const id = execute('text.add', { x: 50, y: 100, text: 'Hello world', fontSize: 24, color: '#000000' }).id
   doc.selectTool('type', 1)
   const [ox, oy] = inspect().origin
   for (const action of ['down', 'up']) doc.pointer(JSON.stringify({ action, x: 52 - ox, y: 95 - oy, mods: JSON.parse(NO_MODS), pressure: 1, zoom: 1 }))
@@ -120,7 +120,7 @@ test('the Character panel\'s steps on selected characters style them only (issue
   execute(step.command, step.params)
   execute('paint.setFill', { color: '#e03131' })
   const runs = execute('text.getRange', { id }).runs
-  assert.deepEqual(runs.map((run) => [run.text, run.style.size]), [['Hello ', 24], ['world', 36]])
+  assert.deepEqual(runs.map((run) => [run.text, run.style.fontSize]), [['Hello ', 24], ['world', 36]])
   assert.notDeepEqual(runs[0].style.fill, runs[1].style.fill)
   assert.equal(typingOf(inspect().typing).character.fill, '#e03131')
 })

@@ -216,7 +216,7 @@
   }
  },
  "appearance.transfer": {
-  "description": "Gives target the appearance and transparency of source (moving it, or copying with copy), as dragging a Layers panel target circle does."
+  "description": "Gives object id the appearance and transparency of source (moving it, or copying with copy), as dragging a Layers panel target circle does."
  },
  "artboard.convertToArtboards": {
   "description": "Turns each selected object's bounds into a new artboard, removing the objects."
@@ -428,7 +428,7 @@
     "name": {
      "type": "string"
     },
-    "type": {
+    "kind": {
      "type": "string"
     }
    },
@@ -447,7 +447,7 @@
        "name": {
         "type": "string"
        },
-       "type": {
+       "kind": {
         "type": "string"
        }
       },
@@ -831,7 +831,7 @@
        "spot": {
         "type": "boolean"
        },
-       "visible": {
+       "hidden": {
         "type": "boolean"
        }
       },
@@ -1251,7 +1251,7 @@
     "mappedToTransparent": {
      "type": "array"
     },
-    "seconds": {
+    "duration": {
      "type": "number"
     },
     "slices": {
@@ -1587,7 +1587,7 @@
        "template": {
         "type": "boolean"
        },
-       "visible": {
+       "hidden": {
         "type": "boolean"
        }
       },
@@ -1697,14 +1697,14 @@
        "name": {
         "type": "string"
        },
-       "rect": {
+       "frame": {
         "additionalProperties": true,
         "type": "object"
        },
-       "show_center_mark": {
+       "showCenterMark": {
         "type": "boolean"
        },
-       "show_cross_hairs": {
+       "showCrossHairs": {
         "type": "boolean"
        }
       },
@@ -1712,10 +1712,10 @@
      },
      "type": "array"
     },
-    "color_mode": {
+    "colorMode": {
      "type": "string"
     },
-    "graphic_styles": {
+    "graphicStyles": {
      "items": {
       "additionalProperties": true,
       "properties": {
@@ -1729,7 +1729,7 @@
        "name": {
         "type": "string"
        },
-       "unit_box": {
+       "unitBox": {
         "type": "boolean"
        }
       },
@@ -1812,13 +1812,13 @@
      },
      "type": "object"
     },
-    "next_id": {
+    "nextId": {
      "type": "number"
     },
-    "raster_effects_ppi": {
+    "rasterEffectsPpi": {
      "type": "number"
     },
-    "swatch_groups": {
+    "swatchGroups": {
      "items": {
       "additionalProperties": true,
       "properties": {
@@ -1950,7 +1950,7 @@
       "advanced": {
        "additionalProperties": true,
        "properties": {
-        "fontSubsetPercent": {
+        "fontSubset": {
          "type": "number"
         },
         "outlineText": {
@@ -2176,7 +2176,7 @@
   }
  },
  "file.setUnits": {
-  "description": "Sets the document's units, which every length the editor shows and reads uses; drawing coordinates passed to commands stay in points."
+  "description": "Sets the document's display units, which every length the editor shows and reads uses; drawing coordinates passed to commands stay in pixels."
  },
  "file.setup": {
   "description": "Sets Document Setup options: units, bleed, outline images, font substitution highlighting, transparency grid, type options and language.",
@@ -2789,7 +2789,7 @@
          "additionalProperties": true,
          "type": "object"
         },
-        "transparency": {
+        "opacity": {
          "type": "boolean"
         }
        },
@@ -2818,7 +2818,7 @@
          "additionalProperties": true,
          "type": "object"
         },
-        "transparency": {
+        "opacity": {
          "type": "boolean"
         }
        },
@@ -3276,11 +3276,29 @@
    "password": {
     "type": "string"
    },
-   "rect": {
-    "items": {
-     "type": "number"
+   "frame": {
+    "type": "object",
+    "properties": {
+     "x": {
+      "type": "number"
+     },
+     "y": {
+      "type": "number"
+     },
+     "width": {
+      "type": "number"
+     },
+     "height": {
+      "type": "number"
+     }
     },
-    "type": "array"
+    "required": [
+     "x",
+     "y",
+     "width",
+     "height"
+    ],
+    "description": "{x, y, width, height} in px"
    }
   }
  },
@@ -3732,7 +3750,7 @@
    "tickMarks": {
     "type": "integer"
    },
-   "type": {
+   "kind": {
     "enum": [
      "column",
      "stackedColumn",
@@ -4148,9 +4166,9 @@
   "description": "Merges two or more highlighted rows into the last one, keeping stacking order and removing emptied layers; answers its id."
  },
  "layer.move": {
-  "description": "Moves (or copies) Layers panel rows above, below or inside a target row, as dragging in the panel does.",
+  "description": "Moves (or copies) Layers panel rows above, below or inside the row `to`, as dragging in the panel does.",
   "params": {
-   "target": {
+   "to": {
     "type": "integer"
    }
   }
@@ -4948,11 +4966,29 @@
  "object.cropImage": {
   "description": "Crops the selected embedded image to a rectangle, its artboard or its non-transparent pixels.",
   "params": {
-   "rect": {
-    "items": {
-     "type": "number"
+   "frame": {
+    "type": "object",
+    "properties": {
+     "x": {
+      "type": "number"
+     },
+     "y": {
+      "type": "number"
+     },
+     "width": {
+      "type": "number"
+     },
+     "height": {
+      "type": "number"
+     }
     },
-    "type": "array"
+    "required": [
+     "x",
+     "y",
+     "width",
+     "height"
+    ],
+    "description": "{x, y, width, height} in px"
    }
   }
  },
@@ -5000,7 +5036,7 @@
     "fidelity": {
      "type": "number"
     },
-    "h": {
+    "horizontalDistortion": {
      "type": "json"
     },
     "horizontal": {
@@ -5018,10 +5054,10 @@
     "style": {
      "type": "json"
     },
-    "type": {
+    "kind": {
      "type": "json"
     },
-    "v": {
+    "verticalDistortion": {
      "type": "json"
     }
    },
@@ -5040,13 +5076,13 @@
    "bend": {
     "type": "number"
    },
-   "h": {
-    "type": "number"
-   },
    "horizontal": {
     "type": "boolean"
    },
-   "v": {
+   "horizontalDistortion": {
+    "type": "number"
+   },
+   "verticalDistortion": {
     "type": "number"
    }
   }
@@ -5060,7 +5096,7 @@
    "horizontal": {
     "type": "boolean"
    },
-   "v": {
+   "verticalDistortion": {
     "type": "number"
    }
   }
@@ -5087,7 +5123,7 @@
     ],
     "type": "string"
    },
-   "v": {
+   "verticalDistortion": {
     "type": "number"
    }
   }
@@ -5813,7 +5849,7 @@
        },
        "type": "object"
       },
-      "type": {
+      "kind": {
        "type": "string"
       }
      },
@@ -5849,7 +5885,7 @@
        },
        "type": "object"
       },
-      "type": {
+      "kind": {
        "type": "string"
       }
      },
@@ -6395,7 +6431,7 @@
       "advanced": {
        "additionalProperties": true,
        "properties": {
-        "fontSubsetPercent": {
+        "fontSubset": {
          "type": "number"
         },
         "outlineText": {
@@ -6746,7 +6782,7 @@
       "snap": {
        "type": "boolean"
       },
-      "visible": {
+      "hidden": {
        "type": "boolean"
       },
       "vpLeft": {
@@ -9388,8 +9424,9 @@
      "items": {
       "additionalProperties": true,
       "properties": {
-       "bounds": {
-        "type": "array"
+       "frame": {
+        "type": "object",
+        "additionalProperties": true
        },
        "source": {
         "type": "number"
@@ -9409,8 +9446,9 @@
        "area": {
         "type": "number"
        },
-       "bounds": {
-        "type": "array"
+       "frame": {
+        "type": "object",
+        "additionalProperties": true
        },
        "sources": {
         "type": "array"
@@ -9992,15 +10030,15 @@
    "charAlign": {
     "type": "string"
    },
-   "fitMinPercent": {
-    "type": "number"
-   },
    "leadingModel": {
     "enum": [
      "romanBaseline",
      "emBoxTop"
     ],
     "type": "string"
+   },
+   "fitMinScale": {
+    "type": "number"
    }
   }
  },
@@ -10031,7 +10069,7 @@
      "additionalProperties": true,
      "type": "object"
     },
-    "seconds": {
+    "duration": {
      "type": "json"
     },
     "skipped": {
@@ -10807,7 +10845,7 @@
        "spot": {
         "type": "boolean"
        },
-       "visible": {
+       "hidden": {
         "type": "boolean"
        }
       },
@@ -10982,9 +11020,6 @@
       "format": {
        "type": "string"
       },
-      "height": {
-       "type": "json"
-      },
       "interlaced": {
        "type": "boolean"
       },
@@ -11003,9 +11038,6 @@
       "output": {
        "type": "string"
       },
-      "percent": {
-       "type": "json"
-      },
       "progressive": {
        "type": "boolean"
       },
@@ -11018,13 +11050,19 @@
       "slices": {
        "type": "string"
       },
-      "transparency": {
+      "alphaChannel": {
        "type": "boolean"
       },
       "webSnap": {
        "type": "number"
       },
-      "width": {
+      "scale": {
+       "type": "json"
+      },
+      "pixelWidth": {
+       "type": "json"
+      },
+      "pixelHeight": {
        "type": "json"
       }
      },

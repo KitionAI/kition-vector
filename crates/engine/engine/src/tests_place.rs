@@ -66,9 +66,14 @@ fn malformed_place_coordinates_are_rejected_instead_of_silently_changed() {
     let original = s.doc().unwrap().doc.layers.clone();
     // Previously filter_map dropped the string from a five-element rectangle and
     // treated the remaining four values as a different, valid placement.
-    for rect in [json!([0, "ignored", 10, 40, 50]), json!([10, 20, 40, null, 50]), json!([10, 20, 40, 50, 60])] {
+    for frame in [
+        json!({"x": 0, "y": "ignored", "width": 40, "height": 50}),
+        json!({"x": 10, "y": 20, "width": null, "height": 50}),
+        json!({"x": 10, "y": 20, "width": 40}),
+        json!([10, 20, 40, 50]),
+    ] {
         let mut params = file("tiny.png", &png);
-        params["rect"] = rect;
+        params["frame"] = frame;
         assert!(s.execute("file.place", &params).is_err(), "{params}");
         assert_eq!(s.doc().unwrap().doc.layers, original, "failed Place must not add art");
     }
@@ -81,7 +86,7 @@ fn malformed_place_coordinates_are_rejected_instead_of_silently_changed() {
         assert_eq!(s.doc().unwrap().doc.layers, original);
     }
     let mut params = file("tiny.png", &png);
-    params["rect"] = json!([10, 20, 80, 60]);
+    params["frame"] = json!({"x": 10, "y": 20, "width": 80, "height": 60});
     let placed = s.execute("file.place", &params).unwrap();
     assert_eq!(placed["ids"].as_array().unwrap().len(), 1);
     // A null position is no position, as for the other optional params.
@@ -95,7 +100,7 @@ fn a_300_px_png_at_300_ppi_places_as_72_pt_centred_selected_and_undoable() {
     let mut s = session();
     let r = place(&mut s, "photo.png", &png(300, 150, [255, 0, 0, 255], Some(300.0)), json!({}));
     assert_eq!((r["format"].as_str(), r["linked"].as_bool()), (Some("png"), Some(false)), "bytes have no path to link");
-    assert!(close(r["width"].as_f64().unwrap(), 72.0) && close(r["height"].as_f64().unwrap(), 36.0), "{r}");
+    assert!(close(r["width"].as_f64().unwrap(), 96.0) && close(r["height"].as_f64().unwrap(), 48.0), "{r}");
     let id = &r["ids"][0];
     let n = node(&s, id);
     assert_eq!(n.name.as_deref(), Some("photo.png"));
@@ -116,7 +121,7 @@ fn a_300_px_png_at_300_ppi_places_as_72_pt_centred_selected_and_undoable() {
 #[test]
 fn rect_fits_the_art_inside_keeping_its_aspect() {
     let mut s = session();
-    let r = place(&mut s, "wide.png", &png(40, 20, [0, 0, 0, 255], None), json!({"rect": [10, 10, 100, 100]}));
+    let r = place(&mut s, "wide.png", &png(40, 20, [0, 0, 0, 255], None), json!({"frame": {"x": 10, "y": 10, "width": 100, "height": 100}}));
     let b = node(&s, &r["ids"][0]).geometric_bounds().unwrap();
     assert!(close(b.width(), 100.0) && close(b.height(), 50.0) && close(b.center().y, 60.0), "{b:?}");
 }
@@ -151,8 +156,8 @@ fn svg_with_a_data_png_renders_and_leaves_the_clipboard_alone() {
 fn replace_keeps_the_transform_and_the_stacking_place() {
     let mut s = session();
     let first = place(&mut s, "a.png", &png(100, 50, [255, 0, 0, 255], None), json!({"at": [150, 150]}))["ids"][0].clone();
-    s.execute("object.rotate", &json!({"angle": 30})).unwrap();
-    s.execute("object.scale", &json!({"sx": 50})).unwrap();
+    s.execute("object.rotate", &json!({"angle": -30})).unwrap();
+    s.execute("object.scale", &json!({"sx": 0.5})).unwrap();
     let centre = node(&s, &first).geometric_bounds().unwrap().center();
     s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 10, "height": 10})).unwrap();
     s.execute("select.set", &json!({"ids": [first]})).unwrap();
@@ -280,7 +285,7 @@ fn info_reports_size_resolution_colour_mode_and_link() {
     let info = s.execute("file.place.info", &p).unwrap();
     assert_eq!((info["colorMode"].as_str(), info["pixelWidth"].as_u64()), (Some("Grayscale"), Some(300)));
     assert_eq!(info["ppi"], json!([300.0, 300.0]));
-    assert!(close(info["width"].as_f64().unwrap(), 72.0));
+    assert!(close(info["width"].as_f64().unwrap(), 96.0));
     let thumb = image::load_from_memory(&kition_vector_format::base64_decode(info["thumbnailBase64"].as_str().unwrap()).unwrap()).unwrap();
     assert_eq!((thumb.width(), thumb.height()), (16, 8));
     assert!(top_children(&s).is_empty(), "info places nothing");
@@ -337,7 +342,7 @@ fn bad_place_params_are_errors() {
         json!({}),
         json!({"name": "x.png", "dataBase64": "%%%"}),
         json!({"name": "notes.xyz", "dataBase64": kition_vector_format::base64_encode(b"hello")}),
-        json!({"name": "x.png", "dataBase64": ok, "rect": [0, 0, 0, 10]}),
+        json!({"name": "x.png", "dataBase64": ok, "frame": {"x": 0, "y": 0, "width": 0, "height": 10}}),
         json!({"name": "x.png", "dataBase64": ok, "at": [1e12, 0]}),
         json!({"name": "x.png", "dataBase64": ok, "page": 0}),
         json!({"name": "x.png", "dataBase64": ok, "crop": "trim"}),

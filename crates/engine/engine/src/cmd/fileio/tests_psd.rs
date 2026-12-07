@@ -62,7 +62,7 @@ fn psd_writes_layers_groups_and_text_named_after_it() {
 
     // Hidden layers: left out, unless asked for.
     let words = s.doc().unwrap().doc.layers[1].id;
-    s.execute("layer.setProps", &json!({"id": words.0, "visible": false})).unwrap();
+    s.execute("layer.setProps", &json!({"id": words.0, "hidden": true})).unwrap();
     assert_eq!(layers(&export(&mut s, json!({}))).2, ["Layer 1"]);
     assert_eq!(layers(&export(&mut s, json!({"hiddenLayers": true}))).2, ["Layer 1", "Words"]);
 

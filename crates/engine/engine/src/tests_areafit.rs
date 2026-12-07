@@ -21,7 +21,7 @@ fn area(s: &mut Session, w: f64, h: f64, text: &str, extra: Value) -> NodeId {
     if let (Some(a), Some(e)) = (a.as_object_mut(), extra.as_object()) {
         a.extend(e.clone());
     }
-    let id = s.execute("text.add", &json!({"x": 40, "y": 40, "size": 12, "area": a, "text": text})).unwrap()["id"].as_u64().unwrap();
+    let id = s.execute("text.add", &json!({"x": 40, "y": 40, "fontSize": 12, "area": a, "text": text})).unwrap()["id"].as_u64().unwrap();
     NodeId(id)
 }
 
@@ -53,21 +53,21 @@ fn area_options_set_and_report_the_fit() {
     let id = area(&mut s, 120.0, 30.0, STORY, json!({}));
     s.execute("select.set", &json!({"ids": [id.0]})).unwrap();
     let q = s.execute("text.areaOptions", &json!({})).unwrap();
-    assert_eq!((q["fit"].as_str(), q["fitMinPercent"].as_f64()), (Some("none"), Some(50.0)));
+    assert_eq!((q["fit"].as_str(), q["fitMinScale"].as_f64()), (Some("none"), Some(0.5)));
     assert_eq!((q["overflow"].as_bool(), q["fitScale"].as_f64()), (Some(true), Some(1.0)));
     let n = undo_len(&s);
-    let r = s.execute("text.areaOptions", &json!({"fit": "shrinkText", "fitMinPercent": 20})).unwrap();
+    let r = s.execute("text.areaOptions", &json!({"fit": "shrinkText", "fitMinScale": 0.2})).unwrap();
     assert_eq!(undo_len(&s), n + 1);
-    assert_eq!((r["fit"].as_str(), r["fitMinPercent"].as_f64()), (Some("shrinkText"), Some(20.0)));
+    assert_eq!((r["fit"].as_str(), r["fitMinScale"].as_f64()), (Some("shrinkText"), Some(0.2)));
     assert_eq!(r["overflow"], false, "{r}");
     let f = r["fitScale"].as_f64().unwrap();
     assert!((0.2..1.0).contains(&f), "{f}");
     assert_eq!(text(&s, id).area.fit, AreaFit::ShrinkText { min_percent: 20.0 });
     assert_eq!(text(&s, id).runs[0].style.size, 12.0, "the stored size stays");
     // The minimum alone, clamped; the object form; and bad values.
-    s.execute("text.areaOptions", &json!({"fitMinPercent": 3})).unwrap();
+    s.execute("text.areaOptions", &json!({"fitMinScale": 0.03})).unwrap();
     assert_eq!(text(&s, id).area.fit, AreaFit::ShrinkText { min_percent: 10.0 });
-    s.execute("text.areaOptions", &json!({"fit": {"kind": "shrinkText", "minPercent": 95}})).unwrap();
+    s.execute("text.areaOptions", &json!({"fit": {"kind": "shrinkText", "minScale": 0.95}})).unwrap();
     assert_eq!(text(&s, id).area.fit, AreaFit::ShrinkText { min_percent: 95.0 });
     assert_eq!(s.execute("text.areaOptions", &json!({})).unwrap()["overflow"], true, "95 % is not enough");
     assert!(s.execute("text.areaOptions", &json!({"fit": "squash"})).is_err());
@@ -88,7 +88,7 @@ fn area_options_set_and_report_the_fit() {
 #[test]
 fn inspect_reports_overflow_and_fit_scale() {
     let mut s = session();
-    let id = area(&mut s, 120.0, 30.0, STORY, json!({"fit": "shrinkText", "fitMinPercent": 10}));
+    let id = area(&mut s, 120.0, 30.0, STORY, json!({"fit": "shrinkText", "fitMinScale": 0.1}));
     s.execute("text.add", &json!({"x": 10, "y": 500, "text": "point"})).unwrap();
     let doc = s.execute("file.inspect", &json!({})).unwrap();
     let kids = doc["layers"][0]["children"].as_array().unwrap();
@@ -130,7 +130,7 @@ fn auto_height_follows_edits_in_the_same_undo_step() {
     };
     assert!(kition_vector_text::layout(kition_vector_text::FontDb::global(), &t).overflow);
     // Character changes resize it too.
-    s.execute("text.setRangeStyle", &json!({"id": id.0, "start": 0, "end": 3, "size": 40})).unwrap();
+    s.execute("text.setRangeStyle", &json!({"id": id.0, "start": 0, "end": 3, "fontSize": 40})).unwrap();
     assert!(frame(&s, id).height() > grown.height());
     s.execute("edit.undo", &json!({})).unwrap();
     assert_eq!(frame(&s, id), grown);
@@ -211,7 +211,7 @@ fn auto_height_in_columns_and_by_hand() {
 #[test]
 fn shrink_text_round_trips_through_the_native_format() {
     let mut s = session();
-    let id = area(&mut s, 120.0, 30.0, STORY, json!({"fit": "shrinkText", "fitMinPercent": 35}));
+    let id = area(&mut s, 120.0, 30.0, STORY, json!({"fit": "shrinkText", "fitMinScale": 0.35}));
     let doc = s.doc().unwrap().doc.clone();
     let bytes = kdm_model::file::save(&doc);
     let back = kdm_model::file::load(&bytes).unwrap();
@@ -231,7 +231,7 @@ fn auto_height_follows_the_leading_model_and_character_alignment() {
     assert_ne!(em.height(), roman.height());
     assert!(!overflows(&s, id), "the frame holds the text under emBoxTop");
     // Mixed sizes aligned on the em box centre still fit exactly.
-    s.execute("text.setRangeStyle", &json!({"id": id.0, "start": 0, "end": 3, "size": 30})).unwrap();
+    s.execute("text.setRangeStyle", &json!({"id": id.0, "start": 0, "end": 3, "fontSize": 30})).unwrap();
     s.execute("text.setFormat", &json!({"charAlign": "emBoxCenter"})).unwrap();
     let mixed = frame(&s, id);
     assert!(mixed.height() > em.height());

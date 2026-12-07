@@ -30,9 +30,14 @@ your draft of the drawing and leave the file as it is; only the person merges or
 - A drawing has **artboards** (the pages that export and print) and **layers**. Layers hold
   **objects**: paths and shapes (`Rectangle`, `Ellipse`, `Path`), type (`Type`), groups, images and
   symbol instances.
-- Coordinates are **points** in the drawing's space: `x` grows to the right, `y` grows **down**, and
-  `(0, 0)` is the top-left corner of the first artboard. `vector_inspect` lists each artboard's `x`,
-  `y`, `width` and `height`.
+- Coordinates are **pixels** (`px`, SVG user units: 96 per inch, so 1 pt is 4/3 px) in the
+  drawing's space: `x` grows to the right, `y` grows **down**, and `(0, 0)` is the top-left corner
+  of the first artboard. `vector_inspect` lists each artboard's `x`, `y`, `width` and `height`.
+  Every length a command takes or answers (sizes, stroke weights, font sizes, offsets) is in px.
+- **Angles** are degrees, positive from `x+` toward `y+`: clockwise on the page.
+  **Ratios** (an object's opacity, a tint, scales, gradient positions) run from 0 to 1 (`0.5` is
+  50%); a time is integer milliseconds. A live effect's `params` are in the units its entry in
+  [`effect.list`](/kits/vector/commands/effect.list/) gives.
 - Every object has a numeric **`id`** (an integer, never a name). Read ids from `vector_inspect`
   (`details.layers[].children[].id`) or from the `result` of the command that made the object
   ([`shape.rectangle`](/kits/vector/commands/shape.rectangle/) → `{id}`).
@@ -149,7 +154,7 @@ cannot tell whether it lay under the point): give them `on`, or inspect again.
 ```json
 vector_run {"path": "Badge.kvector", "steps": [
   {"command": "shape.rectangle", "params": {"x": 10, "y": 10, "width": 180, "height": 80, "radius": 12}},
-  {"command": "text.add", "params": {"x": 100, "y": 58, "text": "Kition", "size": 28, "color": "#ffffff"}}
+  {"command": "text.add", "params": {"x": 100, "y": 58, "text": "Kition", "fontSize": 28, "color": "#ffffff"}}
 ]}
 ```
 
@@ -203,10 +208,14 @@ vector_check {"path": "Icons.kvector"}
 
 ## Pitfalls
 
-- **Ids are integers.** Strings, names or `"$n"` references are refused.
-- **Results of earlier steps:** `vector_run` steps cannot refer to an earlier step's result
-  (`"$0.id"` is refused). Make the objects in one call, read their ids from `completed[].result`,
-  then use them in the next call.
+- **Ids are integers.** Strings or names are refused as ids.
+- **Results of earlier steps:** a `vector_run` step's own params cannot refer to an earlier
+  step's result. To chain inside one call, run the commands as one step,
+  [`command.batch`](/kits/vector/commands/command.batch/) `{commands: [{command, params}]}`: there a
+  parameter that is exactly `"$N.path"` takes that value from the result of batch step `N`
+  (0-based: `"$0.id"`, `"$1.ids.0"`) and `"$last.id"` from the step before; `$$` stands for a
+  literal `$`. Otherwise make the objects in one call, read their ids from `completed[].result`,
+  and use them in the next call.
 - **Select first:** [`paint.setFill`](/kits/vector/commands/paint.setFill/) with nothing selected
   changes nothing.
 - **`y` grows down:** a rectangle at `y: 10` sits near the top.

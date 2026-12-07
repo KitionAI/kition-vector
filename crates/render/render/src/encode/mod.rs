@@ -39,7 +39,7 @@ pub enum RasterFormat {
 /// How a raster export renders and encodes.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RasterExportOptions {
-    /// Resolution in pixels per inch: 72 renders one pixel per point. Stored in the file.
+    /// Resolution in pixels per inch: 96 renders one pixel per drawing pixel. Stored in the file.
     pub ppi: f64,
     /// Opaque background colour (RGB); `None` = transparent (JPEG has no alpha: white).
     pub background: Option<[u8; 3]>,
@@ -65,7 +65,7 @@ pub struct RasterExportOptions {
 impl Default for RasterExportOptions {
     fn default() -> Self {
         Self {
-            ppi: 72.0,
+            ppi: kition_vector_doc::PX_PER_IN,
             background: None,
             anti_alias: AntiAlias::Art,
             interlaced: false,
@@ -81,9 +81,9 @@ impl Default for RasterExportOptions {
 }
 
 impl RasterExportOptions {
-    /// Pixels per point.
+    /// Image pixels per drawing pixel: 1 at 96 ppi, the CSS pixel's resolution.
     pub fn scale(&self) -> f64 {
-        self.ppi / 72.0
+        self.ppi / kition_vector_doc::PX_PER_IN
     }
 
     /// What the renderer draws for `format`: template layers and guides left out, over the background

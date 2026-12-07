@@ -659,14 +659,14 @@ impl Renderer {
         }
     }
 
-    /// Render one artboard (or any document rect) at `scale` pixels per point, transparent or on white,
+    /// Render one artboard (or any document rect) at `scale` pixels per drawing unit, transparent or on white,
     /// as exported: template layers and guides are left out.
     pub fn render_region(&mut self, doc: &Document, region: Rect, scale: f64, white: bool) -> Rendered {
         let opts = RenderOptions { background: white.then_some([255, 255, 255, 255]), skip_templates: true, ..Default::default() };
         self.render_region_with(doc, region, scale, &opts)
     }
 
-    /// Render a document rect at `scale` pixels per point with `opts`.
+    /// Render a document rect at `scale` pixels per drawing unit with `opts`.
     pub fn render_region_with(&mut self, doc: &Document, region: Rect, scale: f64, opts: &RenderOptions) -> Rendered {
         let (w, h) = region_pixels(region, scale);
         let view = Affine::scale(scale) * Affine::translate((-region.x0, -region.y0));
@@ -1826,7 +1826,7 @@ fn text_geom_snapped(t: &TextObject, snap: Option<Affine>) -> TextGeom {
 
 /// Document Setup's highlight behind substituted fonts and glyphs (screen only).
 const SUBSTITUTED: peniko::Color = peniko::Color::from_rgba8(255, 120, 190, 110);
-/// The pixel size of `region` rendered at `scale` pixels per point (at least 1×1).
+/// The pixel size of `region` rendered at `scale` pixels per drawing unit (at least 1×1).
 pub fn region_pixels(region: Rect, scale: f64) -> (u32, u32) {
     ((region.width() * scale).round().max(1.0) as u32, (region.height() * scale).round().max(1.0) as u32)
 }

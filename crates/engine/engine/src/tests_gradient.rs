@@ -102,7 +102,7 @@ fn stop_opacity_and_offsets_are_normalised() {
     let id = rect(&mut s, 0.0, 0.0, 100.0, 100.0);
     s.execute(
         "paint.setFill",
-        &json!({"gradient": {"stops": [{"offset": 1.5, "color": "#000000", "opacity": 50}, {"offset": -1, "color": "#ffffff", "opacity": 0.25, "midpoint": 0.99}]}}),
+        &json!({"gradient": {"stops": [{"offset": 1.5, "color": "#000000", "opacity": 0.5}, {"offset": -1, "color": "#ffffff", "opacity": 0.25, "midpoint": 0.99}]}}),
     )
     .unwrap();
     let g = fill_gradient(&s, id);
@@ -117,12 +117,12 @@ fn stop_opacity_and_offsets_are_normalised() {
 fn geometry_and_aspect_in_one_call() {
     let mut s = session();
     let id = rect(&mut s, 100.0, 100.0, 200.0, 100.0);
-    s.execute("paint.setFill", &json!({"gradient": {"kind": "radial", "start": [200, 150], "end": [260, 150], "aspect": 40}})).unwrap();
+    s.execute("paint.setFill", &json!({"gradient": {"kind": "radial", "start": [200, 150], "end": [260, 150], "aspect": 0.4}})).unwrap();
     let geom = fill_gradient(&s, id).geom.unwrap();
     assert_eq!((geom.start, geom.end), (Point::new(200.0, 150.0), Point::new(260.0, 150.0)));
     assert!((geom.aspect - 0.4).abs() < 1e-9);
     // An aspect without a vector places the gradient on the object's bounds so the aspect sticks.
-    s.execute("paint.setStroke", &json!({"gradient": {"kind": "radial", "aspect": 25}})).unwrap();
+    s.execute("paint.setStroke", &json!({"gradient": {"kind": "radial", "aspect": 0.25}})).unwrap();
     let Paint::Gradient(sg) = node(&s, id).appearance.stroke_paint() else { panic!() };
     let geom = sg.geom.unwrap();
     assert_eq!(geom.start, Point::new(200.0, 150.0));
@@ -148,7 +148,7 @@ fn rotate_reflect_and_scale_carry_unplaced_gradients() {
     s.execute("paint.setFill", &json!({"gradient": {}})).unwrap();
     s.execute("object.move", &json!({"dx": 10, "dy": 0})).unwrap();
     assert!(fill_gradient(&s, id).geom.is_none(), "a move keeps refitting");
-    s.execute("object.rotate", &json!({"angle": 90})).unwrap();
+    s.execute("object.rotate", &json!({"angle": -90})).unwrap();
     let g = fill_geom(&s, id);
     assert!((g.end.x - g.start.x).abs() < 1e-9 && (g.length() - 100.0).abs() < 1e-9, "vertical after a 90° turn: {g:?}");
     s.execute("object.reflect", &json!({"axis": "horizontal"})).unwrap();
@@ -160,7 +160,7 @@ fn rotate_reflect_and_scale_carry_unplaced_gradients() {
     let c = s.execute("shape.ellipse", &json!({"x": 300, "y": 300, "width": 100, "height": 100})).unwrap();
     let c = NodeId(c["id"].as_u64().unwrap());
     s.execute("paint.setFill", &json!({"gradient": {"kind": "radial"}})).unwrap();
-    s.execute("object.scale", &json!({"sx": 200, "sy": 100})).unwrap();
+    s.execute("object.scale", &json!({"sx": 2, "sy": 1})).unwrap();
     let e = fill_geom(&s, c);
     assert!((e.aspect - 0.5).abs() < 1e-9 && (e.length() - 100.0).abs() < 1e-9, "{e:?}");
 }
@@ -181,7 +181,7 @@ fn free_distort_maps_gradients_once() {
 // ---------- the active proxy and type objects ----------
 
 fn text(s: &mut Session, x: f64, y: f64) -> NodeId {
-    let r = s.execute("text.add", &json!({"x": x, "y": y, "text": "Gradient", "size": 40})).unwrap();
+    let r = s.execute("text.add", &json!({"x": x, "y": y, "text": "Gradient", "fontSize": 40})).unwrap();
     NodeId(r["id"].as_u64().unwrap())
 }
 
@@ -228,7 +228,7 @@ fn type_objects_take_the_vector_on_their_runs_in_text_space() {
     // The annotator reads it back in document coordinates, and it turns with the text.
     let (_, doc) = node(&s, id).proxy_gradient(false, None).unwrap();
     assert!(doc.start.distance(Point::new(100.0, 190.0)) < 1e-9, "{doc:?}");
-    s.execute("object.rotate", &json!({"angle": 90, "origin": [100, 200]})).unwrap();
+    s.execute("object.rotate", &json!({"angle": -90, "origin": [100, 200]})).unwrap();
     let (_, doc) = node(&s, id).proxy_gradient(false, None).unwrap();
     assert!(doc.start.distance(Point::new(90.0, 200.0)) < 1e-9 && doc.end.distance(Point::new(90.0, 0.0)) < 1e-9, "{doc:?}");
     // paint.setFill's vector is in document coordinates too.
@@ -241,14 +241,14 @@ fn type_objects_take_the_vector_on_their_runs_in_text_space() {
 fn aspect_works_on_type_and_run_strokes_fit_the_inflated_box() {
     let mut s = session();
     let id = text(&mut s, 100.0, 200.0);
-    s.execute("paint.editGradient", &json!({"kind": "radial", "aspect": 50, "stroke": false})).unwrap();
+    s.execute("paint.editGradient", &json!({"kind": "radial", "aspect": 0.5, "stroke": false})).unwrap();
     let t = text_obj(&s, id);
     let lb = t.local_bounds();
     let geom = run_gradient(&t.runs[0].style.fill).geom.expect("an aspect places the gradient");
     assert!((geom.aspect - 0.5).abs() < 1e-9 && geom.start.distance(lb.center()) < 1e-9, "{geom:?} on {lb:?}");
     // A stroke gradient fits the layout box grown by half the run's stroke weight.
     s.execute("paint.setStroke", &json!({"gradient": {}})).unwrap();
-    s.execute("paint.editGradient", &json!({"kind": "radial", "aspect": 200, "stroke": true})).unwrap();
+    s.execute("paint.editGradient", &json!({"kind": "radial", "aspect": 2, "stroke": true})).unwrap();
     let t = text_obj(&s, id);
     let w = t.runs[0].style.stroke_width;
     let geom = run_gradient(&t.runs[0].style.stroke).geom.unwrap();

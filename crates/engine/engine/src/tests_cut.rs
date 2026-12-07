@@ -132,7 +132,7 @@ fn rect_cut_rejects_non_numeric_rectangle_elements_without_modifying_art() {
         assert_eq!(undo_depth(&s), history, "failed cut must not add undo history");
     }
     // Proper rectangular cuts still work.
-    s.execute("path.rectCut", &json!({"rect": [10, 10, 70, 70]})).unwrap();
+    s.execute("path.rectCut", &json!({"frame": {"x": 10, "y": 10, "width": 70, "height": 70}})).unwrap();
     assert!(near(bounds(&s, id), Rect::new(10.0, 10.0, 80.0, 80.0)));
 }
 
@@ -144,7 +144,7 @@ fn rect_cut_crops_to_real_geometry() {
     let inside = rect(&mut s, 60.0, 20.0, 10.0, 10.0);
     let line = path(&mut s, &[(0.0, 50.0), (200.0, 50.0)], false);
     select(&mut s, &[a, outside, inside, line]);
-    let out = s.execute("path.rectCut", &json!({"rect": [50, 0, 100, 200]})).unwrap();
+    let out = s.execute("path.rectCut", &json!({"frame": {"x": 50, "y": 0, "width": 100, "height": 200}})).unwrap();
     assert_eq!(out["removed"], 1);
     let doc = &s.doc().unwrap().doc;
     assert!(doc.node(outside).is_none(), "art wholly outside is deleted");
@@ -157,8 +157,8 @@ fn rect_cut_crops_to_real_geometry() {
     select(&mut s, &[a]);
     s.execute("path.rectCut", &json!({"from": [100, 100], "to": [75, 50]})).unwrap();
     assert!(near(bounds(&s, a), Rect::new(75.0, 50.0, 100.0, 100.0)));
-    assert!(s.execute("path.rectCut", &json!({"rect": [0, 0, 0, 10]})).is_err());
-    assert!(s.execute("path.rectCut", &json!({"rect": [0, 0, 10]})).is_err());
+    assert!(s.execute("path.rectCut", &json!({"frame": {"x": 0, "y": 0, "width": 0, "height": 10}})).is_err());
+    assert!(s.execute("path.rectCut", &json!({"frame": {"x": 0, "y": 0, "width": 10}})).is_err());
 }
 
 #[test]

@@ -37,7 +37,7 @@ use kition_vector_color::swatch::Swatch;
 use kition_vector_color::{BlendMode, Paint};
 use kition_vector_doc::{
     Appearance, AppearanceItem, Artboard, ColorMode, Dash, Document, FillLayer, ImageBlob, ImageObject, Knockout, LayerColor, LineCap, LineJoin,
-    Node, NodeId, NodeKind, PatternDef, StrokeLayer,
+    Node, NodeId, NodeKind, PT_PER_PX, PatternDef, StrokeLayer,
 };
 use kition_vector_geom::{FillRule, PathData};
 use kurbo::{Affine, BezPath, PathEl, Point, Rect};
@@ -59,8 +59,12 @@ const MAX_POINTS: usize = 4_000_000;
 const MAX_PIXELS: u64 = 1 << 25;
 /// Largest side of the document and its artboards (points).
 const MAX_SIDE: f64 = 1e6;
-/// Art space (y up) → a pattern's space in the document's terms (y down).
+/// A flip of y (y up to y down).
 const FLIP: Affine = Affine::new([1.0, 0.0, 0.0, -1.0, 0.0, 0.0]);
+/// Pixels (the drawing's unit) per point of art space.
+const PX: f64 = 1.0 / PT_PER_PX;
+/// Art space (y up, points) → a pattern's space in the document's terms (y down, pixels).
+const PATTERN_SPACE: Affine = Affine::new([PX, 0.0, 0.0, -PX, 0.0, 0.0]);
 /// Most patterns read (others can't fill art).
 const MAX_PATTERNS: usize = 4096;
 
@@ -568,7 +572,7 @@ impl<'a> Reader<'a> {
         };
         let art: Vec<Arc<Node>> = frame.children.iter().map(|n| Arc::new(self.doc.reid(n))).collect();
         let mut def = PatternDef::new(&head.name, art);
-        def.tile = FLIP.transform_rect_bbox(tile);
+        def.tile = PATTERN_SPACE.transform_rect_bbox(tile);
         if self.pattern_tiles.insert(def.name.clone(), def.tile.origin()).is_some() {
             self.doc.patterns.retain(|p| p.name != def.name);
         }
@@ -1139,8 +1143,8 @@ impl<'a> Reader<'a> {
             return;
         };
         let matrix = vals.iter().rev().find_map(|v| if let V::Arr(a) = v { paint::affine(&Self::nums(a)) } else { None });
-        // The tile's art (y down from the tile's top left) → the pattern's space → art space.
-        let xf = self.space() * matrix.unwrap_or(Affine::IDENTITY) * FLIP * Affine::translate(origin);
+        // The tile's art (y down from the tile's top left, pixels) → the pattern's space → art space.
+        let xf = self.space() * matrix.unwrap_or(Affine::IDENTITY) * Affine::scale(PT_PER_PX) * FLIP * Affine::translate(origin);
         if xf.determinant().abs() < 1e-12 || !xf.as_coeffs().iter().all(|v| v.is_finite()) {
             self.unreadable("pattern fills");
             return;
@@ -1311,11 +1315,11 @@ impl<'a> Reader<'a> {
             items.push(AppearanceItem::Fill(FillLayer { overprint: gs.overprint_fill, ..FillLayer::new(fill_paint.unwrap_or(gs.fill.clone())) }));
         }
         if stroke && !clip {
-            let mut st = StrokeLayer::new(stroke_paint.unwrap_or(gs.stroke.clone()), gs.width);
+            let mut st = StrokeLayer::new(stroke_paint.unwrap_or(gs.stroke.clone()), gs.width * PX);
             st.cap = gs.cap;
             st.join = gs.join;
             st.miter_limit = gs.miter;
-            st.dash = gs.dash.clone();
+            st.dash = gs.dash.clone().map(|d| Dash { pattern: d.pattern.iter().map(|v| v * PX).collect(), offset: d.offset * PX, ..d });
             st.overprint = gs.overprint_stroke;
             items.push(AppearanceItem::Stroke(st));
         }
@@ -1464,7 +1468,8 @@ impl<'a> Reader<'a> {
         }
         let first = self.first_board().or_else(|| self.bbox_board());
         let top_left = first.map_or(Point::new(0.0, 792.0), |r| Point::new(r.x0, r.y1));
-        let m = Affine::new([1.0, 0.0, 0.0, -1.0, -top_left.x, top_left.y]);
+        // Art space is in points, y up; the document in pixels (0.75 pt each), y down.
+        let m = Affine::new([PX, 0.0, 0.0, -PX, -top_left.x * PX, top_left.y * PX]);
         self.to_doc = Some(m);
         m
     }
@@ -1472,7 +1477,7 @@ impl<'a> Reader<'a> {
     /// Art space → where the art being read goes: the document, or while a pattern's definition is
     /// read, the pattern's space (y down).
     fn space(&mut self) -> Affine {
-        if self.pattern.is_some() { FLIP } else { self.ensure_space() }
+        if self.pattern.is_some() { PATTERN_SPACE } else { self.ensure_space() }
     }
 
     fn warn(&mut self, w: &str) {
@@ -1514,7 +1519,7 @@ impl<'a> Reader<'a> {
             })
             .collect();
         if doc.artboards.is_empty() {
-            let rect = doc.art_bounds().filter(|r| sane(*r) && r.area() > 0.0).unwrap_or(Rect::new(0.0, 0.0, 612.0, 792.0));
+            let rect = doc.art_bounds().filter(|r| sane(*r) && r.area() > 0.0).unwrap_or(Rect::new(0.0, 0.0, 816.0, 1056.0));
             doc.artboards = vec![Artboard { id: 1, name: "Artboard 1".into(), rect, show_center_mark: false, show_cross_hairs: false }];
         }
         if self.color_model.unwrap_or(self.cmyk_colors > self.rgb_colors) {

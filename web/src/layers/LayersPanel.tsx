@@ -190,7 +190,7 @@ export function LayersPanel({ info }: { info: VectorInfo }) {
   // The eye column: a press shows or hides a row, a sweep down the column gives the others the same.
   const sweepTo = useRef(true)
   const setVisible = (node: VectorNode, visible: boolean) => {
-    if (node.visible !== visible) void run('layer.setProps', { id: node.id, visible })
+    if (node.visible !== visible) void run('layer.setProps', { id: node.id, hidden: !visible })
   }
 
   const rename = (id: number) => {
@@ -396,7 +396,7 @@ export function LayersPanel({ info }: { info: VectorInfo }) {
                   if (target.key === null) return
                   const into = Number(target.key)
                   const place = PLACE[target.position]
-                  void run('layer.move', { ids: drag.keys.map(Number), target: into, place, ...(drag.event.altKey ? { copy: true } : {}) }).then((done) => {
+                  void run('layer.move', { ids: drag.keys.map(Number), to: into, place, ...(drag.event.altKey ? { copy: true } : {}) }).then((done) => {
                     if (done !== null && place === 'inside') reveal(into)
                   })
                 },

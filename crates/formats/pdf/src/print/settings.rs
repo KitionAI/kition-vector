@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::settings::{choice, within};
 use crate::{BleedSettings, MarkSettings, PdfError};
+use kition_vector_doc::PX_PER_IN;
 
 choice! {
     /// Which artboards print.
@@ -36,13 +37,14 @@ choice! {
 }
 
 impl Media {
-    /// The paper size in points, portrait (`None` for a custom size).
+    /// The paper size in pixels (the drawing's unit, 96 an inch), portrait (`None` for a custom
+    /// size).
     pub fn size(self) -> Option<(f64, f64)> {
-        let mm = |w: f64, h: f64| Some((w * 72.0 / 25.4, h * 72.0 / 25.4));
+        let mm = |w: f64, h: f64| Some((w * PX_PER_IN / 25.4, h * PX_PER_IN / 25.4));
         match self {
-            Self::Letter => Some((612.0, 792.0)),
-            Self::Legal => Some((612.0, 1008.0)),
-            Self::Tabloid => Some((792.0, 1224.0)),
+            Self::Letter => Some((816.0, 1056.0)),
+            Self::Legal => Some((816.0, 1344.0)),
+            Self::Tabloid => Some((1056.0, 1632.0)),
             Self::A3 => mm(297.0, 420.0),
             Self::A4 => mm(210.0, 297.0),
             Self::A5 => mm(148.0, 210.0),
@@ -189,7 +191,7 @@ pub struct PrintSettings {
     /// Leave out artboards with no art that prints.
     pub skip_blank: bool,
     pub media: Media,
-    /// Custom paper size (pt).
+    /// Custom paper size (px).
     pub width: f64,
     pub height: f64,
     pub orientation: Orientation,
@@ -200,13 +202,13 @@ pub struct PrintSettings {
     pub print_layers: PrintLayers,
     pub placement: Placement,
     pub scaling: PrintScaling,
-    /// Width and height in percent, with custom scale and tiling.
+    /// Width and height as ratios (1: 100%), with custom scale and tiling.
     pub scale: PrintScale,
-    /// How much tiles overlap (pt).
+    /// How much tiles overlap (px).
     pub overlap: f64,
     /// 1-based tiles to print (`"1-3, 5"`, numbered across then down); empty: every tile.
     pub tile_range: String,
-    /// The device's unprintable margin around the paper (pt): the imageable area is inside it.
+    /// The device's unprintable margin around the paper (px): the imageable area is inside it.
     pub margin: f64,
     // Marks and Bleed.
     pub marks: MarkSettings,
@@ -230,8 +232,8 @@ impl Default for PrintSettings {
             range: String::new(),
             skip_blank: false,
             media: Media::Letter,
-            width: 612.0,
-            height: 792.0,
+            width: 816.0,
+            height: 1056.0,
             orientation: Orientation::Portrait,
             auto_rotate: true,
             transverse: false,
@@ -259,12 +261,12 @@ impl Default for PrintSettings {
 #[serde(default, rename_all = "camelCase")]
 pub struct Placement {
     pub origin: Origin,
-    /// Moves it right and down from there (pt).
+    /// Moves it right and down from there (px).
     pub x: f64,
     pub y: f64,
 }
 
-/// Custom scale, in percent.
+/// Custom scale, as ratios (1: 100%).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct PrintScale {
@@ -274,7 +276,7 @@ pub struct PrintScale {
 
 impl Default for PrintScale {
     fn default() -> Self {
-        Self { width: 100.0, height: 100.0 }
+        Self { width: 1.0, height: 1.0 }
     }
 }
 
@@ -408,7 +410,7 @@ pub struct PrintAdvanced {
 pub struct TileOrigin {
     /// The tool placed the pages: the top-left corner of the first page's imageable area is at
     /// (`x`, `y`) from the top-left corner of the art that prints (the artboard, or all the art
-    /// with artboards ignored), in document points. It replaces the placement, and tiles start
+    /// with artboards ignored), in document pixels. It replaces the placement, and tiles start
     /// there (and go on to the left and up as far as the art does). Off: the placement places the
     /// art and tiles start at the top-left corner of the art with its bleed and marks.
     pub placed: bool,
@@ -425,17 +427,17 @@ impl PrintSettings {
     pub fn check(&self) -> Result<(), PdfError> {
         within("copies", self.copies as f64, 1.0, MAX_COPIES as f64, "")?;
         if self.media == Media::Custom {
-            within("width", self.width, 72.0, 14_400.0, " pt")?;
-            within("height", self.height, 72.0, 14_400.0, " pt")?;
+            within("width", self.width, 96.0, 19_200.0, " px")?;
+            within("height", self.height, 96.0, 19_200.0, " px")?;
         }
-        within("placement.x", self.placement.x, -14_400.0, 14_400.0, " pt")?;
-        within("placement.y", self.placement.y, -14_400.0, 14_400.0, " pt")?;
-        within("scale.width", self.scale.width, 1.0, 1000.0, "%")?;
-        within("scale.height", self.scale.height, 1.0, 1000.0, "%")?;
-        within("overlap", self.overlap, 0.0, 720.0, " pt")?;
-        within("margin", self.margin, 0.0, 144.0, " pt")?;
-        within("tileOrigin.x", self.tile_origin.x, -14_400.0, 14_400.0, " pt")?;
-        within("tileOrigin.y", self.tile_origin.y, -14_400.0, 14_400.0, " pt")?;
+        within("placement.x", self.placement.x, -19_200.0, 19_200.0, " px")?;
+        within("placement.y", self.placement.y, -19_200.0, 19_200.0, " px")?;
+        within("scale.width", self.scale.width, 0.01, 10.0, "")?;
+        within("scale.height", self.scale.height, 0.01, 10.0, "")?;
+        within("overlap", self.overlap, 0.0, 960.0, " px")?;
+        within("margin", self.margin, 0.0, 192.0, " px")?;
+        within("tileOrigin.x", self.tile_origin.x, -19_200.0, 19_200.0, " px")?;
+        within("tileOrigin.y", self.tile_origin.y, -19_200.0, 19_200.0, " px")?;
         self.marks.check()?;
         self.bleed.check()?;
         within("graphics.flatness", self.graphics.flatness, 0.2, 100.0, "")?;
@@ -454,7 +456,7 @@ impl PrintSettings {
         Ok(())
     }
 
-    /// The paper size in points, portrait as chosen (before orientation).
+    /// The paper size in pixels, portrait as chosen (before orientation).
     pub fn paper(&self) -> (f64, f64) {
         self.media.size().unwrap_or((self.width, self.height))
     }

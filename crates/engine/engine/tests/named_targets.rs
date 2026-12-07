@@ -66,7 +66,7 @@ fn layer(s: &Session) -> NodeId {
 // ---------- format.increaseFontSize / decrease ----------
 
 fn point_text(s: &mut Session, x: f64, text: &str) -> NodeId {
-    id(&s.execute("text.add", &json!({"x": x, "y": 100, "size": 12, "text": text})).unwrap())
+    id(&s.execute("text.add", &json!({"x": x, "y": 100, "fontSize": 12, "text": text})).unwrap())
 }
 
 fn sizes(s: &Session, t: NodeId) -> Vec<f64> {
@@ -148,7 +148,7 @@ fn sample_color_uses_id_and_refuses_what_it_does_not_take() {
 // ---------- text.areaOptions ----------
 
 fn area(s: &mut Session, x: f64) -> NodeId {
-    id(&s.execute("text.add", &json!({"x": x, "y": 0, "size": 12, "area": {"width": 200, "height": 100}, "text": "Some words to flow."})).unwrap())
+    id(&s.execute("text.add", &json!({"x": x, "y": 0, "fontSize": 12, "area": {"width": 200, "height": 100}, "text": "Some words to flow."})).unwrap())
 }
 
 fn area_of(s: &Session, n: NodeId) -> kition_vector_doc::AreaOptions {
@@ -261,14 +261,14 @@ fn transparency_set_refuses_what_it_does_not_take() {
     let mut s = session();
     let r = rect(&mut s, 0.0, 0.0, 10.0, 10.0);
     s.execute("object.setProps", &json!({"id": r.0, "name": "Keep"})).unwrap();
-    for extra in [json!({"locked": true}), json!({"name": ""}), json!({"visible": false}), json!({"data": {"k": "v"}})] {
-        let mut p = json!({"ids": [r.0], "opacity": 50});
+    for extra in [json!({"locked": true}), json!({"name": ""}), json!({"hidden": true}), json!({"data": {"k": "v"}})] {
+        let mut p = json!({"ids": [r.0], "opacity": 0.5});
         p.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
         assert!(s.execute("transparency.set", &p).is_err(), "{extra}");
         let n = node(&s, r);
         assert_eq!((n.locked, n.visible, n.name.as_deref(), n.opacity), (false, true, Some("Keep"), 1.0), "{extra}");
     }
-    s.execute("transparency.set", &json!({"ids": [r.0], "opacity": 50, "isolate": true, "knockout": "on", "knockoutShape": true})).unwrap();
+    s.execute("transparency.set", &json!({"ids": [r.0], "opacity": 0.5, "isolate": true, "knockout": "on", "knockoutShape": true})).unwrap();
     assert_eq!(node(&s, r).opacity, 0.5);
 }
 
@@ -369,7 +369,7 @@ fn errors_name_the_command_that_failed() {
 #[test]
 fn char_style_apply_uses_the_range_it_is_given_and_refuses_non_text() {
     let mut s = session();
-    s.execute("charStyle.new", &json!({"name": "Big", "attrs": {"size": 30.0}})).unwrap();
+    s.execute("charStyle.new", &json!({"name": "Big", "attrs": {"fontSize": 30.0}})).unwrap();
     let t = point_text(&mut s, 0.0, "styled");
     let r = rect(&mut s, 0.0, 200.0, 10.0, 10.0);
     select(&mut s, &[t]);
@@ -385,7 +385,7 @@ fn threading_a_path_keeps_the_object_it_was() {
     let mut s = session();
     let a = area(&mut s, 0.0);
     let p = rect(&mut s, 300.0, 0.0, 200.0, 100.0);
-    s.execute("object.setProps", &json!({"id": p.0, "name": "Second frame", "opacity": 50})).unwrap();
+    s.execute("object.setProps", &json!({"id": p.0, "name": "Second frame", "opacity": 0.5})).unwrap();
     select(&mut s, &[a, p]);
     s.execute("text.thread.add", &json!({})).unwrap();
     let n = node(&s, p);
@@ -450,11 +450,11 @@ fn graphic_style_from_a_library_applies_to_the_id_given() {
 #[test]
 fn graph_commands_refuse_an_id_that_is_no_graph() {
     let mut s = session();
-    let g = id(&s.execute("graph.add", &json!({"type": "column", "x": 0, "y": 0, "width": 100, "height": 100, "rows": [[1, 2]]})).unwrap());
+    let g = id(&s.execute("graph.add", &json!({"kind": "column", "x": 0, "y": 0, "width": 100, "height": 100, "rows": [[1, 2]]})).unwrap());
     let r = rect(&mut s, 300.0, 0.0, 10.0, 10.0);
     select(&mut s, &[g]);
     let before = node(&s, g).graph.clone();
     assert!(s.execute("graph.setData", &json!({"id": r.0, "rows": [[9]]})).is_err());
-    assert!(s.execute("graph.setType", &json!({"id": r.0, "type": "pie"})).is_err());
+    assert!(s.execute("graph.setType", &json!({"id": r.0, "kind": "pie"})).is_err());
     assert_eq!(node(&s, g).graph, before, "the selected graph is not the one named");
 }

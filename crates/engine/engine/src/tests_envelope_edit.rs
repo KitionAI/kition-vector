@@ -40,7 +40,7 @@ fn mesh(s: &Session, e: NodeId) -> (u32, u32, Vec<Point>, Vec<[Vec2; 4]>) {
 #[test]
 fn edit_contents_clicks_reach_the_content_where_it_is() {
     let mut s = session();
-    let (a, e) = enveloped(&mut s, "object.envelope.makeWithWarp", json!({"style": "arch", "bend": 50}));
+    let (a, e) = enveloped(&mut s, "object.envelope.makeWithWarp", json!({"style": "arch", "bend": 0.5}));
     let doc = |s: &Session| s.doc().unwrap().doc.clone();
     // Inside the rectangle near its bottom middle, which the arch lifted away.
     let below = Point::new(200.0, 195.0);
@@ -109,7 +109,7 @@ fn mesh_handles_turn_with_the_envelope_and_round_trip() {
     let mut s = session();
     let (_, e) = enveloped(&mut s, "object.envelope.makeWithMesh", json!({"rows": 1, "cols": 1}));
     s.execute("object.envelope.setMeshPoint", &json!({"id": e.0, "index": 0, "x": 150, "y": 100, "handle": 0})).unwrap();
-    s.execute("object.rotate", &json!({"angle": 90, "origin": [200, 150]})).unwrap();
+    s.execute("object.rotate", &json!({"angle": -90, "origin": [200, 150]})).unwrap();
     let h = mesh(&s, e).3[0][0];
     let want = Affine::rotate(-std::f64::consts::FRAC_PI_2) * Point::new(50.0, 0.0);
     assert!((h - want.to_vec2()).hypot() < 1e-9, "{h:?}");
@@ -126,7 +126,7 @@ fn mesh_handles_turn_with_the_envelope_and_round_trip() {
 #[test]
 fn reset_with_mesh_keeps_the_warp_shape_along_the_grid() {
     let mut s = session();
-    let (_, e) = enveloped(&mut s, "object.envelope.makeWithWarp", json!({"style": "arc", "bend": 60}));
+    let (_, e) = enveloped(&mut s, "object.envelope.makeWithWarp", json!({"style": "arc", "bend": 0.6}));
     let warp = EnvelopeMap::of(&node(&s, e)).unwrap().surface_mesh(2, 2, kition_vector_color::Color::BLACK);
     s.execute("object.envelope.resetWithMesh", &json!({"rows": 2, "cols": 2})).unwrap();
     let (_, _, points, handles) = mesh(&s, e);

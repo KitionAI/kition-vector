@@ -17,7 +17,7 @@ fn session() -> Session {
 }
 
 fn text(s: &mut Session, t: &str) -> NodeId {
-    let r = s.execute("text.add", &json!({"x": 100, "y": 100, "text": t, "size": 20})).unwrap();
+    let r = s.execute("text.add", &json!({"x": 100, "y": 100, "text": t, "fontSize": 20})).unwrap();
     NodeId(r["id"].as_u64().unwrap())
 }
 
@@ -65,7 +65,7 @@ fn set_range_style_splits_runs() {
     let mut s = session();
     let id = text(&mut s, "Hello brave world");
     let w0 = obj(&s, id).cached_bounds.unwrap().width();
-    let r = s.execute("text.setRangeStyle", &json!({"id": id.0, "start": 6, "end": 11, "size": 40, "fill": "#ff0000", "tracking": 50})).unwrap();
+    let r = s.execute("text.setRangeStyle", &json!({"id": id.0, "start": 6, "end": 11, "fontSize": 40, "fill": "#ff0000", "tracking": 50})).unwrap();
     assert_eq!(r["runs"], json!(3));
     let t = obj(&s, id);
     assert_eq!(t.runs[1].text, "brave");
@@ -73,7 +73,7 @@ fn set_range_style_splits_runs() {
     assert_eq!(t.runs[1].style.tracking, 50.0);
     assert!(t.cached_bounds.unwrap().width() > w0 * 1.2, "bounds refreshed");
     // Kerning / scales / baseline / caps on another range; "auto" leading.
-    s.execute("text.setRangeStyle", &json!({"id": id.0, "start": 0, "end": 5, "kerning": 20, "hScale": 80, "vScale": 120, "baselineShift": 3, "rotation": 370, "allCaps": true, "leading": "auto", "font": "Inter", "strokeWidth": 1})).unwrap();
+    s.execute("text.setRangeStyle", &json!({"id": id.0, "start": 0, "end": 5, "kerning": 20, "hScale": 0.8, "vScale": 1.2, "baselineShift": 3, "rotation": -370, "allCaps": true, "leading": "auto", "fontFamily": "Inter", "strokeWidth": 1})).unwrap();
     let st = obj(&s, id).runs[0].style.clone();
     assert_eq!((st.kerning, st.h_scale, st.v_scale, st.baseline_shift, st.all_caps), (Some(20.0), 80.0, 120.0, 3.0, true));
     assert!((st.rotation - 10.0).abs() < 1e-9);
@@ -81,17 +81,17 @@ fn set_range_style_splits_runs() {
     // One undo step per command.
     assert_eq!(undo_labels(&s).iter().filter(|l| *l == "Character").count(), 2);
     assert!(s.execute("text.setRangeStyle", &json!({"id": id.0})).is_err(), "nothing to change");
-    assert!(s.execute("text.setRangeStyle", &json!({"id": id.0, "size": -1})).is_err());
+    assert!(s.execute("text.setRangeStyle", &json!({"id": id.0, "fontSize": -1})).is_err());
 }
 
 #[test]
 fn set_range_style_defaults_to_all_text_and_get_range() {
     let mut s = session();
     let id = text(&mut s, "abc");
-    s.execute("text.setRangeStyle", &json!({"id": id.0, "size": 30})).unwrap();
+    s.execute("text.setRangeStyle", &json!({"id": id.0, "fontSize": 30})).unwrap();
     assert_eq!(obj(&s, id).runs.len(), 1);
     assert_eq!(obj(&s, id).runs[0].style.size, 30.0);
-    s.execute("text.setRangeStyle", &json!({"id": id.0, "start": 1, "end": 2, "size": 10})).unwrap();
+    s.execute("text.setRangeStyle", &json!({"id": id.0, "start": 1, "end": 2, "fontSize": 10})).unwrap();
     let r = s.execute("text.getRange", &json!({"id": id.0, "start": 0, "end": 2})).unwrap();
     assert_eq!(r["text"], json!("ab"));
     assert_eq!(r["runs"].as_array().unwrap().len(), 2);
@@ -292,7 +292,7 @@ fn character_panel_flow_styles_the_selected_range_while_editing() {
     s.set_tool_option("commitTyping", &json!(true));
     s.commit_interaction().unwrap();
     let o = s.tool_options();
-    s.execute("text.setRangeStyle", &json!({"id": o["editing"], "start": o["start"], "end": o["end"], "size": 48})).unwrap();
+    s.execute("text.setRangeStyle", &json!({"id": o["editing"], "start": o["start"], "end": o["end"], "fontSize": 48})).unwrap();
     let t = obj(&s, id);
     assert_eq!(t.runs.len(), 3);
     assert_eq!(t.runs[1].text, "this");
@@ -420,7 +420,7 @@ fn fit_headline_fills_the_frame_width() {
     let r = s
         .execute(
             "text.add",
-            &json!({"x": 50, "y": 50, "text": "Headline\nBody copy follows here", "size": 24, "area": {"width": 400, "height": 200}}),
+            &json!({"x": 50, "y": 50, "text": "Headline\nBody copy follows here", "fontSize": 24, "area": {"width": 400, "height": 200}}),
         )
         .unwrap();
     let id = NodeId(r["id"].as_u64().unwrap());
@@ -449,7 +449,7 @@ fn convert_area_point_keeps_text_in_place_for_every_alignment() {
         let r = s
             .execute(
                 "text.add",
-                &json!({"x": 100, "y": 100, "text": "Centered words wrap in a frame", "size": 18, "area": {"width": 150, "height": 200}}),
+                &json!({"x": 100, "y": 100, "text": "Centered words wrap in a frame", "fontSize": 18, "area": {"width": 150, "height": 200}}),
             )
             .unwrap();
         let id = NodeId(r["id"].as_u64().unwrap());
@@ -525,7 +525,7 @@ fn rtl_edit_commands_and_undo_preserve_logical_source_and_style_ranges() {
     assert_eq!(t.plain_text(), "مرحبا Rust 123");
     let lay = kition_vector_text::layout(kition_vector_text::FontDb::global(), &t);
     assert!(lay.glyphs.iter().any(|g| g.rtl));
-    s.execute("text.setRangeStyle", &json!({"id": id.0, "start": 0, "end": 10, "size": 30})).unwrap();
+    s.execute("text.setRangeStyle", &json!({"id": id.0, "start": 0, "end": 10, "fontSize": 30})).unwrap();
     assert_eq!(obj(&s, id).runs[0].text, "مرحبا");
     s.execute("edit.undo", &json!({})).unwrap();
     s.execute("edit.undo", &json!({})).unwrap();

@@ -9,7 +9,7 @@ import { hiddenReason, isHiddenEverywhere } from '../menus/hidden.ts'
 import { booleanFromNotes, choicesFromNote, defaultFromDescription, effectFields, fieldFor, paramsOf, rangeFromText } from './params.ts'
 import { dialogFor, isEllipsis, previews, withoutEllipsis } from './routes.ts'
 import { APPLY_LAST, effectOfRow, effectRoute } from './effects.ts'
-import { fromPoints, toPoints, unitAbbreviation } from './units.ts'
+import { fromPixels, toPixels, unitAbbreviation } from './units.ts'
 
 test('a "…" row with values to ask opens the generic dialog; the transforms open their own', () => {
   assert.equal(dialogFor({ id: 'object.path.offsetPath', title: 'Offset Path…', menu: ['Object', 'Path'], asks: true }), 'params')
@@ -81,12 +81,12 @@ test("an effect's dialog has a control per default value, and its row routes by 
   assert.equal(effectOfRow(APPLY_LAST), null)
 })
 
-test('lengths show in the document units and go back as points', () => {
-  assert.equal(fromPoints(72, 'Inches'), 1)
-  assert.equal(fromPoints(72, 'Millimeters'), 25.4)
-  assert.equal(toPoints(10, 'Millimeters').toFixed(4), '28.3465')
-  assert.equal(unitAbbreviation('Centimeters'), 'cm')
-  assert.equal(unitAbbreviation('Points'), 'pt')
+test('lengths show in the document units and go back as pixels', () => {
+  assert.equal(fromPixels(96, 'inches'), 1)
+  assert.equal(fromPixels(96, 'millimeters'), 25.4)
+  assert.equal(toPixels(10, 'millimeters').toFixed(4), '37.7953')
+  assert.equal(unitAbbreviation('centimeters'), 'cm')
+  assert.equal(unitAbbreviation('points'), 'pt')
 })
 
 test("the engine's errors read as the editor's sentences, in both languages", () => {

@@ -32,7 +32,7 @@ pub fn specs() -> Vec<CommandSpec> {
         "Document Raster Effects Settings…",
         ["Effect"],
         None,
-        "{resolution?: ppi (1–2400) | \"screen\" (72) | \"medium\" (150) | \"high\" (300), colorModel?: \"rgb\"|\"cmyk\" (the document's mode)|\"grayscale\"|\"bitmap\", background?: \"transparent\"|\"white\", antiAlias?: bool (off: hard edges), clippingMask?: bool (white background only under the art; Rasterize clips to the art), addAround?: pt (0–1000, room around the art), preserveSpotColors?: bool (stored)} how raster effects (shadows, glows, blurs, feathers) become images in PDF export and Expand Appearance, and the defaults of object.rasterize; one undo step; always → the settings",
+        "{resolution?: ppi (1–2400) | \"screen\" (72) | \"medium\" (150) | \"high\" (300), colorModel?: \"rgb\"|\"cmyk\" (the document's mode)|\"grayscale\"|\"bitmap\", background?: \"transparent\"|\"white\", antiAlias?: bool (off: hard edges), clippingMask?: bool (white background only under the art; Rasterize clips to the art), addAround?: px (0–1000, room around the art), preserveSpotColors?: bool (stored)} how raster effects (shadows, glows, blurs, feathers) become images in PDF export and Expand Appearance, and the defaults of object.rasterize; one undo step; always → the settings",
         has_doc,
         settings
     )]
@@ -161,10 +161,11 @@ fn render(doc: &Document, nodes: Vec<Node>, region: Rect, scale: f64, anti_alias
     r.render_region_with(&tmp, region, scale, &RenderOptions { skip_templates: true, anti_alias, supersample: true, ..Default::default() })
 }
 
-/// Pixels per point of raster effects rendered as images (the document's raster effects
-/// resolution).
+/// Image pixels per drawing pixel of raster effects rendered as images (the document's raster
+/// effects resolution).
 pub(crate) fn effects_scale(doc: &Document) -> f64 {
-    (doc.raster_effects_ppi / 72.0).clamp(1.0 / 72.0, 2400.0 / 72.0)
+    use kition_vector_doc::PX_PER_IN;
+    (doc.raster_effects_ppi / PX_PER_IN).clamp(1.0 / PX_PER_IN, 2400.0 / PX_PER_IN)
 }
 
 /// An embedded image (a new node of `out`, its pixels in `out.images`) of `whole` rendered alone
@@ -542,7 +543,7 @@ mod tests {
     fn settings_and_pdf_flattening() {
         let mut s = Session::new();
         s.execute("file.new", &json!({"width": 300, "height": 300})).unwrap();
-        assert_eq!(s.execute("file.rasterEffectsSettings", &json!({})).unwrap()["resolution"], json!(72.0));
+        assert_eq!(s.execute("file.rasterEffectsSettings", &json!({})).unwrap()["resolution"], json!(96.0));
         s.execute("file.rasterEffectsSettings", &json!({"resolution": "high"})).unwrap();
         assert!(s.execute("file.rasterEffectsSettings", &json!({"resolution": 0})).is_err());
         let r = s.execute("shape.rectangle", &json!({"x": 50, "y": 50, "width": 100, "height": 100})).unwrap()["id"].as_u64().unwrap();

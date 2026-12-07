@@ -15,7 +15,7 @@ fn session() -> Session {
     s.execute("paint.setFill", &json!({"color": {"model": "cmyk", "c": 1.0, "m": 0.0, "y": 0.0, "k": 0.0}})).unwrap();
     s.execute("shape.rectangle", &json!({"x": 40, "y": 30, "width": 60, "height": 60})).unwrap();
     s.execute("paint.setFill", &json!({"color": {"model": "rgb", "r": 1.0, "g": 0.2, "b": 0.0}})).unwrap();
-    s.execute("transparency.set", &json!({"opacity": 50})).unwrap();
+    s.execute("transparency.set", &json!({"opacity": 0.5})).unwrap();
     let mut png = vec![];
     image::RgbaImage::from_fn(8, 8, |x, _| image::Rgba([0, 120, 255, if x < 4 { 0 } else { 255 }]))
         .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)

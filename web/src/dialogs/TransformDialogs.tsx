@@ -3,7 +3,7 @@ import { useKitEditor } from '@kition/sdk/editor'
 import { ReferencePointPicker, type ReferencePoint as ReferencePointValue } from '@kition/tessera/ui'
 import { DialogFrame } from './DialogFrame'
 import { CheckRow, ChoiceRow, NumberRow, SliderRow } from './controls'
-import { fromPoints, toPoints, unitAbbreviation, unitDecimals } from './units'
+import { fromPixels, toPixels, unitAbbreviation, unitDecimals } from './units'
 
 /**
  * Object › Transform's dialogs: Move, Rotate, Scale, Reflect, Shear and
@@ -83,9 +83,9 @@ export function MoveDialog({ title, units, start, onClose }: Props) {
       }}
     >
       <div className="vector-dialog-fields">
-        <NumberRow label={t('dialog.horizontal')} value={fromPoints(values.dx, units)} min={-1_000_000} max={1_000_000} decimals={decimals} unit={unit} onChange={(next) => set('dx', toPoints(next ?? 0, units))} testId="vector-dialog-dx" />
-        <NumberRow label={t('dialog.vertical')} value={fromPoints(values.dy, units)} min={-1_000_000} max={1_000_000} decimals={decimals} unit={unit} onChange={(next) => set('dy', toPoints(next ?? 0, units))} testId="vector-dialog-dy" />
-        <NumberRow label={t('dialog.distance')} value={fromPoints(distance, units)} min={0} max={1_000_000} decimals={decimals} unit={unit} onChange={(next) => polar(toPoints(next ?? 0, units), angle)} testId="vector-dialog-distance" />
+        <NumberRow label={t('dialog.horizontal')} value={fromPixels(values.dx, units)} min={-1_000_000} max={1_000_000} decimals={decimals} unit={unit} onChange={(next) => set('dx', toPixels(next ?? 0, units))} testId="vector-dialog-dx" />
+        <NumberRow label={t('dialog.vertical')} value={fromPixels(values.dy, units)} min={-1_000_000} max={1_000_000} decimals={decimals} unit={unit} onChange={(next) => set('dy', toPixels(next ?? 0, units))} testId="vector-dialog-dy" />
+        <NumberRow label={t('dialog.distance')} value={fromPixels(distance, units)} min={0} max={1_000_000} decimals={decimals} unit={unit} onChange={(next) => polar(toPixels(next ?? 0, units), angle)} testId="vector-dialog-distance" />
         <NumberRow label={t('dialog.angle')} value={angle} min={-360} max={360} decimals={2} unit="°" onChange={(next) => polar(distance, next ?? 0)} testId="vector-dialog-angle" />
       </div>
       <Options values={values} set={(key, value) => set(key as 'patterns', value)} />
@@ -101,7 +101,8 @@ export function RotateDialog({ title, start, onClose }: Props) {
     <DialogFrame
       command="object.rotate"
       title={title}
-      params={{ ...passed(start), angle: values.angle, patterns: values.patterns }}
+      // Shown counter-clockwise; `object.rotate` takes clockwise degrees.
+      params={{ ...passed(start), angle: 0 - values.angle, patterns: values.patterns }}
       previewing
       copy
       onClose={(committed) => {
@@ -127,7 +128,8 @@ export function ScaleDialog({ title, start, onClose }: Props) {
     <DialogFrame
       command="object.scale"
       title={title}
-      params={{ ...passed(start), sx, sy, strokes: values.strokes, corners: values.corners, patterns: values.patterns }}
+      // Shown in percent; `object.scale` takes ratios.
+      params={{ ...passed(start), sx: sx / 100, sy: sy / 100, strokes: values.strokes, corners: values.corners, patterns: values.patterns }}
       previewing
       copy
       okDisabled={!(sx > 0 && sy > 0)}
@@ -224,12 +226,14 @@ export function TransformEachDialog({ title, units, start, onClose }: Props) {
   )
   const unit = unitAbbreviation(units)
   const decimals = unitDecimals(units)
-  const { reference, ...rest } = values
+  const { reference, rotate, scaleH, scaleV, ...rest } = values
   return (
     <DialogFrame
       command="object.transformEach"
       title={title}
-      params={{ ...rest, reference: num(reference, 4) }}
+      // Scales shown in percent and the angle counter-clockwise; `object.transformEach` takes ratios
+      // and a clockwise `rotation`.
+      params={{ ...rest, scaleH: scaleH / 100, scaleV: scaleV / 100, rotation: 0 - rotate, reference: num(reference, 4) }}
       previewing
       copy
       onClose={(committed) => {
@@ -240,8 +244,8 @@ export function TransformEachDialog({ title, units, start, onClose }: Props) {
       <div className="vector-dialog-fields">
         <SliderRow label={t('dialog.scaleHorizontal')} value={values.scaleH} min={0} max={200} decimals={0} fallback={100} onChange={(next) => set('scaleH', next)} testId="vector-dialog-scaleH" />
         <SliderRow label={t('dialog.scaleVertical')} value={values.scaleV} min={0} max={200} decimals={0} fallback={100} onChange={(next) => set('scaleV', next)} testId="vector-dialog-scaleV" />
-        <NumberRow label={t('dialog.moveHorizontal')} value={fromPoints(values.moveH, units)} min={-1_000_000} max={1_000_000} decimals={decimals} unit={unit} onChange={(next) => set('moveH', toPoints(next ?? 0, units))} testId="vector-dialog-moveH" />
-        <NumberRow label={t('dialog.moveVertical')} value={fromPoints(values.moveV, units)} min={-1_000_000} max={1_000_000} decimals={decimals} unit={unit} onChange={(next) => set('moveV', toPoints(next ?? 0, units))} testId="vector-dialog-moveV" />
+        <NumberRow label={t('dialog.moveHorizontal')} value={fromPixels(values.moveH, units)} min={-1_000_000} max={1_000_000} decimals={decimals} unit={unit} onChange={(next) => set('moveH', toPixels(next ?? 0, units))} testId="vector-dialog-moveH" />
+        <NumberRow label={t('dialog.moveVertical')} value={fromPixels(values.moveV, units)} min={-1_000_000} max={1_000_000} decimals={decimals} unit={unit} onChange={(next) => set('moveV', toPixels(next ?? 0, units))} testId="vector-dialog-moveV" />
         <NumberRow label={t('dialog.angle')} value={values.rotate} min={-360} max={360} decimals={2} unit="°" onChange={(next) => set('rotate', next ?? 0)} testId="vector-dialog-rotate" />
         <ReferencePoint value={num(reference, 4)} onChange={(next) => set('reference', next)} />
       </div>

@@ -167,7 +167,7 @@ pub(crate) fn node_fields(n: &Node, names: &Names) -> KdmResult<Fields> {
         }
     }
     let name = map.remove("name").unwrap_or(Value::Null);
-    map.remove("visible");
+    map.remove("hidden");
     map.remove("locked");
     let mut appearance = map.remove("appearance").unwrap_or(Value::Null);
     // A link to a graphic style the drawing has is its object id; a link to one it lacks (a file
@@ -191,7 +191,7 @@ pub(crate) fn node_fields(n: &Node, names: &Names) -> KdmResult<Fields> {
     Ok(vec![
         ("id", json!(n.id.0)),
         ("name", name),
-        ("visible", Value::Bool(n.visible)),
+        ("hidden", Value::Bool(!n.visible)),
         ("locked", Value::Bool(n.locked)),
         ("appearance", appearance),
         ("props", props),
@@ -355,8 +355,8 @@ fn named_props(v: &impl Serialize, drop: &[&str], names: &Names) -> KdmResult<Va
 pub(crate) fn artboard_fields(a: &Artboard) -> KdmResult<Fields> {
     let mut map = object_of(value(a)?);
     map.remove("id");
-    let rect = map.remove("rect").unwrap_or(Value::Null);
-    Ok(vec![("id", json!(a.id)), ("rect", rect), ("props", Value::Object(map))])
+    let frame = map.remove("frame").unwrap_or(Value::Null);
+    Ok(vec![("id", json!(a.id)), ("frame", frame), ("props", Value::Object(map))])
 }
 
 pub(crate) fn slice_fields(s: &Slice) -> KdmResult<Fields> {

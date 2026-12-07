@@ -25,7 +25,7 @@ pub(crate) struct Layout {
     pub artboard: Option<usize>,
     /// The tile (0-based) of how many.
     pub tile: Option<(usize, usize)>,
-    /// The page size in points (turned when transverse).
+    /// The page size in pixels (turned when transverse).
     pub size: (f64, f64),
     /// How the paper is turned.
     pub orientation: Orientation,
@@ -208,7 +208,7 @@ pub(crate) fn layout(doc: &Document, set: &PrintSettings, warnings: &mut Vec<Str
                 }
                 (s, s)
             }
-            _ => (set.scale.width / 100.0, set.scale.height / 100.0),
+            _ => (set.scale.width, set.scale.height),
         };
         let (bleed_s, most) = around(scale);
         let size = (r.width() * scale.0, r.height() * scale.1);

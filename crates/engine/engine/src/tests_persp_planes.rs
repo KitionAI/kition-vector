@@ -76,7 +76,7 @@ fn moving_a_plane_with_its_objects_or_copies() {
 #[test]
 fn plane_widgets_drag_with_shift_and_alt() {
     let (mut s, id) = persp_session();
-    s.execute("perspective.grid.show", &json!({"visible": true})).unwrap();
+    s.execute("perspective.grid.show", &json!({"hidden": false})).unwrap();
     for tool in ["perspectiveGrid", "perspectiveSelection"] {
         s.select_tool(tool, ViewInfo::default()).unwrap();
         let g = grid(&s);
@@ -114,7 +114,7 @@ fn plane_widgets_drag_with_shift_and_alt() {
 #[test]
 fn double_clicking_a_plane_widget_asks_for_its_options() {
     let (mut s, _) = persp_session();
-    s.execute("perspective.grid.show", &json!({"visible": true})).unwrap();
+    s.execute("perspective.grid.show", &json!({"hidden": false})).unwrap();
     let v = ViewInfo::default();
     let (_, w) = grid(&s).plane_widgets().into_iter().find(|(p, _)| *p == Plane::Ground).unwrap();
     for tool in ["perspectiveGrid", "perspectiveSelection"] {

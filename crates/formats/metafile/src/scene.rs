@@ -326,7 +326,7 @@ impl<'a> Scene<'a> {
         if !(long > 1e-9 && long.is_finite()) {
             return;
         }
-        let k = (self.doc.raster_effects_ppi / 72.0).min(MAX_GRADIENT_PX / long);
+        let k = (self.doc.raster_effects_ppi / kition_vector_doc::PX_PER_IN).min(MAX_GRADIENT_PX / long);
         let along = |len: f64| (len * k).ceil().clamp(1.0, MAX_GRADIENT_PX) as u16;
         let (cols, rows) = (along(area.width()), along(area.height()));
         let pixels: Vec<u8> = if g.gradient.kind == GradientKind::Freeform {

@@ -85,6 +85,9 @@ fn two() -> u8 {
 fn yes() -> bool {
     true
 }
+fn is_true(v: &bool) -> bool {
+    *v
+}
 fn is_zero(v: &f64) -> bool {
     *v == 0.0
 }
@@ -114,7 +117,7 @@ pub struct PerspectiveGrid {
     pub extent: f64,
     /// Vertical extent of the wall planes (points, plane units).
     pub height: f64,
-    #[serde(default = "yes")]
+    #[serde(rename = "hidden", default = "yes", with = "kition_vector_doc::stored::hidden", skip_serializing_if = "is_true")]
     pub visible: bool,
     /// Active plane (Plane Switching widget).
     #[serde(default)]
@@ -143,8 +146,8 @@ pub struct PerspectiveGrid {
     pub right_color: Rgb,
     #[serde(default = "define::ground_rgb")]
     pub ground_color: Rgb,
-    /// Gridline opacity, 0–100 %.
-    #[serde(default = "define::half")]
+    /// Gridline opacity, 0–100 % (stored as a ratio).
+    #[serde(default = "define::half", with = "kition_vector_doc::stored::percent")]
     pub opacity: f64,
     /// Where the left, right and horizontal planes were moved along their normals (points; 0: their
     /// place in the grid's definition): the plane widgets and `perspective.plane.move` set them.
@@ -968,7 +971,7 @@ impl Tool for PerspectiveGridTool {
             PointerKind::Down => {
                 let mut pre = vec![];
                 if !g.visible {
-                    pre.push(Action::Exec("perspective.grid.show".into(), json!({"visible": true})));
+                    pre.push(Action::Exec("perspective.grid.show".into(), json!({"hidden": false})));
                 }
                 if let Some(pl) = g.widget_hit_cx(cx, p) {
                     pre.push(Action::Exec("perspective.plane.set".into(), json!({"plane": pl.id()})));

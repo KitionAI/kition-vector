@@ -268,7 +268,7 @@ fn a_polygon_keeps_its_corners_through_sides_and_scales() {
     assert!(matches!(live, Some(LiveShape::Polygon { sides: 6, .. })));
     run(&mut s, json!({"sides": 8}));
     assert_eq!((node_path(&s, id).0.anchor_count(), style(&s, id)), (16, (Some(10.0), Some(CornerKind::Round), 8)));
-    s.execute("object.scale", &json!({"sx": 400, "sy": 100, "corners": true})).unwrap();
+    s.execute("object.scale", &json!({"sx": 4, "sy": 1, "corners": true})).unwrap();
     assert!(matches!(node_path(&s, id).1, Some(LiveShape::Polygon { .. })));
     assert!((style(&s, id).0.unwrap() - 20.0).abs() < 1e-9);
     // Every cut is a circle of that radius: its ends are as far from its centre.
@@ -310,7 +310,7 @@ fn an_ellipse_takes_pie_angles_and_inverts() {
         NodeKind::Path { live: Some(LiveShape::Ellipse { pie, .. }), path, .. } => (*pie, path.bounds().unwrap()),
         k => panic!("{k:?}"),
     };
-    s.execute("object.setLiveShape", &json!({"pieStart": 0, "pieEnd": 90})).unwrap();
+    s.execute("object.setLiveShape", &json!({"pieStart": 270, "pieEnd": 360})).unwrap();
     let (p, b) = pie(&s);
     assert_eq!(p, (0.0, 90.0));
     assert!((b.x0 - 100.0).abs() < 1e-6 && (b.y1 - 50.0).abs() < 1e-6, "the quarter up and right of the centre: {b:?}");
@@ -339,7 +339,7 @@ fn a_polygon_takes_its_angle_radius_side_length_and_equal_sides() {
         k => panic!("{k:?}"),
     };
     let close = |a: f64, b: f64| (a - b).abs() < 1e-6;
-    run(&mut s, json!({"polygonAngle": 90}));
+    run(&mut s, json!({"polygonAngle": 270}));
     let (l, b) = live(&s);
     assert!(close(l.polygon_angle().unwrap(), 90.0), "{l:?}");
     // Its first vertex, straight up before, points left now: the hexagon is 100 wide, 86.6 tall.
@@ -355,7 +355,7 @@ fn a_polygon_takes_its_angle_radius_side_length_and_equal_sides() {
     let LiveShape::Polygon { sides, .. } = live(&s).0 else { panic!("polygon") };
     assert_eq!(sides, 6, "one undo step");
     // Scaled unevenly its sides differ; Make Sides Equal makes them equal again, in place.
-    s.execute("object.scale", &json!({"sx": 200, "sy": 100})).unwrap();
+    s.execute("object.scale", &json!({"sx": 2, "sy": 1})).unwrap();
     let (l, b) = live(&s);
     assert!(!l.polygon_sides_equal() && l.polygon_angle().is_some());
     run(&mut s, json!({"makeSidesEqual": true}));

@@ -132,6 +132,24 @@ export const hasRange = (typing: Typing) => typing.editing !== null && typing.en
 /** The character attributes `text.setStyle` takes for every selected type object; `text.setFormat` takes the others. */
 const SET_STYLE = new Set(['font', 'style', 'size', 'leading', 'tracking', 'fill'])
 
+/** The panels' names of the font attributes and the commands' (the stored names). */
+const ENGINE_NAMES: Readonly<Record<string, string>> = { font: 'fontFamily', style: 'fontStyle', size: 'fontSize' }
+
+/**
+ * Character attributes as the panels hold them (`font`, `style`, `size`; scales in percent; the
+ * rotation counter-clockwise, as the typing report gives them) as the text commands take them:
+ * `fontFamily`, `fontStyle`, `fontSize`, scales as ratios and the rotation clockwise.
+ */
+export function engineAttributes(values: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(values)) {
+    if ((key === 'hScale' || key === 'vScale') && typeof value === 'number') out[key] = value / 100
+    else if (key === 'rotation' && typeof value === 'number') out[key] = 0 - value
+    else out[ENGINE_NAMES[key] ?? key] = value
+  }
+  return out
+}
+
 /** A command and its parameters. */
 export type Step = { command: string; params: Record<string, unknown> }
 
@@ -144,12 +162,12 @@ export type Step = { command: string; params: Record<string, unknown> }
 export function characterStep(typing: Typing, selectedText: boolean, values: Record<string, unknown>): Step | { request: Record<string, unknown> } | null {
   if (typing.editing !== null) {
     const range = hasRange(typing) ? { start: typing.start, end: typing.end } : {}
-    return { command: 'text.setRangeStyle', params: { id: typing.editing, ...range, ...values } }
+    return { command: 'text.setRangeStyle', params: { id: typing.editing, ...range, ...engineAttributes(values) } }
   }
   if (selectedText) {
     const keys = Object.keys(values)
-    if (keys.every((key) => SET_STYLE.has(key))) return { command: 'text.setStyle', params: values }
-    if (keys.every((key) => !SET_STYLE.has(key))) return { command: 'text.setFormat', params: values }
+    if (keys.every((key) => SET_STYLE.has(key))) return { command: 'text.setStyle', params: engineAttributes(values) }
+    if (keys.every((key) => !SET_STYLE.has(key))) return { command: 'text.setFormat', params: engineAttributes(values) }
     return null
   }
   const fresh: Record<string, unknown> = {}

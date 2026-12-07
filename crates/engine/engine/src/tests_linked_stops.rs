@@ -41,7 +41,7 @@ fn gradient(s: &Session, id: NodeId) -> GradientPaint {
 
 /// Ink at `tint` % → white.
 fn ink_to_white(tint: f64) -> Value {
-    json!({"stops": [{"offset": 0, "swatch": "Ink", "tint": tint}, {"offset": 1, "color": "#ffffff"}]})
+    json!({"stops": [{"offset": 0, "swatch": "Ink", "tint": tint / 100.0}, {"offset": 1, "color": "#ffffff"}]})
 }
 
 #[test]
@@ -51,7 +51,7 @@ fn applying_a_gradient_swatch_records_the_link_until_the_stops_change() {
     assert_eq!(gradient(&s, id).swatch.as_deref(), Some("Sunset"));
     let used = run(&mut s, "swatch.unused", json!({}));
     assert!(!used["names"].as_array().unwrap().contains(&json!("Sunset")));
-    run(&mut s, "paint.editGradient", json!({"angle": 45}));
+    run(&mut s, "paint.editGradient", json!({"angle": -45}));
     assert_eq!(gradient(&s, id).swatch.as_deref(), Some("Sunset"), "moving the vector keeps it");
     run(&mut s, "paint.editGradient", ink_to_white(100.0));
     assert_eq!(gradient(&s, id).swatch, None, "new stops are another gradient");
@@ -65,7 +65,7 @@ fn stops_link_to_swatches_and_follow_their_edits() {
     assert_eq!((st.swatch.as_deref(), st.tint, st.color), (Some("Ink"), 0.5, INK.tinted(0.5)), "the colour comes from the swatch");
     assert_eq!(gradient(&s, id).gradient.stops[1].swatch, None);
     // A tint swatch links the stop to its base at its tint; a process swatch just gives its colour.
-    run(&mut s, "paint.setFill", json!({"swatch": "Ink", "tint": 40}));
+    run(&mut s, "paint.setFill", json!({"swatch": "Ink", "tint": 0.4}));
     run(&mut s, "swatch.new", json!({}));
     run(&mut s, "paint.setFill", json!({"gradient": {"stops": [{"offset": 0, "swatch": "Ink 40%"}, {"offset": 1, "swatch": "Black"}]}}));
     let stops = gradient(&s, id).gradient.stops;
@@ -79,7 +79,7 @@ fn stops_link_to_swatches_and_follow_their_edits() {
     assert_eq!(gradient(&s, id).gradient.stops[0].color, cyan.tinted(0.4));
     assert_eq!(s.doc().unwrap().history.undo.len(), undo + 1);
     // Global mode of Adjust Color Balance shifts stop tints too.
-    run(&mut s, "edit.colors.adjustBalance", json!({"tint": 60}));
+    run(&mut s, "edit.colors.adjustBalance", json!({"tint": 0.6}));
     assert_eq!(gradient(&s, id).gradient.stops[0].color, cyan);
     // Recolouring a stop unlinks it; deleting the swatch unlinks the rest, which keep their colour.
     run(&mut s, "paint.editGradient", ink_to_white(25.0));

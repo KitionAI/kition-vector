@@ -35,7 +35,7 @@ impl Default for WandSettings {
             stroke_weight: false,
             weight_tolerance: 5.0,
             opacity: false,
-            opacity_tolerance: 5.0,
+            opacity_tolerance: 0.05,
             blending_mode: false,
         }
     }
@@ -57,7 +57,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Magic Wand Options",
             ["Window", "Magic Wand"],
             None,
-            "{fillColor?, fillTolerance?: 0-255, strokeColor?, strokeTolerance?: 0-255, strokeWeight?, weightTolerance?: pt, opacity?, opacityTolerance?: %, blendingMode?, reset?: bool} → the settings",
+            "{fillColor?, fillTolerance?: 0-255, strokeColor?, strokeTolerance?: 0-255, strokeWeight?, weightTolerance?: px, opacity?, opacityTolerance?: 0..1, blendingMode?, reset?: bool} → the settings",
             always,
             set
         ),
@@ -81,7 +81,7 @@ fn set(s: &mut Session, p: &Value) -> Result<Value> {
     w.fill_tolerance = w.fill_tolerance.clamp(0.0, 255.0);
     w.stroke_tolerance = w.stroke_tolerance.clamp(0.0, 255.0);
     w.weight_tolerance = w.weight_tolerance.clamp(0.0, 1000.0);
-    w.opacity_tolerance = w.opacity_tolerance.clamp(0.0, 100.0);
+    w.opacity_tolerance = w.opacity_tolerance.clamp(0.0, 1.0);
     s.menu.wand = w;
     Ok(json!(s.menu.wand))
 }
@@ -120,7 +120,7 @@ impl WandSettings {
         (!self.fill_color || similar_paint(&fill_of(reference), &fill_of(n), self.fill_tolerance))
             && (!self.stroke_color || similar_paint(&rs, &ns, self.stroke_tolerance))
             && (!self.stroke_weight || (rw - nw).abs() <= self.weight_tolerance + 1e-9)
-            && (!self.opacity || ((reference.opacity - n.opacity).abs() as f64 * 100.0) <= self.opacity_tolerance + 1e-6)
+            && (!self.opacity || (f64::from((reference.opacity - n.opacity).abs())) <= self.opacity_tolerance + 1e-6)
             && (!self.blending_mode || reference.blend == n.blend)
     }
 }
@@ -212,7 +212,7 @@ mod tests {
         let a = rect(&mut s, 0.0, "#000000", 1.0);
         let b = rect(&mut s, 20.0, "#000000", 1.0);
         s.execute("select.set", &json!({"ids": [b]})).unwrap();
-        s.execute("transparency.set", &json!({"opacity": 50, "blend": "Multiply"})).unwrap();
+        s.execute("transparency.set", &json!({"opacity": 0.5, "blend": "Multiply"})).unwrap();
         s.execute("magicWand.set", &json!({"opacity": true})).unwrap();
         s.execute("select.magicWand", &json!({"id": a})).unwrap();
         assert_eq!(selected(&s), [a]);

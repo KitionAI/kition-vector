@@ -1,6 +1,6 @@
 //! Image resolution metadata (pixels per inch): PNG `pHYs`, JPEG JFIF density or EXIF, TIFF and
 //! WebP EXIF resolution tags, BMP pixels per metre, a Photoshop document's ResolutionInfo. Place
-//! sizes an image by it (72 ppi when the file has none); images converted to PNG on import keep it
+//! sizes an image by it (96 ppi when the file has none); images converted to PNG on import keep it
 //! as a `pHYs` chunk.
 
 const INCH_M: f64 = 0.0254;

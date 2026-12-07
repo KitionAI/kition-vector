@@ -28,8 +28,8 @@ pub use reader::BINARY_SENTINEL;
 
 use crate::{DxfVersion, INSUNITS, SCALE_RANGE};
 
-/// Letter, the box Fit to Artboard fills unless told otherwise (points).
-pub const FIT_TO: (f64, f64) = (612.0, 792.0);
+/// Letter, the box Fit to Artboard fills unless told otherwise (pixels).
+pub const FIT_TO: (f64, f64) = (816.0, 1056.0);
 
 /// Why a binary DXF can't be opened.
 pub const BINARY: &str = "this is a binary DXF file, which can't be read: save it from the CAD app as an ASCII DXF and open that";
@@ -41,7 +41,7 @@ pub struct ImportOptions {
     pub layout: Option<String>,
     /// Scale the art to fit `fit_to` (its larger side along the art's), instead of the ratio.
     pub fit: bool,
-    /// The artboard Fit fills (points, `width × height`).
+    /// The artboard Fit fills (pixels, `width × height`).
     pub fit_to: (f64, f64),
     /// The ratio: 1 `unit` of the art is `scale` drawing units. `None`: the drawing's own unit
     /// at 1:1 (millimetres for unitless metric drawings, inches for imperial ones).
@@ -120,8 +120,8 @@ fn default_ratio(h: &reader::Header) -> (Unit, f64) {
     if let Some((_, u)) = INSUNITS.iter().find(|(c, _)| i64::from(*c) == h.insunits) {
         return (*u, 1.0);
     }
-    match build::insunits_points(h.insunits) {
-        Some(pt) => (Unit::Millimeters, Unit::Millimeters.points() / pt),
+    match build::insunits_px(h.insunits) {
+        Some(pt) => (Unit::Millimeters, Unit::Millimeters.px() / pt),
         None if h.measurement == Some(0) => (Unit::Inches, 1.0),
         None => (Unit::Millimeters, 1.0),
     }
@@ -184,7 +184,7 @@ pub fn info(bytes: &[u8]) -> Result<DxfInfo, String> {
 pub fn import(bytes: &[u8], o: &ImportOptions) -> Result<Imported, String> {
     let (w, h) = o.fit_to;
     if !(w > 0.0 && h > 0.0 && w.max(h) <= build::MAX_EXTENT) {
-        return Err(format!("the artboard to fit must be a positive size up to {} pt", build::MAX_EXTENT));
+        return Err(format!("the artboard to fit must be a positive size up to {} px", build::MAX_EXTENT));
     }
     if let Some(s) = o.scale
         && !(s.is_finite() && SCALE_RANGE.contains(&s))
@@ -206,10 +206,10 @@ pub fn import(bytes: &[u8], o: &ImportOptions) -> Result<Imported, String> {
         return Err(format!("the drawing has no layout `{}` (it has {})", o.layout.as_deref().unwrap_or_default(), names.join(", ")));
     };
     let (unit, scale) = default_ratio(&d.header);
-    let natural = unit.points() / scale;
+    let natural = unit.px() / scale;
     let ratio = match (o.unit, o.scale) {
         (None, None) => natural,
-        (u, s) => u.unwrap_or(unit).points() / s.unwrap_or(1.0),
+        (u, s) => u.unwrap_or(unit).px() / s.unwrap_or(1.0),
     };
     let (mut document, mut warnings) = build::Build::new(&d, o).run(layout, natural, ratio)?;
     document.units = if o.fit { unit } else { o.unit.unwrap_or(unit) };

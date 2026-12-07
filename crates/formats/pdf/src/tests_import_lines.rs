@@ -92,7 +92,8 @@ fn outline(c: char, x: f64) -> String {
             p = Some(path.to_bezpath());
         }
     });
-    let pt = |q: Point| format!("{:.3} {:.3}", q.x, 100.0 - q.y);
+    // The import is in pixels: back to the page's points (0.75 a pixel), y up.
+    let pt = |q: Point| format!("{:.3} {:.3}", q.x * 0.75, 100.0 - q.y * 0.75);
     let ops: String = p
         .unwrap()
         .elements()
@@ -123,7 +124,7 @@ fn a_stroke_written_as_stroked_glyph_outlines_is_the_types_stroke() {
         let ap = &art[0].appearance;
         let [AppearanceItem::Stroke(st)] = ap.items.as_slice() else { panic!("{ap:?}") };
         assert_eq!(st.paint.color(), Some(Color::rgb(0.0, 0.0, 1.0)));
-        assert!((st.width - 0.5).abs() < 1e-6);
+        assert!((st.width - 0.5 / 0.75).abs() < 1e-6);
         assert_eq!(ap.contents_at(), usize::from(below), "a stroke drawn first paints below the characters");
     }
     // A stroke that isn't on the glyphs stays a path.
@@ -146,8 +147,10 @@ fn spaces_read_from_wide_gaps_keep_the_glyphs_after_them_in_place() {
     assert_eq!(t[0].plain_text(), "3 533121 010629");
     let laid = kition_vector_text::layout(kition_vector_text::FontDb::global(), &t[0]);
     let at = |byte: usize| (t[0].xf * laid.glyphs.iter().find(|g| g.byte == byte).unwrap().origin).x;
-    assert!((at(2) - f64::from(x1)).abs() < 0.05, "the second group starts where the file has it: {} vs {x1}", at(2));
-    assert!((at(9) - f64::from(x2)).abs() < 0.05, "the third group starts where the file has it: {} vs {x2}", at(9));
+    // The file's points in the drawing's pixels (0.75 pt each).
+    let px = |x: f32| f64::from(x) / 0.75;
+    assert!((at(2) - px(x1)).abs() < 0.05, "the second group starts where the file has it: {} vs {}", at(2), px(x1));
+    assert!((at(9) - px(x2)).abs() < 0.05, "the third group starts where the file has it: {} vs {}", at(9), px(x2));
 }
 
 /// A document of area type `text` (Source Sans 3, 10 pt) `width` wide at (20, 30).

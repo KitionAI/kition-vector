@@ -37,7 +37,7 @@ pub mod selection;
 pub mod setup;
 pub mod shaper;
 pub mod slices;
-mod stored;
+pub mod stored;
 pub mod style_libs;
 pub mod swatches;
 pub mod text;
@@ -112,16 +112,21 @@ pub enum DocError {
     Invalid(String),
 }
 
-/// Measurement units (display only; the model is always in points).
+/// CSS pixels per inch: the drawing's unit is the CSS pixel (an SVG user unit).
+pub const PX_PER_IN: f64 = 96.0;
+/// Points per drawing unit (pixel): a page in points is the drawing scaled by this.
+pub const PT_PER_PX: f64 = 0.75;
+
+/// Measurement units (display only; the model is always in pixels).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Unit {
-    #[default]
     Points,
     Picas,
     Inches,
     Millimeters,
     Centimeters,
+    #[default]
     Pixels,
     FeetInches,
     Meters,
@@ -142,17 +147,19 @@ impl Unit {
         Unit::Yards,
         Unit::Feet,
     ];
-    /// Points per unit.
-    pub fn points(self) -> f64 {
+    /// Pixels per unit: the drawing's unit is the CSS pixel (an SVG user unit), 96 per inch, so a
+    /// point is 4/3 of one.
+    pub fn px(self) -> f64 {
         match self {
-            Unit::Points | Unit::Pixels => 1.0,
-            Unit::Picas => 12.0,
-            Unit::Inches => 72.0,
-            Unit::Millimeters => 72.0 / 25.4,
-            Unit::Centimeters => 72.0 / 2.54,
-            Unit::Meters => 72.0 / 0.0254,
-            Unit::Yards => 72.0 * 36.0,
-            Unit::Feet | Unit::FeetInches => 72.0 * 12.0,
+            Unit::Pixels => 1.0,
+            Unit::Points => PX_PER_IN / 72.0,
+            Unit::Picas => PX_PER_IN / 6.0,
+            Unit::Inches => PX_PER_IN,
+            Unit::Millimeters => PX_PER_IN / 25.4,
+            Unit::Centimeters => PX_PER_IN / 2.54,
+            Unit::Meters => PX_PER_IN / 0.0254,
+            Unit::Yards => PX_PER_IN * 36.0,
+            Unit::Feet | Unit::FeetInches => PX_PER_IN * 12.0,
         }
     }
     pub fn suffix(self) -> &'static str {
@@ -182,34 +189,36 @@ impl Unit {
             Unit::Feet => "Feet",
         }
     }
-    /// The rulers' label step at `zoom` (screen pixels per point), in this unit: the first of
+    /// The rulers' label step at `zoom` (screen pixels per drawing pixel), in this unit: the first of
     /// 1, 2, 5 × 10ⁿ that puts labels at least 50 pixels apart. Ticks mark every tenth of it.
     pub fn ruler_step(self, zoom: f64) -> f64 {
         const STEPS: [f64; 19] =
             [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0, 25.0, 50.0, 100.0, 200.0, 500.0, 1000.0, 2000.0, 5000.0, 10000.0];
-        STEPS.iter().copied().find(|s| s * self.points() * zoom >= 50.0).unwrap_or(10000.0)
+        STEPS.iter().copied().find(|s| s * self.px() * zoom >= 50.0).unwrap_or(10000.0)
     }
-    /// `v` (points) on the nearest ruler tick at `zoom` ([`Self::ruler_step`]).
+    /// `v` (pixels) on the nearest ruler tick at `zoom` ([`Self::ruler_step`]).
     pub fn snap_to_ruler_tick(self, v: f64, zoom: f64) -> f64 {
-        let tick = self.ruler_step(zoom) / 10.0 * self.points();
+        let tick = self.ruler_step(zoom) / 10.0 * self.px();
         (v / tick).round() * tick
     }
-    pub fn from_pt(self, v: f64) -> f64 {
-        v / self.points()
+    /// `v` pixels in this unit.
+    pub fn from_px(self, v: f64) -> f64 {
+        if self == Unit::Pixels { v } else { v / self.px() }
     }
-    pub fn to_pt(self, v: f64) -> f64 {
-        v * self.points()
+    /// `v` of this unit in pixels.
+    pub fn to_px(self, v: f64) -> f64 {
+        if self == Unit::Pixels { v } else { v * self.px() }
     }
-    /// Format a point value in this unit the way fields show it (e.g. `12.5 pt`, `3 in`).
-    pub fn format(self, pt: f64) -> String {
-        format!("{} {}", self.number(pt), self.suffix())
+    /// Format a pixel value in this unit the way fields show it (e.g. `12.5 px`, `3 in`).
+    pub fn format(self, px: f64) -> String {
+        format!("{} {}", self.number(px), self.suffix())
     }
     /// [`Unit::format`] without the suffix (`12.5`), for narrow fields.
-    pub fn number(self, pt: f64) -> String {
-        // Three decimals for the small units (`595.276 pt`), four for the large ones (`8.2677 in`,
-        // `35.2778 mm`, the `0.0078 in` stroke preset); trailing zeros are trimmed (`1 pt` is `1`).
+    pub fn number(self, px: f64) -> String {
+        // Three decimals for the small units (`793.701 px`), four for the large ones (`8.2677 in`,
+        // `35.2778 mm`, the `0.0078 in` stroke preset); trailing zeros are trimmed (`1 px` is `1`).
         let decimals = if matches!(self, Unit::Points | Unit::Pixels | Unit::Picas) { 3 } else { 4 };
-        let s = format!("{:.*}", decimals, self.from_pt(pt));
+        let s = format!("{:.*}", decimals, self.from_px(px));
         let s = s.trim_end_matches('0').trim_end_matches('.');
         if s == "-0" { "0".into() } else { s.into() }
     }
@@ -243,10 +252,10 @@ impl Unit {
         let given = || name.chars().filter(char::is_ascii_alphanumeric).map(|c| c.to_ascii_lowercase());
         Unit::ALL.into_iter().find(|u| letters(u.label()).eq(given()) || u.suffix().chars().eq(given()))
     }
-    /// A point value as the canvas measurement labels show it: two decimals and the suffix
+    /// A pixel value as the canvas measurement labels show it: two decimals and the suffix
     /// (`12.50 mm`).
-    pub fn readout(self, pt: f64) -> String {
-        format!("{:.2} {}", self.from_pt(pt), self.suffix())
+    pub fn readout(self, px: f64) -> String {
+        format!("{:.2} {}", self.from_px(px), self.suffix())
     }
 }
 
@@ -286,10 +295,11 @@ fn parse_measure(s: &str, default: Unit) -> Option<f64> {
         && !s.ends_with("pt")
         && !s.ends_with("px")
     {
-        return Some(p.trim().parse::<f64>().ok()? * 12.0 + pt.trim().parse::<f64>().unwrap_or(0.0));
+        let points = p.trim().parse::<f64>().ok()? * 12.0 + pt.trim().parse::<f64>().unwrap_or(0.0);
+        return Some(Unit::Points.to_px(points));
     }
     let (v, unit) = number_unit(s)?;
-    Some(unit.unwrap_or(default).to_pt(v))
+    Some(unit.unwrap_or(default).to_px(v))
 }
 
 /// A number with an optional unit suffix (`12`, `3 mm`, `2in`) → (the number, its unit).
@@ -321,7 +331,7 @@ pub fn parse_number(s: &str) -> Option<f64> {
     }
     // A leading `+` is a sign (`+5`), as a plain number read it.
     let s = s.trim();
-    Unit::Points.parse(s.strip_prefix('+').unwrap_or(s))
+    Unit::Pixels.parse(s.strip_prefix('+').unwrap_or(s))
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -347,7 +357,8 @@ impl ColorMode {
 pub struct Artboard {
     pub id: u32,
     pub name: String,
-    /// Artboard rectangle in document points.
+    /// Artboard rectangle in the drawing's space, stored as its `frame`.
+    #[serde(rename = "frame", with = "crate::stored::frame")]
     pub rect: Rect,
     #[serde(default)]
     pub show_center_mark: bool,
@@ -713,7 +724,7 @@ impl Document {
             version: FORMAT_VERSION,
             title: "Untitled-1".into(),
             template: false,
-            units: Unit::Points,
+            units: Unit::Pixels,
             color_mode: mode,
             artboards: vec![Artboard {
                 id: 1,
@@ -735,7 +746,7 @@ impl Document {
             saved_selections: vec![],
             variables: Variables::default(),
             grid: GridPrefs::default(),
-            raster_effects_ppi: 72.0,
+            raster_effects_ppi: PX_PER_IN,
             images: BTreeMap::new(),
             patterns: vec![],
             pattern_edit: None,
@@ -1544,7 +1555,7 @@ mod tests {
             ..CharStyle::default()
         };
         let v = serde_json::to_value(&st).unwrap();
-        assert_eq!(v["position"], serde_json::json!({"kind": "subscript", "size": 50.0, "position": 20.0}));
+        assert_eq!(v["position"], serde_json::json!({"kind": "subscript", "size": 0.5, "position": 0.2}));
         assert_eq!(serde_json::from_value::<CharStyle>(v).unwrap(), st);
         let plain = serde_json::to_value(CharStyle::default()).unwrap();
         assert!(plain.get("position").is_none() && plain.get("smallCaps").is_none());
@@ -1554,16 +1565,17 @@ mod tests {
 
     #[test]
     fn units() {
-        assert_eq!(Unit::Inches.parse("1"), Some(72.0));
-        assert_eq!(Unit::Points.parse("1in"), Some(72.0));
-        assert_eq!(Unit::Points.parse("10 mm").map(|v| (v * 1000.0).round()), Some(28346.0));
-        assert_eq!(Unit::Points.parse("2p6"), Some(30.0));
-        assert_eq!(Unit::Points.parse("10+5"), Some(15.0));
-        assert_eq!(Unit::Points.parse("100/4"), Some(25.0));
-        assert_eq!(Unit::Points.parse("-5"), Some(-5.0));
-        assert_eq!(Unit::Points.parse("abc"), None);
-        assert_eq!(Unit::Points.format(12.5), "12.5 pt");
-        assert_eq!(Unit::Inches.format(144.0), "2 in");
+        assert_eq!(Unit::Inches.parse("1"), Some(96.0));
+        assert_eq!(Unit::Pixels.parse("1in"), Some(96.0));
+        assert_eq!(Unit::Pixels.parse("10 mm").map(|v| (v * 1000.0).round()), Some(37795.0));
+        assert_eq!(Unit::Pixels.parse("2p6"), Some(40.0));
+        assert_eq!(Unit::Pixels.parse("10+5"), Some(15.0));
+        assert_eq!(Unit::Pixels.parse("100/4"), Some(25.0));
+        assert_eq!(Unit::Pixels.parse("-5"), Some(-5.0));
+        assert_eq!(Unit::Pixels.parse("abc"), None);
+        assert_eq!(Unit::Pixels.format(12.5), "12.5 px");
+        assert_eq!(Unit::Points.format(12.0), "9 pt");
+        assert_eq!(Unit::Inches.format(192.0), "2 in");
     }
 }
 

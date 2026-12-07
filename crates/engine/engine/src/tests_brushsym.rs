@@ -62,7 +62,7 @@ fn brush_list_has_the_default_library() {
     }
     let def = s.execute("brush.get", &json!({"name": "6 pt. Flat"})).unwrap();
     assert_eq!(def["kind"], "calligraphic");
-    assert_eq!(def["angle"], json!(45.0));
+    assert_eq!(def["angle"], json!(-45.0));
 }
 
 #[test]
@@ -98,16 +98,16 @@ fn apply_adds_a_stroke_when_missing_and_reaches_into_groups() {
 #[test]
 fn new_brushes_from_params_and_selection() {
     let mut s = session();
-    let r = s.execute("brush.new", &json!({"type": "calligraphic", "name": "Nib", "params": {"angle": 20, "roundness": 30, "size": 8}})).unwrap();
+    let r = s.execute("brush.new", &json!({"kind": "calligraphic", "name": "Nib", "params": {"angle": -20, "roundness": 0.3, "size": 8}})).unwrap();
     assert_eq!(r["name"], "Nib");
     assert_eq!(s.execute("brush.get", &json!({"name": "Nib"})).unwrap()["size"], json!(8.0));
     // Art brushes need art.
     s.select(|_, sel| sel.clear()).unwrap();
-    assert!(s.execute("brush.new", &json!({"type": "art"})).is_err());
+    assert!(s.execute("brush.new", &json!({"kind": "art"})).is_err());
     let a = rect(&mut s, 0.0, 0.0, 40.0, 8.0);
-    let r = s.execute("brush.new", &json!({"type": "art", "name": "Bar"})).unwrap();
+    let r = s.execute("brush.new", &json!({"kind": "art", "name": "Bar"})).unwrap();
     assert_eq!(r["name"], "Bar");
-    let r = s.execute("brush.new", &json!({"type": "pattern"})).unwrap();
+    let r = s.execute("brush.new", &json!({"kind": "pattern"})).unwrap();
     assert_eq!(r["name"], "New Pattern Brush");
     let def = s.execute("brush.get", &json!({"name": "New Pattern Brush"})).unwrap();
     assert!(def["side"].is_object());
@@ -120,7 +120,7 @@ fn new_brushes_from_params_and_selection() {
     assert!((b.width() - 200.0).abs() < 0.5 && (b.height() - 8.0).abs() < 0.5, "{b:?}");
     let _ = a;
     // Undo removes the brush again; the library was not there before.
-    assert!(s.execute("brush.new", &json!({"type": "nope"})).is_err());
+    assert!(s.execute("brush.new", &json!({"kind": "nope"})).is_err());
 }
 
 #[test]
@@ -311,7 +311,7 @@ fn scatter_art_and_pattern_brush_options_update_strokes() {
     let mut s = session();
     // A rectangle as an art brush (straight edges: no flattening between sizes).
     let r = rect(&mut s, 10.0, 200.0, 40.0, 8.0);
-    let bar = s.execute("brush.new", &json!({"type": "art", "name": "Bar", "ids": [r.0]})).unwrap()["name"].as_str().unwrap().to_string();
+    let bar = s.execute("brush.new", &json!({"kind": "art", "name": "Bar", "ids": [r.0]})).unwrap()["name"].as_str().unwrap().to_string();
     let id = line(&mut s);
     select(&mut s, &[id]);
     let edit = |s: &mut Session, name: &str, params: Value| -> f64 {
@@ -321,7 +321,7 @@ fn scatter_art_and_pattern_brush_options_update_strokes() {
         brushed_bounds(s, id).height() / before
     };
     // Art: Width 300 % draws the art three times as wide across the path.
-    let art = json!({"width": 300, "direction": "rightToLeft", "flipAcross": true});
+    let art = json!({"width": 3, "direction": "rightToLeft", "flipAcross": true});
     assert!((edit(&mut s, &bar, art) - 3.0).abs() < 1e-6);
     s.execute("brush.options", &json!({"name": bar, "params": {"scale": {"kind": "betweenGuides", "start": 0.2, "end": 0.6}}})).unwrap();
     let b = s.execute("brush.get", &json!({ "name": bar })).unwrap();
@@ -330,12 +330,12 @@ fn scatter_art_and_pattern_brush_options_update_strokes() {
         (&json!("rightToLeft"), &json!(true), &json!({"kind": "betweenGuides", "start": 0.2, "end": 0.6}))
     );
     // Pattern: Scale 200 % doubles the tiles.
-    assert!((edit(&mut s, "Stitches", json!({"scale": 200, "spacing": 50, "fit": "addSpace", "flipAlong": true})) - 2.0).abs() < 0.05);
+    assert!((edit(&mut s, "Stitches", json!({"scale": 2, "spacing": 0.5, "fit": "addSpace", "flipAlong": true})) - 2.0).abs() < 0.05);
     let b = s.execute("brush.get", &json!({"name": "Stitches"})).unwrap();
-    assert_eq!((&b["spacing"], &b["fit"]), (&json!(50.0), &json!("addSpace")));
+    assert_eq!((&b["spacing"], &b["fit"]), (&json!(0.5), &json!("addSpace")));
     // Scatter: a fixed Size of 200 % doubles the dots; the modes and Hue Shift are kept.
     let key = json!({"model": "rgb", "r": 0.0, "g": 0.0, "b": 0.0});
-    let scatter = json!({"size": [200, 50], "modes": ["fixed", "fixed", "fixed", "random"], "rotationRelativeToPath": true, "colorization": {"kind": "hueShift", "key": key}});
+    let scatter = json!({"size": [2, 0.5], "modes": ["fixed", "fixed", "fixed", "random"], "rotationRelativeToPath": true, "colorization": {"kind": "hueShift", "key": key}});
     assert!((edit(&mut s, "Dots", scatter) - 2.0).abs() < 0.05);
     let b = s.execute("brush.get", &json!({"name": "Dots"})).unwrap();
     assert_eq!(
@@ -343,12 +343,12 @@ fn scatter_art_and_pattern_brush_options_update_strokes() {
         (&json!(["fixed", "fixed", "fixed", "random"]), &json!("hueShift"), &key)
     );
     // Out of range: clamped. Unknown choices: refused, nothing changes.
-    let junk = json!({"size": [1e308, -1e308], "spacing": [0, 1e308], "rotation": [720, -1e9], "scatter": [-1e308, 5]});
+    let junk = json!({"size": [1e308, -1e308], "spacing": [0, 1e308], "rotation": [720, -1e9], "scatter": [-1e308, 0.05]});
     s.execute("brush.options", &json!({"name": "Dots", "params": junk})).unwrap();
     let b = s.execute("brush.get", &json!({"name": "Dots"})).unwrap();
     assert_eq!(
         (&b["size"], &b["spacing"], &b["rotation"], &b["scatter"]),
-        (&json!([10000.0, 1.0]), &json!([1.0, 10000.0]), &json!([180.0, -180.0]), &json!([-1000.0, 5.0]))
+        (&json!([100.0, 0.01]), &json!([0.01, 100.0]), &json!([180.0, -180.0]), &json!([-10.0, 0.05]))
     );
     assert!(brushed_bounds(&s, id).is_finite());
     for (name, bad) in [
@@ -365,7 +365,7 @@ fn scatter_art_and_pattern_brush_options_update_strokes() {
     }
     s.execute("brush.options", &json!({"name": "Chain", "params": {"scale": 1e308, "spacing": -1e308}})).unwrap();
     let b = s.execute("brush.get", &json!({"name": "Chain"})).unwrap();
-    assert_eq!((&b["scale"], &b["spacing"]), (&json!(10000.0), &json!(0.0)));
+    assert_eq!((&b["scale"], &b["spacing"]), (&json!(100.0), &json!(0.0)));
 }
 
 // ---------- symbols ----------
@@ -552,7 +552,7 @@ fn brushed_strokes_and_instances_render() {
 fn brushes_and_symbols_survive_kition_vector_round_trip() {
     let mut s = session();
     make_symbol(&mut s);
-    s.execute("brush.new", &json!({"type": "calligraphic", "name": "Mine", "params": {"size": 7}})).unwrap();
+    s.execute("brush.new", &json!({"kind": "calligraphic", "name": "Mine", "params": {"size": 7}})).unwrap();
     let l = line(&mut s);
     s.execute("brush.apply", &json!({"name": "Mine", "ids": [l.0]})).unwrap();
     let doc = s.doc().unwrap().doc.clone();

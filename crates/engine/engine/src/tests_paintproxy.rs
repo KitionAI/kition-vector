@@ -216,7 +216,7 @@ fn every_selection_change_bumps_the_revision() {
         _ => panic!("not text"),
     };
     let rev = s.doc().unwrap().revision;
-    s.execute("select.font", &json!({"family": family})).unwrap();
+    s.execute("select.font", &json!({"fontFamily": family})).unwrap();
     assert!(s.doc().unwrap().revision > rev);
 }
 
@@ -245,7 +245,7 @@ fn region_paint_and_appearance_items_feed_recent_colours() {
     s.execute("appearance.setItem", &json!({"index": 0, "color": "#0a0b0c"})).unwrap();
     assert_eq!(hexes(&s)[0], "#0a0b0c");
     // Opacity alone doesn't change the recent colours.
-    s.execute("appearance.setItem", &json!({"index": 0, "opacity": 50})).unwrap();
+    s.execute("appearance.setItem", &json!({"index": 0, "opacity": 0.5})).unwrap();
     assert_eq!(hexes(&s).len(), 1);
     s.execute("livePaint.make", &json!({"ids": [id.0]})).unwrap();
     let g = s.doc().unwrap().selection.objects[0];

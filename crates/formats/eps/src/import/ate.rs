@@ -22,6 +22,7 @@ use std::collections::BTreeMap;
 
 use kition_vector_color::{Color, Paint};
 use kition_vector_doc::{CharStyle, Justify, Node, NodeId, NodeKind, ParaStyle, TextKind, TextObject, TextRun};
+use kition_vector_doc::PT_PER_PX;
 use kition_vector_geom::{Affine, PathData, Point, Rect};
 use kurbo::{BezPath, CubicBez, ParamCurve, ParamCurveArclen};
 
@@ -634,6 +635,8 @@ impl Story {
         if text.trim().is_empty() && !threaded {
             return None;
         }
+        // The text document's lengths are points; the drawing's are pixels, 0.75 pt each.
+        let scale = scale / PT_PER_PX;
         let leading = self.lines.windows(2).map(|w| (w[1].1 - w[0].1) * scale).find(|l| l.is_finite() && *l > 0.0);
         let chars: Vec<char> = text.chars().collect();
         let mut runs = vec![];

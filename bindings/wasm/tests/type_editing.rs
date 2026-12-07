@@ -50,7 +50,7 @@ fn text_of(doc: &VectorDocument, id: &Value) -> String {
 #[test]
 fn inspect_reports_the_type_edited_and_its_attributes() {
     let mut doc = VectorDocument::create("type.kvector", 600, 400).unwrap();
-    let id = run(&mut doc, "text.add", json!({ "x": 50, "y": 100, "text": "Hello world", "size": 24 }))["id"].clone();
+    let id = run(&mut doc, "text.add", json!({ "x": 50, "y": 100, "text": "Hello world", "fontSize": 24 }))["id"].clone();
     // Selected, not edited: the whole object's attributes, no caret.
     let shown = typing(&doc);
     assert_eq!(shown["editing"], Value::Null);
@@ -58,7 +58,7 @@ fn inspect_reports_the_type_edited_and_its_attributes() {
     assert_eq!(shown["character"]["size"], json!(24.0));
     assert_eq!(shown["paragraph"]["justify"], "auto");
     // "world" at 36: the object's sizes differ (null, named in `mixed`).
-    run(&mut doc, "text.setRangeStyle", json!({ "id": id, "start": 6, "end": 11, "size": 36 }));
+    run(&mut doc, "text.setRangeStyle", json!({ "id": id, "start": 6, "end": 11, "fontSize": 36 }));
     let shown = typing(&doc);
     assert_eq!(shown["character"]["size"], Value::Null, "{shown}");
     assert!(shown["character"]["mixed"].as_array().unwrap().contains(&json!("size")), "{shown}");
@@ -75,7 +75,7 @@ fn inspect_reports_the_type_edited_and_its_attributes() {
 #[test]
 fn a_selection_tools_double_click_puts_the_caret_where_it_was_clicked() {
     let mut doc = VectorDocument::create("type.kvector", 600, 400).unwrap();
-    let id = run(&mut doc, "text.add", json!({ "x": 50, "y": 100, "text": "Hello world", "size": 24 }))["id"].clone();
+    let id = run(&mut doc, "text.add", json!({ "x": 50, "y": 100, "text": "Hello world", "fontSize": 24 }))["id"].clone();
     doc.select_tool("selection", 1.0).unwrap();
     for action in [PointerAction::Down, PointerAction::Up, PointerAction::Down, PointerAction::Up, PointerAction::DoubleClick] {
         press(&mut doc, action, 70.0, 95.0);
@@ -103,7 +103,7 @@ fn a_selection_tools_double_click_puts_the_caret_where_it_was_clicked() {
 #[test]
 fn a_second_double_click_on_type_just_edited_puts_the_caret_again() {
     let mut doc = VectorDocument::create("type.kvector", 600, 400).unwrap();
-    let id = run(&mut doc, "text.add", json!({ "x": 50, "y": 100, "text": "Hello world", "size": 24 }))["id"].clone();
+    let id = run(&mut doc, "text.add", json!({ "x": 50, "y": 100, "text": "Hello world", "fontSize": 24 }))["id"].clone();
     for round in 0..2 {
         doc.select_tool("selection", 1.0).unwrap();
         for action in [PointerAction::Down, PointerAction::Up, PointerAction::Down, PointerAction::Up, PointerAction::DoubleClick] {
@@ -124,7 +124,7 @@ fn a_second_double_click_on_type_just_edited_puts_the_caret_again() {
 #[test]
 fn an_input_methods_marked_text_shows_in_place_and_its_commit_lands_once() {
     let mut doc = VectorDocument::create("type.kvector", 600, 400).unwrap();
-    let id = run(&mut doc, "text.add", json!({ "x": 50, "y": 100, "text": "AB", "size": 24 }))["id"].clone();
+    let id = run(&mut doc, "text.add", json!({ "x": 50, "y": 100, "text": "AB", "fontSize": 24 }))["id"].clone();
     doc.select_tool("type", 1.0).unwrap();
     press(&mut doc, PointerAction::Down, 52.0, 95.0);
     press(&mut doc, PointerAction::Up, 52.0, 95.0);
@@ -148,7 +148,7 @@ fn an_input_methods_marked_text_shows_in_place_and_its_commit_lands_once() {
 #[test]
 fn a_colour_given_to_selected_characters_colours_only_them() {
     let mut doc = VectorDocument::create("type.kvector", 600, 400).unwrap();
-    let id = run(&mut doc, "text.add", json!({ "x": 50, "y": 100, "text": "Hello world", "size": 24, "color": "#000000" }))["id"].clone();
+    let id = run(&mut doc, "text.add", json!({ "x": 50, "y": 100, "text": "Hello world", "fontSize": 24, "color": "#000000" }))["id"].clone();
     doc.select_tool("type", 1.0).unwrap();
     press(&mut doc, PointerAction::Down, 52.0, 95.0);
     press(&mut doc, PointerAction::Up, 52.0, 95.0);

@@ -10,6 +10,16 @@ use kurbo::{Point, Rect};
 use super::*;
 
 /// Editing data: header comments (crop marks 0 0 200 100), then `body`.
+/// `r`, given in art-space points, in the drawing's pixels (0.75 pt each).
+fn px(r: Rect) -> Rect {
+    Rect::new(r.x0 / 0.75, r.y0 / 0.75, r.x1 / 0.75, r.y1 / 0.75)
+}
+
+/// The same rectangle, but for the rounding of a conversion to pixels.
+fn same(a: Rect, b: Rect) -> bool {
+    [(a.x0, b.x0), (a.y0, b.y0), (a.x1, b.x1), (a.y1, b.y1)].iter().all(|(x, y)| (x - y).abs() < 1e-9)
+}
+
 fn stream(body: &str) -> String {
     format!(
         "%!PS-Adobe-3.0\n%%Creator: test\n%AI5_FileFormat 14.0\n%AI3_Cropmarks: 0 0 200 100\n%%EndComments\n%%BeginProlog\n%%EndProlog\n%%BeginSetup\n%%EndSetup\n{body}\n%%PageTrailer\ngsave annotatepage grestore showpage\n%%Trailer\n%%EOF\n"
@@ -108,16 +118,19 @@ fn paths_colours_and_strokes() {
     assert_eq!(a.len(), 5);
     // y up from the crop marks' top: (0, 0)-(10, 10) is at y 90-100.
     let NodeKind::Path { path, rule, .. } = &a[0].kind else { panic!() };
-    assert_eq!(path.bounds(), Some(Rect::new(0.0, 90.0, 10.0, 100.0)));
+    let b = path.bounds().unwrap();
+    assert!(same(b, px(Rect::new(0.0, 90.0, 10.0, 100.0))), "{b:?}");
     assert!(path.subpaths[0].closed);
     assert_eq!(path.subpaths[0].anchors.len(), 4, "the closing point merges with the first");
     assert_eq!(*rule, kition_vector_geom::FillRule::EvenOdd);
     assert_eq!(fill(&a[0]).color(), Some(Color::rgb(1.0, 0.0, 0.0)));
     let st = a[0].appearance.stroke().unwrap();
-    assert_eq!((st.width, st.cap, st.join, st.miter_limit), (3.0, LineCap::Round, LineJoin::Bevel, 4.0));
+    assert!((st.width - 3.0 / 0.75).abs() < 1e-9, "3 pt in pixels: {}", st.width);
+    assert_eq!((st.cap, st.join, st.miter_limit), (LineCap::Round, LineJoin::Bevel, 4.0));
     assert_eq!(st.paint.color(), Some(Color::rgb(0.0, 0.0, 1.0)));
     let dash = st.dash.clone().unwrap();
-    assert_eq!((dash.pattern, dash.offset), (vec![6.0, 3.0], 1.0));
+    let want = [6.0 / 0.75, 3.0 / 0.75, 1.0 / 0.75];
+    assert!(dash.pattern.len() == 2 && [dash.pattern[0], dash.pattern[1], dash.offset].iter().zip(want).all(|(g, w)| (g - w).abs() < 1e-9), "{dash:?}");
     assert_eq!(fill(&a[1]).color(), Some(Color::cmyk(0.1, 0.2, 0.3, 0.4)));
     assert!(matches!(fill(&a[2]).color(), Some(Color::Gray { k }) if (k - 0.3).abs() < 1e-6));
     assert!(!matches!(&a[2].kind, NodeKind::Path { path, .. } if path.subpaths[0].closed), "F leaves the path open");
@@ -176,7 +189,7 @@ fn patterns_are_pattern_swatches_and_fill_with_them() {
     let subs: Vec<_> = ground.children().unwrap().iter().map(|l| l.name.clone().unwrap_or_default()).collect();
     assert_eq!(subs, ["Lawn", "Paving"]);
     let def = doc.pattern("Dots").unwrap();
-    assert_eq!(def.tile, Rect::new(0.0, -8.0, 8.0, 0.0), "the tile, y down");
+    assert!(same(def.tile, px(Rect::new(0.0, -8.0, 8.0, 0.0))), "the tile, y down: {:?}", def.tile);
     assert_eq!(def.art.len(), 1, "the tile's group");
     let tile_box = &def.art[0].children().unwrap()[0];
     assert_eq!(tile_box.geometric_bounds(), Some(def.tile), "the tile's box is where the tile is");
@@ -187,13 +200,14 @@ fn patterns_are_pattern_swatches_and_fill_with_them() {
     assert_eq!(pattern, "Dots");
     // The tile's top left (0, 8) in art space is (0, 92) on the page (crop marks 100 high); a dot
     // centre (4, 4) is at (4, 96).
-    assert_eq!(xf * Point::ZERO, Point::new(0.0, 92.0));
-    assert_eq!(xf * Point::new(4.0, 4.0), Point::new(4.0, 96.0));
+    assert!((xf * Point::ZERO).distance(Point::new(0.0, 92.0 / 0.75)) < 1e-9, "{xf:?}");
+    // The tile's art is in pixels too: the dot centre is (4, 4) pt.
+    assert!((xf * Point::new(4.0 / 0.75, 4.0 / 0.75)).distance(Point::new(4.0 / 0.75, 96.0 / 0.75)) < 1e-9, "{xf:?}");
     // A stroke with it, scaled twice and moved by (10, 20): the tile's top left is at (10, 36) in
     // art space.
     let paving = &ground.children().unwrap()[1].children().unwrap()[0];
     let Some(Paint::Pattern { xf, .. }) = paving.appearance.stroke().map(|st| st.paint.clone()) else { panic!() };
-    assert_eq!(xf * Point::ZERO, Point::new(10.0, 64.0));
+    assert!((xf * Point::ZERO).distance(Point::new(10.0 / 0.75, 64.0 / 0.75)) < 1e-9, "{xf:?}");
     assert!(s.warnings.is_empty(), "{:?}", s.warnings);
 }
 
@@ -278,7 +292,7 @@ fn gradients() {
     assert!((g.gradient.stops[0].midpoint - 0.4).abs() < 1e-6);
     assert_eq!(g.gradient.stops[1].opacity, 0.5);
     let geom = g.geom.unwrap();
-    assert_eq!((geom.start, geom.end), (Point::new(100.0, 50.0), Point::new(150.0, 50.0)));
+    assert!(geom.start.distance(Point::new(100.0 / 0.75, 50.0 / 0.75)) < 1e-9 && geom.end.distance(Point::new(150.0 / 0.75, 50.0 / 0.75)) < 1e-9, "{geom:?}");
     // The gradient was the one object's.
     assert_eq!(fill(&a[1]).color(), Some(Color::rgb(1.0, 0.0, 0.0)));
 }
@@ -292,16 +306,17 @@ fn artboards() {
     let art_ = rect_path(420.0, -70.0, 470.0, -20.0) + "f\n";
     let doc = read_ok(&format!("{data}{}", layer(&art_))).doc;
     let boards: Vec<_> = doc.artboards.iter().map(|a| (a.name.clone(), a.rect)).collect();
-    assert_eq!(boards, [("One".to_string(), Rect::new(0.0, 0.0, 300.0, 200.0)), ("Artboard 2".to_string(), Rect::new(400.0, 200.0, 600.0, 350.0))]);
+    assert_eq!(boards.iter().map(|b| b.0.as_str()).collect::<Vec<_>>(), ["One", "Artboard 2"]);
+    assert!(same(boards[0].1, px(Rect::new(0.0, 0.0, 300.0, 200.0))) && same(boards[1].1, px(Rect::new(400.0, 200.0, 600.0, 350.0))), "{boards:?}");
     let NodeKind::Path { path, .. } = &art(&doc)[0].kind else { panic!() };
-    assert_eq!(path.bounds(), Some(Rect::new(420.0, 220.0, 470.0, 270.0)));
+    assert!(same(path.bounds().unwrap(), px(Rect::new(420.0, 220.0, 470.0, 270.0))), "{:?}", path.bounds());
     // Without artboards or crop marks: the art size around the template box's centre.
     let old = format!(
         "%!PS-Adobe-3.0\n%AI5_ArtSize: 600 400\n%AI3_TemplateBox: 300.5 199.5 300.5 199.5\n%%EndComments\n{}",
         layer("10 10 m\n20 20 L\nS\n")
     );
     let doc = read(old.as_bytes()).unwrap().doc;
-    assert_eq!(doc.artboards[0].rect, Rect::new(0.0, 0.0, 600.0, 400.0));
+    assert!(same(doc.artboards[0].rect, px(Rect::new(0.0, 0.0, 600.0, 400.0))), "{:?}", doc.artboards[0].rect);
 }
 
 #[test]
@@ -358,8 +373,8 @@ fn images_with_alpha_channels() {
     let (img, xf) = pixels(&doc);
     assert_eq!((img.get_pixel(0, 0).0, img.get_pixel(1, 0).0), ([255, 0, 0, 255], [0, 255, 0, 128]));
     // Pixel space (y down) to the top left at (50, 90) in art space: (50, 10) on the page.
-    assert_eq!(xf * Point::ZERO, Point::new(50.0, 10.0));
-    assert_eq!(xf * Point::new(2.0, 1.0), Point::new(70.0, 20.0));
+    assert!((xf * Point::ZERO).distance(Point::new(50.0 / 0.75, 10.0 / 0.75)) < 1e-9, "{xf:?}");
+    assert!((xf * Point::new(2.0, 1.0)).distance(Point::new(70.0 / 0.75, 20.0 / 0.75)) < 1e-9, "{xf:?}");
     // CMYK and grey.
     let doc = read(&image("[ 1 0 0 1 0 100 ]", (1, 1), ("DeviceCMYK", 4, 0), &[0, 0, 0, 255], 6)).unwrap().doc;
     let px = pixels(&doc).0.get_pixel(0, 0).0;
@@ -498,7 +513,7 @@ fn non_native_art_is_drawn_from_its_pdf_fitted_to_its_bounds() {
     let group = &children[1];
     assert_eq!(group.name.as_deref(), Some(read::NON_NATIVE_ART));
     let bounds = group.geometric_bounds().unwrap();
-    for (got, want) in [(bounds.x0, 122.0), (bounds.y0, 14.0), (bounds.x1, 130.0), (bounds.y1, 26.0)] {
+    for (got, want) in [(bounds.x0, 122.0 / 0.75), (bounds.y0, 14.0 / 0.75), (bounds.x1, 130.0 / 0.75), (bounds.y1, 26.0 / 0.75)] {
         assert!((got - want).abs() < 1e-6, "{bounds:?}");
     }
     let paths = group.children().unwrap();
@@ -509,8 +524,8 @@ fn non_native_art_is_drawn_from_its_pdf_fitted_to_its_bounds() {
     assert!(matches!(&blue, Paint::Solid { color, swatch: None, .. } if color.to_rgba8(1.0) == [0, 0, 255, 255]), "{blue:?}");
     assert!(matches!(&red, Paint::Solid { color, swatch: None, .. } if color.to_rgba8(1.0) == [255, 0, 0, 255]), "{red:?}");
     let (b, r) = (paths[0].geometric_bounds().unwrap(), paths[1].geometric_bounds().unwrap());
-    assert!((b.y0 - 14.0).abs() < 1e-6 && (b.y1 - 20.0).abs() < 1e-6, "blue {b:?}");
-    assert!((r.y0 - 20.0).abs() < 1e-6 && (r.y1 - 26.0).abs() < 1e-6, "red {r:?}");
+    assert!((b.y0 - 14.0 / 0.75).abs() < 1e-6 && (b.y1 - 20.0 / 0.75).abs() < 1e-6, "blue {b:?}");
+    assert!((r.y0 - 20.0 / 0.75).abs() < 1e-6 && (r.y1 - 26.0 / 0.75).abs() < 1e-6, "red {r:?}");
     // Its ids are this document's.
     assert_ne!(group.id, paths[0].id);
     assert_ne!(paths[0].id, paths[1].id);

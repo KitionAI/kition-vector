@@ -25,7 +25,7 @@ const HALF: f64 = kition_vector_doc::SYMBOL_HALF;
 pub fn specs() -> Vec<CommandSpec> {
     vec![
         // ----- brushes -----
-        cmd!(query "brush.list", "Brushes", [], None, "{} → {brushes: [{name, type}], current}", has_doc, brush_list),
+        cmd!(query "brush.list", "Brushes", [], None, "{} → {brushes: [{name, kind}], current}", has_doc, brush_list),
         cmd!(query "brush.get", "Brush Definition", [], None, "{name} → the brush definition (JSON)", has_doc, brush_get),
         cmd!(
             "brush.apply",
@@ -51,7 +51,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "New Brush…",
             [],
             None,
-            "{type: calligraphic|scatter|art|pattern|bristle, name?, params?: {…definition fields}, ids?} new brush; art/scatter/pattern brushes take the selected art (pattern: side tile) unless params give it → {name}",
+            "{kind: calligraphic|scatter|art|pattern|bristle, name?, params?: {…definition fields}, ids?} new brush; art/scatter/pattern brushes take the selected art (pattern: side tile) unless params give it → {name}",
             has_doc,
             brush_new
         ),
@@ -62,7 +62,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Brush Options…",
             [],
             None,
-            "{name, params?: {…fields to change (brush.get shows them; values outside their ranges are clamped). calligraphic: angle −180..180°, roundness 0..100%, size 0..1296 pt, variation: [angle°, roundness%, size pt], modes: [fixed|random|pressure for angle, roundness, size] (pressure goes from value − variation at the lightest pen pressure to value + variation at the heaviest). scatter: size [a, b] 1..10000%, spacing [a, b] 1..10000%, scatter [a, b] −1000..1000%, rotation [a, b] −180..180°, modes: [fixed|random|pressure for size, spacing, scatter, rotation] (fixed: a; random: between a and b; pressure: a at the lightest pen pressure to b at the heaviest), rotationRelativeToPath. art: width 1..1000%, scale: {kind: proportional|stretch|betweenGuides, start, end: 0..1 of the art length}, direction: leftToRight|rightToLeft|topToBottom|bottomToTop, flipAlong, flipAcross. pattern: scale 1..10000%, spacing 0..10000%, fit: stretch|addSpace|approximate, flipAlong, flipAcross. scatter, art and pattern: colorization: {kind: none|tints|tintsAndShades|hueShift, key: colour (hueShift: the art colour that becomes the stroke colour)}}, newName?} edit a brush definition (strokes using it update) → {name}",
+            "{name, params?: {…fields to change (brush.get shows them; values outside their ranges are clamped). calligraphic: angle −180..180° (clockwise), roundness 0..1, size 0..1296 px, variation: [angle°, roundness ratio, size px], modes: [fixed|random|pressure for angle, roundness, size] (pressure goes from value − variation at the lightest pen pressure to value + variation at the heaviest). scatter: size [a, b] 0.01..100, spacing [a, b] 0.01..100, scatter [a, b] −10..10 (ratios), rotation [a, b] −180..180°, modes: [fixed|random|pressure for size, spacing, scatter, rotation] (fixed: a; random: between a and b; pressure: a at the lightest pen pressure to b at the heaviest), rotationRelativeToPath. art: width 0.01..10 (a ratio), scale: {kind: proportional|stretch|betweenGuides, start, end: 0..1 of the art length}, direction: leftToRight|rightToLeft|topToBottom|bottomToTop, flipAlong, flipAcross. pattern: scale 0.01..100, spacing 0..100 (ratios), fit: stretch|addSpace|approximate, flipAlong, flipAcross. scatter, art and pattern: colorization: {kind: none|tints|tintsAndShades|hueShift, key: colour (hueShift: the art colour that becomes the stroke colour)}}, newName?} edit a brush definition (strokes using it update) → {name}",
             has_doc,
             brush_options
         ),
@@ -215,7 +215,7 @@ fn brush_targets(d: &Document, ids: &[NodeId]) -> Vec<NodeId> {
 
 fn brush_list(s: &mut Session, _: &Value) -> Result<Value> {
     let d = &s.doc()?.doc;
-    let list: Vec<Value> = brush::library(d).iter().map(|b| json!({"name": b.name, "type": b.kind.type_id()})).collect();
+    let list: Vec<Value> = brush::library(d).iter().map(|b| json!({"name": b.name, "kind": b.kind.type_id()})).collect();
     Ok(json!({ "brushes": list, "current": brush::current(d) }))
 }
 
@@ -342,7 +342,7 @@ fn save_library(s: &mut Session, label: &str, lib: Vec<Brush>, rename: Option<(S
 
 fn brush_new(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "brush.new";
-    let ty = str_param(p, "type").ok_or_else(|| bad(C, "missing `type`"))?;
+    let ty = str_param(p, "kind").ok_or_else(|| bad(C, "missing `kind`"))?;
     let art_key = match ty {
         "calligraphic" | "bristle" => None,
         "scatter" | "art" => Some("art"),

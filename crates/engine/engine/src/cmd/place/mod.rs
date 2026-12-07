@@ -2,7 +2,7 @@
 //! the clipboard.
 //!
 //! - A raster image becomes one image at 100% of its physical size: its pixels at the resolution
-//!   the file declares ([`fileio::ppi`]; 72 ppi when it declares none), linked to its file with
+//!   the file declares ([`fileio::ppi`]; 96 ppi, a drawing unit a pixel, when it declares none), linked to its file with
 //!   `link` ([`super::links`]).
 //! - An SVG becomes one group of its art; so does a DXF drawing, read with the DXF options
 //!   (`dxf`, [`fileio::dxfimport`]).
@@ -57,7 +57,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Place…",
             ["File"],
             Some("Cmd+Shift+P"),
-            "{path?, name?, dataBase64?, link?: true (a raster image keeps its file's path; a Kition Vector document at path becomes one locked placed document showing artboard `page`, linked to the file and read again when it changes (linkedFile.update; saving it in this app updates it at once), drawn as vectors in every output; false: an editable copy of its art, as from dataBase64; other files are embedded), text?: {characterSet?: \"unicode\" (UTF-8, or UTF-16 with a byte-order mark; other bytes as the platform's 8-bit set) | \"ansi\" (the platform's 8-bit set), platform?: \"windows\" (Windows-1252) | \"mac\" (Mac Roman), removeLineReturns?: false (each block of lines becomes one paragraph; blank lines end paragraphs), removeParagraphReturns?: false (drop blank lines), replaceSpaces?: n (runs of n ≥ 2 spaces become a tab)} (a .txt file, placed as area type filling rect, the replaced object's bounds, or else the artboard less a 36 pt margin), template?: false (onto a new locked template layer below the current layer), replace?: false (swap the one selected object, keeping its stacking place and transform; no at/rect), at?: [x, y] centre (default: the first artboard's centre), rect?: [x, y, width, height] (fit inside, aspect kept; wins over at), page?: 1 (PDF/.ai page, or a native document's artboard), crop?: \"crop\" (clipped to that page or artboard, default) | \"bounding\" (the art's bounds) | \"art\" | \"trim\" | \"bleed\" | \"media\" (a PDF page's boxes), password? (an encrypted PDF), dxf?: {…the DXF options of file.open} (a .dxf drawing: fit fills the artboard under at, else the first; fitted or uncentred art lands with its drawing's artboard on that artboard, else it is centred on at)} → {ids, name, format, linked, width, height, warnings}. Raster images come in at 100% of their physical size (the file's ppi, else 72); SVG, DXF, PDF/.ai, EMF/WMF (clipped to the picture's frame), EPS (clipped to its bounding box; as file.open reads it) and native documents as one group, with the images, symbols, patterns and swatches they use. The file comes by path, or by name and dataBase64. One undo step; selects what it placed (unless on a template layer); never touches the clipboard",
+            "{path?, name?, dataBase64?, link?: true (a raster image keeps its file's path; a Kition Vector document at path becomes one locked placed document showing artboard `page`, linked to the file and read again when it changes (linkedFile.update; saving it in this app updates it at once), drawn as vectors in every output; false: an editable copy of its art, as from dataBase64; other files are embedded), text?: {characterSet?: \"unicode\" (UTF-8, or UTF-16 with a byte-order mark; other bytes as the platform's 8-bit set) | \"ansi\" (the platform's 8-bit set), platform?: \"windows\" (Windows-1252) | \"mac\" (Mac Roman), removeLineReturns?: false (each block of lines becomes one paragraph; blank lines end paragraphs), removeParagraphReturns?: false (drop blank lines), replaceSpaces?: n (runs of n ≥ 2 spaces become a tab)} (a .txt file, placed as area type filling rect, the replaced object's bounds, or else the artboard less a 36 px margin), template?: false (onto a new locked template layer below the current layer), replace?: false (swap the one selected object, keeping its stacking place and transform; no at/rect), at?: [x, y] centre (default: the first artboard's centre), frame?: {x, y, width, height} (fit inside, aspect kept; wins over at), page?: 1 (PDF/.ai page, or a native document's artboard), crop?: \"crop\" (clipped to that page or artboard, default) | \"bounding\" (the art's bounds) | \"art\" | \"trim\" | \"bleed\" | \"media\" (a PDF page's boxes), password? (an encrypted PDF), dxf?: {…the DXF options of file.open} (a .dxf drawing: fit fills the artboard under at, else the first; fitted or uncentred art lands with its drawing's artboard on that artboard, else it is centred on at)} → {ids, name, format, linked, width, height, warnings}. Raster images come in at 100% of their physical size (the file's ppi, else 96); SVG, DXF, PDF/.ai, EMF/WMF (clipped to the picture's frame), EPS (clipped to its bounding box; as file.open reads it) and native documents as one group, with the images, symbols, patterns and swatches they use. The file comes by path, or by name and dataBase64. One undo step; selects what it placed (unless on a template layer); never touches the clipboard",
             has_doc,
             place
         ),
@@ -66,7 +66,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Placed File Info",
             [],
             None,
-            "{path?, name?, dataBase64?, page?, crop?, password?, thumbnail?: px} what file.place would place, without placing it → {name, format, width, height (pt at 100%), pixelWidth?, pixelHeight?, ppi?: [x, y], colorMode?: RGB|Grayscale|CMYK (raster images), warnings, thumbnailBase64?: PNG of at most `thumbnail` (≤ 512) px on its longer side}. The file comes by path, or by name and dataBase64",
+            "{path?, name?, dataBase64?, page?, crop?, password?, thumbnail?: px} what file.place would place, without placing it → {name, format, width, height (px at 100%), pixelWidth?, pixelHeight?, ppi?: [x, y], colorMode?: RGB|Grayscale|CMYK (raster images), warnings, thumbnailBase64?: PNG of at most `thumbnail` (≤ 512) px on its longer side}. The file comes by path, or by name and dataBase64",
             always,
             info
         ),
@@ -125,10 +125,12 @@ struct Loaded {
     board: Option<Rect>,
 }
 
-/// Points per pixel of a raster image at the resolution it declares (72 ppi when none).
-pub(crate) fn pt_per_px(ppi: Option<(f64, f64)>) -> (f64, f64) {
-    let (x, y) = ppi.unwrap_or((72.0, 72.0));
-    (72.0 / x, 72.0 / y)
+/// Drawing units (CSS pixels) per pixel of a raster image at the resolution it declares (96 ppi,
+/// one unit a pixel, when none).
+pub(crate) fn units_per_px(ppi: Option<(f64, f64)>) -> (f64, f64) {
+    use kition_vector_doc::PX_PER_IN;
+    let (x, y) = ppi.unwrap_or((PX_PER_IN, PX_PER_IN));
+    (PX_PER_IN / x, PX_PER_IN / y)
 }
 
 /// The file `p` names, read into placeable art; a DXF drawing's Fit to Artboard fills `board`
@@ -180,7 +182,7 @@ fn load(p: &Value, cmd: &str, board: Option<Rect>) -> Result<Loaded> {
     }
     if format.raster {
         let img = fileio::raster_image(&src.bytes)?;
-        let (sx, sy) = pt_per_px(img.ppi);
+        let (sx, sy) = units_per_px(img.ppi);
         let natural = Rect::new(0.0, 0.0, img.width as f64 * sx, img.height as f64 * sy);
         let link = src.path.map(|path| super::links::link_info(path, &src.bytes));
         return Ok(Loaded { name, format, art: Art::Image(img), natural, warnings: vec![], link, board: None });
@@ -270,7 +272,7 @@ fn art_of<'a>(nodes: impl Iterator<Item = &'a Arc<Node>>) -> Vec<Node> {
 fn build(d: &mut Document, l: Loaded, link: Option<LinkInfo>) -> Node {
     let mut node = match l.art {
         Art::Image(img) => {
-            let (sx, sy) = pt_per_px(img.ppi);
+            let (sx, sy) = units_per_px(img.ppi);
             super::links::store_image(d, &img.key, img.blob, link.is_some());
             let im = ImageObject {
                 key: img.key,
@@ -308,11 +310,10 @@ fn transformed(mut node: Node, m: Affine) -> Node {
 
 /// `[x, y, width, height]` with a positive size.
 fn rect_param(p: &Value) -> Result<Option<Rect>> {
-    let Some(v) = p.get("rect") else { return Ok(None) };
-    // All four or nothing: a malformed entry dropped would shift the others ([0, "bad", 10, 40, 50]).
-    match finite_numbers(v) {
-        Some([x, y, w, h]) if w > 0.0 && h > 0.0 => Ok(Some(Rect::new(x, y, x + w, y + h))),
-        _ => Err(bad(PLACE, "rect must be [x, y, width, height] with a positive width and height")),
+    match crate::cmd::frame_param(p, "frame", PLACE)? {
+        None => Ok(None),
+        Some(r) if r.width() > 0.0 && r.height() > 0.0 => Ok(Some(r)),
+        Some(_) => Err(bad(PLACE, "frame must be {x, y, width, height} with a positive width and height")),
     }
 }
 
@@ -330,7 +331,7 @@ fn at_param(p: &Value) -> Result<Option<Point>> {
 /// `image_xf`); other objects keep their centre.
 fn replace_xf(d: &Document, old: &Node, natural: Rect, image_xf: bool) -> Affine {
     if image_xf && let NodeKind::Image(im) = &old.kind {
-        let (sx, sy) = pt_per_px(d.images.get(&im.key).and_then(|b| fileio::ppi::resolution(&b.bytes)));
+        let (sx, sy) = units_per_px(d.images.get(&im.key).and_then(|b| fileio::ppi::resolution(&b.bytes)));
         let full = Affine::scale_non_uniform(sx, sy);
         let centre = full * Point::new(im.width as f64 / 2.0, im.height as f64 / 2.0);
         if im.xf.determinant().abs() > 1e-12 {
@@ -548,7 +549,7 @@ fn info(_: &mut Session, p: &Value) -> Result<Value> {
         "warnings": std::mem::take(&mut l.warnings),
     });
     if let Art::Image(img) = &l.art {
-        let (x, y) = img.ppi.unwrap_or((72.0, 72.0));
+        let (x, y) = img.ppi.unwrap_or((kition_vector_doc::PX_PER_IN, kition_vector_doc::PX_PER_IN));
         out["pixelWidth"] = json!(img.width);
         out["pixelHeight"] = json!(img.height);
         out["ppi"] = json!([x, y]);
@@ -570,9 +571,9 @@ pub(crate) fn image_info(s: &mut Session, p: &Value) -> Result<Value> {
     };
     let n = st.doc.node(id).ok_or(EngineError::NoNode(id))?;
     let NodeKind::Image(im) = &n.kind else { return Err(bad(C, format!("object {} is not an image", id.0))) };
-    // Effective resolution: 72 pt per inch over the points one pixel spans along each axis.
+    // Effective resolution: 96 drawing units per inch over the units one pixel spans along each axis.
     let [a, b, c, d, ..] = im.xf.as_coeffs();
-    let ppi = |x: f64, y: f64| Some(x.hypot(y)).filter(|l| *l > 1e-12).map_or(0.0, |l| 72.0 / l);
+    let ppi = |x: f64, y: f64| Some(x.hypot(y)).filter(|l| *l > 1e-12).map_or(0.0, |l| kition_vector_doc::PX_PER_IN / l);
     let size = n.geometric_bounds().unwrap_or_default();
     Ok(json!({
         "id": id.0,

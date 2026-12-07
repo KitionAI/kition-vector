@@ -162,7 +162,7 @@ fn a_font_named_by_another_of_its_names_is_copied() {
     let dir = Folder::new("package-alias");
     let mut s = poster(&dir);
     // The bundled Semibold by its PostScript name, as an SVG or a PDF can name it.
-    run(&mut s, "text.add", json!({"x": 10, "y": 80, "text": "Alias", "font": "SourceSans3-Semibold"}));
+    run(&mut s, "text.add", json!({"x": 10, "y": 80, "text": "Alias", "fontFamily": "SourceSans3-Semibold"}));
     let r = run(&mut s, "file.package", json!({}));
     assert_eq!((r["fonts"].as_u64(), r["skippedFonts"].clone()), (Some(2), json!([])), "{}", r["skippedFonts"]);
     let zip = unzip(&kition_vector_format::base64_decode(r["dataBase64"].as_str().unwrap()).unwrap());
@@ -178,7 +178,7 @@ fn a_substituted_style_names_the_style_shown() {
     let mut s = poster(&dir);
     // No Source Sans 3 has a Black Wide, bundled or installed: its closest style stands in, and
     // that style's file is copied.
-    run(&mut s, "text.add", json!({"x": 10, "y": 80, "text": "Heavy", "font": "Source Sans 3", "style": "Black Wide"}));
+    run(&mut s, "text.add", json!({"x": 10, "y": 80, "text": "Heavy", "fontFamily": "Source Sans 3", "fontStyle": "Black Wide"}));
     let r = run(&mut s, "file.package", json!({}));
     assert_eq!(r["skippedFonts"], json!([]));
     let zip = unzip(&kition_vector_format::base64_decode(r["dataBase64"].as_str().unwrap()).unwrap());

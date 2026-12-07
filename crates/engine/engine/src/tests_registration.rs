@@ -135,7 +135,7 @@ fn trim_marks_cover_every_artboard_and_take_the_japanese_style() {
     // At the top-left corner of the first artboard: horizontal lines at y = 0 and y = -bleed.
     let ys: Vec<f64> = lines[..4].iter().filter_map(|l| l.path_data().and_then(|p| p.bounds())).filter(|b| b.height() < 1e-9).map(|b| b.y0).collect();
     assert_eq!(ys.len(), 2);
-    assert!(ys.iter().any(|y| y.abs() < 1e-9) && ys.iter().any(|y| (y + 3.0 * 72.0 / 25.4).abs() < 1e-6), "{ys:?}");
+    assert!(ys.iter().any(|y| y.abs() < 1e-9) && ys.iter().any(|y| (y + 3.0 * 96.0 / 25.4).abs() < 1e-6), "{ys:?}");
     // An explicit style wins over the preference.
     let r = run(&mut s, "object.addTrimMarks", json!({"style": "roman"}));
     assert_eq!(node(&s, NodeId(r["ids"][0].as_u64().unwrap())).children().unwrap().len(), 8);

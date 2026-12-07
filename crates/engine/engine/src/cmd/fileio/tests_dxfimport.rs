@@ -114,7 +114,7 @@ fn leaves(s: &Session) -> Vec<Node> {
     out
 }
 
-const MM: f64 = 72.0 / 25.4;
+const MM: f64 = 96.0 / 25.4;
 
 #[test]
 fn document_open_reads_a_dxf_drawing() {
@@ -140,7 +140,7 @@ fn document_open_takes_the_dxf_options() {
     open(&mut s, &plan(), json!({"dxf": {"fit": true, "mergeLayers": true}})).unwrap();
     assert_eq!(layer_names(&s), ["Layer 1"]);
     let board = s.doc().unwrap().doc.artboards[0].rect;
-    assert_eq!((board.width(), board.height()), (792.0, 612.0), "fitted to a landscape letter page");
+    assert_eq!((board.width(), board.height()), (1056.0, 816.0), "fitted to a landscape letter page");
     open(&mut s, &plan(), json!({"dxf": {"unit": "cm", "scale": 1}})).unwrap();
     let board = s.doc().unwrap().doc.artboards[0].rect;
     assert!((board.width() - 200.0 * MM * 10.0).abs() < 1e-6, "1 cm = 1 unit: {board:?}");
@@ -156,7 +156,7 @@ fn dxf_info_lists_layouts_layers_and_units() {
     let mut s = Session::new();
     let r = s.execute("file.dxfInfo", &json!({"dataBase64": b64(&plan())})).unwrap();
     assert_eq!(r["version"], "2000");
-    assert_eq!(r["units"], "Millimeters");
+    assert_eq!(r["units"], "millimeters");
     assert_eq!(r["layouts"], json!(["Model", "Layout1"]));
     assert_eq!(r["layers"], json!(["Walls", "Notes"]));
     assert_eq!((r["unit"].as_str(), r["scale"].as_f64()), (Some("Millimeters"), Some(1.0)));

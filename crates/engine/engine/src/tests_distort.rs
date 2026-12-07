@@ -235,11 +235,11 @@ fn grid(s: &Session) -> PerspectiveGrid {
 fn grid_show_and_plane_are_view_state() {
     let mut s = session();
     let n = undo_len(&s);
-    assert_eq!(s.execute("perspective.grid.show", &json!({})).unwrap(), json!({"visible": true}));
+    assert_eq!(s.execute("perspective.grid.show", &json!({})).unwrap(), json!({"hidden": false}));
     s.execute("perspective.plane.set", &json!({"plane": "ground"})).unwrap();
     assert_eq!(grid(&s).plane, Plane::Ground);
     assert_eq!(undo_len(&s), n);
-    assert_eq!(s.execute("perspective.grid.show", &json!({})).unwrap(), json!({"visible": false}));
+    assert_eq!(s.execute("perspective.grid.show", &json!({})).unwrap(), json!({"hidden": true}));
     assert!(s.execute("perspective.plane.set", &json!({"plane": "up"})).is_err());
     let ov = s.overlays(ViewInfo::default());
     assert!(ov.is_empty(), "hidden grid draws nothing with the selection tool");
@@ -256,13 +256,13 @@ fn the_grid_hides_while_a_perspective_tool_is_chosen() {
         s.select_tool(tool, v).unwrap();
         assert!(s.overlays(v).len() > 20, "{tool}");
         let n = undo_len(&s);
-        assert_eq!(s.execute("perspective.grid.show", &json!({})).unwrap(), json!({"visible": false}));
+        assert_eq!(s.execute("perspective.grid.show", &json!({})).unwrap(), json!({"hidden": true}));
         assert!(s.overlays(v).is_empty(), "{tool}: the hidden grid still draws");
         assert_eq!(undo_len(&s), n);
         // Choosing the tool again shows it again.
         s.select_tool(tool, v).unwrap();
         assert!(s.overlays(v).len() > 20, "{tool}");
-        s.execute("perspective.grid.show", &json!({"visible": false})).unwrap();
+        s.execute("perspective.grid.show", &json!({"hidden": true})).unwrap();
         s.select_tool("selection", v).unwrap();
     }
 }
@@ -274,7 +274,7 @@ fn a_hidden_grid_stays_hidden_back_from_a_temporary_tool() {
     let mut s = session();
     let v = ViewInfo::default();
     s.select_tool("perspectiveGrid", v).unwrap();
-    s.execute("perspective.grid.show", &json!({"visible": false})).unwrap();
+    s.execute("perspective.grid.show", &json!({"hidden": true})).unwrap();
     s.switch_tool("selection", v).unwrap();
     s.switch_tool("perspectiveGrid", v).unwrap();
     assert!(s.overlays(v).is_empty());

@@ -37,7 +37,7 @@ mod tiff;
 pub use import::{Imported, ai_alone, family_style, import, import_with, is_loss, layered_ai};
 pub use print::{PrintJob, PrintPage, print};
 
-use kition_vector_doc::Document;
+use kition_vector_doc::{Document, PT_PER_PX};
 use kition_vector_geom::{Point, Rect};
 
 /// The PostScript language level the file needs.
@@ -185,7 +185,7 @@ pub struct EpsOutput {
 }
 
 /// The `%%BoundingBox` of `region` with PostScript's origin at document point `origin`: whole
-/// points enclosing it, y up (`[llx, lly, urx, ury]`).
+/// points enclosing it, y up (`[llx, lly, urx, ury]`), the drawing's pixels at 0.75 pt each.
 pub fn bounding_box(region: Rect, origin: Point) -> [i64; 4] {
     let [x0, y0, x1, y1] = hires_box(region, origin);
     [x0.floor() as i64, y0.floor() as i64, x1.ceil() as i64, y1.ceil() as i64]
@@ -194,12 +194,12 @@ pub fn bounding_box(region: Rect, origin: Point) -> [i64; 4] {
 /// The `%%HiResBoundingBox` of `region` (see [`bounding_box`]).
 fn hires_box(region: Rect, origin: Point) -> [f64; 4] {
     let r = region.abs();
-    [r.x0 - origin.x, origin.y - r.y1, r.x1 - origin.x, origin.y - r.y0]
+    [r.x0 - origin.x, origin.y - r.y1, r.x1 - origin.x, origin.y - r.y0].map(|v| v * PT_PER_PX)
 }
 
 /// The document rect a preview must show: the whole-point [`bounding_box`], which it covers.
 pub fn preview_rect(region: Rect, origin: Point) -> Rect {
-    let [x0, y0, x1, y1] = bounding_box(region, origin).map(|v| v as f64);
+    let [x0, y0, x1, y1] = bounding_box(region, origin).map(|v| v as f64 / PT_PER_PX);
     Rect::new(origin.x + x0, origin.y - y1, origin.x + x1, origin.y - y0)
 }
 
@@ -290,8 +290,9 @@ fn document(o: &EpsOptions, setup: &str, body: &str, custom: &[(String, [f32; 4]
         s.push_str("end\n");
     }
     s.push_str("%%EndSetup\n%%Page: 1 1\nVCdict begin\nq\n");
-    // Document space (y down) onto the page (y up from the origin).
-    let _ = writeln!(s, "[1 0 0 -1 {} {}] cm", ps::num(-o.origin.x), ps::num(o.origin.y));
+    // Document space (y down, pixels) onto the page (y up from the origin, points).
+    let k = PT_PER_PX;
+    let _ = writeln!(s, "[{} 0 0 -{} {} {}] cm", ps::num(k), ps::num(k), ps::num(-o.origin.x * k), ps::num(o.origin.y * k));
     s.push_str(body);
     s.push_str("Q\nend\nshowpage\n%%PageTrailer\n%%Trailer\n");
     if let Some(native) = o.native.as_deref() {

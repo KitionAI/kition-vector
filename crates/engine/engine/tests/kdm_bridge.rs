@@ -150,7 +150,7 @@ fn one_command_one_transaction_reproduces_in_a_peer() {
         ("reparent", |s| {
             let a = named(doc(s), "A");
             let notes = doc(s).layers[1].id.0;
-            s.execute("layer.move", &json!({"ids": [a], "target": notes})).unwrap();
+            s.execute("layer.move", &json!({"ids": [a], "to": notes})).unwrap();
         }),
         ("bring to front", |s| {
             let a = named(doc(s), "A");
@@ -703,7 +703,7 @@ fn random_command(s: &mut Session, rng: &mut Rng) -> String {
             let _ = s.execute("select.set", &json!({"ids": pick(rng).into_iter().collect::<Vec<_>>()}));
             ("arrange.ungroup", json!({}))
         }
-        8 => ("layer.move", json!({"ids": pick(rng).into_iter().collect::<Vec<_>>(), "target": layer(rng)})),
+        8 => ("layer.move", json!({"ids": pick(rng).into_iter().collect::<Vec<_>>(), "to": layer(rng)})),
         9 => {
             let _ = s.execute("select.set", &json!({"ids": pick(rng).into_iter().collect::<Vec<_>>()}));
             ("arrange.bringToFront", json!({}))

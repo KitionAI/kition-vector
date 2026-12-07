@@ -20,7 +20,7 @@ fn run(s: &mut Session, id: &str, p: Value) -> Value {
 
 /// Selected point type "Stroke" with a 1 pt red character stroke.
 fn stroked_text(s: &mut Session) -> NodeId {
-    let id = NodeId(run(s, "text.add", json!({"x": 20, "y": 100, "text": "Stroke", "size": 48}))["id"].as_u64().unwrap());
+    let id = NodeId(run(s, "text.add", json!({"x": 20, "y": 100, "text": "Stroke", "fontSize": 48}))["id"].as_u64().unwrap());
     run(s, "select.set", json!({ "ids": [id.0] }));
     run(s, "paint.setStroke", json!({"color": "#ff0000"}));
     id
@@ -37,7 +37,7 @@ fn text(s: &Session, id: NodeId) -> TextObject {
 fn stroke_options_on_type_style_every_run_and_add_no_object_stroke() {
     let mut s = session();
     let id = stroked_text(&mut s);
-    run(&mut s, "text.setRangeStyle", json!({"id": id.0, "start": 0, "end": 2, "size": 60}));
+    run(&mut s, "text.setRangeStyle", json!({"id": id.0, "start": 0, "end": 2, "fontSize": 60}));
     assert_eq!(text(&s, id).runs.len(), 2);
     let undo = s.doc().unwrap().history.undo.len();
     run(&mut s, "stroke.set", json!({"weight": 3, "join": "round", "cap": "round", "miterLimit": 4, "dash": [6, 2]}));

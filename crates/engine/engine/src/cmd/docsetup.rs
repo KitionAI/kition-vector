@@ -17,7 +17,7 @@ pub fn specs() -> Vec<CommandSpec> {
         "Document Setup",
         [],
         None,
-        "{units?: \"Points\"|\"Inches\"|\"Millimeters\"|…, bleed?: pt (all sides)|[top, bottom, left, right]|{top?, bottom?, left?, right?} (0–72 pt), outlineImages?: bool (show images in Outline mode), highlightSubstitutedFonts?: bool, highlightSubstitutedGlyphs?: bool, gridSize?: \"small\"|\"medium\"|\"large\", gridColors?: \"Light\"|\"Medium\"|\"Dark\"|\"Red\"|\"Orange\"|\"Green\"|\"Blue\"|\"Purple\"|[colour, colour] (transparency grid; the first is also the paper colour), simulatePaper?: bool, flattenerPreset?: \"High Resolution\"|\"Medium Resolution\"|\"Low Resolution\"|a saved preset (flattener.presets.list), discardWhiteOverprint?: bool, language?: \"English: USA\"|\"German\"|\"French\"|… (also picks its quotes), quotes?: {double?: \"“”\", single?: \"‘’\"} (beside a language: only if they differ from the current ones), typographersQuotes?: bool (typed straight quotes become the document's quotes), superscript?: {size?: %, position?: %}, subscript?: {size?: %, position?: %}, smallCapsSize?: %, exportText?: \"editable\"|\"appearance\" (SVG text as text or as outlines), backgroundContents?: \"transparent\"|\"white\" (white: raster exports are white behind the art)} change the document setup in one undo step; no params → the current setup",
+        "{units?: \"points\"|\"inches\"|\"millimeters\"|… (the display units, as file.setUnits), bleed?: pt (all sides)|[top, bottom, left, right]|{top?, bottom?, left?, right?} (0–96 px), outlineImages?: bool (show images in Outline mode), highlightSubstitutedFonts?: bool, highlightSubstitutedGlyphs?: bool, gridSize?: \"small\"|\"medium\"|\"large\", gridColors?: \"Light\"|\"Medium\"|\"Dark\"|\"Red\"|\"Orange\"|\"Green\"|\"Blue\"|\"Purple\"|[colour, colour] (transparency grid; the first is also the paper colour), simulatePaper?: bool, flattenerPreset?: \"High Resolution\"|\"Medium Resolution\"|\"Low Resolution\"|a saved preset (flattener.presets.list), discardWhiteOverprint?: bool, language?: \"English: USA\"|\"German\"|\"French\"|… (also picks its quotes), quotes?: {double?: \"“”\", single?: \"‘’\"} (beside a language: only if they differ from the current ones), typographersQuotes?: bool (typed straight quotes become the document's quotes), superscript?: {size?: ratio, position?: ratio}, subscript?: {size?: ratio, position?: ratio}, smallCapsSize?: ratio (of the type size), exportText?: \"editable\"|\"appearance\" (SVG text as text or as outlines), backgroundContents?: \"transparent\"|\"white\" (white: raster exports are white behind the art)} change the document setup in one undo step; no params → the current setup",
         has_doc,
         setup
     )]
@@ -28,7 +28,7 @@ pub(crate) fn setup_json(d: &Document) -> Value {
     let s = &d.setup;
     let pair = |p: [char; 2]| p.iter().collect::<String>();
     json!({
-        "units": d.units.label(),
+        "units": d.units.key(),
         "bleed": s.bleed,
         "outlineImages": s.outline_images,
         "highlightSubstitutedFonts": s.highlight_substituted_fonts,
@@ -44,7 +44,7 @@ pub(crate) fn setup_json(d: &Document) -> Value {
         "typographersQuotes": s.typographers_quotes,
         "superscript": s.superscript,
         "subscript": s.subscript,
-        "smallCapsSize": s.small_caps_size,
+        "smallCapsSize": kition_vector_doc::stored::percent::to_fraction(s.small_caps_size),
         "exportText": s.export_text.id(),
         "backgroundContents": s.background.id(),
     })
@@ -98,13 +98,14 @@ fn flag(k: &str, v: &Value) -> Result<bool> {
     v.as_bool().ok_or_else(|| bad(C, format!("{k} must be true or false")))
 }
 
-fn percent(k: &str, v: &Value, min: f64, max: f64) -> Result<f64> {
-    v.as_f64().filter(|x| (min..=max).contains(x)).ok_or_else(|| bad(C, format!("{k} must be a number from {min} to {max}")))
+/// A ratio from `min` to `max` (1 = 100%), as the percent the engine keeps.
+fn ratio(k: &str, v: &Value, min: f64, max: f64) -> Result<f64> {
+    v.as_f64().filter(|x| (min..=max).contains(x)).map(kition_vector_doc::stored::percent::from_fraction).ok_or_else(|| bad(C, format!("{k} must be a ratio from {min} to {max}")))
 }
 
 fn apply(s: &mut DocSetup, units: &mut kition_vector_doc::Unit, k: &str, v: &Value, saved: &[FlattenerPreset]) -> Result<()> {
     match k {
-        "units" => *units = v.as_str().and_then(kition_vector_doc::Unit::named).ok_or_else(|| bad(C, "unknown units"))?,
+        "units" => *units = v.as_str().and_then(|k| kition_vector_doc::Unit::ALL.into_iter().find(|u| u.key() == k)).ok_or_else(|| bad(C, "unknown units (points, picas, inches, millimeters, centimeters, pixels, feetInches, meters, yards or feet)"))?,
         "bleed" => s.bleed = bleed_param(v, s.bleed, C)?,
         "outlineImages" => s.outline_images = flag(k, v)?,
         "highlightSubstitutedFonts" => s.highlight_substituted_fonts = flag(k, v)?,
@@ -126,7 +127,7 @@ fn apply(s: &mut DocSetup, units: &mut kition_vector_doc::Unit, k: &str, v: &Val
         "typographersQuotes" => s.typographers_quotes = flag(k, v)?,
         "superscript" => s.superscript = script_param(k, v, s.superscript)?,
         "subscript" => s.subscript = script_param(k, v, s.subscript)?,
-        "smallCapsSize" => s.small_caps_size = percent(k, v, 1.0, 200.0)?,
+        "smallCapsSize" => s.small_caps_size = ratio(k, v, 0.01, 2.0)?,
         "exportText" => s.export_text = v.as_str().and_then(ExportText::parse).ok_or_else(|| bad(C, "exportText must be editable or appearance"))?,
         "backgroundContents" => s.background = background_param(v, C)?,
         // Read-only values `file.setup` reports.
@@ -161,10 +162,10 @@ pub(crate) fn background_param(v: &Value, cmd: &str) -> Result<Background> {
     v.as_str().and_then(Background::parse).ok_or_else(|| bad(cmd, "backgroundContents must be transparent or white"))
 }
 
-/// `pt` (every side), `[top, bottom, left, right]` or `{top?, bottom?, left?, right?}`.
+/// `px` (every side), `[top, bottom, left, right]` or `{top?, bottom?, left?, right?}`.
 pub(crate) fn bleed_param(v: &Value, current: [f64; 4], cmd: &str) -> Result<[f64; 4]> {
     let side = |x: &Value| x.as_f64().filter(|b| (0.0..=MAX_BLEED).contains(b));
-    let err = || bad(cmd, format!("bleed must be 0–{MAX_BLEED} pt: a number, [top, bottom, left, right] or {{top, bottom, left, right}}"));
+    let err = || bad(cmd, format!("bleed must be 0–{MAX_BLEED} px: a number, [top, bottom, left, right] or {{top, bottom, left, right}}"));
     match v {
         Value::Number(_) => side(v).map(|b| [b; 4]).ok_or_else(err),
         Value::Array(a) if a.len() == 4 => {
@@ -228,8 +229,8 @@ fn script_param(k: &str, v: &Value, mut m: ScriptMetrics) -> Result<ScriptMetric
     let o = v.as_object().ok_or_else(|| bad(C, format!("{k} must be {{size?, position?}}")))?;
     for (key, x) in o {
         match key.as_str() {
-            "size" => m.size = percent(&format!("{k}.size"), x, 1.0, 500.0)?,
-            "position" => m.position = percent(&format!("{k}.position"), x, -500.0, 500.0)?,
+            "size" => m.size = ratio(&format!("{k}.size"), x, 0.01, 5.0)?,
+            "position" => m.position = ratio(&format!("{k}.position"), x, -5.0, 5.0)?,
             _ => return Err(bad(C, format!("unknown {k} key `{key}` (size, position)"))),
         }
     }
@@ -294,7 +295,7 @@ fn restamp_scripts(d: &mut Document) {
             *v = serde_json::to_value(position_in(&setup, p)).unwrap_or(Value::Null);
         }
         if let Some(v) = def.attrs.get_mut("smallCaps").filter(|v| v.is_number()) {
-            *v = json!(setup.small_caps_size);
+            *v = json!(kition_vector_doc::stored::percent::to_fraction(setup.small_caps_size));
         }
     }
 }

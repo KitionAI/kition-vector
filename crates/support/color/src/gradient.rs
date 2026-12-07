@@ -458,9 +458,12 @@ fn rebase_point(p: Point, from: Rect, to: Rect) -> Point {
 pub struct GradientPaint {
     pub gradient: Gradient,
     /// None = fit to the object's bounds at `angle` each render (fresh gradients behave like this).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    /// Stored as `geometry`.
+    #[serde(default, rename = "geometry", skip_serializing_if = "Option::is_none")]
     pub geom: Option<GradientGeom>,
-    #[serde(default)]
+    /// Degrees counter-clockwise on the y-down page; stored in the shared direction (from x+ toward
+    /// y+, clockwise on the page): the same number with its sign turned.
+    #[serde(default, with = "clockwise")]
     pub angle: f64,
     /// Name of the gradient swatch, if linked.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -469,6 +472,19 @@ pub struct GradientPaint {
     /// the object's box each render, coloured along the stops).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub freeform: Option<Freeform>,
+}
+
+/// An angle kept counter-clockwise, stored clockwise (its sign turned).
+mod clockwise {
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+    pub(super) fn serialize<S: Serializer>(a: &f64, s: S) -> Result<S::Ok, S::Error> {
+        (0.0 - *a).serialize(s)
+    }
+
+    pub(super) fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<f64, D::Error> {
+        f64::deserialize(d).map(|a| 0.0 - a)
+    }
 }
 
 impl GradientPaint {

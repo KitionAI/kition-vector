@@ -302,7 +302,7 @@ fn all_images(d: &Document) -> Vec<&ImageBlob> {
     keys.iter().filter_map(|k| d.images.get(k)).collect()
 }
 
-/// A document with CMYK image `blob` of `w` × `h` pixels placed 40 pt wide.
+/// A document with CMYK image `blob` of `w` × `h` pixels placed 40 px wide.
 fn image_doc(blob: ImageBlob, w: u32, h: u32) -> Document {
     let mut d = Document::new_with_mode(100.0, 100.0, ColorMode::Cmyk);
     d.images.insert("img".into(), blob);
@@ -357,7 +357,7 @@ fn the_output_settings_convert_cmyk_images_and_compression_recompresses_them_in_
     // Resampled: fewer pixels, the same inks.
     let jpg = ImageBlob::new("image/jpeg", cmyk_jpeg(&flat(ink, 64 * 64), 64, 64));
     let d = image_doc(jpg, 64, 64);
-    let s = json!({"compression": {"color": {"downsample": "bicubic", "ppi": 72.0, "abovePpi": 100.0}}});
+    let s = json!({"compression": {"color": {"downsample": "bicubic", "ppi": 96.0, "abovePpi": 128.0}}});
     let out = export_with_report(&d, &opts(s)).unwrap();
     let w = written(&out.bytes);
     assert_eq!((w[0].space.as_str(), w[0].width), ("DeviceCMYK", 40), "{w:?}");

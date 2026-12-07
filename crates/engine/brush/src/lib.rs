@@ -32,6 +32,21 @@ pub const DOC_KEY: &str = "brushes";
 /// Key of the current brush name (used by the Paintbrush tool) in `Document::unknown`.
 pub const CURRENT_KEY: &str = "currentBrush";
 
+/// A Calligraphic brush's `[angle, roundness, size]` variation, stored with the roundness (a
+/// percent) as a ratio.
+mod variation {
+    use kition_vector_doc::stored::percent;
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+    pub(super) fn serialize<S: Serializer>(v: &[f64; 3], s: S) -> Result<S::Ok, S::Error> {
+        [v[0], percent::to_fraction(v[1]), v[2]].serialize(s)
+    }
+
+    pub(super) fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<[f64; 3], D::Error> {
+        <[f64; 3]>::deserialize(d).map(|[a, r, z]| [a, percent::from_fraction(r), z])
+    }
+}
+
 /// A named brush.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -126,13 +141,17 @@ impl Colorization {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Calligraphic {
-    /// Nib angle in degrees, counter-clockwise from horizontal.
+    /// Nib angle in degrees, counter-clockwise from horizontal (stored clockwise: x+ toward y+).
+    #[serde(with = "kition_vector_doc::stored::clockwise")]
     pub angle: f64,
-    /// Minor/major axis ratio in percent (1..=100).
+    /// Minor/major axis ratio in percent (1..=100), stored as a ratio.
+    #[serde(with = "kition_vector_doc::stored::percent")]
     pub roundness: f64,
     /// Nib diameter in points.
     pub size: f64,
-    /// How far angle (°), roundness (%) and size (pt) vary each way, as [`Self::modes`] say.
+    /// How far angle (°), roundness (%) and size vary each way, as [`Self::modes`] say (stored with
+    /// the roundness as a ratio).
+    #[serde(with = "variation")]
     pub variation: [f64; 3],
     /// How angle, roundness and size vary. `None` (brushes saved before there were modes): Random
     /// where the variation is non-zero, else Fixed — see [`Calligraphic::modes`].
@@ -203,11 +222,14 @@ impl Variation {
 #[serde(rename_all = "camelCase", default)]
 pub struct Scatter {
     pub art: Node,
-    /// Size range in percent of the art.
+    /// Size range in percent of the art (stored as ratios).
+    #[serde(with = "kition_vector_doc::stored::percent_pair")]
     pub size: (f64, f64),
-    /// Spacing range in percent of the (scaled) art width.
+    /// Spacing range in percent of the (scaled) art width (stored as ratios).
+    #[serde(with = "kition_vector_doc::stored::percent_pair")]
     pub spacing: (f64, f64),
-    /// Perpendicular offset range in percent of the (scaled) art height.
+    /// Perpendicular offset range in percent of the (scaled) art height (stored as ratios).
+    #[serde(with = "kition_vector_doc::stored::percent_pair")]
     pub scatter: (f64, f64),
     /// Rotation range in degrees.
     pub rotation: (f64, f64),
@@ -283,7 +305,8 @@ pub struct ArtBrush {
     pub art: Node,
     pub direction: Direction,
     pub scale: ArtScale,
-    /// Width in percent.
+    /// Width in percent (stored as a ratio).
+    #[serde(with = "kition_vector_doc::stored::percent")]
     pub width: f64,
     pub flip_along: bool,
     pub flip_across: bool,
@@ -336,8 +359,10 @@ pub struct PatternBrush {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub end: Option<Node>,
     /// Scale in percent.
+    #[serde(with = "kition_vector_doc::stored::percent")]
     pub scale: f64,
     /// Space between tiles in percent of the tile width.
+    #[serde(with = "kition_vector_doc::stored::percent")]
     pub spacing: f64,
     pub fit: PatternFit,
     pub flip_along: bool,
@@ -394,14 +419,19 @@ pub struct Bristle {
     /// Brush size in points.
     pub size: f64,
     /// Bristle length in percent (25..300) — longer bristles start/end more raggedly.
+    #[serde(with = "kition_vector_doc::stored::percent")]
     pub length: f64,
     /// Density in percent (1..100) — number of strands.
+    #[serde(with = "kition_vector_doc::stored::percent")]
     pub density: f64,
     /// Thickness in percent (1..100) — strand width.
+    #[serde(with = "kition_vector_doc::stored::percent")]
     pub thickness: f64,
     /// Paint opacity in percent (1..100).
+    #[serde(with = "kition_vector_doc::stored::percent")]
     pub opacity: f64,
     /// Stiffness in percent (1..100) — how straight strands follow the path.
+    #[serde(with = "kition_vector_doc::stored::percent")]
     pub stiffness: f64,
 }
 

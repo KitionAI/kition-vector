@@ -310,13 +310,13 @@ impl TypeTool {
     /// New type's family, style and size (`text.add`'s), where they were set.
     fn new_type_style(&self, params: &mut Value) {
         if let Some(font) = &self.new_font {
-            params["font"] = json!(font);
+            params["fontFamily"] = json!(font);
         }
         if let Some(style) = &self.new_style {
-            params["style"] = json!(style);
+            params["fontStyle"] = json!(style);
         }
         if let Some(size) = self.new_size {
-            params["size"] = json!(size);
+            params["fontSize"] = json!(size);
         }
     }
 

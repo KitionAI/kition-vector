@@ -88,11 +88,11 @@ pub struct PageSummary {
     /// The ink of a separation.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ink: Option<String>,
-    /// The page size in points.
+    /// The page size in pixels (the drawing's unit; the written page is 0.75 pt each).
     pub width: f64,
     pub height: f64,
     pub orientation: Orientation,
-    /// Horizontal and vertical scale in percent.
+    /// Horizontal and vertical scale as ratios (1: 100%).
     pub scale: [f64; 2],
     /// Document space → the page (pt, y down from its top-left corner): where the art lands,
     /// turned and mirrored as it prints.
@@ -278,7 +278,7 @@ pub fn preview(doc: &Document, set: &PrintSettings) -> Result<PrintPreview, PdfE
                 width: l.size.0,
                 height: l.size.1,
                 orientation: l.orientation,
-                scale: [l.scale.0 * 100.0, l.scale.1 * 100.0],
+                scale: [l.scale.0, l.scale.1],
                 transform: (l.view * l.place).as_coeffs(),
                 area: [l.area.x0, l.area.y0, l.area.x1, l.area.y1],
                 trim: [l.page_trim.x0, l.page_trim.y0, l.page_trim.x1, l.page_trim.y1],
@@ -291,9 +291,9 @@ pub fn preview(doc: &Document, set: &PrintSettings) -> Result<PrintPreview, PdfE
 /// One sheet of a laid-out job, ready for a writer (PDF here, PostScript in the EPS writer).
 #[derive(Clone, Debug)]
 pub struct PlannedSheet {
-    /// The page size in points.
+    /// The page size in pixels (the drawing's unit); a writer writes it at 0.75 pt each.
     pub size: (f64, f64),
-    /// The TrimBox and BleedBox, in page space (y down from the top-left corner).
+    /// The TrimBox and BleedBox, in page space (pixels, y down from the top-left corner).
     pub trim: Rect,
     pub bleed: Rect,
     /// Drawing space → page space.

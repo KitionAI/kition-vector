@@ -59,7 +59,7 @@ fn pages_changed_elsewhere_open_as_artwork_with_a_warning() {
     let mut s = rich();
     let pdf = b64(&s.execute("file.export", &json!({"format": "pdf", "compression": {"compressText": false}})).unwrap());
     // Another app changes the artboard's height (300 × 200 pt).
-    let edited = patched(&pdf, b"/MediaBox[0 0 300 200]", b"/MediaBox[0 0 300 201]");
+    let edited = patched(&pdf, b"/MediaBox[0 0 225 150]", b"/MediaBox[0 0 225 151]");
     let r = open(&mut s, "edited.pdf", &edited);
     assert_eq!((&r["warnings"][0], &r["restored"]), (&json!(load::EDITING_STALE), &json!(false)), "{r}");
     assert!(s.doc().unwrap().doc.symbols.is_empty(), "plain import: no symbols");

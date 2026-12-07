@@ -21,7 +21,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Shaper",
             [],
             None,
-            "{points: [[x,y]…], ids?: [id…] (default: nearby art), tolerance?: pt (4)} interior scribbles remove fills; scribbles through several regions merge with the origin fill; ending outside removes fills and boundary strokes; outside scribbles erase stroke pieces. Originals remain editable → {id, regions, strokes}",
+            "{points: [[x,y]…], ids?: [id…] (default: nearby art), tolerance?: px (4)} interior scribbles remove fills; scribbles through several regions merge with the origin fill; ending outside removes fills and boundary strokes; outside scribbles erase stroke pieces. Originals remain editable → {id, regions, strokes}",
             has_doc,
             scribble
         ),

@@ -29,7 +29,7 @@ impl MarkSettings {
 }
 
 impl PdfSettings {
-    /// The bleed of `doc`'s pages, `[top, bottom, left, right]` in points: the document's (Document
+    /// The bleed of `doc`'s pages, `[top, bottom, left, right]` in pixels: the document's (Document
     /// Setup; one read from a file is kept to 0–[`MAX_BLEED`]) with Use Document Bleed, else the
     /// settings' own.
     pub fn bleed_of(&self, doc: &Document) -> [f64; 4] {
@@ -38,7 +38,7 @@ impl PdfSettings {
 }
 
 impl BleedSettings {
-    /// The bleed of `doc`'s pages, `[top, bottom, left, right]` in points: the document's with
+    /// The bleed of `doc`'s pages, `[top, bottom, left, right]` in pixels: the document's with
     /// [`Self::use_document`] (kept to 0–[`MAX_BLEED`]), else these values.
     pub fn of(&self, doc: &Document) -> [f64; 4] {
         if self.use_document { doc.setup.bleed.map(|b| if b.is_finite() { b.clamp(0.0, MAX_BLEED) } else { 0.0 }) } else { self.values() }

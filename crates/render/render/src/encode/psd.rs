@@ -311,7 +311,7 @@ impl File {
         // No colour mode data.
         out.extend(0u32.to_be_bytes());
         // Image resources: the resolution (16.16 fixed point, pixels per inch shown in inches), the profile.
-        let ppi = if self.ppi.is_finite() && self.ppi > 0.0 { self.ppi } else { 72.0 };
+        let ppi = if self.ppi.is_finite() && self.ppi > 0.0 { self.ppi } else { kition_vector_doc::PX_PER_IN };
         let fixed = (ppi.min(30_000.0) * 65536.0).round() as u32;
         let res = [fixed.to_be_bytes(), [0, 1, 0, 1], fixed.to_be_bytes(), [0, 1, 0, 1]].concat();
         let mut resources = vec![];

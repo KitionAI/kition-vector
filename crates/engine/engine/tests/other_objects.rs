@@ -42,7 +42,7 @@ fn select(s: &mut Session, ids: &[NodeId]) {
 }
 
 fn point_text(s: &mut Session, x: f64, text: &str) -> NodeId {
-    id(&s.execute("text.add", &json!({"x": x, "y": 100, "size": 12, "text": text})).unwrap())
+    id(&s.execute("text.add", &json!({"x": x, "y": 100, "fontSize": 12, "text": text})).unwrap())
 }
 
 fn group_of(s: &mut Session, ids: &[NodeId]) -> NodeId {
@@ -272,7 +272,7 @@ fn flatten_transparency_refuses_a_layer_id() {
     let mut s = session();
     let a = rect(&mut s, 0.0, 0.0, 100.0, 100.0);
     let b = rect(&mut s, 50.0, 50.0, 100.0, 100.0);
-    s.execute("transparency.set", &json!({"ids": [b.0], "opacity": 50})).unwrap();
+    s.execute("transparency.set", &json!({"ids": [b.0], "opacity": 0.5})).unwrap();
     let l = layer(&s);
     let r = s.execute("object.flattenTransparency", &json!({"ids": [l.0]}));
     assert!(r.is_err(), "a layer is refused, not read as all its art: {r:?}");
@@ -437,7 +437,7 @@ fn set_format_on_a_layer_formats_the_text_inside() {
 #[test]
 fn fit_headline_on_a_group_fits_the_area_type_inside() {
     let mut s = session();
-    let t = id(&s.execute("text.add", &json!({"x": 0, "y": 0, "text": "Hi", "size": 12, "area": {"width": 300, "height": 100}})).unwrap());
+    let t = id(&s.execute("text.add", &json!({"x": 0, "y": 0, "text": "Hi", "fontSize": 12, "area": {"width": 300, "height": 100}})).unwrap());
     let r = rect(&mut s, 500.0, 0.0, 10.0, 10.0);
     let g = group_of(&mut s, &[t, r]);
     let out = s.execute("text.fitHeadlineSelection", &json!({"ids": [g.0]}));

@@ -181,11 +181,12 @@ export function GradientSection({ info }: { info: VectorInfo }) {
               <PanelNumber
                 label="∠"
                 title={t('dialog.angle')}
-                value={Math.round(draft.angle * 100) / 100}
+                // The engine's angle is clockwise; the field shows it counter-clockwise.
+                value={Math.round(0 - draft.angle * 100) / 100}
                 unit="°"
                 decimals={2}
-                onSet={(angle) => edit({ angle })}
-                onScrub={(angle, final) => (final ? void live.commit('paint.editGradient', { stroke, angle }) : live.set('paint.editGradient', { stroke, angle }))}
+                onSet={(angle) => edit({ angle: 0 - angle })}
+                onScrub={(angle, final) => (final ? void live.commit('paint.editGradient', { stroke, angle: 0 - angle }) : live.set('paint.editGradient', { stroke, angle: 0 - angle }))}
                 onScrubCancel={() => void live.cancel()}
                 testId="vector-gradient-angle"
               />

@@ -23,7 +23,7 @@ fn circle_symbol(s: &mut Session, name: &str, d: f64) {
 }
 
 fn text(s: &mut Session, t: &str) -> NodeId {
-    let r = s.execute("text.add", &json!({"x": 100, "y": 100, "text": t, "size": 20})).unwrap();
+    let r = s.execute("text.add", &json!({"x": 100, "y": 100, "text": t, "fontSize": 20})).unwrap();
     NodeId(r["id"].as_u64().unwrap())
 }
 

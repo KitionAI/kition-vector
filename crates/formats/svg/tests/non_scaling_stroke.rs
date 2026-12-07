@@ -59,10 +59,10 @@ fn widths_and_dashes_are_in_screen_pixels_past_the_view_box() {
     assert!(close(w, 2.0) && dash == Some(vec![6.0, 3.0]), "{w} {dash:?}");
     assert!(close(stroke(&d, "ring").0, 4.0));
 
-    // In a root sized in millimetres a CSS pixel is 0.75 pt.
+    // In a root sized in millimetres a CSS pixel is still one pixel of the drawing.
     let mm = svg.replace(r#"width="200" height="100""#, r#"width="200mm" height="100mm""#);
     let (d, _) = import_with_report(&mm).unwrap();
-    assert!(close(stroke(&d, "box").0, 1.5), "a 2 px stroke is 1.5 pt: {:?}", stroke(&d, "box"));
+    assert!(close(stroke(&d, "box").0, 2.0), "a 2 px stroke stays 2 px: {:?}", stroke(&d, "box"));
 }
 
 #[test]

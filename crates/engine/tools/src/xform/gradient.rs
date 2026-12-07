@@ -387,7 +387,7 @@ impl GradientTool {
                 // The pointer's distance across the bar, as a fraction of the radius.
                 let across = Annotator::with(*geom, &[]).project(p).1.abs();
                 let mut params = Self::geom_params(cx, geom.start, geom.end);
-                params["aspect"] = json!(across / geom.length().max(1e-12) * 100.0);
+                params["aspect"] = json!(across / geom.length().max(1e-12));
                 ("paint.setGradientGeom", params)
             }
             Grab::Stop { index, from, copy } => {

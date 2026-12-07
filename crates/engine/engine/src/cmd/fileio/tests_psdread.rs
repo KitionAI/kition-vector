@@ -161,7 +161,7 @@ fn the_resolution_resource_sizes_the_placed_image() {
     s.execute("file.new", &json!({"width": 200, "height": 200})).unwrap();
     let r = s.execute("file.place", &json!({"name": "photo.psd", "dataBase64": kition_vector_format::base64_encode(&f)})).unwrap();
     assert!(
-        (r["width"].as_f64().unwrap() - 72.0).abs() < 0.01 && (r["height"].as_f64().unwrap() - 36.0).abs() < 0.01,
+        (r["width"].as_f64().unwrap() - 96.0).abs() < 0.01 && (r["height"].as_f64().unwrap() - 48.0).abs() < 0.01,
         "an inch by half an inch: {r}"
     );
 }
@@ -176,7 +176,7 @@ fn art() -> Session {
     s.execute("edit.deselectAll", &json!({})).unwrap();
     s.execute("paint.setFill", &json!({"color": "#0000ff"})).unwrap();
     s.execute("shape.rectangle", &json!({"x": 40, "y": 0, "width": 20, "height": 40})).unwrap();
-    s.execute("transparency.set", &json!({"opacity": 50})).unwrap();
+    s.execute("transparency.set", &json!({"opacity": 0.5})).unwrap();
     s
 }
 

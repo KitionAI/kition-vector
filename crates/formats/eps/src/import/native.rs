@@ -29,7 +29,7 @@ use std::borrow::Cow;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use kition_vector_doc::{AppearanceItem, Document, Node, NodeId, NodeKind};
+use kition_vector_doc::{AppearanceItem, Document, Node, NodeId, NodeKind, PT_PER_PX};
 use kition_vector_geom::{Affine, Point, Rect, Vec2};
 
 use super::Imported;
@@ -92,8 +92,8 @@ fn collect_slots(nodes: &[Arc<Node>], shown: bool, out: &mut Vec<SlotInfo>) {
     }
 }
 
-/// How far from a text object's own extent the strokes drawn around it reach (points).
-const OUTLINE_REACH: f64 = 6.0;
+/// How far from a text object's own extent the strokes drawn around it reach (pixels: 6 pt).
+const OUTLINE_REACH: f64 = 6.0 / PT_PER_PX;
 
 /// Does `n` look like part of a text object's outline: a path with a stroke, inside `around`?
 fn outlines(n: &Node, around: Rect) -> bool {
@@ -105,10 +105,11 @@ fn outlines(n: &Node, around: Rect) -> bool {
         })
 }
 
-/// How far apart (points) the baselines of two text nodes may be for them to be on one line.
-const SAME_LINE: f64 = 0.5;
+/// How far apart (pixels: half a point) the baselines of two text nodes may be for them to be on
+/// one line.
+const SAME_LINE: f64 = 0.5 / PT_PER_PX;
 
-/// Where `n`'s baseline lies across the direction it runs in (points), if it is text.
+/// Where `n`'s baseline lies across the direction it runs in (pixels), if it is text.
 fn baseline(n: &Node) -> Option<f64> {
     let NodeKind::Text(t) = &n.kind else { return None };
     let [a, b, _, _, e, f] = t.xf.as_coeffs();
@@ -283,9 +284,9 @@ fn fill_slots(
     }
 }
 
-/// How far, in points, the page's type may be from where the file's text document puts it for the
-/// two to be the same type.
-const SAME_PLACE: f64 = 0.75;
+/// How far, in pixels (0.75 pt), the page's type may be from where the file's text document puts it
+/// for the two to be the same type.
+const SAME_PLACE: f64 = 0.75 / PT_PER_PX;
 
 /// Its letters and digits, which is what is compared of type (the page may spell a mark another way).
 fn letters(s: &str) -> String {
@@ -803,11 +804,11 @@ fn build(data: &[u8], visible: Option<&Document>, page: Page, outlined: bool) ->
             Page::Artboard => artboard.ok_or("its editing data doesn't say where its artboard is")?,
         };
         let page_rect = visible.artboards.first().map(|a| a.rect).ok_or("it has no page")?;
-        if (art_box.width() - page_rect.width()).abs() > 0.5 || (art_box.height() - page_rect.height()).abs() > 0.5 {
+        // The page's area in the layers' document (pixels), and the page's type moved there.
+        let rect = to_doc.transform_rect_bbox(art_box);
+        if (rect.width() - page_rect.width()).abs() > 0.5 || (rect.height() - page_rect.height()).abs() > 0.5 {
             return Err("its editing data is for a different page".into());
         }
-        // The page's area in the layers' document, and the page's type moved there.
-        let rect = to_doc.transform_rect_bbox(art_box);
         let shift = Affine::translate(Vec2::new(rect.x0 - page_rect.x0, rect.y0 - page_rect.y0));
         for l in &visible.layers {
             if let Some(c) = l.children() {
@@ -968,8 +969,8 @@ fn prune_unseen(frame: &Frame<'_>, view: &mut PageView, doc: &mut Document) -> u
     removed
 }
 
-/// How far (points) the art the layers print may reach past a page that holds it all.
-const PAST_THE_PAGE: f64 = 1.0;
+/// How far (pixels: 1 pt) the art the layers print may reach past a page that holds it all.
+const PAST_THE_PAGE: f64 = 1.0 / PT_PER_PX;
 
 /// Do the layers' art and the page's own look alike (where the page holds all the art that prints,
 /// also round it)? An error says they don't; `Ok` has the note to give when they differ a little.

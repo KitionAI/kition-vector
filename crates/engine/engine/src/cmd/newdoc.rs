@@ -16,7 +16,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "New Document Presets",
             [],
             None,
-            "{category?: \"Recent\"|\"Saved\"|\"Mobile\"|\"Web\"|\"Print\"|\"Film & Video\"|\"Art & Illustration\"|\"Branding\"|\"Social\"} the New Document presets by category (Recent: the last sizes used; Saved: the user's presets) → {categories: [{name, presets: [{name, size: \"1920 × 1080 px\", width: pt, height: pt, units, orientation, artboards, artboardLayout: {layout, columns, spacing, rightToLeft}, bleed, backgroundContents, colorMode, rasterEffectsPpi, previewMode}]}]}; file.new {preset: name} starts from one",
+            "{category?: \"recent\"|\"saved\"|\"mobile\"|\"web\"|\"print\"|\"filmAndVideo\"|\"artAndIllustration\"|\"branding\"|\"social\"} the New Document presets by category (recent: the last sizes used; saved: the user's presets) → {categories: [{name, presets: [{name, size: \"1920 × 1080 px\", width: px, height: px, units: \"pixels\"|\"points\"|\"millimeters\"|…, orientation, artboards, artboardLayout: {layout, columns, spacing, rightToLeft}, bleed, backgroundContents, colorMode, rasterEffectsPpi, previewMode}]}]}; file.new {preset: name} starts from one",
             always,
             list
         ),
@@ -109,7 +109,7 @@ impl PreviewMode {
 pub struct DocSettings {
     /// The preset's name.
     pub name: String,
-    /// Artboard size in points.
+    /// Artboard size in pixels (the drawing's unit).
     pub width: f64,
     pub height: f64,
     pub units: Unit,
@@ -117,11 +117,11 @@ pub struct DocSettings {
     pub layout: ArtboardLayout,
     /// Columns of a grid layout.
     pub columns: u32,
-    /// Space between artboards, points.
+    /// Space between artboards, pixels.
     pub spacing: f64,
     /// Change to Right-to-Left Layout: the first artboard at the right.
     pub right_to_left: bool,
-    /// Top, bottom, left, right, points.
+    /// Top, bottom, left, right, pixels.
     pub bleed: [f64; 4],
     pub background: Background,
     pub color_mode: ColorMode,
@@ -133,9 +133,9 @@ impl Default for DocSettings {
     fn default() -> Self {
         Self {
             name: "Letter".into(),
-            width: 612.0,
-            height: 792.0,
-            units: Unit::Points,
+            width: 816.0,
+            height: 1056.0,
+            units: Unit::Pixels,
             artboards: 1,
             layout: ArtboardLayout::GridByRow,
             columns: 0,
@@ -144,7 +144,7 @@ impl Default for DocSettings {
             bleed: [0.0; 4],
             background: Background::Transparent,
             color_mode: ColorMode::Rgb,
-            raster_effects_ppi: 72.0,
+            raster_effects_ppi: 96.0,
             preview_mode: PreviewMode::Default,
         }
     }
@@ -153,7 +153,7 @@ impl Default for DocSettings {
 /// Most artboards a new document can have.
 pub const MAX_ARTBOARDS: u32 = 1000;
 /// Raster effects resolutions New Document offers: (ppi, label).
-pub const RASTER_PPI: [(f64, &str); 3] = [(72.0, "Screen (72 ppi)"), (150.0, "Medium (150 ppi)"), (300.0, "High (300 ppi)")];
+pub const RASTER_PPI: [(f64, &str); 3] = [(96.0, "Screen (96 ppi)"), (150.0, "Medium (150 ppi)"), (300.0, "High (300 ppi)")];
 
 impl DocSettings {
     /// The columns a grid actually uses (0 or more than the artboards: one row).
@@ -185,7 +185,7 @@ impl DocSettings {
             "size": self.size_label(),
             "width": self.width,
             "height": self.height,
-            "units": self.units.label(),
+            "units": self.units.key(),
             "orientation": self.orientation(),
             "artboards": self.artboards,
             "artboardLayout": {"layout": self.layout.id(), "columns": self.grid_columns(), "spacing": self.spacing, "rightToLeft": self.right_to_left},
@@ -203,13 +203,13 @@ impl DocSettings {
             let u = u.as_str().unwrap_or("");
             self.units = Unit::named(u).ok_or_else(|| bad(cmd, format!("unknown units `{u}`")))?;
         }
-        // Numbers are points; strings may carry their unit ("210 mm"), else the document's.
+        // Numbers are pixels; strings may carry their unit ("210 mm"), else the document's.
         let length = |k: &str, units: Unit| -> Result<Option<f64>> {
             match p.get(k) {
                 None | Some(Value::Null) => Ok(None),
                 Some(Value::Number(n)) => Ok(n.as_f64()),
                 Some(Value::String(s)) => units.parse(s).map(Some).ok_or_else(|| bad(cmd, format!("{k}: can't read `{s}` as a length"))),
-                Some(_) => Err(bad(cmd, format!("{k} must be a number (pt) or a length such as \"210 mm\""))),
+                Some(_) => Err(bad(cmd, format!("{k} must be a number (px) or a length such as \"210 mm\""))),
             }
         };
         if let Some(w) = length("width", self.units)? {
@@ -251,7 +251,7 @@ impl DocSettings {
             self.raster_effects_ppi = v
                 .as_f64()
                 .filter(|r| (1.0..=2400.0).contains(r))
-                .ok_or_else(|| bad(cmd, "rasterEffectsPpi must be 1–2400 (72 screen, 150 medium, 300 high)"))?;
+                .ok_or_else(|| bad(cmd, "rasterEffectsPpi must be 1–2400 (96 screen, 150 medium, 300 high)"))?;
         }
         if let Some(m) = p.get("previewMode").filter(|v| !v.is_null()) {
             self.preview_mode = m.as_str().and_then(PreviewMode::parse).ok_or_else(|| bad(cmd, "previewMode must be default, pixel or overprint"))?;
@@ -286,7 +286,7 @@ impl DocSettings {
                     self.spacing = v
                         .as_f64()
                         .filter(|s| (0.0..=MAX_SPACING).contains(s))
-                        .ok_or_else(|| bad(cmd, format!("artboardLayout.spacing must be 0–{MAX_SPACING} pt")))?
+                        .ok_or_else(|| bad(cmd, format!("artboardLayout.spacing must be 0–{MAX_SPACING} px")))?
                 }
                 "rightToLeft" => self.right_to_left = v.as_bool().ok_or_else(|| bad(cmd, "artboardLayout.rightToLeft must be true or false"))?,
                 _ => return Err(bad(cmd, format!("unknown artboardLayout key `{k}` (layout, columns, spacing, rightToLeft)"))),
@@ -329,9 +329,9 @@ impl DocSettings {
     }
 }
 
-/// Largest artboard side `file.new` accepts, points.
+/// Largest artboard side `file.new` accepts, pixels.
 const MAX_SIDE: f64 = 16383.0 * 10.0;
-/// Largest artboard spacing, points.
+/// Largest artboard spacing, pixels.
 const MAX_SPACING: f64 = 1.0e5;
 
 pub fn color_mode_id(m: ColorMode) -> &'static str {
@@ -384,7 +384,7 @@ pub(crate) fn grid_origins_rc(
 }
 
 /// The built-in presets: (category, presets as (name, width, height, units)), with the category's
-/// colour mode and raster effects resolution. Sizes in `units` (converted to points on use).
+/// colour mode and raster effects resolution. Sizes in `units` (converted to pixels on use).
 type Category = (&'static str, ColorMode, f64, &'static [(&'static str, f64, f64, Unit)]);
 
 const PX: Unit = Unit::Pixels;
@@ -394,9 +394,9 @@ const IN: Unit = Unit::Inches;
 
 pub const CATEGORIES: &[Category] = &[
     (
-        "Mobile",
+        "mobile",
         ColorMode::Rgb,
-        72.0,
+        96.0,
         &[
             ("Phone 390×844", 390.0, 844.0, PX),
             ("Phone 393×852", 393.0, 852.0, PX),
@@ -414,9 +414,9 @@ pub const CATEGORIES: &[Category] = &[
         ],
     ),
     (
-        "Web",
+        "web",
         ColorMode::Rgb,
-        72.0,
+        96.0,
         &[
             ("Web 1920×1080", 1920.0, 1080.0, PX),
             ("Web 1600×900", 1600.0, 900.0, PX),
@@ -427,7 +427,7 @@ pub const CATEGORIES: &[Category] = &[
         ],
     ),
     (
-        "Print",
+        "print",
         ColorMode::Cmyk,
         300.0,
         &[
@@ -442,9 +442,9 @@ pub const CATEGORIES: &[Category] = &[
         ],
     ),
     (
-        "Film & Video",
+        "filmAndVideo",
         ColorMode::Rgb,
-        72.0,
+        96.0,
         &[
             ("HDTV 1080p", 1920.0, 1080.0, PX),
             ("HDTV 720p", 1280.0, 720.0, PX),
@@ -455,7 +455,7 @@ pub const CATEGORIES: &[Category] = &[
         ],
     ),
     (
-        "Art & Illustration",
+        "artAndIllustration",
         ColorMode::Rgb,
         300.0,
         &[
@@ -467,7 +467,7 @@ pub const CATEGORIES: &[Category] = &[
         ],
     ),
     (
-        "Branding",
+        "branding",
         ColorMode::Cmyk,
         300.0,
         &[
@@ -481,9 +481,9 @@ pub const CATEGORIES: &[Category] = &[
         ],
     ),
     (
-        "Social",
+        "social",
         ColorMode::Rgb,
-        72.0,
+        96.0,
         &[
             ("Social Square Post 1080×1080", 1080.0, 1080.0, PX),
             ("Social Portrait Post 1080×1350", 1080.0, 1350.0, PX),
@@ -500,7 +500,7 @@ pub const CATEGORIES: &[Category] = &[
 
 /// The category tabs in order: Recent, Saved, then the built-in categories.
 pub fn category_names() -> impl Iterator<Item = &'static str> {
-    ["Recent", "Saved"].into_iter().chain(CATEGORIES.iter().map(|c| c.0))
+    ["recent", "saved"].into_iter().chain(CATEGORIES.iter().map(|c| c.0))
 }
 
 /// The built-in presets of one category: screen sizes in pixels, the others in `general`
@@ -509,8 +509,8 @@ fn builtin(c: &Category, general: Unit) -> impl Iterator<Item = DocSettings> + '
     let (_, color_mode, ppi, presets) = *c;
     presets.iter().map(move |&(name, w, h, units)| DocSettings {
         name: name.into(),
-        width: units.to_pt(w),
-        height: units.to_pt(h),
+        width: units.to_px(w),
+        height: units.to_px(h),
         units: if units == Unit::Pixels { units } else { general },
         color_mode,
         raster_effects_ppi: ppi,
@@ -520,10 +520,10 @@ fn builtin(c: &Category, general: Unit) -> impl Iterator<Item = DocSettings> + '
 
 /// The presets of the category `name` (any case), or None for no such category.
 pub fn category(s: &Session, name: &str) -> Option<Vec<DocSettings>> {
-    if name.eq_ignore_ascii_case("Recent") {
+    if name.eq_ignore_ascii_case("recent") {
         return Some(s.prefs.recent_new_docs.clone());
     }
-    if name.eq_ignore_ascii_case("Saved") {
+    if name.eq_ignore_ascii_case("saved") {
         return Some(s.prefs.new_doc_presets.clone());
     }
     CATEGORIES.iter().find(|c| c.0.eq_ignore_ascii_case(name)).map(|c| builtin(c, s.default_units()).collect())

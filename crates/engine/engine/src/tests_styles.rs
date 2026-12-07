@@ -50,7 +50,7 @@ fn linked(s: &mut Session, name: &str) -> Vec<u64> {
 fn styles_carry_opacity_and_blend_through_a_save() {
     let mut s = session();
     let a = rect(&mut s, 10.0);
-    run(&mut s, "transparency.set", json!({"item": null, "opacity": 50, "blend": "multiply", "knockout": true}));
+    run(&mut s, "transparency.set", json!({"item": null, "opacity": 0.5, "blend": "multiply", "knockout": true}));
     run(&mut s, "graphicStyle.new", json!({"name": "Half"}));
     let g = style(&s, "Half");
     assert_eq!((g.opacity, g.blend, g.knockout), (0.5, BlendMode::Multiply, Knockout::On));
@@ -60,7 +60,7 @@ fn styles_carry_opacity_and_blend_through_a_save() {
     assert_eq!((nb.opacity, nb.blend, nb.knockout), (0.5, BlendMode::Multiply, Knockout::On));
     let l = run(&mut s, "graphicStyle.list", json!({}));
     let half = l["styles"].as_array().unwrap().iter().find(|g| g["name"] == "Half").unwrap();
-    assert_eq!((half["opacity"].as_f64(), half["blend"].as_str()), (Some(50.0), Some("Multiply")));
+    assert_eq!((half["opacity"].as_f64(), half["blend"].as_str()), (Some(0.5), Some("Multiply")));
     assert_eq!(linked(&mut s, "Half"), vec![a.0, b.0]);
     assert_eq!(l["selected"], "Half");
 

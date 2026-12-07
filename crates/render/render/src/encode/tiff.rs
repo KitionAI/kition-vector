@@ -277,7 +277,7 @@ pub fn write(img: &Image, l: &Layout) -> Result<Vec<u8>, String> {
 
 /// A resolution as a rational, to a hundredth of a pixel per inch.
 fn resolution(ppi: f64) -> Values {
-    let ppi = if ppi.is_finite() && ppi > 0.0 { ppi } else { 72.0 };
+    let ppi = if ppi.is_finite() && ppi > 0.0 { ppi } else { kition_vector_doc::PX_PER_IN };
     if ppi.fract() == 0.0 && ppi <= u32::MAX as f64 {
         return Values::Rational(ppi as u32, 1);
     }

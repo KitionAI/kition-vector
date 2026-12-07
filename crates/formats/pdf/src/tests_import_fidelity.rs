@@ -84,7 +84,7 @@ fn a_luminosity_soft_mask_becomes_an_opacity_mask() {
     assert!(n.path_data().is_some(), "the mask is on the square itself");
     assert!(m.clip && !m.invert);
     assert_eq!(fill_color(&m.art).map(|c| c.to_rgb()), Some([1.0, 1.0, 1.0]));
-    assert!(near(m.art.geometric_bounds().unwrap(), Rect::new(0.0, 0.0, 50.0, 100.0)), "{:?}", m.art.geometric_bounds());
+    assert!(near(m.art.geometric_bounds().unwrap(), crate::tests::px(Rect::new(0.0, 0.0, 50.0, 100.0))), "{:?}", m.art.geometric_bounds());
     // A white backdrop: outside the art stays visible (no clip); an inverting transfer function inverts.
     let (_, m) = the_mask(&open(&masked("/S /Luminosity /BC [1 1 1]", "0 0 0 rg 0 0 50 100 re f")));
     assert!(!m.clip);
@@ -237,11 +237,11 @@ fn text_becomes_point_type() {
     let text = |o: &kition_vector_doc::TextObject| o.runs.iter().map(|r| r.text.as_str()).collect::<String>();
     assert_eq!(text(&t[0]), "HelloWorld");
     let st = &t[0].runs[0].style;
-    assert_eq!((st.font_family.as_str(), st.font_style.as_str(), st.size), ("Helvetica", "Regular", 24.0));
+    assert_eq!((st.font_family.as_str(), st.font_style.as_str(), st.size), ("Helvetica", "Regular", 32.0), "24 pt is 32 px");
     assert_eq!(st.fill.color(), Some(Color::rgb(1.0, 0.0, 0.0)));
     // The baseline origin, in y-down page space.
     let o = t[0].xf * kurbo::Point::ORIGIN;
-    assert!((o.x - 10.0).abs() < 0.01 && (o.y - 70.0).abs() < 0.01, "{o:?}");
+    assert!((o.x - 10.0 / 0.75).abs() < 0.01 && (o.y - 70.0 / 0.75).abs() < 0.01, "{o:?}");
     // A gap of an em between words reads as a space, tracked on its own to keep the gap's width
     //; another font on the line is another run.
     assert_eq!(text(&t[1]), "Next line in bold");
@@ -297,8 +297,8 @@ fn a_coons_patch_mesh_becomes_a_gradient_mesh() {
     assert_eq!((m.rows, m.cols), (1, 1));
     let at = |r, c| &m.points[m.idx(r, c)];
     // Row 0 is v = 0 (PDF y 10 → page y 90), column 1 is u = 1.
-    assert!((at(0, 0).p - kurbo::Point::new(10.0, 90.0)).hypot() < 0.01, "{:?}", at(0, 0).p);
-    assert!((at(1, 1).p - kurbo::Point::new(90.0, 10.0)).hypot() < 0.01, "{:?}", at(1, 1).p);
+    assert!((at(0, 0).p - kurbo::Point::new(10.0 / 0.75, 90.0 / 0.75)).hypot() < 0.01, "{:?}", at(0, 0).p);
+    assert!((at(1, 1).p - kurbo::Point::new(90.0 / 0.75, 10.0 / 0.75)).hypot() < 0.01, "{:?}", at(1, 1).p);
     assert_eq!(at(0, 0).color.to_rgb(), [1.0, 0.0, 0.0]);
     assert_eq!(at(1, 0).color.to_rgb(), [0.0, 1.0, 0.0]);
     assert_eq!(at(1, 1).color.to_rgb(), [0.0, 0.0, 1.0]);
@@ -343,13 +343,13 @@ fn a_shading_that_does_not_extend_paints_only_between_its_ends() {
     let clips: Vec<Node> = all(&d).into_iter().filter(|n| matches!(n.kind, NodeKind::Group { clip: true, .. })).collect();
     let [c] = clips.as_slice() else { panic!("one clip group: {clips:?}") };
     let b = c.geometric_bounds().unwrap();
-    assert!((b.x0 - 20.0).abs() < 0.01 && (b.x1 - 80.0).abs() < 0.01 && b.y0 <= 0.0 && b.y1 >= 100.0, "{b:?}");
+    assert!((b.x0 - 20.0 / 0.75).abs() < 0.01 && (b.x1 - 80.0 / 0.75).abs() < 0.01 && b.y0 <= 0.0 && b.y1 >= 100.0 / 0.75, "{b:?}");
     let d = open(&one_page("/Sh0 sh", &shading("true true"), &[]));
     assert!(!all(&d).iter().any(|n| matches!(n.kind, NodeKind::Group { clip: true, .. })));
     // Extended at the start only: from the left edge to the end.
     let d = open(&one_page("/Sh0 sh", &shading("true false"), &[]));
     let b = all(&d).into_iter().find(|n| matches!(n.kind, NodeKind::Group { clip: true, .. })).unwrap().geometric_bounds().unwrap();
-    assert!(b.x0 <= 0.0 && (b.x1 - 80.0).abs() < 0.01, "{b:?}");
+    assert!(b.x0 <= 0.0 && (b.x1 - 80.0 / 0.75).abs() < 0.01, "{b:?}");
 }
 
 #[test]
@@ -414,11 +414,14 @@ fn an_object_written_as_a_fill_and_a_closed_stroke_stays_one_path_with_a_live_st
     assert_eq!(fill_color(n), Some(Color::rgb(0.2, 0.2, 0.2)));
     let st = n.appearance.stroke().expect("a live stroke");
     assert_eq!(st.paint.color(), Some(Color::WHITE));
-    assert!((st.width - 1.5).abs() < 1e-6);
+    assert!((st.width - 1.5 / 0.75).abs() < 1e-6);
     assert_eq!((st.cap, st.join), (LineCap::Round, LineJoin::Round));
     assert!((st.miter_limit - 4.0).abs() < 1e-6);
     let dash = st.dash.as_ref().expect("dashed");
-    assert_eq!((dash.pattern.as_slice(), dash.offset), (&[3.0, 2.0][..], 1.0));
+    // The file's points in pixels: [3 2] 1 is [4 2.667] 1.333.
+    let want = [3.0 / 0.75, 2.0 / 0.75, 1.0 / 0.75];
+    let got = [dash.pattern[0], dash.pattern[1], dash.offset];
+    assert!(dash.pattern.len() == 2 && got.iter().zip(want).all(|(g, w)| (g - w).abs() < 1e-12), "{dash:?}");
     // The stroke's outline: both subpaths closed, as they were stroked.
     let p = n.path_data().unwrap();
     assert_eq!(p.subpaths.len(), 2);
@@ -442,9 +445,9 @@ fn a_stroke_under_a_stretched_transform_stays_a_stroke() {
     assert_eq!(objs.len(), 1);
     assert!(objs[0].appearance.fill().is_none());
     let st = objs[0].appearance.stroke().expect("a stroke");
-    assert!((st.width - 2.0 * 2f64.sqrt()).abs() < 1e-6, "{}", st.width);
+    assert!((st.width - 2.0 * 2f64.sqrt() / 0.75).abs() < 1e-6, "{}", st.width);
     let b = objs[0].geometric_bounds().unwrap();
-    assert!((b.x0 - 20.0).abs() < 1e-6 && (b.x1 - 80.0).abs() < 1e-6, "{b:?}");
+    assert!((b.x0 - 20.0 / 0.75).abs() < 1e-6 && (b.x1 - 80.0 / 0.75).abs() < 1e-6, "{b:?}");
 }
 
 #[test]
@@ -454,7 +457,7 @@ fn art_past_the_page_clip_keeps_the_clip() {
     let r = open_with(&one_page("0 0 100 100 re W n 0 g -500 -500 1100 1100 re f 1 0 0 rg 10 10 20 20 re f", "", &[]), |_| {});
     let d = &r.document;
     let art = d.art_bounds().expect("art");
-    assert!(art.x0 >= -0.01 && art.y0 >= -0.01 && art.x1 <= 100.01 && art.y1 <= 100.01, "the art stays on the page: {art:?}");
+    assert!(art.x0 >= -0.01 && art.y0 >= -0.01 && art.x1 <= 100.0 / 0.75 + 0.01 && art.y1 <= 100.0 / 0.75 + 0.01, "the art stays on the page: {art:?}");
     let clips: Vec<Node> = all(d).into_iter().filter(|n| matches!(n.kind, NodeKind::Group { clip: true, .. })).collect();
     let [c] = clips.as_slice() else { panic!("one clip group, the backdrop's: {clips:?}") };
     assert_eq!(c.children().map(Vec::len), Some(2), "the clip path and the backdrop");

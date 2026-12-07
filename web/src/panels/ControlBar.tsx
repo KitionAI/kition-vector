@@ -26,7 +26,8 @@ export function ControlBar({ info }: { info: VectorInfo }) {
   const active = useKitTools()?.active ?? ''
   const typeControls = info.typing.character !== null || (count === 0 && /type/i.test(active))
   const weight = (value: number) => ({ weight: Math.round(value * 1000) / 1000 })
-  const opacity = (value: number) => ({ opacity: Math.round(value * 100) / 100 })
+  // The field shows percent; `transparency.set` takes a ratio (0..1).
+  const opacity = (value: number) => ({ opacity: Math.round(value * 100) / 10000 })
   return (
     <div className="vector-control-bar" data-testid="vector-control-bar">
       <span className="vector-control-what">{count ? t('selectedCount', { count }) : t('control.newArt')}</span>
@@ -48,7 +49,7 @@ export function ControlBar({ info }: { info: VectorInfo }) {
         label={t('control.weight')}
         title={t('strokeWeight')}
         value={info.paint.strokeWidth}
-        unit="pt"
+        unit="px"
         decimals={3}
         min={0}
         max={1000}
@@ -63,7 +64,7 @@ export function ControlBar({ info }: { info: VectorInfo }) {
         <>
           <PanelNumber
             label={t('appearance.opacity')}
-            value={transparency?.opacity ?? null}
+            value={transparency?.opacity == null ? null : Math.round(transparency.opacity * 10000) / 100}
             unit="%"
             decimals={0}
             min={0}

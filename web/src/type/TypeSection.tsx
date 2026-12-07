@@ -30,7 +30,7 @@ export function TypeSection({ info }: { info: VectorInfo }) {
           title={t('type.leadingTitle')}
           value={typeof leading === 'number' ? leading : null}
           placeholder={leading === 'auto' ? t('type.auto') : undefined}
-          unit="pt"
+          unit="px"
           min={0}
           max={5000}
           onSet={(value) => setCharacter({ leading: value })}

@@ -77,7 +77,7 @@ fn bitmap_document(cmd: &str, doc: &Document, set: &PrintSettings) -> Result<Doc
         let area = outset(r, bleed);
         // At most MAX_PIXELS, and 65535 pixels a side.
         let side = area.width().max(area.height()).max(1.0);
-        let scale = (doc.raster_effects_ppi / 72.0).min((MAX_PIXELS / (area.width() * area.height()).max(1.0)).sqrt()).min(65_535.0 / side);
+        let scale = (doc.raster_effects_ppi / kition_vector_doc::PX_PER_IN).min((MAX_PIXELS / (area.width() * area.height()).max(1.0)).sqrt()).min(65_535.0 / side);
         if !(scale.is_finite() && scale > 0.0) {
             continue;
         }

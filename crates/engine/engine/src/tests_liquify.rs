@@ -231,7 +231,7 @@ fn type_symbols_graphs_and_live_contents_are_left_alone_and_reported() {
     let mut s = session();
     let id = |v: Value| v["id"].as_u64().unwrap();
     let text = id(s.execute("text.add", &json!({"x": 100, "y": 100, "text": "Liquid"})).unwrap());
-    let graph = id(s.execute("graph.add", &json!({"type": "column", "x": 300, "y": 60, "width": 120, "height": 80, "rows": [[1, 2]]})).unwrap());
+    let graph = id(s.execute("graph.add", &json!({"kind": "column", "x": 300, "y": 60, "width": 120, "height": 80, "rows": [[1, 2]]})).unwrap());
     let sq = rect(&mut s, 450.0, 60.0, 60.0, 60.0);
     s.execute("select.set", &json!({"ids": [sq.0]})).unwrap();
     let inst = id(s.execute("symbol.new", &json!({"name": "Dot"})).unwrap());

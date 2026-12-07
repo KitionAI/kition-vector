@@ -292,13 +292,13 @@ impl Op {
             Op::Path(pts, closed) => {
                 c("path.add", json!({"anchors": pts.iter().map(|(x, y)| json!({"x": x, "y": y})).collect::<Vec<_>>(), "closed": closed}))
             }
-            Op::Text(x, y) => c("text.add", json!({"x": x, "y": y, "text": "Ab", "size": 18})),
+            Op::Text(x, y) => c("text.add", json!({"x": x, "y": y, "text": "Ab", "fontSize": 18})),
             Op::SelectSet(ix) => c("select.set", json!({"ids": ix.iter().filter_map(|i| pick(&art, *i)).collect::<Vec<_>>()})),
             Op::SelectAll => c("edit.selectAll", json!({})),
             Op::SelectNone => c("edit.deselectAll", json!({})),
             Op::SelectInverse => c("select.inverse", json!({})),
             Op::Move(dx, dy, copy) => c("object.move", json!({"dx": dx, "dy": dy, "copy": copy})),
-            Op::Rotate(a, copy) => c("object.rotate", json!({"angle": a, "copy": copy})),
+            Op::Rotate(a, copy) => c("object.rotate", json!({"angle": -a, "copy": copy})),
             Op::Scale(sx, sy) => c("object.scale", json!({"sx": sx, "sy": sy})),
             Op::Reflect(v) => c("object.reflect", json!({"axis": if *v { "vertical" } else { "horizontal" }})),
             Op::Shear(a) => c("object.shear", json!({"angle": a})),

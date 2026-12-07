@@ -177,17 +177,17 @@ fn bilevel(img: &DynamicImage) -> bool {
     img.to_luma_alpha8().pixels().all(|p| p[0] == 0 || p[0] == 255)
 }
 
-/// The size `r` gives an image of `w` × `h` pixels placed `size` points wide and high: a side
-/// whose resolution is above the threshold goes down to the target resolution.
+/// The size `r` gives an image of `w` × `h` pixels placed `size` drawing pixels (96 an inch) wide
+/// and high: a side whose resolution is above the threshold goes down to the target resolution.
 fn sized(r: &Rule, (w, h): (u32, u32), size: (f64, f64)) -> (u32, u32) {
-    let ppi = |px: u32, pt: f64| px as f64 * 72.0 / pt.abs();
+    let ppi = |px: u32, len: f64| px as f64 * kition_vector_doc::PX_PER_IN / len.abs();
     let (px, py) = (ppi(w, size.0), ppi(h, size.1));
     let resample = r.downsample != Downsample::None && [px, py].iter().any(|p| p.is_finite() && *p > r.above);
     let side = |n: u32, p: f64| if resample && p.is_finite() && p > r.ppi { ((n as f64 * r.ppi / p).round() as u32).clamp(1, n) } else { n };
     (side(w, px), side(h, py))
 }
 
-/// Is an image of `dims` pixels placed `size` points already as `r` asks: not resampled, and
+/// Is an image of `dims` pixels placed `size` drawing pixels already as `r` asks: not resampled, and
 /// lossless or (`jpeg`) a JPEG kept as JPEG?
 fn kept(r: &Rule, dims: (u32, u32), size: (f64, f64), jpeg: bool) -> bool {
     sized(r, dims, size) == dims
@@ -219,7 +219,7 @@ fn resample(img: DynamicImage, r: &Rule, (w, h): (u32, u32)) -> DynamicImage {
     }
 }
 
-/// Encoded image `bytes` placed `size` points wide and high, as the Compression settings `c` ask:
+/// Encoded image `bytes` placed `size` drawing pixels wide and high, as the Compression settings `c` ask:
 /// resampled when its resolution is above the threshold, compressed with ZIP or JPEG, its colours
 /// converted by `convert` (colour images). `interpolate` lets viewers smooth it. An image that
 /// can't be decoded is kept as it is.

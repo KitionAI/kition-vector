@@ -107,7 +107,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Transparency Info",
             [],
             None,
-            "{id?|ids?} → {ids, opacity: 0..100, blend, isolate, knockout: \"on\"|\"off\"|\"neutral\", knockoutShape, editingMask, pageIsolatedBlending, pageKnockoutGroup} the Transparency panel's values for `ids`, the selection, or the object whose mask is being edited. A value is null where those objects differ (or there are none); editingMask is the id of the object whose mask is being edited, or null; the page values are the document's",
+            "{id?|ids?} → {ids, opacity: 0..1, blend, isolate, knockout: \"on\"|\"off\"|\"neutral\", knockoutShape, editingMask, pageIsolatedBlending, pageKnockoutGroup} the Transparency panel's values for `ids`, the selection, or the object whose mask is being edited. A value is null where those objects differ (or there are none); editingMask is the id of the object whose mask is being edited, or null; the page values are the document's",
             has_doc,
             info
         ),
@@ -146,9 +146,9 @@ pub(crate) fn transparency_targets(s: &Session, p: &Value) -> Result<Vec<NodeId>
     })
 }
 
-/// An opacity parameter, in percent (0..100) everywhere, as the model's 0..1.
-pub(crate) fn percent(o: f64) -> f32 {
-    (o / 100.0).clamp(0.0, 1.0) as f32
+/// An opacity parameter: a ratio, 0..1 everywhere, as the model keeps it.
+pub(crate) fn ratio(o: f64) -> f32 {
+    o.clamp(0.0, 1.0) as f32
 }
 
 /// The [`transparency_targets`] that have an opacity mask.
@@ -314,7 +314,7 @@ impl TransparencyInfo {
         }
         Self {
             // Compared in hundredths of a percent, as shown.
-            opacity: same(&nodes, |n| (n.opacity as f64 * 10_000.0).round() as i64).map(|o| o as f64 / 100.0),
+            opacity: same(&nodes, |n| (n.opacity as f64 * 10_000.0).round() as i64).map(|o| o as f64 / 10_000.0),
             blend: same(&nodes, |n| n.blend),
             isolate: same(&nodes, |n| n.isolate),
             knockout: same(&nodes, |n| n.knockout),

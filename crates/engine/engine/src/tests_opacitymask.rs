@@ -60,11 +60,11 @@ fn mask_options_act_on_the_masked_object_while_editing() {
     let info = s.execute("transparency.opacityMaskInfo", &json!({})).unwrap();
     assert_eq!(info[0]["id"], obj.0);
     // Opacity and blend go to the masked object too, not to the mask art.
-    s.execute("transparency.set", &json!({"opacity": 40, "blend": "Multiply"})).unwrap();
+    s.execute("transparency.set", &json!({"opacity": 0.4, "blend": "Multiply"})).unwrap();
     let n = doc(&s).node(obj).unwrap();
     assert!((n.opacity - 0.4).abs() < 1e-6 && n.blend == kition_vector_color::BlendMode::Multiply);
     let info = s.execute("transparency.info", &json!({})).unwrap();
-    assert_eq!((info["ids"].clone(), info["opacity"].clone(), info["editingMask"].clone()), (json!([obj.0]), json!(40.0), json!(obj.0)));
+    assert_eq!((info["ids"].clone(), info["opacity"].clone(), info["editingMask"].clone()), (json!([obj.0]), json!(0.4), json!(obj.0)));
 }
 
 #[test]
@@ -135,9 +135,9 @@ fn mask_and_transparency_commands_take_ids_without_a_selection() {
     s.execute("transparency.disableOpacityMask", &json!({"ids": [a.0]})).unwrap();
     let m = mask(&s, a).unwrap();
     assert!(!m.clip && m.invert && m.disabled);
-    s.execute("transparency.set", &json!({"ids": [a.0], "opacity": 25})).unwrap();
+    s.execute("transparency.set", &json!({"ids": [a.0], "opacity": 0.25})).unwrap();
     assert!((doc(&s).node(a).unwrap().opacity - 0.25).abs() < 1e-6);
-    assert!(s.execute("transparency.set", &json!({"opacity": 25})).is_err(), "no selection, no ids");
+    assert!(s.execute("transparency.set", &json!({"opacity": 0.25})).is_err(), "no selection, no ids");
     let layer = s.execute("transparency.editOpacityMask", &json!({"id": a.0})).unwrap()["layer"].as_u64().unwrap();
     assert_eq!(doc(&s).mask_edit.unwrap().layer, NodeId(layer));
     s.execute("transparency.stopEditingOpacityMask", &json!({})).unwrap();
@@ -149,27 +149,27 @@ fn mask_and_transparency_commands_take_ids_without_a_selection() {
 }
 
 #[test]
-fn opacity_is_a_percentage_everywhere() {
+fn opacity_is_a_ratio_everywhere() {
     let mut s = session();
     let a = rect(&mut s, 0.0, 100.0);
-    s.execute("appearance.setItem", &json!({"index": 0, "opacity": 1})).unwrap();
+    s.execute("appearance.setItem", &json!({"index": 0, "opacity": 0.01})).unwrap();
     let fill_opacity = |s: &Session| match &doc(s).node(a).unwrap().appearance.items[0] {
         kition_vector_doc::AppearanceItem::Fill(f) => f.opacity,
         kition_vector_doc::AppearanceItem::Stroke(st) => st.opacity,
     };
     assert!((fill_opacity(&s) - 0.01).abs() < 1e-6);
-    s.execute("appearance.setItem", &json!({"index": 0, "opacity": 100})).unwrap();
+    s.execute("appearance.setItem", &json!({"index": 0, "opacity": 1})).unwrap();
     assert_eq!(fill_opacity(&s), 1.0);
-    s.execute("object.setProps", &json!({"opacity": 1})).unwrap();
+    s.execute("object.setProps", &json!({"opacity": 0.01})).unwrap();
     assert!((doc(&s).node(a).unwrap().opacity - 0.01).abs() < 1e-6);
-    s.execute("object.setProps", &json!({"opacity": 150})).unwrap();
+    s.execute("object.setProps", &json!({"opacity": 1.5})).unwrap();
     assert_eq!(doc(&s).node(a).unwrap().opacity, 1.0);
-    s.execute("transparency.set", &json!({"opacity": 0.5})).unwrap();
+    s.execute("transparency.set", &json!({"opacity": 0.005})).unwrap();
     assert!((doc(&s).node(a).unwrap().opacity - 0.005).abs() < 1e-6);
     // Appearance items take ids without a selection too.
     s.execute("edit.deselectAll", &json!({})).unwrap();
-    assert!(s.execute("appearance.setItem", &json!({"index": 0, "opacity": 30})).is_err(), "no selection, no ids");
-    s.execute("appearance.setItem", &json!({"index": 0, "ids": [a.0], "opacity": 30})).unwrap();
+    assert!(s.execute("appearance.setItem", &json!({"index": 0, "opacity": 0.3})).is_err(), "no selection, no ids");
+    s.execute("appearance.setItem", &json!({"index": 0, "ids": [a.0], "opacity": 0.3})).unwrap();
     assert!((fill_opacity(&s) - 0.3).abs() < 1e-6);
 }
 
@@ -177,7 +177,7 @@ fn opacity_is_a_percentage_everywhere() {
 fn info_reports_mixed_values_as_null() {
     let mut s = session();
     let (a, b) = (rect(&mut s, 0.0, 100.0), rect(&mut s, 120.0, 100.0));
-    s.execute("transparency.set", &json!({"ids": [a.0], "opacity": 50, "isolate": true})).unwrap();
+    s.execute("transparency.set", &json!({"ids": [a.0], "opacity": 0.5, "isolate": true})).unwrap();
     s.execute("transparency.set", &json!({"ids": [a.0, b.0], "blend": "Screen"})).unwrap();
     s.execute("select.set", &json!({"ids": [a.0, b.0]})).unwrap();
     let info = s.execute("transparency.info", &json!({})).unwrap();
@@ -186,16 +186,16 @@ fn info_reports_mixed_values_as_null() {
         json!({"ids": [a.0, b.0], "opacity": null, "blend": "Screen", "isolate": null, "knockout": "neutral", "knockoutShape": false, "editingMask": null, "pageIsolatedBlending": false, "pageKnockoutGroup": false})
     );
     let one = s.execute("transparency.info", &json!({"id": a.0})).unwrap();
-    assert_eq!((one["opacity"].clone(), one["isolate"].clone()), (json!(50.0), json!(true)));
+    assert_eq!((one["opacity"].clone(), one["isolate"].clone()), (json!(0.5), json!(true)));
     let i = s.transparency_info();
     assert_eq!((i.opacity, i.blend, i.knockout), (None, Some(kition_vector_color::BlendMode::Screen), Some(kition_vector_doc::Knockout::Neutral)));
     s.execute("edit.deselectAll", &json!({})).unwrap();
     assert_eq!(s.execute("transparency.info", &json!({})).unwrap()["opacity"], Value::Null);
     // Many targets are gathered in one walk of the tree.
     let ids: Vec<u64> = (0..12).map(|i| rect(&mut s, i as f64 * 20.0, 10.0).0).collect();
-    s.execute("transparency.set", &json!({"ids": ids, "opacity": 30})).unwrap();
+    s.execute("transparency.set", &json!({"ids": ids, "opacity": 0.3})).unwrap();
     let many = s.execute("transparency.info", &json!({"ids": ids})).unwrap();
-    assert_eq!(many["opacity"], json!(30.0));
+    assert_eq!(many["opacity"], json!(0.3));
 }
 
 #[test]

@@ -16,7 +16,7 @@ use crate::aci::nearest_aci;
 use crate::writer::{Codes, Drawing, EntityStyle, Handle, ImageDef, Layer, LineType, fixed};
 use crate::{CAP_HEIGHT, ColorDepth, DxfImage, DxfOptions, DxfOutput, MAX_NEST, Preserve, RasterFormat};
 
-/// Curves are flattened to within this distance (points) where DXF needs straight segments
+/// Curves are flattened to within this distance (pixels) where DXF needs straight segments
 /// (hatch boundaries, R12 polylines).
 const FLATNESS: f64 = 0.05;
 /// Longest text value older DXF versions read.
@@ -188,7 +188,7 @@ pub(crate) struct Scene<'a> {
 
 impl<'a> Scene<'a> {
     pub fn new(doc: &'a Document, o: &'a DxfOptions) -> Self {
-        let k = o.scale / o.unit.points();
+        let k = o.scale / o.unit.px();
         let r = o.region;
         Self {
             doc,
@@ -400,7 +400,7 @@ impl<'a> Scene<'a> {
     }
 
     /// The entity style of colour `rgb` at `opacity` (times the containers'), with an optional
-    /// stroke weight (points) and linetype.
+    /// stroke weight (pixels) and linetype.
     fn style(&mut self, rgb: [u8; 3], opacity: f32, weight: Option<f64>, linetype: Option<String>) -> EntityStyle {
         let v = self.o.version;
         let opacity = (self.opacity * opacity).clamp(0.0, 1.0);
@@ -421,10 +421,10 @@ impl<'a> Scene<'a> {
         }
     }
 
-    /// The DXF lineweight nearest to `width` points (scaled with the drawing when asked).
+    /// The DXF lineweight nearest to `width` pixels (scaled with the drawing when asked).
     fn lineweight(&mut self, width: f64) -> i32 {
         let scale = if self.o.scale_lineweights { self.o.scale } else { 1.0 };
-        let hundredths = width * 2540.0 / 72.0 * scale;
+        let hundredths = width * 2540.0 / 96.0 * scale;
         let max = LINEWEIGHTS[LINEWEIGHTS.len() - 1];
         if hundredths > f64::from(max) + 5.0 {
             self.warn(WIDE_LINES);

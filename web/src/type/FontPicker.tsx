@@ -15,10 +15,10 @@ export function useFamilies(): string[] {
   return useEngineQuery<{ families?: string[] }>('text.fontList', {}, served.added)?.families ?? []
 }
 
-/** A family's styles (`text.fontList {family}`), or none for a family the engine does not have. */
+/** A family's styles (`text.fontList {fontFamily}`), or none for a family the engine does not have. */
 export function useStyles(family: string | null): string[] {
   const served = useServedFonts()
-  const answer = useEngineQuery<{ styles?: string[] }>('text.fontList', family ? { family } : {}, `${family}|${served.added}`)
+  const answer = useEngineQuery<{ styles?: string[] }>('text.fontList', family ? { fontFamily: family } : {}, `${family}|${served.added}`)
   return family ? (answer?.styles ?? []) : []
 }
 

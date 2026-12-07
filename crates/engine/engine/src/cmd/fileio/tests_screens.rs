@@ -41,13 +41,13 @@ fn sizes_parse_as_factor_width_height_or_resolution() {
     assert_eq!(ScreenSize::parse(" 0.5 "), Some(ScreenSize::Scale(0.5)));
     assert_eq!(ScreenSize::parse("100W"), Some(ScreenSize::Width(100.0)));
     assert_eq!(ScreenSize::parse("64h"), Some(ScreenSize::Height(64.0)));
-    assert_eq!(ScreenSize::parse("144ppi"), Some(ScreenSize::Ppi(144.0)));
+    assert_eq!(ScreenSize::parse("192ppi"), Some(ScreenSize::Ppi(192.0)));
     for bad in ["", "x", "-2x", "0w", "NaNx", "infh", "2y"] {
         assert_eq!(ScreenSize::parse(bad), None, "{bad}");
     }
     assert_eq!((ScreenSize::Scale(1.0).suffix(), ScreenSize::Scale(1.5).suffix()), (String::new(), "@1.5x".into()));
     assert_eq!(
-        (ScreenSize::Width(100.0).suffix(), ScreenSize::Ppi(144.0).suffix(), ScreenSize::Ppi(144.0).label()),
+        (ScreenSize::Width(100.0).suffix(), ScreenSize::Ppi(192.0).suffix(), ScreenSize::Ppi(192.0).label()),
         ("@100w".into(), "@2x".into(), "2x".into())
     );
 }
@@ -59,7 +59,7 @@ fn a_width_or_height_row_gives_that_many_pixels() {
         &mut s,
         json!({"formats": [{"format": "png", "scale": "100w"}, {"format": "png", "height": 60}, {"format": "jpg", "scale": "80ppi"}]}),
     );
-    assert_eq!(names(&r), ["Artboard-1@100w.png", "Artboard-1@60h.png", "Artboard-1@1.111x.jpg"]);
+    assert_eq!(names(&r), ["Artboard-1@100w.png", "Artboard-1@60h.png", "Artboard-1@0.833x.jpg"]);
     let f = files(&r);
     assert_eq!(size(&f[0].1), (100, 75));
     assert_eq!(size(&f[1].1), (80, 60));

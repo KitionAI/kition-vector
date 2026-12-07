@@ -135,7 +135,7 @@ fn eyedropper_options_choose_what_copy_from_takes() {
     let mut s = session();
     let src = rect(&mut s, 10.0, 10.0, 100.0, 100.0);
     s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
-    s.execute("transparency.set", &json!({"opacity": 40})).unwrap();
+    s.execute("transparency.set", &json!({"opacity": 0.4})).unwrap();
     let dst = rect(&mut s, 200.0, 10.0, 100.0, 100.0);
     s.execute("paint.setFill", &json!({"color": "#ffffff"})).unwrap();
     let o = s.execute("eyedropper.setOptions", &json!({})).unwrap();

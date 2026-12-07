@@ -3,7 +3,7 @@ import { useKitEditor } from '@kition/sdk/editor'
 import { ChoiceRow, NumberRow, TextRow } from '../dialogs/controls'
 import { DialogFrame } from '../dialogs/DialogFrame'
 import type { NewPreset, NewPresets } from '../dialogs/NewDocumentDialog'
-import { fromPoints, toPoints, unitAbbreviation, unitDecimals } from '../dialogs/units'
+import { fromPixels, toPixels, unitAbbreviation, unitDecimals } from '../dialogs/units'
 
 /** An artboard as the dialog starts from it (the drawing's points). */
 export type ArtboardStart = { index: number; name: string; x: number; y: number; width: number; height: number }
@@ -57,8 +57,8 @@ export function ArtboardOptionsDialog({ start, presets, units, onClose }: { star
           }}
           testId="vector-artboard-preset"
         />
-        <NumberRow label={t('dialog.width')} value={fromPoints(width, units)} min={0} max={1_000_000} decimals={decimals} unit={unit} onChange={(next) => { setWidth(toPoints(next ?? 0, units)); setPreset(matching(toPoints(next ?? 0, units), height)?.name ?? CUSTOM) }} testId="vector-artboard-width" />
-        <NumberRow label={t('dialog.height')} value={fromPoints(height, units)} min={0} max={1_000_000} decimals={decimals} unit={unit} onChange={(next) => { setHeight(toPoints(next ?? 0, units)); setPreset(matching(width, toPoints(next ?? 0, units))?.name ?? CUSTOM) }} testId="vector-artboard-height" />
+        <NumberRow label={t('dialog.width')} value={fromPixels(width, units)} min={0} max={1_000_000} decimals={decimals} unit={unit} onChange={(next) => { setWidth(toPixels(next ?? 0, units)); setPreset(matching(toPixels(next ?? 0, units), height)?.name ?? CUSTOM) }} testId="vector-artboard-width" />
+        <NumberRow label={t('dialog.height')} value={fromPixels(height, units)} min={0} max={1_000_000} decimals={decimals} unit={unit} onChange={(next) => { setHeight(toPixels(next ?? 0, units)); setPreset(matching(width, toPixels(next ?? 0, units))?.name ?? CUSTOM) }} testId="vector-artboard-height" />
         <ChoiceRow
           label={t('dialog.orientation')}
           value={orientation}
@@ -70,8 +70,8 @@ export function ArtboardOptionsDialog({ start, presets, units, onClose }: { star
           }}
           testId="vector-artboard-orientation"
         />
-        <NumberRow label="X" value={fromPoints(x, units)} min={-1_000_000} max={1_000_000} decimals={decimals} unit={unit} onChange={(next) => setX(toPoints(next ?? 0, units))} testId="vector-artboard-x" />
-        <NumberRow label="Y" value={fromPoints(y, units)} min={-1_000_000} max={1_000_000} decimals={decimals} unit={unit} onChange={(next) => setY(toPoints(next ?? 0, units))} testId="vector-artboard-y" />
+        <NumberRow label="X" value={fromPixels(x, units)} min={-1_000_000} max={1_000_000} decimals={decimals} unit={unit} onChange={(next) => setX(toPixels(next ?? 0, units))} testId="vector-artboard-x" />
+        <NumberRow label="Y" value={fromPixels(y, units)} min={-1_000_000} max={1_000_000} decimals={decimals} unit={unit} onChange={(next) => setY(toPixels(next ?? 0, units))} testId="vector-artboard-y" />
         {valid ? null : <div className="vector-dialog-warning">{t('dialog.badSize')}</div>}
       </div>
     </DialogFrame>

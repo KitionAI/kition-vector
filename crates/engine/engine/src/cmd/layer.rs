@@ -26,7 +26,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "New Layer…",
             ["Window", "Layers"],
             Some("Cmd+L"),
-            "{name?, top?: bool, color?, template?, locked?, visible?, printable?, preview?, dimImages?} a layer directly above the current layer, at its level (a sublayer beside a current sublayer); `top`: above all layers (Ctrl-click the button). Options as layer.setProps → {id}",
+            "{name?, top?: bool, color?, template?, locked?, hidden?, printable?, preview?, dimImages?} a layer directly above the current layer, at its level (a sublayer beside a current sublayer); `top`: above all layers (Ctrl-click the button). Options as layer.setProps → {id}",
             has_doc,
             new_layer
         ),
@@ -35,7 +35,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "New Sublayer…",
             ["Window", "Layers"],
             None,
-            "{parent?: layer id (default: the highlighted row's layer, else the current layer), name?, color?, template?, locked?, visible?, printable?, preview?, dimImages?} a sublayer on top of the parent's contents. Options as layer.new → {id}",
+            "{parent?: layer id (default: the highlighted row's layer, else the current layer), name?, color?, template?, locked?, hidden?, printable?, preview?, dimImages?} a sublayer on top of the parent's contents. Options as layer.new → {id}",
             has_doc,
             new_sublayer
         ),
@@ -80,7 +80,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Layer Options…",
             ["Window", "Layers"],
             None,
-            "{ids?|id? (default: the highlighted rows, else the current layer), name?, visible?, locked?, template?, printable?, preview?, dimImages?: 0..100|false, color?: index 0..26|\"#rrggbb\"|preset name} Layer Options; rows that are not layers take name, visible and locked. Template on also locks the layer and dims its images to 50% (unless given); off unlocks it and stops dimming. One undo step",
+            "{ids?|id? (default: the highlighted rows, else the current layer), name?, hidden?, locked?, template?, printable?, preview?, dimImages?: 0..1|false, color?: index 0..26|\"#rrggbb\"|preset name} Layer Options; rows that are not layers take name, hidden and locked. Template on also locks the layer and dims its images to 0.5 (unless given); off unlocks it and stops dimming. One undo step",
             has_doc,
             set_props
         ),
@@ -107,7 +107,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Move Rows",
             [],
             None,
-            "{ids, target, place?: \"above\"|\"below\"|\"inside\" (default inside), copy?: bool} drag rows in the Layers panel: above or below the target row (beside it, in its layer or group), or inside a layer or group (on top of its contents). Layers go only in layers or at the top level, objects in layers and groups; an object placed beside a top-level layer goes inside it. A row never goes into itself; a locked layer or group takes nothing. `copy` (Alt-drag) moves copies. One undo step → {ids}",
+            "{ids, to: row id, place?: \"above\"|\"below\"|\"inside\" (default inside), copy?: bool} drag rows in the Layers panel: above or below the `to` row (beside it, in its layer or group), or inside a layer or group (on top of its contents). Layers go only in layers or at the top level, objects in layers and groups; an object placed beside a top-level layer goes inside it. A row never goes into itself; a locked layer or group takes nothing. `copy` (Alt-drag) moves copies. One undo step → {ids}",
             has_doc,
             move_rows
         ),
@@ -283,8 +283,8 @@ fn apply_options(n: &mut Node, p: &Value) {
             n.name = Some(v.chars().take(512).collect());
         }
     }
-    if let Some(v) = p.get("visible").and_then(Value::as_bool) {
-        n.visible = v;
+    if let Some(v) = p.get("hidden").and_then(Value::as_bool) {
+        n.visible = !v;
     }
     let locked = p.get("locked").and_then(Value::as_bool);
     if let Some(v) = locked {
@@ -313,8 +313,9 @@ fn apply_options(n: &mut Node, p: &Value) {
             Some(Value::Bool(false) | Value::Null) => *dim_images = None,
             Some(Value::Bool(true)) => *dim_images = Some(50),
             Some(v) => {
+                // A ratio (0..1), kept as a whole percent.
                 if let Some(x) = v.as_f64().filter(|x| x.is_finite()) {
-                    *dim_images = Some(x.clamp(0.0, 100.0).round() as u8);
+                    *dim_images = Some((x.clamp(0.0, 1.0) * 100.0).round() as u8);
                 }
             }
             None => {}
@@ -333,7 +334,7 @@ fn check_options(cmd: &str, p: &Value) -> Result<()> {
     if let Some(v) = p.get("color") {
         layer_color_param(v).map_err(|e| bad(cmd, e))?;
     }
-    for k in ["visible", "locked", "template", "printable", "preview"] {
+    for k in ["hidden", "locked", "template", "printable", "preview"] {
         if p.get(k).is_some_and(|v| !v.is_boolean()) {
             return Err(bad(cmd, format!("`{k}` is true or false")));
         }
@@ -341,7 +342,7 @@ fn check_options(cmd: &str, p: &Value) -> Result<()> {
     if let Some(v) = p.get("dimImages")
         && !(v.is_boolean() || v.is_null() || v.as_f64().is_some_and(f64::is_finite))
     {
-        return Err(bad(cmd, "`dimImages` is a percentage or false"));
+        return Err(bad(cmd, "`dimImages` is a ratio (0..1) or false"));
     }
     Ok(())
 }
@@ -648,7 +649,7 @@ fn move_rows(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "layer.move";
     let mut ids = ids_or_id(p, "ids")?.ok_or_else(|| bad(C, "missing ids"))?;
     ids.truncate(MAX_ROWS);
-    let target = id_param(p, "target")?.ok_or_else(|| bad(C, "missing target"))?;
+    let target = id_param(p, "to")?.ok_or_else(|| bad(C, "missing `to`"))?;
     let place = match str_param(p, "place").unwrap_or("inside") {
         "above" => Place::Above,
         "below" => Place::Below,

@@ -25,13 +25,13 @@ use crate::{Imported, Kind};
 
 /// Most objects an import makes (a hostile file can't exhaust memory with them).
 const MAX_NODES: usize = 1 << 20;
-/// Objects and clips reaching further than this from the origin (points, well inside the canvas)
+/// Objects and clips reaching further than this from the origin (pixels, well inside the canvas)
 /// are left out: they come from damaged or hostile coordinates.
 const LIMIT: f64 = 1e6;
 /// Most nested saved device contexts.
 const MAX_SAVED: usize = 1024;
-/// Width of a cosmetic pen (one pixel of a 96 ppi screen), points.
-const HAIRLINE: f64 = 0.75;
+/// Width of a cosmetic pen (one pixel of a 96 ppi screen), drawing pixels.
+const HAIRLINE: f64 = 1.0;
 /// Curves made for arcs and ellipses are this close to the true curve (logical units are
 /// transformed after, so it is relative).
 const ARC_TOLERANCE: f64 = 0.01;

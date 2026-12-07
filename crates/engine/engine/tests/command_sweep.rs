@@ -214,8 +214,8 @@ fn structured_junk() {
         ("object.transform", json!({"matrix": [1e308, 1e308, 1e308, 1e308, 1e308, 1e308]})),
         ("object.transform", json!({"matrix": [1, 2, 3]})),
         ("object.scale", json!({"sx": 0, "sy": 0})),
-        ("object.scale", json!({"sx": -100, "sy": 1e308})),
-        ("object.rotate", json!({"angle": 1e308, "origin": [1e308, -1e308]})),
+        ("object.scale", json!({"sx": -1, "sy": 1e308})),
+        ("object.rotate", json!({"angle": -1e308, "origin": [1e308, -1e308]})),
         ("object.distort", json!({"corners": [[0, 0], [0, 0], [0, 0], [0, 0]]})),
         ("object.distort", json!({"corners": [[0, 0]], "from": [0, 0, 0, 0]})),
         ("path.add", json!({"anchors": []})),
@@ -284,7 +284,7 @@ fn structured_junk() {
         ("stroke.set", json!({"weight": -5, "dash": [0, 0, 0], "miterLimit": -1})),
         ("stroke.set", json!({"weight": 1e308, "dash": [-1, -2], "dashOffset": 1e308})),
         ("stroke.set", json!({"dash": [1e-12]})),
-        ("transparency.set", json!({"opacity": -50})),
+        ("transparency.set", json!({"opacity": -0.5})),
         ("transparency.set", json!({"opacity": 1e308, "blend": "NoSuchBlend"})),
         ("perspective.move", json!({"from": [0, 0], "to": [1e308, -1e308], "perpendicular": true, "copy": true, "plane": "ground"})),
         ("perspective.move", json!({"from": [f64::MAX, 0], "to": [0, 0], "plane": "left"})),
@@ -372,9 +372,9 @@ fn structured_junk() {
         ("node.move", json!({"id": 1, "parent": null, "index": 1000})),
         ("layer.setProps", json!({"id": 1, "color": 1000})),
         ("layer.newSublayer", json!({"parent": 2})),
-        ("text.add", json!({"x": 0, "y": 0, "text": "\u{0}\u{FFFF}\u{1F600}", "size": -1})),
-        ("text.add", json!({"x": 0, "y": 0, "text": "a", "size": 1e308, "area": {"width": -1, "height": 0}})),
-        ("text.setStyle", json!({"size": 0, "leading": -1, "tracking": 1e308})),
+        ("text.add", json!({"x": 0, "y": 0, "text": "\u{0}\u{FFFF}\u{1F600}", "fontSize": -1})),
+        ("text.add", json!({"x": 0, "y": 0, "text": "a", "fontSize": 1e308, "area": {"width": -1, "height": 0}})),
+        ("text.setStyle", json!({"fontSize": 0, "leading": -1, "tracking": 1e308})),
         ("text.setStyle", json!({"justify": "center", "start": u64::MAX, "end": 0})),
         ("text.setStyle", json!({"justify": "right", "start": -1, "end": "x"})),
         ("text.setFormat", json!({"spaceBefore": 1e308, "leftIndent": -1e308, "start": 3, "end": u64::MAX})),
@@ -426,8 +426,8 @@ fn structured_junk() {
 #[test]
 fn area_options_fit_junk() {
     let cases = [
-        json!({"fit": "shrinkText", "fitMinPercent": 1e308}),
-        json!({"fit": "shrinkText", "fitMinPercent": -1e308}),
+        json!({"fit": "shrinkText", "fitMinScale": 0.01e308}),
+        json!({"fit": "shrinkText", "fitMinScale": -0.01e308}),
         json!({"fit": "shrinkText", "fitMinPercent": "x"}),
         json!({"fit": {"shrinkText": {"minPercent": -5}}}),
         json!({"fit": {"shrinkText": {"minPercent": "a"}}}),
@@ -440,15 +440,15 @@ fn area_options_fit_junk() {
         json!({"fit": "autoHeight", "columns": u64::MAX, "gutter": 1e308, "inset": 1e308}),
         json!({"fit": "autoHeight", "rows": 5, "inset": -1}),
         json!({"fit": "shrinkText", "columns": 100, "gutter": 0, "inset": 10000}),
-        json!({"fitMinPercent": 50}),
-        json!({"fit": "none", "fitMinPercent": 1e-308}),
+        json!({"fitMinScale": 0.5}),
+        json!({"fit": "none", "fitMinScale": 0.01e-308}),
     ];
     let story = "Words that overflow a small frame. ".repeat(40);
     let mut failures = vec![];
     for (size, (w, h)) in [(12.0, (120.0, 40.0)), (0.1, (1.0, 1.0)), (1296.0, (100_000.0, 1.0))] {
         for p in &cases {
             let mut s = Fixture::Multi.session();
-            let made = s.execute("text.add", &json!({"x": 10, "y": 10, "size": size, "text": story, "area": {"width": w, "height": h}}));
+            let made = s.execute("text.add", &json!({"x": 10, "y": 10, "fontSize": size, "text": story, "area": {"width": w, "height": h}}));
             let Ok(made) = made else { continue };
             let id = made["id"].as_u64().unwrap_or(0);
             let r = catch_quiet(|| s.execute("text.areaOptions", p));
@@ -597,7 +597,7 @@ fn recovery_commands_with_a_damaged_store_and_junk_params() {
 fn envelope_commands_with_junk_params_on_envelopes() {
     let path = safe_path();
     let makes: [(&str, Value); 3] = [
-        ("object.envelope.makeWithWarp", json!({"style": "twist", "bend": 80})),
+        ("object.envelope.makeWithWarp", json!({"style": "twist", "bend": 0.8})),
         ("object.envelope.makeWithMesh", json!({"rows": 2, "cols": 3})),
         ("object.envelope.makeWithTopObject", json!({})),
     ];
@@ -647,7 +647,7 @@ fn text_commands_with_junk_params_on_inline_graphics() {
         let e = ellipse(&mut s, 400.0, 300.0, 20.0, 20.0);
         select(&mut s, &[e]);
         exec(&mut s, "symbol.new", json!({"name": "Dot"}));
-        let t = id_of(&exec(&mut s, "text.add", json!({"x": 20, "y": 200, "text": "ab cd", "size": 20})));
+        let t = id_of(&exec(&mut s, "text.add", json!({"x": 20, "y": 200, "text": "ab cd", "fontSize": 20})));
         exec(&mut s, "text.insertInline", json!({"id": t.0, "at": 2, "symbol": "Dot", "scale": 2}));
         select(&mut s, &[t]);
         (s, t)
@@ -671,7 +671,7 @@ fn text_commands_with_junk_params_on_inline_graphics() {
         ("text.editRange", json!({"id": t, "start": 0, "end": 0, "runs": [{"text": "\u{FFFC}", "style": style, "inline": {"symbol": "Missing"}}]})),
         ("text.editRange", json!({"id": t, "start": 0, "end": 0, "runs": [{"text": "", "style": style, "inline": {"symbol": "Dot", "scale": -5}}]})),
         ("text.editRange", json!({"id": t, "runs": [{"text": "\u{FFFC}", "style": style, "inline": {"symbol": 5}}]})),
-        ("text.setRangeStyle", json!({"id": t, "start": 3, "end": 4, "size": 1e308, "tracking": -1e308})),
+        ("text.setRangeStyle", json!({"id": t, "start": 3, "end": 4, "fontSize": 1e308, "tracking": -1e308})),
         ("text.getRange", json!({"id": t, "start": 3, "end": 4})),
         ("text.insert", json!({"text": "\u{FFFC}"})),
         ("text.changeCase", json!({"case": "upper"})),

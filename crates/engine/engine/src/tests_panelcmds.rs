@@ -30,7 +30,7 @@ fn edit_gradient_converts_and_keeps_stops() {
         "paint.editGradient",
         &json!({"stroke": false, "kind": "radial", "stops": [
             {"offset": 1.0, "color": "#0000ff"},
-            {"offset": 0.0, "color": "#ff0000", "opacity": 50, "midpoint": 0.3},
+            {"offset": 0.0, "color": "#ff0000", "opacity": 0.5, "midpoint": 0.3},
             {"offset": 0.5, "color": "#00ff00"}]}),
     )
     .unwrap();
@@ -50,7 +50,7 @@ fn edit_gradient_angle_reverse_and_errors() {
     let mut s = session();
     let id = rect(&mut s);
     s.execute("select.set", &json!({"ids": [id.0]})).unwrap();
-    s.execute("paint.editGradient", &json!({"stroke": false, "angle": 450})).unwrap();
+    s.execute("paint.editGradient", &json!({"stroke": false, "angle": -450})).unwrap();
     let Paint::Gradient(g) = node(&s, id).appearance.fill_paint() else { panic!() };
     assert!((g.angle - 90.0).abs() < 1e-9);
     s.execute("paint.editGradient", &json!({"stroke": false, "reverse": true})).unwrap();
@@ -239,7 +239,7 @@ fn text_set_format() {
     let id = NodeId(r["id"].as_u64().unwrap());
     s.execute(
         "text.setFormat",
-        &json!({"ids": [id.0], "kerning": 20, "baselineShift": 3, "hScale": 120, "rotation": 370, "underline": true, "spaceBefore": 6, "hyphenate": true}),
+        &json!({"ids": [id.0], "kerning": 20, "baselineShift": 3, "hScale": 1.2, "rotation": -370, "underline": true, "spaceBefore": 6, "hyphenate": true}),
     )
     .unwrap();
     let NodeKind::Text(t) = node(&s, id).kind else { panic!() };
@@ -273,7 +273,7 @@ fn stroke_advanced_scale_swap_flip() {
     let id = rect(&mut s);
     s.execute("select.set", &json!({"ids": [id.0]})).unwrap();
     s.execute("stroke.set", &json!({"startArrow": "triangle", "profile": "taperEnd"})).unwrap();
-    s.execute("stroke.setAdvanced", &json!({"arrowScale": [50, 200]})).unwrap();
+    s.execute("stroke.setAdvanced", &json!({"arrowScale": [0.5, 2]})).unwrap();
     s.execute("stroke.setAdvanced", &json!({"swapArrows": true, "flipProfile": "along"})).unwrap();
     let n = node(&s, id);
     let st = n.appearance.stroke().unwrap();

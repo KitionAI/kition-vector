@@ -240,7 +240,7 @@ pub(crate) fn read_with(
     for (object, id) in &artboards {
         let mut map = object_of(replica.get(object, "props")?);
         map.insert("id".into(), Value::from(*id));
-        map.insert("rect".into(), replica.get(object, "rect")?);
+        map.insert("frame".into(), replica.get(object, "frame")?);
         boards.push(Value::Object(map));
     }
     let mut slice_values = Vec::new();
@@ -517,7 +517,7 @@ impl Builder<'_> {
         if !name.is_null() {
             map.insert("name".into(), name);
         }
-        for field in ["visible", "locked"] {
+        for field in ["hidden", "locked"] {
             if let Value::Bool(b) = get(field)? {
                 map.insert(field.into(), Value::Bool(b));
             }

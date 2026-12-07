@@ -32,7 +32,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Save for Web",
             [],
             None,
-            "{path?, preset?: a webExport.presets name (its settings, then these keys), format?: gif (default)|jpg|png8|png24, reduction?: perceptual|selective (default)|adaptive|web|blackWhite|gray (gif and png8), colors?: 128 (gif and png8: 2–256), dither?: none|diffusion (default)|pattern|noise, ditherAmount?: 100, webSnap?: 0 (0–100 %: colours that close to a web-safe one become it), lossy?: 0 (0–100, gif), colorTable?: {locked?: [\"#rrggbb\"…] (kept when reducing), transparent?: [\"#rrggbb\"…] (become transparent), webShift?: [\"#rrggbb\"…] (become web-safe), sort?: none|hue|luminance|popularity} (colours as the preview's colors[].source), transparency?: true (gif/png8/png24), matte?: white (default)|black|none|\"#rrggbb\" (what edges blend into; jpg and opaque png24: the background), interlaced?: false (gif/png8/png24), quality?: 60 (jpg: 0–100), progressive?: false (jpg), optimized?: true (jpg), embedProfile?: false (jpg: the sRGB profile), width?: px | height?: px | percent?: 100 (the image size, proportional; width wins over height, height over percent), antiAlias?: none|art (default)|type, clipToArtboard?: true (the artboard; false: the art and the slices), artboard?: 0 (0-based), convertToSrgb?: true (PNG files say they are sRGB), metadata?: none|copyright (default)|contact|all (File Info written as PNG text, a GIF or JPEG comment), slices?: all (default)|selected|none (one image per slice: images/<slice name>.<ext>), output?: images (default)|html (an HTML page placing the image or slices, <stem>.html)} → {path, files: [path…], bytes (total), width, height}; no path → {files: [{name, dataBase64}], bytes, width, height} (names such as page.html, images/page_01.gif). A single image without HTML is written at path itself",
+            "{path?, preset?: a webExport.presets name (its settings, then these keys), format?: gif (default)|jpg|png8|png24, reduction?: perceptual|selective (default)|adaptive|web|blackWhite|gray (gif and png8), colors?: 128 (gif and png8: 2–256), dither?: none|diffusion (default)|pattern|noise, ditherAmount?: 1 (ratio), webSnap?: 0 (ratio 0..1: colours that close to a web-safe one become it), lossy?: 0 (0–100, gif), colorTable?: {locked?: [\"#rrggbb\"…] (kept when reducing), transparent?: [\"#rrggbb\"…] (become transparent), webShift?: [\"#rrggbb\"…] (become web-safe), sort?: none|hue|luminance|popularity} (colours as the preview's colors[].source), alphaChannel?: true (keep transparent pixels: gif/png8/png24), matte?: white (default)|black|none|\"#rrggbb\" (what edges blend into; jpg and opaque png24: the background), interlaced?: false (gif/png8/png24), quality?: 60 (jpg: 0–100), progressive?: false (jpg), optimized?: true (jpg), embedProfile?: false (jpg: the sRGB profile), pixelWidth?: px | pixelHeight?: px | scale?: 1 (ratio of the art's size) (the image size, proportional; pixelWidth wins over pixelHeight, pixelHeight over scale), antiAlias?: none|art (default)|type, clipToArtboard?: true (the artboard; false: the art and the slices), artboard?: 0 (0-based), convertToSrgb?: true (PNG files say they are sRGB), metadata?: none|copyright (default)|contact|all (File Info written as PNG text, a GIF or JPEG comment), slices?: all (default)|selected|none (one image per slice: images/<slice name>.<ext>), output?: images (default)|html (an HTML page placing the image or slices, <stem>.html)} → {path, files: [path…], bytes (total), width, height}; no path → {files: [{name, dataBase64}], bytes, width, height} (names such as page.html, images/page_01.gif). A single image without HTML is written at path itself",
             has_doc,
             export
         ),
@@ -41,7 +41,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Save for Web Preview",
             [],
             None,
-            "{…the settings of file.exportForWeb (preset?, format?…), slice?: n (1-based, from slice.list; default the whole image), kbps?: 56.6 (connection speed for the download time), image?: false (also the optimised file as dataBase64)} what Save writes for the whole image (or one slice) → {format, width, height, bytes (exactly the file's size), seconds (to download at kbps), kbps, colors?: [{color: \"#rrggbb\", source: \"#rrggbb\" (the colour the reduction made, as colorTable lists it), transparent, locked, webShifted, webSafe}] (gif/png8: the colour table in file order), mappedToTransparent?: [\"#rrggbb\"…], slices: images an export writes, dataBase64?}",
+            "{…the settings of file.exportForWeb (preset?, format?…), slice?: n (1-based, from slice.list; default the whole image), kbps?: 56.6 (connection speed for the download time), image?: false (also the optimised file as dataBase64)} what Save writes for the whole image (or one slice) → {format, width, height, bytes (exactly the file's size), duration (integer ms to download at kbps), kbps, colors?: [{color: \"#rrggbb\", source: \"#rrggbb\" (the colour the reduction made, as colorTable lists it), transparent, locked, webShifted, webSafe}] (gif/png8: the colour table in file order), mappedToTransparent?: [\"#rrggbb\"…], slices: images an export writes, dataBase64?}",
             has_doc,
             preview
         ),
@@ -339,6 +339,24 @@ impl ColorTable {
     }
 }
 
+/// A whole percentage (0–100) given and answered as its ratio (0..1).
+mod whole_ratio {
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+    pub(super) fn serialize<S: Serializer>(p: &u8, s: S) -> Result<S::Ok, S::Error> {
+        (f64::from(*p) / 100.0).serialize(s)
+    }
+
+    pub(super) fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<u8, D::Error> {
+        let r = f64::deserialize(d)?;
+        if !(0.0..=1.0).contains(&r) {
+            return Err(serde::de::Error::custom(format!("{r} is not a ratio from 0 to 1")));
+        }
+        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        Ok((r * 100.0).round() as u8)
+    }
+}
+
 /// Save for Web's settings: the params of `file.exportForWeb`, a preset's content and what the
 /// dialog opens on.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -351,15 +369,19 @@ pub struct WebSettings {
     pub colors: u16,
     #[serde(serialize_with = "ser_key", deserialize_with = "de_key")]
     pub dither: Dither,
-    /// 0–100.
+    /// 0–100 (given and answered as a ratio, 0..1).
+    #[serde(with = "whole_ratio")]
     pub dither_amount: u8,
-    /// Keep transparent pixels transparent (GIF, PNG-8, PNG-24).
+    /// Keep transparent pixels transparent (GIF, PNG-8, PNG-24): the image has an alpha channel.
+    #[serde(rename = "alphaChannel")]
     pub transparency: bool,
     /// What partly transparent edges blend into (JPEG and opaque PNG-24: the background): `white`,
     /// `black`, `none` or `#rrggbb`.
     pub matte: String,
     pub interlaced: bool,
-    /// 0–100 %: palette colours that close to a web-safe colour become it.
+    /// 0–100 % (given and answered as a ratio, 0..1): palette colours that close to a web-safe
+    /// colour become it.
+    #[serde(with = "whole_ratio")]
     pub web_snap: u8,
     /// 0–100: lossy GIF compression.
     pub lossy: u8,
@@ -372,12 +394,13 @@ pub struct WebSettings {
     /// JPEG: embed the sRGB profile.
     pub embed_profile: bool,
     /// The image width in pixels (the height follows).
-    #[serde(deserialize_with = "de_pixels")]
+    #[serde(rename = "pixelWidth", deserialize_with = "de_pixels")]
     pub width: Option<u32>,
     /// The image height in pixels (the width follows).
-    #[serde(deserialize_with = "de_pixels")]
+    #[serde(rename = "pixelHeight", deserialize_with = "de_pixels")]
     pub height: Option<u32>,
-    /// The image size in percent of the art's size in points.
+    /// The image size in percent of the art's size (given and answered as a ratio, `scale`).
+    #[serde(rename = "scale", with = "kition_vector_doc::stored::percent_option")]
     pub percent: Option<f64>,
     #[serde(serialize_with = "ser_key", deserialize_with = "de_key")]
     pub anti_alias: AntiAlias,
@@ -542,7 +565,7 @@ impl Session {
 
 // ---------- the pipeline ----------
 
-/// The region an export covers and its pixels per point.
+/// The region an export covers and its image pixels per drawing pixel.
 pub fn region(doc: &Document, s: &WebSettings) -> std::result::Result<(Rect, f64), String> {
     let r = if s.clip_to_artboard {
         let i = s.artboard.unwrap_or(0);
@@ -572,7 +595,7 @@ pub struct WebRender {
     pub width: u32,
     pub height: u32,
     pub region: Rect,
-    /// Pixels per point.
+    /// Image pixels per drawing pixel.
     pub scale: f64,
 }
 
@@ -669,7 +692,7 @@ fn encode(doc: &Document, rgba: &[u8], w: u32, h: u32, s: &WebSettings, preview:
         let text: Vec<(&str, std::borrow::Cow<str>)> = meta.iter().map(|(k, v)| (*k, v.as_str().into())).collect();
         png::with_text(file, &text)
     };
-    let png_options = png::PngOptions { ppi: Some(72.0), interlaced: s.interlaced };
+    let png_options = png::PngOptions { ppi: Some(kition_vector_doc::PX_PER_IN), interlaced: s.interlaced };
     let mut out = Optimized { width: w, height: h, ..Default::default() };
     out.bytes = match s.format {
         WebFormat::Jpg => {
@@ -684,7 +707,7 @@ fn encode(doc: &Document, rgba: &[u8], w: u32, h: u32, s: &WebSettings, preview:
                 let baseline = jpeg::JpegOptions { method: jpeg::Method::Baseline, embed_icc: false, ..o.clone() };
                 out.display = jpeg::encode(&rgb, w, h, s.quality, None, &baseline)?;
             }
-            web::jpeg_comment(jpeg::encode(&rgb, w, h, s.quality, Some(72.0), &o)?, &comment())
+            web::jpeg_comment(jpeg::encode(&rgb, w, h, s.quality, Some(kition_vector_doc::PX_PER_IN), &o)?, &comment())
         }
         WebFormat::Png24 => {
             let file = match (s.transparency, matte.unwrap_or([255; 3])) {
@@ -933,7 +956,7 @@ fn page(doc: &Document, stem: &str, (w, h): (u32, u32), placed: &[(Option<&Cell>
                     _ => "flex-start",
                 };
                 let align = match o.v_align {
-                    CellVAlign::Middle => "center",
+                    CellVAlign::Center => "center",
                     CellVAlign::Bottom => "flex-end",
                     CellVAlign::Baseline => "baseline",
                     _ => "flex-start",
@@ -1016,7 +1039,7 @@ fn preview(s: &mut Session, p: &Value) -> Result<Value> {
     .map_err(|e| bad(P, e))?;
     let mut out = json!({
         "format": settings.format.id(), "width": o.width, "height": o.height, "bytes": o.bytes.len(),
-        "seconds": download_seconds(o.bytes.len(), kbps), "kbps": kbps, "slices": images,
+        "duration": (download_seconds(o.bytes.len(), kbps) * 1000.0).round() as i64, "kbps": kbps, "slices": images,
     });
     if settings.format.palette() {
         out["colors"] = o

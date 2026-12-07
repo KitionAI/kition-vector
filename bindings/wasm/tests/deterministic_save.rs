@@ -19,7 +19,7 @@ fn build() -> Vec<u8> {
     let mut doc = VectorDocument::create("badge.kvector", 400, 300).unwrap();
     doc.execute("shape.ellipse", json!({ "x": 50, "y": 50, "width": 200, "height": 200 })).unwrap();
     doc.execute("paint.setFill", json!({ "color": "#2a9d8f" })).unwrap();
-    doc.execute("text.add", json!({ "x": 80, "y": 160, "text": "Trail", "size": 40 })).unwrap();
+    doc.execute("text.add", json!({ "x": 80, "y": 160, "text": "Trail", "fontSize": 40 })).unwrap();
     doc.save(Some("badge.kvector")).unwrap()
 }
 

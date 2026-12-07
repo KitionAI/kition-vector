@@ -25,7 +25,7 @@ fn id_of(v: &Value) -> NodeId {
 
 /// 12 pt area type in a `w` × `h` frame at (`x`, `y`).
 fn area(s: &mut Session, x: f64, y: f64, w: f64, h: f64, text: &str) -> NodeId {
-    id_of(&s.execute("text.add", &json!({"x": x, "y": y, "size": 12, "area": {"width": w, "height": h}, "text": text})).unwrap())
+    id_of(&s.execute("text.add", &json!({"x": x, "y": y, "fontSize": 12, "area": {"width": w, "height": h}, "text": text})).unwrap())
 }
 
 fn sel(s: &mut Session, ids: &[NodeId]) {
@@ -111,7 +111,7 @@ fn a_handle_drag_resizes_the_type_area_and_the_text_reflows() {
 #[test]
 fn point_type_still_scales_with_its_handles() {
     let mut s = session();
-    let id = id_of(&s.execute("text.add", &json!({"x": 40, "y": 40, "size": 12, "text": "Hello"})).unwrap());
+    let id = id_of(&s.execute("text.add", &json!({"x": 40, "y": 40, "fontSize": 12, "text": "Hello"})).unwrap());
     sel(&mut s, &[id]);
     let b = s.transform_box(&s.doc().unwrap().selection.objects).unwrap();
     let (tl, br) = (b.to_doc() * Handle::TopLeft.pos(b.rect), b.to_doc() * Handle::BottomRight.pos(b.rect));
@@ -140,7 +140,7 @@ fn a_rotated_type_area_resizes_along_its_own_axes() {
     let mut s = session();
     let id = area(&mut s, 40.0, 40.0, 120.0, 40.0, STORY);
     sel(&mut s, &[id]);
-    s.execute("object.rotate", &json!({"angle": 30, "absolute": true})).unwrap();
+    s.execute("object.rotate", &json!({"angle": -30, "absolute": true})).unwrap();
     let xf = text(&s, id).xf;
     let b = s.transform_box(&[id]).unwrap();
     let right = b.to_doc() * Handle::Right.pos(b.rect);
@@ -214,7 +214,7 @@ fn area_type_options_size_the_type_area() {
     s.execute("edit.undo", &json!({})).unwrap();
     assert_eq!(frame(&s, id), Rect::new(0.0, 0.0, 120.0, 40.0));
     // Type scaled 200%: sizes are in points on the page, along the type's axes.
-    s.execute("object.scale", &json!({"sx": 200, "origin": [40, 40]})).unwrap();
+    s.execute("object.scale", &json!({"sx": 2, "origin": [40, 40]})).unwrap();
     assert_eq!(s.execute("text.areaOptions", &json!({})).unwrap()["width"].as_f64(), Some(240.0));
     s.execute("text.areaOptions", &json!({"width": 300})).unwrap();
     assert_eq!(frame(&s, id), Rect::new(0.0, 0.0, 150.0, 40.0));
@@ -311,8 +311,8 @@ fn double_click(s: &mut Session, p: Point) {
 #[test]
 fn the_type_widget_converts_point_and_area_type() {
     let mut s = session();
-    let id = id_of(&s.execute("text.add", &json!({"x": 40, "y": 100, "size": 18, "text": "Two words"})).unwrap());
-    s.execute("text.setRangeStyle", &json!({"id": id.0, "start": 4, "end": 9, "size": 24})).unwrap();
+    let id = id_of(&s.execute("text.add", &json!({"x": 40, "y": 100, "fontSize": 18, "text": "Two words"})).unwrap());
+    s.execute("text.setRangeStyle", &json!({"id": id.0, "start": 4, "end": 9, "fontSize": 24})).unwrap();
     sel(&mut s, &[id]);
     let before = text(&s, id);
     let glyph = |t: &TextObject| t.xf * kition_vector_text::layout(kition_vector_text::FontDb::global(), t).glyphs[0].origin;

@@ -561,7 +561,7 @@ mod tests {
     #[test]
     fn char_style_new_apply_range_redefine_keeps_overrides() {
         let (mut s, id) = session_with_text("Hello world");
-        s.execute("charStyle.new", &json!({"name": "Emphasis", "attrs": {"size": 24.0, "underline": true}})).unwrap();
+        s.execute("charStyle.new", &json!({"name": "Emphasis", "attrs": {"fontSize": 24.0, "underline": true}})).unwrap();
         // Style "world" only (a Type tool range).
         s.execute("charStyle.apply", &json!({"name": "Emphasis", "id": id, "start": 6, "end": 11})).unwrap();
         let r = runs(&s, id);
@@ -570,8 +570,8 @@ mod tests {
         assert_eq!(r[1].style.style_name.as_deref(), Some("Emphasis"));
         assert_eq!(r[0].style.style_name, None);
         // A local override on the styled run survives a redefinition; other attributes update.
-        s.execute("text.setRangeStyle", &json!({"id": id, "start": 6, "end": 11, "size": 30.0})).unwrap();
-        s.execute("charStyle.setAttrs", &json!({"name": "Emphasis", "attrs": {"size": 18.0, "underline": false, "tracking": 50.0}})).unwrap();
+        s.execute("text.setRangeStyle", &json!({"id": id, "start": 6, "end": 11, "fontSize": 30.0})).unwrap();
+        s.execute("charStyle.setAttrs", &json!({"name": "Emphasis", "attrs": {"fontSize": 18.0, "underline": false, "tracking": 50.0}})).unwrap();
         let r = runs(&s, id);
         assert_eq!((r[1].style.size, r[1].style.underline, r[1].style.tracking), (30.0, false, 50.0));
         // Clear Overrides: back to exactly the style's attributes.
@@ -585,10 +585,10 @@ mod tests {
     #[test]
     fn new_from_selection_rename_delete_and_undo() {
         let (mut s, id) = session_with_text("Title");
-        s.execute("text.setStyle", &json!({"size": 40})).unwrap();
+        s.execute("text.setStyle", &json!({"fontSize": 40})).unwrap();
         let name = s.execute("charStyle.new", &json!({})).unwrap()["name"].as_str().unwrap().to_string();
         assert_eq!(name, "Character Style 1");
-        assert_eq!(s.doc().unwrap().doc.char_styles[0].attrs["size"], 40.0);
+        assert_eq!(s.doc().unwrap().doc.char_styles[0].attrs["fontSize"], 40.0);
         s.execute("charStyle.apply", &json!({"name": name})).unwrap();
         s.execute("charStyle.rename", &json!({"name": name, "to": "Heading"})).unwrap();
         assert_eq!(runs(&s, id)[0].style.style_name.as_deref(), Some("Heading"));
@@ -618,7 +618,7 @@ mod tests {
     fn styles_take_attributes_left_out_at_their_defaults() {
         let (mut s, id) = session_with_text("A");
         s.execute("charStyle.new", &json!({"name": "Kerned", "attrs": {"kerning": 40, "leading": 30}})).unwrap();
-        s.execute("charStyle.setAttrs", &json!({"name": "Kerned", "attrs": {"kerning": 20, "smallCaps": 70}})).unwrap();
+        s.execute("charStyle.setAttrs", &json!({"name": "Kerned", "attrs": {"kerning": 20, "smallCaps": 0.7}})).unwrap();
         s.execute("paraStyle.new", &json!({"name": "Punctuation", "attrs": {"mojikumi": "lineEndHalf"}})).unwrap();
         s.execute("paraStyle.setAttrs", &json!({"name": "Punctuation", "attrs": {"direction": "rightToLeft"}})).unwrap();
         for bad in [json!({"nope": 1}), json!({"justifyAuto": true})] {

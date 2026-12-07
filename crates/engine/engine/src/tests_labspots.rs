@@ -45,7 +45,7 @@ fn lab_ink() -> (Session, NodeId) {
     let mut s = session();
     run(&mut s, "swatch.new", json!({"name": "Lab Ink", "color": {"l": 55, "a": 60, "b": 40}, "spot": true}));
     let id = NodeId(run(&mut s, "shape.rectangle", json!({"x": 10, "y": 10, "width": 30, "height": 30}))["id"].as_u64().unwrap());
-    run(&mut s, "paint.setFill", json!({"ids": [id.0], "swatch": "Lab Ink", "tint": 40}));
+    run(&mut s, "paint.setFill", json!({"ids": [id.0], "swatch": "Lab Ink", "tint": 0.4}));
     (s, id)
 }
 
@@ -81,7 +81,7 @@ fn spot_colors_options_switch_lab_spots_between_lab_and_cmyk() {
     assert!(doc(&s).spot_use_lab, "Lab values by default");
     assert_eq!(fill(&s, id), linked(LAB.tinted(0.4), 0.4));
     // A gradient stop and a tint swatch of the ink follow too; a process swatch doesn't.
-    run(&mut s, "swatch.new", json!({"swatch": "Lab Ink", "tint": 70}));
+    run(&mut s, "swatch.new", json!({"swatch": "Lab Ink", "tint": 0.7}));
     let g = NodeId(run(&mut s, "shape.rectangle", json!({"x": 50, "y": 10, "width": 30, "height": 30}))["id"].as_u64().unwrap());
     run(
         &mut s,
@@ -101,7 +101,7 @@ fn spot_colors_options_switch_lab_spots_between_lab_and_cmyk() {
     assert_eq!(doc(&s).swatch("Lab Ink").unwrap().paint.color(), Some(LAB), "the definition stays Lab");
     assert_eq!(doc(&s).global_color("Lab Ink"), Some(cmyk));
     // New art takes the CMYK equivalent; the Separations plate shows it.
-    run(&mut s, "paint.setFill", json!({"ids": [id.0], "swatch": "Lab Ink", "tint": 50}));
+    run(&mut s, "paint.setFill", json!({"ids": [id.0], "swatch": "Lab Ink", "tint": 0.5}));
     assert_eq!(fill(&s, id), linked(cmyk.tinted(0.5), 0.5));
     let plate = |s: &Session| proof::plates(doc(s)).into_iter().find(|p| p.name == "Lab Ink").unwrap().rgb;
     assert_eq!(plate(&s), cmyk.to_rgb());

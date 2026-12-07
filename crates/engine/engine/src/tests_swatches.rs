@@ -349,7 +349,7 @@ fn a_group_from_a_mesh_holds_its_point_colours() {
     let a = rect(&mut s);
     run(&mut s, "paint.setFill", json!({"ids": [a.0], "color": "#ff0000"}));
     run(&mut s, "select.set", json!({"ids": [a.0]}));
-    run(&mut s, "object.mesh.add", json!({"rows": 2, "cols": 2, "appearance": "center", "highlight": 100}));
+    run(&mut s, "object.mesh.add", json!({"rows": 2, "cols": 2, "appearance": "center", "highlight": 1}));
     let r = run(&mut s, "swatch.newGroup", json!({"fromArtwork": true}));
     let names = r["swatches"].as_array().unwrap();
     assert!(names.contains(&json!("R=255 G=0 B=0")) && names.contains(&json!("R=255 G=255 B=255")), "{r}");

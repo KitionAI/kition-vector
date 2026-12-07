@@ -14,7 +14,7 @@ use hayro_syntax::object::Name;
 use kition_vector_color::{BlendMode, Color, Paint, Swatch};
 use kition_vector_doc::{
     Appearance, AppearanceItem, Artboard, ColorMode, Dash, Document, FillLayer, ImageBlob, ImageObject, Knockout, LayerColor, LineCap, LineJoin,
-    Node, NodeId, NodeKind, OpacityMask, PatternDef, StrokeLayer,
+    Node, NodeId, NodeKind, OpacityMask, PT_PER_PX, PatternDef, StrokeLayer,
 };
 use kition_vector_geom::{FillRule, PathData};
 use kurbo::{Affine, BezPath, PathEl, Rect, Shape};
@@ -200,10 +200,11 @@ pub fn import_with_report(bytes: &[u8], opts: &ImportOptions) -> Result<ImportRe
     let (mut order, mut known) = (vec![], HashSet::new());
     for (i, &number) in picked.iter().enumerate() {
         let Some(page) = pages.get(number) else { continue };
-        // The chosen box sits at (x, 0); the page draws round it.
+        // The chosen box sits at (x, 0); the page draws round it. The page is in points, the
+        // drawing in pixels (0.75 pt each).
         let (init, frame) = crate::pages::frame(page, opts.crop);
-        let mut ab = Rect::new(x, 0.0, x + frame.width(), frame.height());
-        let xf = Affine::translate((x - frame.x0, -frame.y0)) * init;
+        let mut ab = Rect::new(x, 0.0, x + frame.width() / PT_PER_PX, frame.height() / PT_PER_PX);
+        let xf = Affine::translate((x, 0.0)) * Affine::scale(1.0 / PT_PER_PX) * Affine::translate((-frame.x0, -frame.y0)) * init;
         let mut ctx = Context::new(xf, ab, &cache, pdf.xref(), settings.clone());
         b.page = ab;
         let scan = scan_page(page, &mut ocgs, all_on, &mut b.fonts);

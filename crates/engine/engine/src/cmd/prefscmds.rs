@@ -20,7 +20,7 @@ pub enum PrefKind {
         max: f64,
         unit: &'static str,
     },
-    /// A length in points in `min..=max`, shown and typed in the unit of `measure` (also given
+    /// A length in pixels in `min..=max`, shown and typed in the unit of `measure` (also given
     /// as a string with a unit, "5 mm").
     Length {
         min: f64,
@@ -228,7 +228,7 @@ pub const PREF_SPECS: &[PrefSpec] = &[
     p!("anchorPathLabels", "Smart Guides", "Display Options", "Anchor/Path Labels", bool),
     p!("measurementLabels", "Smart Guides", "Display Options", "Measurement Labels", bool),
     p!("spacingGuides", "Smart Guides", "Display Options", "Spacing Guides", bool),
-    p!("snappingTolerance", "Smart Guides", "", "Snapping Tolerance", num(0.0, 40.0, "pt")),
+    p!("snappingTolerance", "Smart Guides", "", "Snapping Tolerance", num(0.0, 40.0, "px")),
     // Slices
     p!("showSliceNumbers", "Slices", "", "Show Slice Numbers", bool),
     p!("sliceLineColor", "Slices", "", "Line Color", color),
@@ -390,7 +390,7 @@ pub fn validate(key: &str, v: &Value) -> std::result::Result<Value, String> {
             _ => Err(format!("`{key}` must be true or false")),
         },
         PrefKind::Num { min, max, .. } => in_range(key, num(), min, max),
-        PrefKind::Length { min, max, .. } => in_range(key, v.as_f64().or_else(|| v.as_str().and_then(|s| Unit::Points.parse(s))), min, max),
+        PrefKind::Length { min, max, .. } => in_range(key, v.as_f64().or_else(|| v.as_str().and_then(|s| Unit::Pixels.parse(s))), min, max),
         PrefKind::Int { min, max } => match num() {
             Some(x) if x.fract() == 0.0 && (min as f64..=max as f64).contains(&x) => Ok(json!(x as i64)),
             Some(x) => Err(format!("`{key}` must be a whole number between {min} and {max} (got {x})")),
@@ -652,7 +652,7 @@ fn list(s: &mut Session, _: &Value) -> Result<Value> {
                         o["kind"] = json!("number");
                         o["min"] = json!(min);
                         o["max"] = json!(max);
-                        o["unit"] = json!("pt");
+                        o["unit"] = json!("px");
                         o["measure"] = json!(measure.name());
                     }
                     PrefKind::Int { min, max } => {

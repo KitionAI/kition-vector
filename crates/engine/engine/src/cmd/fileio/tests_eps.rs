@@ -68,11 +68,12 @@ fn eps_covers_the_art_y_up_from_the_first_artboard_with_a_preview_and_the_docume
     // The default TIFF preview sits behind the binary header.
     let (_, tiff) = kition_vector_eps::sections(&bytes).unwrap();
     let preview = image::load_from_memory_with_format(tiff.unwrap(), image::ImageFormat::Tiff).unwrap();
-    assert_eq!((preview.width(), preview.height()), (100, 40));
+    // The preview covers the whole-point bounding box (37.5..112.5 pt is 37..113 pt).
+    assert_eq!((preview.width(), preview.height()), (101, 40));
     let ps = postscript(&bytes);
-    assert_eq!(dsc(&ps, "BoundingBox").as_deref(), Some("50 100 150 140"), "60..100 down is 100..140 up");
+    assert_eq!(dsc(&ps, "BoundingBox").as_deref(), Some("37 75 113 105"), "60..100 px down is 100..140 px up, 75..105 pt");
     assert_eq!(dsc(&ps, "LanguageLevel").as_deref(), Some("3"));
-    assert!(ps.contains("[1 0 0 -1 0 200] cm"));
+    assert!(ps.contains("[0.75 0 0 -0.75 0 150] cm"));
     // RGB documents are written in CMYK by default.
     assert!(!ps.contains(" rg\n") && ps.contains(" k\n"), "{ps}");
     // The document comes back whole, and so does a thumbnail.
@@ -101,7 +102,7 @@ fn use_artboards_writes_a_file_per_artboard_named_with_an_underscore() {
     for f in files {
         let bytes = b64(f);
         let ps = postscript(&bytes);
-        assert_eq!(dsc(&ps, "BoundingBox").as_deref(), Some("0 0 100 100"));
+        assert_eq!(dsc(&ps, "BoundingBox").as_deref(), Some("0 0 75 75"));
         // Each carries the document with its own artboard.
         let native = kdm_model::file::load(&kition_vector_eps::native(&bytes).unwrap()).unwrap();
         assert_eq!(native.artboards.len(), 1);
@@ -124,7 +125,7 @@ fn transparency_is_flattened_with_the_flattener_preset() {
     s.execute("edit.deselectAll", &json!({})).unwrap();
     s.execute("paint.setFill", &json!({"color": "#0000ff"})).unwrap();
     s.execute("shape.rectangle", &json!({"x": 60, "y": 60, "width": 100, "height": 100})).unwrap();
-    s.execute("transparency.set", &json!({"opacity": 50})).unwrap();
+    s.execute("transparency.set", &json!({"opacity": 0.5})).unwrap();
     let opts = json!({"previewFormat": "none", "thumbnails": false, "cmykPostScript": false});
     let r = s.execute("file.export", &eps(opts)).unwrap();
     let w = warnings(&r);
@@ -219,5 +220,5 @@ fn selected_only_writes_the_selection() {
     let b = s.execute("shape.rectangle", &json!({"x": 100, "y": 100, "width": 50, "height": 20})).unwrap()["id"].as_u64().unwrap();
     s.execute("select.set", &json!({"ids": [b]})).unwrap();
     let ps = postscript(&b64(&s.execute("file.export", &eps(json!({"ids": [b], "previewFormat": "none"}))).unwrap()));
-    assert_eq!(dsc(&ps, "BoundingBox").as_deref(), Some("100 80 150 100"));
+    assert_eq!(dsc(&ps, "BoundingBox").as_deref(), Some("75 60 113 75"));
 }

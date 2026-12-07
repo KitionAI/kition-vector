@@ -48,6 +48,9 @@ function clickOf(params: unknown): { x: number; y: number } | null {
 const numberOf = (value: unknown, fallback: number) => (finite(value) ? value : fallback)
 
 /** The transform tools' requests: their dialog opens about the point the tool chose, its other values its own. */
+/** The Flare dialog's fields given in percent (`shape.flare` takes them as ratios). */
+const FLARE_RATIOS = new Set(['opacity', 'brightness', 'longest', 'largest', 'growth', 'fuzziness', 'rayFuzziness'])
+
 const TRANSFORMS: Readonly<Record<string, string>> = { rotate: 'object.rotate', scale: 'object.scale', reflect: 'object.reflect', shear: 'object.shear' }
 
 /** The dialogs the engine's tools ask for, by request name: what `toolDialog` answers. */
@@ -124,7 +127,17 @@ export function toolDialog(name: string, params: unknown, context: ToolDialogCon
         'shape.flare',
         'Flare Tool Options',
         [number('diameter', 100), number('opacity', 50, 0, 100, 0), number('brightness', 30, 0, 100, 0), count('rays', 15, 0, 1000), number('longest', 300, 0, 1000, 0), count('rings', 10, 0, 50), number('largest', 50, 0, 250, 0), number('direction', 45, -360, 360, 0), number('pathLength', 300)],
-        at({ cx: click?.x, cy: click?.y }),
+        // The fields show percent and the direction counter-clockwise; `shape.flare` takes ratios
+        // and a clockwise direction.
+        (values) => {
+          const out: Record<string, unknown> = { cx: click?.x, cy: click?.y }
+          for (const [key, value] of Object.entries(values)) {
+            if (typeof value === 'number' && FLARE_RATIOS.has(key)) out[key] = value / 100
+            else if (typeof value === 'number' && key === 'direction') out[key] = 0 - value
+            else out[key] = value
+          }
+          return out
+        },
       )
     case 'gradientStop': {
       // The stop's colour, recoloured where it is ("Sample Color" with `stop`), previewed as it changes.

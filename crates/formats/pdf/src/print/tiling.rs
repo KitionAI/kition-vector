@@ -33,7 +33,7 @@ pub fn tiling(pv: &PrintPreview, set: &PrintSettings) -> Vec<TilingPage> {
     let m = set.margin;
     if set.scaling.tiles() {
         // Tiles are the paper (full pages) or its imageable area, at the print scale.
-        let (sx, sy) = (set.scale.width / 100.0, set.scale.height / 100.0);
+        let (sx, sy) = (set.scale.width, set.scale.height);
         let inset = (m / sx, m / sy);
         return pv
             .tiles

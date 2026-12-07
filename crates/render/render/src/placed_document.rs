@@ -35,7 +35,7 @@ use crate::{Frame, Renderer};
 pub const MAX_SIDE: f64 = 4096.0;
 /// The most bytes of bitmaps kept.
 const BUDGET: usize = 512 << 20;
-/// The smallest zoom step (device pixels per point).
+/// The smallest zoom step (device pixels per drawing unit).
 const MIN_STEP: f64 = 1.0 / 64.0;
 
 /// A bitmap's identity: the file shown (its key) and the zoom step's bits.
@@ -81,7 +81,7 @@ pub(crate) fn pending_for(key: &str) -> bool {
     lock(&PENDING).iter().any(|k| k.0 == key)
 }
 
-/// The zoom step for `scale` device pixels per point: the power of two at or above it.
+/// The zoom step for `scale` device pixels per drawing unit: the power of two at or above it.
 pub(crate) fn step(scale: f64) -> Option<f64> {
     (scale.is_finite() && scale > 0.0).then(|| 2f64.powf(scale.log2().ceil()).max(MIN_STEP))
 }
@@ -128,7 +128,7 @@ struct Job {
     step: f64,
 }
 
-/// Device pixels per point of `object`'s box its preview `bytes` have.
+/// Device pixels per drawing unit of `object`'s box its preview `bytes` have.
 fn preview_density(object: &PlacedDocument, bytes: &[u8]) -> f64 {
     kition_vector_doc::placed_document::image_size(bytes).map_or(0.0, |(w, _)| w as f64 / object.width.max(1e-9))
 }
@@ -165,7 +165,7 @@ pub fn render_inside(r: &mut Renderer, doc: &kition_vector_doc::Document, art: &
     r.render_node(doc, art, w, h, view)
 }
 
-/// `object`'s file (`blob`) as a bitmap of `step` device pixels per point of its box: from its
+/// `object`'s file (`blob`) as a bitmap of `step` device pixels per drawing unit of its box: from its
 /// preview when that is all there is and is fine enough, else from the file (read again when
 /// needed; the preview when it can't be).
 fn make(r: &mut Renderer, object: &PlacedDocument, blob: &ImageBlob, step: f64) -> Option<Pixmap> {

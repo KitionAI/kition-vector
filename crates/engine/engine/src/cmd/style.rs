@@ -58,7 +58,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "List Graphic Styles",
             [],
             None,
-            "{} → {styles: [{id, name, fill, stroke, strokeWidth, fills, strokes, effects: [effect id…], opacity: 0..100, blend, isolate, knockout: \"on\"|\"off\"|\"neutral\", linked: [object ids]}], selected: the style the first selected object is linked to, or null, overrideCharColor}",
+            "{} → {styles: [{id, name, fill, stroke, strokeWidth, fills, strokes, effects: [effect id…], opacity: 0..1, blend, isolate, knockout: \"on\"|\"off\"|\"neutral\", linked: [object ids]}], selected: the style the first selected object is linked to, or null, overrideCharColor}",
             has_doc,
             style_list
         ),
@@ -433,7 +433,7 @@ pub(crate) fn style_json(g: &GraphicStyle) -> Value {
         "fills": count(true),
         "strokes": count(false),
         "effects": ap.effects.iter().map(|e| e.id.as_str()).collect::<Vec<_>>(),
-        "opacity": (g.opacity * 100.0).round(),
+        "opacity": g.opacity,
         "blend": g.blend.label(),
         "isolate": g.isolate,
         "knockout": g.knockout.label(),

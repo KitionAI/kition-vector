@@ -89,7 +89,7 @@ fn type_as_a_clipping_path_paints_its_characters() {
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 200, "height": 200})).unwrap();
     rect(&mut s, 0.0, 200.0, "#ff0000");
-    let t = NodeId(s.execute("text.add", &json!({"x": 10, "y": 120, "text": "Clip", "size": 72})).unwrap()["id"].as_u64().unwrap());
+    let t = NodeId(s.execute("text.add", &json!({"x": 10, "y": 120, "text": "Clip", "fontSize": 72})).unwrap()["id"].as_u64().unwrap());
     s.execute("edit.selectAll", &json!({})).unwrap();
     s.execute("object.clippingMask.make", &json!({})).unwrap();
     let paint = |s: &Session| s.doc().unwrap().doc.node(t).unwrap().clip_paint();

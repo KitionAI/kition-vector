@@ -59,7 +59,7 @@ fn each_standard_writes_its_header_output_intent_boxes_and_identification() {
         }
         assert!(t.contains("/N 4/Length"), "{standard:?}: a CMYK profile");
         // Every page is trimmed to its artboard; the file is untrapped, titled and dated.
-        for want in ["/TrimBox[0 0 200 100]", "/Trapped/False", "/Title(Untitled)", "/CreationDate", "/ModDate"] {
+        for want in ["/TrimBox[0 0 150 75]", "/Trapped/False", "/Title(Untitled)", "/CreationDate", "/ModDate"] {
             assert!(t.contains(want), "{standard:?}: {want}");
         }
         let (version, conformance) = match standard {

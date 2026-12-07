@@ -42,7 +42,7 @@ const RENAMED: &[(&str, &str)] =
     &[("range", "pages"), ("artboard", "pages"), ("artboards", "pages"), ("ppi", "dpi"), ("selectedOnly", "ids"), ("selectionOnly", "ids")];
 
 /// The palette options PNG takes with `colors` (an indexed PNG), as GIF does.
-const PALETTE_KEYS: &[&str] = &["colors", "reduction", "dither", "ditherAmount", "transparency", "matte"];
+const PALETTE_KEYS: &[&str] = &["colors", "reduction", "dither", "ditherAmount", "alphaChannel", "matte"];
 
 /// The formats that hold several pages: without `pages` they write every artboard. Every other
 /// format writes one picture: without `pages`, the current artboard ([`current_artboard`]); `txt`
@@ -247,12 +247,12 @@ fn export_per_object(doc: &Document, f: &Format, q: &Value, ids: &[NodeId], path
     Ok(out)
 }
 
-/// Most pixels per point `file.render` draws at.
+/// Most image pixels per drawing pixel `file.render` draws at.
 const RENDER_MAX_SCALE: f64 = 16.0;
 
 /// `file.render`: a picture of one artboard for an agent, as PNG → `{png, width, height,
 /// artboard, scale}`. `target: {artboard}` (from 1; default the current one) picks it, `scale` its
-/// pixels per point (default 1), `maxSize` the most pixels of its longer side. Changes nothing.
+/// image pixels per drawing pixel (default 1), `maxSize` the most pixels of its longer side. Changes nothing.
 pub(super) fn render(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "file.render";
     let st = s.doc()?;
@@ -285,7 +285,7 @@ pub(super) fn render(s: &mut Session, p: &Value) -> Result<Value> {
         Some(v) => v
             .as_f64()
             .filter(|x| x.is_finite() && *x > 0.0 && *x <= RENDER_MAX_SCALE)
-            .ok_or_else(|| bad(C, format!("`scale` is {v}: pixels per point, more than 0 and at most {RENDER_MAX_SCALE}")))?,
+            .ok_or_else(|| bad(C, format!("`scale` is {v}: image pixels per drawing pixel, more than 0 and at most {RENDER_MAX_SCALE}")))?,
     };
     if let Some(v) = p.get("maxSize").filter(|v| !v.is_null()) {
         let max = v.as_f64().filter(|m| m.is_finite() && *m >= 16.0).ok_or_else(|| bad(C, format!("`maxSize` is {v}: at least 16 pixels")))?;

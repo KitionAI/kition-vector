@@ -5,25 +5,25 @@
  * document's unit; a number without a unit is in that unit. Pure, so `node --test` checks it.
  */
 
-/** Points per unit, by the abbreviation typed. */
-const UNIT_POINTS: Readonly<Record<string, number>> = {
-  pt: 1,
+/** Pixels (CSS pixels, the drawing's unit, 96 an inch) per unit, by the abbreviation typed. */
+const UNIT_PIXELS: Readonly<Record<string, number>> = {
+  pt: 4 / 3,
   px: 1,
-  pc: 12,
-  in: 72,
-  '"': 72,
-  ft: 864,
-  yd: 2592,
-  mm: 72 / 25.4,
-  cm: 72 / 2.54,
-  m: 7200 / 2.54,
+  pc: 16,
+  in: 96,
+  '"': 96,
+  ft: 1152,
+  yd: 3456,
+  mm: 96 / 25.4,
+  cm: 96 / 2.54,
+  m: 9600 / 2.54,
 }
 
 /**
- * The value of `text`, in a field whose unit is `pointsPerUnit` points (1 for points, and for
+ * The value of `text`, in a field whose unit is `pixelsPerUnit` pixels (1 for pixels, and for
  * fields that are not lengths, where units are refused); null when it is not arithmetic on numbers.
  */
-export function evaluate(text: string, pointsPerUnit = 1, lengths = true): number | null {
+export function evaluate(text: string, pixelsPerUnit = 1, lengths = true): number | null {
   const source = text.trim().replace(/,/g, '.').replace(/×/g, '*').replace(/÷/g, '/')
   if (!source) return null
   let at = 0
@@ -44,7 +44,7 @@ export function evaluate(text: string, pointsPerUnit = 1, lengths = true): numbe
     if (unit) {
       if (!lengths) return fail()
       at += unit[0].length
-      value = (value * (UNIT_POINTS[unit[0].toLowerCase()] ?? 1)) / pointsPerUnit
+      value = (value * (UNIT_PIXELS[unit[0].toLowerCase()] ?? 1)) / pixelsPerUnit
     }
     return value
   }

@@ -63,7 +63,7 @@ fn checks_refuse_what_the_writer_cant_honour() {
     assert!(matches!(refused(json!({"compression": {"color": {"ppi": 5}}})), PdfError::BadSetting(m) if m.contains("compression.color.ppi")));
     assert!(matches!(refused(json!({"bleed": {"left": 100}})), PdfError::BadSetting(m) if m.contains("bleed.left")));
     assert!(matches!(refused(json!({"marks": {"weight": 0}})), PdfError::BadSetting(_)));
-    assert!(matches!(refused(json!({"advanced": {"fontSubsetPercent": 120}})), PdfError::BadSetting(_)));
+    assert!(matches!(refused(json!({"advanced": {"fontSubset": 1.2}})), PdfError::BadSetting(_)));
     // PDF/A-2 is a PDF 1.7 standard: earlier versions are fine, 2.0 is not.
     assert!(matches!(refused(json!({"standard": "pdfA2b", "compatibility": "2.0"})), PdfError::BadSetting(m) if m.contains("PDF/A-2b")));
     assert_eq!(settings(json!({"standard": "pdfA2b", "compatibility": "1.4"})).check(), Ok(()));
@@ -77,7 +77,7 @@ fn options_not_applied_yet_come_back_as_warnings() {
     assert!(PdfSettings::default().warnings().is_empty());
     for (v, word) in [
         (json!({"createLayers": true, "compatibility": "1.4"}), "PDF 1.5"),
-        (json!({"advanced": {"outlineText": false, "fontSubsetPercent": 35}}), "subset"),
+        (json!({"advanced": {"outlineText": false, "fontSubset": 0.35}}), "subset"),
         (json!({"output": {"outputIntent": "No Such Press"}}), "without embedding"),
         (json!({"output": {"registry": "http://example.com"}}), "condition identifier"),
         (json!({"standard": "pdfA2b", "output": {"trapped": true}}), "PDF/A"),
@@ -95,7 +95,7 @@ fn options_not_applied_yet_come_back_as_warnings() {
         json!({"output": {"outputIntent": kition_vector_color::cms::GENERIC_CMYK, "outputCondition": "Press", "registry": "r", "trapped": true}}),
         json!({"output": {"outputConditionId": "CGATS TR 001"}}),
         json!({"advanced": {"outlineText": false}}),
-        json!({"advanced": {"outlineText": true, "fontSubsetPercent": 35}}),
+        json!({"advanced": {"outlineText": true, "fontSubset": 0.35}}),
         json!({"bleed": {"useDocument": true, "top": 9}}),
         json!({"bleed": {"top": 9}, "marks": {"trim": true, "registration": true, "colorBars": true, "pageInfo": true}}),
         json!({"includeNonPrinting": true}),

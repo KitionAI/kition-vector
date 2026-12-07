@@ -162,8 +162,8 @@ try {
   before = await steps()
   await kit.getByTestId('vector-opacity').fill('50')
   await kit.getByTestId('vector-opacity').press('Enter')
-  await until(async () => (await run('transparency.info', {}))?.opacity === 50)
-  step('opacity 50 is one step and reads back', (await steps()) === before + 1 && (await run('transparency.info', {}))?.opacity === 50 && (await kit.getByTestId('vector-opacity').inputValue()) === '50')
+  await until(async () => (await run('transparency.info', {}))?.opacity === 0.5)
+  step('opacity 50 is one step and reads back', (await steps()) === before + 1 && (await run('transparency.info', {}))?.opacity === 0.5 && (await kit.getByTestId('vector-opacity').inputValue()) === '50')
 
   // A label dragged sideways scrubs the value live, and leaves one step.
   before = await steps()
@@ -175,9 +175,9 @@ try {
   await page.waitForTimeout(400)
   const midway = (await run('transparency.info', {}))?.opacity
   await page.mouse.up()
-  await until(async () => (await run('transparency.info', {}))?.opacity === 74)
+  await until(async () => (await run('transparency.info', {}))?.opacity === 0.74)
   await page.waitForTimeout(400)
-  step('scrubbing Opacity\'s label shows live and leaves one step', midway > 50 && (await run('transparency.info', {}))?.opacity === 74 && (await steps()) === before + 1, JSON.stringify({ midway, now: (await run('transparency.info', {}))?.opacity, steps: await steps(), before }))
+  step('scrubbing Opacity\'s label shows live and leaves one step', midway > 0.5 && (await run('transparency.info', {}))?.opacity === 0.74 && (await steps()) === before + 1, JSON.stringify({ midway, now: (await run('transparency.info', {}))?.opacity, steps: await steps(), before }))
 
   // The Color Picker from the Fill proxy: a drag in the square shows live; OK leaves one step.
   before = await steps()

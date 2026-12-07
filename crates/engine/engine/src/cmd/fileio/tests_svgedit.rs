@@ -97,7 +97,7 @@ fn save_keeps_hidden_layers_and_export_leaves_them_out() {
     rect(&mut s, 10.0, 10.0);
     let notes = new_id(&s.execute("layer.new", &json!({"name": "Notes"})).unwrap());
     rect(&mut s, 50.0, 50.0);
-    s.execute("layer.setProps", &json!({"id": notes, "visible": false})).unwrap();
+    s.execute("layer.setProps", &json!({"id": notes, "hidden": true})).unwrap();
 
     let exported = svg(&mut s, json!({}));
     assert!(!exported.contains("Notes"), "{exported}");

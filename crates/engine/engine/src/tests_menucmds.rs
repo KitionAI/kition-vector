@@ -119,7 +119,7 @@ fn transform_each_scales_each_about_its_own_center() {
     let b = rect(&mut s, 200.0, 0.0, 100.0, 100.0);
     sel(&mut s, &[a, b]);
     let n = undo_len(&s);
-    s.execute("object.transformEach", &json!({"scaleH": 50, "scaleV": 50})).unwrap();
+    s.execute("object.transformEach", &json!({"scaleH": 0.5, "scaleV": 0.5})).unwrap();
     assert_eq!(bounds(&s, a), Rect::new(25.0, 25.0, 75.0, 75.0));
     assert_eq!(bounds(&s, b), Rect::new(225.0, 25.0, 275.0, 75.0));
     assert_eq!(undo_len(&s), n + 1);
@@ -131,7 +131,7 @@ fn transform_each_move_reference_and_copy() {
     let a = rect(&mut s, 0.0, 0.0, 100.0, 100.0);
     sel(&mut s, &[a]);
     // Top-left reference: scaling keeps the top-left corner.
-    let r = s.execute("object.transformEach", &json!({"scaleH": 50, "scaleV": 50, "moveH": 10, "moveV": 5, "reference": 0, "copy": true})).unwrap();
+    let r = s.execute("object.transformEach", &json!({"scaleH": 0.5, "scaleV": 0.5, "moveH": 10, "moveV": 5, "reference": 0, "copy": true})).unwrap();
     let copy = NodeId(r["ids"][0].as_u64().unwrap());
     assert_ne!(copy, a);
     assert_eq!(bounds(&s, a), Rect::new(0.0, 0.0, 100.0, 100.0));
@@ -199,12 +199,12 @@ fn rasterize_replaces_selection_with_image() {
     fill(&mut s, a, "#ff0000");
     sel(&mut s, &[a]);
     let vb = s.doc().unwrap().doc.bounds_of(&[a], true).unwrap();
-    let r = s.execute("object.rasterize", &json!({"ppi": 144, "padding": 0})).unwrap();
+    let r = s.execute("object.rasterize", &json!({"ppi": 192, "padding": 0})).unwrap();
     let img = id_of(&r);
     assert!(s.doc().unwrap().doc.node(a).is_none());
     let n = node(&s, img);
     let NodeKind::Image(im) = &n.kind else { panic!() };
-    // Visual bounds (stroke included) at 2 px/pt.
+    // Visual bounds (stroke included) at 2 image pixels a drawing pixel.
     assert_eq!((im.width as f64, im.height as f64), ((vb.width() * 2.0).ceil(), (vb.height() * 2.0).ceil()));
     assert!(s.doc().unwrap().doc.images.contains_key(&im.key));
     let b = n.geometric_bounds().unwrap();
@@ -217,8 +217,8 @@ fn crop_image_to_rect() {
     let mut s = session();
     let a = rect(&mut s, 0.0, 0.0, 100.0, 100.0);
     sel(&mut s, &[a]);
-    let img = id_of(&s.execute("object.rasterize", &json!({"ppi": 72})).unwrap());
-    let r = s.execute("object.cropImage", &json!({"rect": [10, 10, 50, 40]})).unwrap();
+    let img = id_of(&s.execute("object.rasterize", &json!({"ppi": 96})).unwrap());
+    let r = s.execute("object.cropImage", &json!({"frame": {"x": 10, "y": 10, "width": 50, "height": 40}})).unwrap();
     assert_eq!((r["width"].as_u64().unwrap(), r["height"].as_u64().unwrap()), (50, 40));
     let b = bounds(&s, img);
     assert!(close(b.x0, 10.0) && close(b.y0, 10.0) && close(b.width(), 50.0) && close(b.height(), 40.0), "{b:?}");
@@ -240,7 +240,7 @@ fn mask_image_clips_it_to_its_outline_and_selects_the_clipping_path() {
     let a = rect(&mut s, 10.0, 20.0, 100.0, 50.0);
     sel(&mut s, &[a]);
     let img = id_of(&s.execute("object.rasterize", &json!({"ppi": 72})).unwrap());
-    s.execute("object.rotate", &json!({"angle": 30})).unwrap();
+    s.execute("object.rotate", &json!({"angle": -30})).unwrap();
     let ib = bounds(&s, img);
     let r = s.execute("object.maskImage", &json!({})).unwrap();
     let (g, p) = (id_of(&r), NodeId(r["path"].as_u64().unwrap()));
@@ -408,10 +408,10 @@ fn saturate_and_adjust_balance() {
     let a = rect(&mut s, 0.0, 0.0, 10.0, 10.0);
     s.execute("paint.setFill", &json!({"ids": [a.0], "color": [0.8, 0.4, 0.4]})).unwrap();
     sel(&mut s, &[a]);
-    s.execute("edit.colors.saturate", &json!({"intensity": -100})).unwrap();
+    s.execute("edit.colors.saturate", &json!({"intensity": -1})).unwrap();
     let [_, sat, _] = fill_of(&s, a).to_hsb();
     assert!(sat < 1e-4);
-    s.execute("edit.colors.adjustBalance", &json!({"r": 10, "g": -10})).unwrap();
+    s.execute("edit.colors.adjustBalance", &json!({"r": 0.1, "g": -0.1})).unwrap();
     let [r, g, _] = fill_of(&s, a).to_rgb();
     assert!((r - 0.9).abs() < 1e-3 && (g - 0.7).abs() < 1e-3, "{r} {g}");
     assert!(s.execute("edit.colors.adjustBalance", &json!({})).is_err());
@@ -447,7 +447,7 @@ fn blend_front_to_back_uses_stacking() {
 #[test]
 fn paste_without_formatting_resets_text_style() {
     let mut s = session();
-    let t = id_of(&s.execute("text.add", &json!({"x": 10, "y": 10, "text": "Bold", "size": 40})).unwrap());
+    let t = id_of(&s.execute("text.add", &json!({"x": 10, "y": 10, "text": "Bold", "fontSize": 40})).unwrap());
     sel(&mut s, &[t]);
     s.execute("edit.copy", &json!({})).unwrap();
     let n = undo_len(&s);
@@ -531,9 +531,9 @@ fn replace_one_replaces_the_current_match_and_selects_the_next() {
 #[test]
 fn select_same_font_size_and_fill() {
     let mut s = session();
-    let a = id_of(&s.execute("text.add", &json!({"x": 0, "y": 20, "text": "a", "size": 20})).unwrap());
-    let b = id_of(&s.execute("text.add", &json!({"x": 0, "y": 60, "text": "b", "size": 20})).unwrap());
-    let c = id_of(&s.execute("text.add", &json!({"x": 0, "y": 90, "text": "c", "size": 30, "font": "Inter"})).unwrap());
+    let a = id_of(&s.execute("text.add", &json!({"x": 0, "y": 20, "text": "a", "fontSize": 20})).unwrap());
+    let b = id_of(&s.execute("text.add", &json!({"x": 0, "y": 60, "text": "b", "fontSize": 20})).unwrap());
+    let c = id_of(&s.execute("text.add", &json!({"x": 0, "y": 90, "text": "c", "fontSize": 30, "fontFamily": "Inter"})).unwrap());
     sel(&mut s, &[a]);
     assert_eq!(s.execute("select.same.fontSize", &json!({})).unwrap()["count"], 2);
     assert_eq!(selected(&s), vec![a, b]);
@@ -753,8 +753,8 @@ fn font_and_size_menu_items_use_set_style() {
     let mut s = session();
     let t = text(&mut s, "x");
     sel(&mut s, &[t]);
-    s.execute("text.setStyle", &json!({"size": 36})).unwrap();
-    s.execute("text.setStyle", &json!({"font": "Inter"})).unwrap();
+    s.execute("text.setStyle", &json!({"fontSize": 36})).unwrap();
+    s.execute("text.setStyle", &json!({"fontFamily": "Inter"})).unwrap();
     let NodeKind::Text(tt) = &node(&s, t).kind else { panic!() };
     assert_eq!(tt.first_style().size, 36.0);
     assert_eq!(tt.first_style().font_family, "Inter");
@@ -1025,9 +1025,9 @@ fn ruler_guides_live_on_layers() {
     assert_eq!(s.doc().unwrap().doc.guides[1].layer, Some(second), "the new layer is current");
     assert!(s.execute("guide.add", &json!({"vertical": true, "pos": 1, "layer": 99999})).is_err());
     // Hidden or locked with its layer.
-    s.execute("layer.setProps", &json!({"ids": [second.0], "visible": false})).unwrap();
+    s.execute("layer.setProps", &json!({"ids": [second.0], "hidden": true})).unwrap();
     assert_eq!(s.execute("guide.list", &json!({})).unwrap()[1]["shown"], false);
-    s.execute("layer.setProps", &json!({"ids": [second.0], "visible": true, "locked": true})).unwrap();
+    s.execute("layer.setProps", &json!({"ids": [second.0], "hidden": false, "locked": true})).unwrap();
     let row = s.execute("guide.list", &json!({})).unwrap()[1].clone();
     assert_eq!((row["shown"].clone(), row["editable"].clone()), (json!(true), json!(false)));
     s.execute("layer.setProps", &json!({"ids": [second.0], "locked": false})).unwrap();
@@ -1066,11 +1066,11 @@ fn guides_on_hidden_or_locked_layers_are_left_alone() {
     assert!(s.execute("guide.remove", &json!({"index": 0})).is_err());
     assert!(s.execute("guide.setLayer", &json!({"index": 0, "layer": second.0})).is_err());
     assert!(s.execute("guide.setLayer", &json!({"index": 1, "layer": first.0})).is_err(), "not onto a locked layer");
-    s.execute("layer.setProps", &json!({"ids": [second.0], "visible": false})).unwrap();
+    s.execute("layer.setProps", &json!({"ids": [second.0], "hidden": true})).unwrap();
     assert!(selected_guides(&s).is_empty(), "the hidden layer's guide is deselected");
     // Both layers hidden or locked: a new guide is refused, as new art is.
     assert!(s.execute("guide.add", &json!({"vertical": true, "pos": 10})).is_err());
-    s.execute("layer.setProps", &json!({"ids": [second.0], "visible": true, "locked": true})).unwrap();
+    s.execute("layer.setProps", &json!({"ids": [second.0], "hidden": false, "locked": true})).unwrap();
     s.execute("layer.setProps", &json!({"ids": [first.0], "locked": false})).unwrap();
     // The current layer locked: the new guide goes on the top shown, unlocked layer.
     s.execute("guide.add", &json!({"vertical": true, "pos": 20})).unwrap();
@@ -1099,7 +1099,7 @@ fn guides_go_with_their_layers_when_duplicated_merged_and_flattened() {
     s.execute("edit.undo", &json!({})).unwrap();
     assert_eq!((on(&s, first), on(&s, second)), (vec![(true, 200.0)], vec![(false, 300.0)]));
     // Flattened into the first layer, a hidden layer is discarded with its guides.
-    s.execute("layer.setProps", &json!({"ids": [second.0], "visible": false})).unwrap();
+    s.execute("layer.setProps", &json!({"ids": [second.0], "hidden": true})).unwrap();
     s.execute("layer.flatten", &json!({"id": first.0})).unwrap();
     assert_eq!(guides(&s), [(true, 200.0)]);
     s.execute("edit.undo", &json!({})).unwrap();
@@ -1201,7 +1201,7 @@ fn greys_document() -> (Session, Vec<NodeId>, NodeId, NodeId) {
         .collect();
     s.execute("swatch.new", &json!({"name": "Ink", "color": "#808080", "global": true})).unwrap();
     let tint = rect(&mut s, 0.0, 0.0, 10.0, 10.0);
-    s.execute("paint.setFill", &json!({"ids": [tint.0], "swatch": "Ink", "tint": 40})).unwrap();
+    s.execute("paint.setFill", &json!({"ids": [tint.0], "swatch": "Ink", "tint": 0.4})).unwrap();
     let grad = rect(&mut s, 0.0, 0.0, 10.0, 10.0);
     let stops = json!([{"offset": 0, "color": "#ffffff"}, {"offset": 1, "color": "#333333"}]);
     s.execute("paint.setFill", &json!({"ids": [grad.0], "gradient": {"kind": "linear", "stops": stops}})).unwrap();
@@ -1359,7 +1359,7 @@ fn crop_image_trim_cuts_to_the_opaque_pixels_as_they_are() {
     s.execute("file.open", &json!({"name": "art.png", "dataBase64": kition_vector_format::base64_encode(&png)})).unwrap();
     s.execute("edit.selectAll", &json!({})).unwrap();
     let img = selected(&s)[0];
-    s.execute("object.scale", &json!({"sx": 200, "origin": [0, 0]})).unwrap();
+    s.execute("object.scale", &json!({"sx": 2, "origin": [0, 0]})).unwrap();
     let r = s.execute("object.cropImage", &json!({"trim": true})).unwrap();
     assert_eq!((r["width"].as_u64().unwrap(), r["height"].as_u64().unwrap()), (30, 30), "{r}");
     // Placed where those pixels were: (40, 20) pt, 60 × 60 pt at 2 pt a pixel.

@@ -64,7 +64,7 @@ function decimalsFor(integer: boolean, min: number, max: number) {
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 
-/** The slider's own range: a very wide one (Revolve's offset to 100,000 pt) slides to 250, and the typed value still reaches the maximum. */
+/** The slider's own range: a very wide one (Revolve's offset to 100,000 px) slides to 250, and the typed value still reaches the maximum. */
 export function softMaxFor(min: number, max: number) {
   return max - min > 500 && min >= 0 ? Math.min(max, 250) : max
 }

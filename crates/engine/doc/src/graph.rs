@@ -164,7 +164,8 @@ pub struct GraphSpec {
     /// Stored as `[{"series": 1, "kind": "line"}]`, the series with a type of their own.
     #[serde(with = "series_kinds", skip_serializing_if = "Vec::is_empty")]
     pub series_kinds: Vec<Option<GraphKind>>,
-    /// The plot rectangle (the area the graph tool dragged), document points.
+    /// The plot rectangle (the area the graph tool dragged), stored as its `frame`.
+    #[serde(rename = "frame", with = "crate::stored::frame")]
     pub rect: Rect,
     pub series: Vec<String>,
     pub categories: Vec<String>,
@@ -240,7 +241,7 @@ pub struct GraphSpec {
     #[serde(default = "edge_to_edge_before_the_option")]
     pub edge_to_edge: bool,
     /// Bounds of the art when it was last generated (detects moves/scales of the graph group).
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(with = "crate::stored::frame_option", skip_serializing_if = "Option::is_none")]
     pub placed: Option<Rect>,
 }
 

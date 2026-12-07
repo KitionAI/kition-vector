@@ -11,7 +11,7 @@ use kition_vector_geom::{Affine, Point};
 use serde_json::{Value, json};
 
 use super::super::fileio;
-use super::super::place::pt_per_px;
+use super::super::place::units_per_px;
 use super::*;
 
 /// Plain text: a type-only copy's text, else the SVG markup (Include SVG Code).
@@ -76,7 +76,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Clipboard as PNG",
             [],
             None,
-            "{scale?: 1 (pixels per point, up to 64)} → {dataBase64, width, height (px)} the copied objects cropped to their visual bounds, transparent around them (dataBase64 null when the clipboard is empty)",
+            "{scale?: 1 (image pixels per drawing pixel, up to 64)} → {dataBase64, width, height (px)} the copied objects cropped to their visual bounds, transparent around them (dataBase64 null when the clipboard is empty)",
             always,
             export_png
         ),
@@ -112,7 +112,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Load Image into Clipboard",
             [],
             None,
-            "{dataBase64 (PNG, JPEG, GIF, WebP, TIFF or BMP bytes), mime?: the type the system clipboard gave (an image/… type; the format is read from the bytes), center?: [x, y]} replace the clipboard with the image, embedded at 100% of its physical size (its resolution, else 72 ppi), centred on `center` (default: the first artboard) → {count, width, height (pt), pixelWidth, pixelHeight}; then run edit.paste",
+            "{dataBase64 (PNG, JPEG, GIF, WebP, TIFF or BMP bytes), mime?: the type the system clipboard gave (an image/… type; the format is read from the bytes), center?: [x, y]} replace the clipboard with the image, embedded at 100% of its physical size (its resolution, else 96 ppi), centred on `center` (default: the first artboard) → {count, width, height (px), pixelWidth, pixelHeight}; then run edit.paste",
             has_doc,
             import_image
         ),
@@ -181,7 +181,7 @@ impl Session {
         Some((fileio::with_single_artboard(self.clipboard.to_document(), b, "Clipboard"), b))
     }
 
-    /// A PNG of the copied objects at `scale` pixels per point → (bytes, width, height); `None`
+    /// A PNG of the copied objects at `scale` image pixels per drawing pixel → (bytes, width, height); `None`
     /// when the clipboard is empty.
     pub fn clipboard_png(&self, scale: f64) -> Result<Option<(Vec<u8>, u32, u32)>> {
         const C: &str = "clipboard.exportPng";
@@ -287,7 +287,7 @@ fn import_image(s: &mut Session, p: &Value) -> Result<Value> {
         return Err(bad(C, format!("`{m}` isn't a bitmap: use clipboard.importSvg, importPdf or importText")));
     }
     let img = fileio::raster_image(&data_param(p, C)?).map_err(|e| bad(C, e.to_string()))?;
-    let (sx, sy) = pt_per_px(img.ppi);
+    let (sx, sy) = units_per_px(img.ppi);
     let (w, h) = (img.width, img.height);
     let image =
         ImageObject { key: img.key.clone(), width: w, height: h, xf: Affine::scale_non_uniform(sx, sy), link: None, placement: Default::default() };

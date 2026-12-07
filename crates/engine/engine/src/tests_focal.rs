@@ -37,7 +37,7 @@ fn undo_len(s: &Session) -> usize {
 fn set_gradient_geom_sets_aspect_and_focal_in_one_step() {
     let (mut s, id) = radial();
     let n = undo_len(&s);
-    s.execute("paint.setGradientGeom", &json!({"focal": [160, 210], "aspect": 50})).unwrap();
+    s.execute("paint.setGradientGeom", &json!({"focal": [160, 210], "aspect": 0.5})).unwrap();
     let g = geom(&s, id);
     assert_eq!((g.start, g.end, g.aspect, g.focal), (Point::new(200.0, 200.0), Point::new(300.0, 200.0), 0.5, Some(Point::new(160.0, 210.0))));
     assert_eq!(undo_len(&s), n + 1);
@@ -61,7 +61,7 @@ fn the_focal_point_keeps_its_place_as_the_gradient_moves_and_reshapes() {
     s.execute("paint.setGradientGeom", &json!({"start": [210, 200], "end": [210, 300]})).unwrap();
     assert!(close(geom(&s, id).focal.unwrap(), Point::new(200.0, 160.0)), "{:?}", geom(&s, id));
     // The aspect ratio (Gradient panel) squashes it with the ellipse.
-    s.execute("paint.editGradient", &json!({"aspect": 50})).unwrap();
+    s.execute("paint.editGradient", &json!({"aspect": 0.5})).unwrap();
     assert!(close(geom(&s, id).focal.unwrap(), Point::new(205.0, 160.0)), "{:?}", geom(&s, id));
     // Transforming the object maps it.
     s.execute("object.move", &json!({"dx": 5, "dy": 7})).unwrap();
@@ -73,7 +73,7 @@ fn the_focal_point_keeps_its_place_as_the_gradient_moves_and_reshapes() {
 #[test]
 fn the_focal_point_round_trips_through_params_and_the_native_format() {
     let (mut s, id) = radial();
-    s.execute("paint.setGradientGeom", &json!({"focal": [170, 190], "aspect": 80})).unwrap();
+    s.execute("paint.setGradientGeom", &json!({"focal": [170, 190], "aspect": 0.8})).unwrap();
     let want = geom(&s, id);
     // Gradient params (what swatches and agents read) carry it, and give it back.
     let Paint::Gradient(g) = s.doc().unwrap().doc.node(id).unwrap().appearance.fill_paint() else { panic!("a gradient fill") };

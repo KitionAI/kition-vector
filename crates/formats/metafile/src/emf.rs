@@ -59,8 +59,8 @@ pub(crate) const PS_JOIN_MITER: u32 = 0x2000;
 /// Raster operation: copy the source.
 pub(crate) const SRCCOPY: u32 = 0x00CC_0020;
 
-/// Device units (0.01 mm) per point.
-pub(crate) const UNITS_PER_PT: f64 = 2540.0 / 72.0;
+/// Device units (0.01 mm) per drawing pixel (96 an inch).
+pub(crate) const UNITS_PER_PX: f64 = 2540.0 / 96.0;
 /// Longest dash pattern a geometric pen takes (longer ones are drawn as separate dashes).
 const MAX_STYLE: usize = 16;
 /// Header size with both extensions.
@@ -115,7 +115,7 @@ struct Writer {
 
 /// Write `ops` as an EMF of `region` (document space), described as `title`.
 pub(crate) fn write(ops: &[Op], region: Rect, title: &str) -> Vec<u8> {
-    let k = UNITS_PER_PT;
+    let k = UNITS_PER_PX;
     let frame = [0, 0, (region.width() * k).round() as i32, (region.height() * k).round() as i32];
     let mut w = Writer {
         out: Out::default(),
@@ -237,7 +237,7 @@ impl Writer {
                     &dashed
                 };
                 if let Some(b) = self.path(path) {
-                    let half = (pen.width * UNITS_PER_PT / 2.0).ceil() as i32;
+                    let half = (pen.width * UNITS_PER_PX / 2.0).ceil() as i32;
                     let b = [b[0] - half, b[1] - half, b[2] + half, b[3] + half];
                     self.grow(b);
                     self.record(STROKEPATH, |o| b.iter().for_each(|v| o.i32(*v)));
@@ -314,7 +314,7 @@ impl Writer {
     /// drawn as separate lines (the pen selected is solid): a pen's dashes start at the path's
     /// start, every entry at least a unit long, 16 entries at most.
     fn pen(&mut self, p: &Pen) -> bool {
-        let k = UNITS_PER_PT;
+        let k = UNITS_PER_PX;
         let entries: Option<Vec<u32>> = p.dash.as_ref().map(|d| {
             let mut v: Vec<f64> = d.pattern.clone();
             if v.len() % 2 == 1 {

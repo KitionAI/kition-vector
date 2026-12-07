@@ -87,15 +87,15 @@ fn options_with_nothing_selected_are_the_defaults_for_new_envelopes() {
 fn reset_with_warp_and_mesh_switch_the_kind_and_keep_the_content() {
     let mut s = session();
     let (a, e) = enveloped(&mut s, "object.envelope.makeWithMesh", json!({"rows": 2, "cols": 2}));
-    s.execute("object.envelope.resetWithWarp", &json!({"style": "arch", "bend": 60, "orientation": "vertical"})).unwrap();
+    s.execute("object.envelope.resetWithWarp", &json!({"style": "arch", "bend": 0.6, "orientation": "vertical"})).unwrap();
     assert!(matches!(kind(&s, e), EnvelopeKind::Warp { ref style, bend, horizontal: false, .. } if style == "arch" && bend == 60.0));
     assert_eq!(node(&s, e).children().unwrap()[0].id, a);
     // Unset values keep the current warp's.
-    s.execute("object.envelope.resetWithWarp", &json!({"bend": -20})).unwrap();
+    s.execute("object.envelope.resetWithWarp", &json!({"bend": -0.2})).unwrap();
     assert!(matches!(kind(&s, e), EnvelopeKind::Warp { ref style, bend, horizontal: false, .. } if style == "arch" && bend == -20.0));
     assert!(s.execute("object.envelope.resetWithWarp", &json!({"style": "nope"})).is_err());
     // Back to a mesh that keeps the arch's shape: the top middle point is where the warp put it.
-    s.execute("object.envelope.resetWithWarp", &json!({"style": "arch", "bend": 50, "horizontal": true})).unwrap();
+    s.execute("object.envelope.resetWithWarp", &json!({"style": "arch", "bend": 0.5, "horizontal": true})).unwrap();
     let top = live::EnvelopeMap::of(&node(&s, e)).unwrap().surface_mesh(2, 2, kition_vector_color::Color::BLACK);
     s.execute("object.envelope.resetWithMesh", &json!({"rows": 2, "cols": 2})).unwrap();
     let EnvelopeKind::Mesh { rows: 2, cols: 2, points, .. } = kind(&s, e) else { panic!("{:?}", kind(&s, e)) };
@@ -118,8 +118,8 @@ fn reset_with_warp_and_mesh_switch_the_kind_and_keep_the_content() {
 #[test]
 fn release_gives_back_the_warp_shape_as_a_mesh_and_keeps_the_transparency() {
     let mut s = session();
-    let (a, e) = enveloped(&mut s, "object.envelope.makeWithWarp", json!({"style": "arc", "bend": 50}));
-    s.execute("transparency.set", &json!({"opacity": 40, "blend": "multiply"})).unwrap();
+    let (a, e) = enveloped(&mut s, "object.envelope.makeWithWarp", json!({"style": "arc", "bend": 0.5}));
+    s.execute("transparency.set", &json!({"opacity": 0.4, "blend": "multiply"})).unwrap();
     let mask = Node::path(NodeId(0), kition_vector_geom::shapes::rectangle(Rect::new(0.0, 0.0, 50.0, 50.0)), Default::default());
     s.edit("mask", |d, _| {
         d.node_mut(e).unwrap().mask = Some(Box::new(OpacityMask::new(mask, true)));
@@ -146,7 +146,7 @@ fn release_groups_several_objects_under_the_transparency() {
     let b = rect(&mut s, 200.0, 100.0, 50.0, 50.0);
     sel(&mut s, &[a, b]);
     let e = id_of(&s.execute("object.envelope.makeWithMesh", &json!({"rows": 1, "cols": 2})).unwrap());
-    s.execute("transparency.set", &json!({"opacity": 50})).unwrap();
+    s.execute("transparency.set", &json!({"opacity": 0.5})).unwrap();
     let r = s.execute("object.envelope.release", &json!({})).unwrap();
     let g = node(&s, NodeId(r["ids"][0].as_u64().unwrap()));
     assert_eq!(g.opacity, 0.5);
@@ -158,8 +158,8 @@ fn release_groups_several_objects_under_the_transparency() {
 #[test]
 fn expand_keeps_name_transparency_knockout_and_mask() {
     let mut s = session();
-    let (_, e) = enveloped(&mut s, "object.envelope.makeWithWarp", json!({"style": "bulge", "bend": 40}));
-    s.execute("transparency.set", &json!({"opacity": 70, "isolate": true, "knockout": "on"})).unwrap();
+    let (_, e) = enveloped(&mut s, "object.envelope.makeWithWarp", json!({"style": "bulge", "bend": 0.4}));
+    s.execute("transparency.set", &json!({"opacity": 0.7, "isolate": true, "knockout": "on"})).unwrap();
     let mask = Node::path(NodeId(0), kition_vector_geom::shapes::rectangle(Rect::new(0.0, 0.0, 50.0, 50.0)), Default::default());
     s.edit("name and mask", |d, _| {
         let n = d.node_mut(e).unwrap();
@@ -177,7 +177,7 @@ fn expand_keeps_name_transparency_knockout_and_mask() {
 #[test]
 fn object_expand_expands_envelopes_inside_the_selection() {
     let mut s = session();
-    let (_, e) = enveloped(&mut s, "object.envelope.makeWithWarp", json!({"style": "arch", "bend": 50}));
+    let (_, e) = enveloped(&mut s, "object.envelope.makeWithWarp", json!({"style": "arch", "bend": 0.5}));
     let other = rect(&mut s, 400.0, 400.0, 20.0, 20.0);
     sel(&mut s, &[e, other]);
     let g = id_of(&s.execute("arrange.group", &json!({})).unwrap());
@@ -218,7 +218,7 @@ fn envelope_options_round_trip_natively_and_old_files_load() {
 #[test]
 fn enveloped_type_exports_distorted_in_every_format() {
     let mut s = session();
-    let t = id_of(&s.execute("text.add", &json!({"x": 100, "y": 200, "text": "Envelope", "size": 48})).unwrap());
+    let t = id_of(&s.execute("text.add", &json!({"x": 100, "y": 200, "text": "Envelope", "fontSize": 48})).unwrap());
     sel(&mut s, &[t]);
     s.execute("object.envelope.makeWithWarp", &json!({"style": "arch", "bend": 0})).unwrap();
     // The export's bytes without its time stamps (EPS and PDF date their files to the second).
@@ -232,7 +232,7 @@ fn enveloped_type_exports_distorted_in_every_format() {
         s.execute("object.envelope.options", &json!({"bend": 0})).unwrap();
         let flat = export(&mut s, format);
         assert_eq!(export(&mut s, format), flat, "{format} exports are repeatable");
-        s.execute("object.envelope.options", &json!({"bend": 80})).unwrap();
+        s.execute("object.envelope.options", &json!({"bend": 0.8})).unwrap();
         assert_ne!(export(&mut s, format), flat, "{format}: the bend shows in the export");
     }
     let svg = String::from_utf8(export(&mut s, "svg")).unwrap();
@@ -243,7 +243,7 @@ fn enveloped_type_exports_distorted_in_every_format() {
 #[test]
 fn enveloped_type_keeps_each_runs_colour_on_the_canvas() {
     let mut s = session();
-    let t = id_of(&s.execute("text.add", &json!({"x": 100, "y": 200, "text": "MMMMMMMM", "size": 60, "fill": "#000000"})).unwrap());
+    let t = id_of(&s.execute("text.add", &json!({"x": 100, "y": 200, "text": "MMMMMMMM", "fontSize": 60, "fill": "#000000"})).unwrap());
     s.edit("red half", |d, _| {
         if let NodeKind::Text(tx) = &mut d.node_mut(t).unwrap().kind {
             kition_vector_text::edit::style_range(&mut tx.runs, 0, 4, |st| {

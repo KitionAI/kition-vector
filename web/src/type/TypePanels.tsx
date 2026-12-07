@@ -102,7 +102,7 @@ export function SizeField({ info, prefix = 'vector-char' }: { info: VectorInfo; 
       label={t('type.size')}
       title={t('type.sizeTitle')}
       value={size}
-      unit="pt"
+      unit="px"
       decimals={2}
       min={0.1}
       max={1296}
@@ -183,12 +183,12 @@ export function CharacterPanel({ info }: { info: VectorInfo }) {
         </div>
         <div className="vector-fields">
           <SizeField info={info} />
-          <CharNumber info={info} attribute="leading" label={t('type.leading')} title={t('type.leadingTitle')} unit="pt" min={0} max={5000} auto testId="vector-char-leading" />
+          <CharNumber info={info} attribute="leading" label={t('type.leading')} title={t('type.leadingTitle')} unit="px" min={0} max={5000} auto testId="vector-char-leading" />
           <CharNumber info={info} attribute="kerning" label={t('type.kerning')} title={t('type.kerningTitle')} min={-1000} max={10000} step={10} decimals={0} auto testId="vector-char-kerning" />
           <CharNumber info={info} attribute="tracking" label={t('type.tracking')} title={t('type.trackingTitle')} min={-1000} max={10000} step={10} decimals={0} testId="vector-char-tracking" />
           <CharNumber info={info} attribute="vScale" label={t('type.vScale')} title={t('type.vScaleTitle')} unit="%" min={1} max={10000} decimals={1} testId="vector-char-vscale" />
           <CharNumber info={info} attribute="hScale" label={t('type.hScale')} title={t('type.hScaleTitle')} unit="%" min={1} max={10000} decimals={1} testId="vector-char-hscale" />
-          <CharNumber info={info} attribute="baselineShift" label={t('type.baselineShift')} title={t('type.baselineShiftTitle')} unit="pt" min={-1296} max={1296} testId="vector-char-baseline" />
+          <CharNumber info={info} attribute="baselineShift" label={t('type.baselineShift')} title={t('type.baselineShiftTitle')} unit="px" min={-1296} max={1296} testId="vector-char-baseline" />
           <CharNumber info={info} attribute="rotation" label={t('type.rotation')} title={t('type.rotationTitle')} unit="°" min={-180} max={180} decimals={1} testId="vector-char-rotation" />
         </div>
         <div className="vector-type-row">
@@ -220,7 +220,7 @@ export function ParagraphPanel({ info }: { info: VectorInfo }) {
       label={label}
       title={title}
       value={para?.[key] ?? null}
-      unit="pt"
+      unit="px"
       min={-1296}
       max={1296}
       disabled={!selected}

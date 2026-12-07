@@ -37,7 +37,7 @@ export function artboardMarks(marks: BoardMarks): RasterDecoration {
 }
 
 /**
- * The engine's readouts drawn on two lines where it gives two (`W: 120 pt` over `H: 80 pt`,
+ * The engine's readouts drawn on two lines where it gives two (`W: 120 px` over `H: 80 px`,
  * `dX` over `dY`): kit-editor draws a measurement on one line, which runs them together.
  */
 export const drawReadout: OverlayDrawer = (overlay, { context, toScreen, style }) => {

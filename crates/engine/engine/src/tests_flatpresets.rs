@@ -63,7 +63,7 @@ fn saved_presets_are_made_changed_renamed_and_used() {
     assert!(s.flatten_options(&json!({"preset": "Gone"})).is_err());
     s.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
     let id = run(&mut s, "shape.rectangle", json!({"x": 10, "y": 10, "width": 50, "height": 50}))["id"].clone();
-    run(&mut s, "transparency.set", json!({"ids": [id], "opacity": 50}));
+    run(&mut s, "transparency.set", json!({"ids": [id], "opacity": 0.5}));
     let r = run(&mut s, "object.flattenTransparency", json!({"ids": [id], "preset": "Print"}));
     assert_eq!(r["options"]["balance"], 40.0);
     assert_eq!(run(&mut s, "flattener.presets.delete", json!({"name": "print"}))["deleted"], "Print");

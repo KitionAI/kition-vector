@@ -9,7 +9,7 @@
 //! - the layer tree is the `Drawing.nodes` KDM **tree**: each layer, group and object is a `Node`
 //!   object named by one tree node, so a reorder or a reparent is a tree move and merges as one
 //!   (two peers moving one object at once end with it in one place). A node's registers are its
-//!   `name`, `visible`, `locked`, `appearance` (fills, strokes, effects: a recolour), `data` (its
+//!   `name`, `hidden`, `locked`, `appearance` (fills, strokes, effects: a recolour), `data` (its
 //!   kind and geometry without its children: a move or a reshape) and `props` (the rest of the
 //!   object: opacity, blending, the opacity mask with its art, attributes, perspective…). So
 //!   moving one object and recolouring another, or one object moved and recoloured by two peers,

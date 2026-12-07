@@ -386,7 +386,7 @@ fn hidden_effect_is_ignored() {
 #[test]
 fn text_renders_ink_inside_its_bounds() {
     let mut s = session_with(200.0, 100.0);
-    exec(&mut s, "text.add", json!({"x": 10, "y": 60, "text": "Hello", "size": 40}));
+    exec(&mut s, "text.add", json!({"x": 10, "y": 60, "text": "Hello", "fontSize": 40}));
     exec(&mut s, "paint.setFill", json!({"color": "#000000"}));
     let doc = s.doc().unwrap().doc.clone();
     let img = render_view(&doc, 200, 100);

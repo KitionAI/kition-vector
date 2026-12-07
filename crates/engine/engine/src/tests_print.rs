@@ -79,7 +79,7 @@ fn preview_lists_pages_tiles_inks_and_warnings() {
     );
     assert!(v["warnings"].as_array().unwrap().iter().any(|w| w.as_str().unwrap().contains("RGB")), "{}", v["warnings"]);
     assert_eq!(v["settings"]["copies"], 2);
-    let v = s.execute("print.preview", &json!({"settings": {"scaling": "tileFull", "scale": {"width": 400, "height": 400}}})).unwrap();
+    let v = s.execute("print.preview", &json!({"settings": {"scaling": "tileFull", "scale": {"width": 4, "height": 4}}})).unwrap();
     let tiles = &v["tiles"][0];
     assert_eq!((tiles["columns"].clone(), tiles["rows"].clone()), (json!(2), json!(2)), "{v}");
     assert_eq!(v["pages"], 4);

@@ -38,7 +38,7 @@ fn source_and_target(s: &mut Session) -> (NodeId, NodeId) {
     s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
     s.execute("paint.setStroke", &json!({"color": "#0000ff"})).unwrap();
     s.execute("stroke.set", &json!({"weight": 5, "cap": "round"})).unwrap();
-    s.execute("transparency.set", &json!({"opacity": 50})).unwrap();
+    s.execute("transparency.set", &json!({"opacity": 0.5})).unwrap();
     let dst = rect(s, 10.0);
     s.execute("paint.default", &json!({})).unwrap();
     s.execute("stroke.set", &json!({"weight": 2})).unwrap();
@@ -59,9 +59,9 @@ fn picking_up_without_weight_keeps_the_target_weight() {
     assert_eq!(n.opacity, 0.5);
     assert_eq!(s.paint.stroke_width, weight, "new art keeps its weight too");
     // Applying no transparency (one call) keeps the target's opacity; undo is one step per copy.
-    s.execute("transparency.set", &json!({"opacity": 100, "ids": [dst.0]})).unwrap();
+    s.execute("transparency.set", &json!({"opacity": 1, "ids": [dst.0]})).unwrap();
     let undo = s.doc().unwrap().history.undo.len();
-    s.execute("appearance.copyFrom", &json!({"source": src.0, "apply": {"appearance": {"transparency": false}}})).unwrap();
+    s.execute("appearance.copyFrom", &json!({"source": src.0, "apply": {"appearance": {"opacity": false}}})).unwrap();
     assert_eq!((node(&s, dst).opacity, s.doc().unwrap().history.undo.len()), (1.0, undo + 1));
     assert!(s.execute("appearance.copyFrom", &json!({"source": src.0, "pickUp": {"nope": true}})).is_err());
 }
@@ -85,7 +85,7 @@ fn every_appearance_attribute_copies_the_whole_stack() {
 fn type_picks_up_font_and_size() {
     let mut s = session();
     let src = id_of(s.execute("text.add", &json!({"x": 10, "y": 300, "text": "Source"})).unwrap());
-    s.execute("text.setStyle", &json!({"font": "Inter", "size": 30, "tracking": 50, "justify": "center", "fill": "#00ff00"})).unwrap();
+    s.execute("text.setStyle", &json!({"fontFamily": "Inter", "fontSize": 30, "tracking": 50, "justify": "center", "fill": "#00ff00"})).unwrap();
     let dst = id_of(s.execute("text.add", &json!({"x": 10, "y": 400, "text": "Target"})).unwrap());
     let style = |s: &Session, id| match &node(s, id).kind {
         NodeKind::Text(t) => (t.first_style(), t.para.justify),

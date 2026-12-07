@@ -126,22 +126,23 @@ fn the_header_follows_dsc_and_the_file_ends_with_eof() {
 #[test]
 fn the_bounding_box_is_y_up_from_the_origin() {
     let d = doc_with(|d| vec![red_rect(d)]);
-    // The art's bounds on a 200 pt artboard: 60..100 down from the top is 100..140 up from the bottom.
+    // The art's bounds on a 200 px artboard: 60..100 down from the top is 100..140 up from the
+    // bottom, in points 75..105 (a pixel is 0.75 pt).
     let art = Rect::new(50.0, 60.0, 150.5, 100.0);
     let out = export(&d, &EpsOptions { region: art, ..opts(&d) }, None, None).unwrap();
     let ps = text(&out);
-    assert_eq!(dsc(&ps, "BoundingBox").as_deref(), Some("50 100 151 140"));
-    assert_eq!(dsc(&ps, "HiResBoundingBox").as_deref(), Some("50 100 150.5 140"));
-    // The page maps document space onto it: y flipped about the artboard's bottom edge.
-    assert!(ps.contains("[1 0 0 -1 0 200] cm"), "{ps}");
-    assert_eq!(bounding_box(art, Point::new(0.0, 200.0)), [50, 100, 151, 140]);
-    assert_eq!(preview_rect(art, Point::new(0.0, 200.0)), Rect::new(50.0, 60.0, 151.0, 100.0));
+    assert_eq!(dsc(&ps, "BoundingBox").as_deref(), Some("37 75 113 105"));
+    assert_eq!(dsc(&ps, "HiResBoundingBox").as_deref(), Some("37.5 75 112.875 105"));
+    // The page maps document space onto it: y flipped about the artboard's bottom edge, pixels to points.
+    assert!(ps.contains("[0.75 0 0 -0.75 0 150] cm"), "{ps}");
+    assert_eq!(bounding_box(art, Point::new(0.0, 200.0)), [37, 75, 113, 105]);
+    assert_eq!(preview_rect(art, Point::new(0.0, 200.0)), Rect::new(37.0 / 0.75, 60.0, 113.0 / 0.75, 100.0));
     // An artboard of its own: the origin at its bottom-left corner.
     let ab = Rect::new(300.0, -50.0, 400.0, 50.0);
-    assert_eq!(bounding_box(ab, Point::new(300.0, 50.0)), [0, 0, 100, 100]);
+    assert_eq!(bounding_box(ab, Point::new(300.0, 50.0)), [0, 0, 75, 75]);
     // Objects off the region are left out.
     let off = page_of(&d, &EpsOptions { region: ab, origin: Point::new(300.0, 50.0), ..opts(&d) });
-    assert!(off.contains("[1 0 0 -1 -300 50] cm") && !off.contains(" rg\n"), "nothing drawn: {off}");
+    assert!(off.contains("[0.75 0 0 -0.75 -225 37.5] cm") && !off.contains(" rg\n"), "nothing drawn: {off}");
 }
 
 fn gradient_doc(kind: GradientKind) -> Document {

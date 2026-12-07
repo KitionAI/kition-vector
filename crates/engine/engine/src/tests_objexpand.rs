@@ -212,7 +212,7 @@ fn create_gradient_mesh_takes_its_colours_from_the_gradient() {
     let mut s = session();
     let id = NodeId(run(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 100, "height": 50}))["id"].as_u64().unwrap());
     run(&mut s, "paint.setFill", json!({"color": "#ff0000"}));
-    run(&mut s, "object.mesh.add", json!({"rows": 2, "cols": 2, "appearance": "center", "highlight": 100}));
+    run(&mut s, "object.mesh.add", json!({"rows": 2, "cols": 2, "appearance": "center", "highlight": 1}));
     let NodeKind::Mesh(m) = &node(&s, id).kind else { panic!() };
     assert_eq!(m.points[m.idx(0, 0)].color.to_hex(), "#ff0000");
     assert_eq!(m.points[m.idx(1, 1)].color.to_hex(), "#ffffff");

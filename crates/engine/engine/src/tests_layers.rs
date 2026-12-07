@@ -82,14 +82,14 @@ fn art_in_a_sublayer_is_selected_as_objects_not_the_sublayer() {
 /// than put on a hidden or locked layer; another layer that takes art still gets it.
 #[test]
 fn new_art_is_refused_when_no_layer_is_shown_and_unlocked() {
-    for prop in ["visible", "locked"] {
+    for prop in ["hidden", "locked"] {
         let mut s = session();
         let layer = s.doc().unwrap().doc.layers[0].id;
         let copied = rect(&mut s, 0.0);
         run(&mut s, "select.set", json!({"ids": [copied.0]}));
         run(&mut s, "edit.copy", json!({}));
         run(&mut s, "edit.deselectAll", json!({}));
-        run(&mut s, "layer.setProps", json!({"ids": [layer.0], prop: prop == "locked"}));
+        run(&mut s, "layer.setProps", json!({"ids": [layer.0], prop: true}));
         let before = s.doc().unwrap().doc.clone();
         for (cmd, p) in [
             ("shape.ellipse", json!({"x": 10, "y": 10, "width": 20, "height": 20})),
@@ -191,7 +191,7 @@ fn visibility_and_lock_per_row_are_undoable() {
     let (_, sub, a, g, b, _) = tree(&mut s);
     run(&mut s, "select.set", json!({"ids": [a.0, g.0]}));
     let before = undos(&s);
-    run(&mut s, "layer.setProps", json!({"ids": [b.0, sub.0], "visible": false}));
+    run(&mut s, "layer.setProps", json!({"ids": [b.0, sub.0], "hidden": true}));
     assert!(!node(&s, b).visible && !node(&s, sub).visible);
     assert!(s.doc().unwrap().selection.is_empty(), "hidden art is deselected");
     assert_eq!(undos(&s), before + 1, "one step for several rows");
@@ -233,10 +233,10 @@ fn layer_options_validate_and_template_locks_and_dims() {
     let n = node(&s, layer);
     assert!(!n.is_template() && !n.locked);
     assert!(matches!(n.kind, NodeKind::Layer { dim_images: None, .. }));
-    run(&mut s, "layer.setProps", json!({"id": layer.0, "preview": false, "dimImages": 30, "printable": false}));
+    run(&mut s, "layer.setProps", json!({"id": layer.0, "preview": false, "dimImages": 0.3, "printable": false}));
     assert!(matches!(node(&s, layer).kind, NodeKind::Layer { preview: false, dim_images: Some(30), printable: false, .. }));
     let summary = &crate::inspect::document(&s)["layers"][0];
-    assert_eq!((summary["preview"].clone(), summary["dimImages"].clone()), (json!(false), json!(30)));
+    assert_eq!((summary["preview"].clone(), summary["dimImages"].clone()), (json!(false), json!(0.3)));
 }
 
 #[test]
@@ -273,27 +273,27 @@ fn rows_move_above_below_and_into_layers_and_groups() {
     let (layer, sub, a, g, b, c) = tree(&mut s);
     let before = undos(&s);
     // Into the group: on top of its contents.
-    run(&mut s, "layer.move", json!({"ids": [a.0], "target": g.0, "place": "inside"}));
+    run(&mut s, "layer.move", json!({"ids": [a.0], "to": g.0, "place": "inside"}));
     assert_eq!(children(&s, g), vec![b, a]);
     // Below b, in the group.
-    run(&mut s, "layer.move", json!({"ids": [a.0], "target": b.0, "place": "below"}));
+    run(&mut s, "layer.move", json!({"ids": [a.0], "to": b.0, "place": "below"}));
     assert_eq!(children(&s, g), vec![a, b]);
     // Above the sublayer, out into Layer 1.
-    run(&mut s, "layer.move", json!({"ids": [a.0], "target": sub.0, "place": "above"}));
+    run(&mut s, "layer.move", json!({"ids": [a.0], "to": sub.0, "place": "above"}));
     assert_eq!(parent(&s, a), Some(layer));
     assert_eq!(undos(&s), before + 3);
     // Out of the layer into a new top-level layer: an object beside a top-level layer goes in it.
     let l2 = id(&run(&mut s, "layer.new", json!({"top": true})));
-    run(&mut s, "layer.move", json!({"ids": [c.0], "target": l2.0, "place": "above"}));
+    run(&mut s, "layer.move", json!({"ids": [c.0], "to": l2.0, "place": "above"}));
     assert_eq!(parent(&s, c), Some(l2));
     // A sublayer becomes a top-level layer, and back.
-    run(&mut s, "layer.move", json!({"ids": [sub.0], "target": l2.0, "place": "above"}));
+    run(&mut s, "layer.move", json!({"ids": [sub.0], "to": l2.0, "place": "above"}));
     assert_eq!(parent(&s, sub), None);
     assert_eq!(s.doc().unwrap().doc.layers.last().unwrap().id, sub);
-    run(&mut s, "layer.move", json!({"ids": [sub.0], "target": layer.0}));
+    run(&mut s, "layer.move", json!({"ids": [sub.0], "to": layer.0}));
     assert_eq!(parent(&s, sub), Some(layer));
     // Several rows keep their stacking order.
-    run(&mut s, "layer.move", json!({"ids": [g.0, a.0], "target": l2.0}));
+    run(&mut s, "layer.move", json!({"ids": [g.0, a.0], "to": l2.0}));
     assert_eq!(children(&s, l2), vec![c, a, g]);
     // Undo walks it back.
     for _ in 0..4 {
@@ -325,7 +325,7 @@ fn moves_are_validated() {
     }
     // A locked group takes nothing.
     run(&mut s, "layer.setProps", json!({"id": g.0, "locked": true}));
-    assert!(s.execute("layer.move", &json!({"ids": [a.0], "target": g.0})).is_err());
+    assert!(s.execute("layer.move", &json!({"ids": [a.0], "to": g.0})).is_err());
     run(&mut s, "edit.undo", json!({}));
     assert!(std::sync::Arc::ptr_eq(&s.doc().unwrap().doc, &doc_before), "nothing changed");
     // node.move: layers only at the top level or in layers.
@@ -341,13 +341,13 @@ fn alt_drag_copies_rows_and_the_selected_art_moves_between_layers() {
     let mut s = session();
     let (layer, sub, a, g, _, c) = tree(&mut s);
     let count = s.doc().unwrap().doc.node_count();
-    let copies = ids(&run(&mut s, "layer.move", json!({"ids": [sub.0], "target": layer.0, "place": "above", "copy": true})));
+    let copies = ids(&run(&mut s, "layer.move", json!({"ids": [sub.0], "to": layer.0, "place": "above", "copy": true})));
     assert_eq!(copies.len(), 1);
     assert_eq!(s.doc().unwrap().doc.node_count(), count + 4, "the sublayer and its art (a, the group, b), copied");
     assert_eq!(parent(&s, copies[0]), None, "a copy of the sublayer at the top level");
     // Dragging the selected-art square: the selection moves into another layer.
     run(&mut s, "select.set", json!({"ids": [a.0, g.0]}));
-    run(&mut s, "layer.move", json!({"ids": [a.0, g.0], "target": layer.0}));
+    run(&mut s, "layer.move", json!({"ids": [a.0, g.0], "to": layer.0}));
     assert_eq!(children(&s, layer), vec![c, sub, a, g]);
     assert_eq!(s.doc().unwrap().selection.objects, vec![a, g], "it stays selected");
 }
@@ -399,7 +399,7 @@ fn collect_merge_flatten_and_reverse() {
     // Flatten: other visible layers merge in, hidden ones go, templates stay.
     let l2 = id(&run(&mut s, "layer.new", json!({"top": true})));
     let d = rect(&mut s, 0.0);
-    let l3 = id(&run(&mut s, "layer.new", json!({"top": true, "visible": false})));
+    let l3 = id(&run(&mut s, "layer.new", json!({"top": true, "hidden": true})));
     let l4 = id(&run(&mut s, "layer.new", json!({"top": true, "template": true})));
     let before = undos(&s);
     let r = run(&mut s, "layer.flatten", json!({"id": layer.0}));
@@ -477,7 +477,7 @@ fn locate_object_highlights_its_row() {
 fn the_clipping_mask_button_acts_on_the_highlighted_group() {
     let mut s = session();
     let (_, _, a, g, _, _) = tree(&mut s);
-    run(&mut s, "layer.move", json!({"ids": [a.0], "target": g.0}));
+    run(&mut s, "layer.move", json!({"ids": [a.0], "to": g.0}));
     run(&mut s, "layer.setCurrent", json!({"id": g.0}));
     assert_eq!(run(&mut s, "layer.clippingMask.toggle", json!({}))["clip"], true);
     assert!(node(&s, g).clips());

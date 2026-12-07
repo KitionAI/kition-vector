@@ -51,7 +51,7 @@ pub struct TrimMarks {
 
 impl Default for TrimMarks {
     fn default() -> Self {
-        Self { style: MarkStyle::Roman, offset: 9.0, length: 18.0, bleed: 3.0 * 72.0 / 25.4, weight: 0.3 }
+        Self { style: MarkStyle::Roman, offset: 9.0, length: 18.0, bleed: 3.0 * crate::PX_PER_IN / 25.4, weight: 0.3 }
     }
 }
 

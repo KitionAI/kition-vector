@@ -302,7 +302,7 @@ fn brushes_serde_round_trip() {
     let back: Vec<Brush> = serde_json::from_str(&s).unwrap();
     assert_eq!(back, lib);
     // Partial definitions fill in defaults.
-    let b: Brush = serde_json::from_value(serde_json::json!({"name": "x", "kind": "calligraphic", "angle": 30})).unwrap();
+    let b: Brush = serde_json::from_value(serde_json::json!({"name": "x", "kind": "calligraphic", "angle": -30})).unwrap();
     assert_eq!(b.kind, BrushKind::Calligraphic(Calligraphic { angle: 30.0, ..Default::default() }));
 }
 
@@ -487,13 +487,13 @@ fn scatter_values_follow_their_modes() {
 fn sanitize_keeps_values_within_their_ranges() {
     let mut v = serde_json::to_value(sized_scatter(1e308, -1e308, Variation::Random)).unwrap();
     v["rotation"] = serde_json::json!([720.0, -1e300]);
-    v["scatter"] = serde_json::json!([5000.0, 0.0]);
+    v["scatter"] = serde_json::json!([50.0, 0.0]);
     let lib = parse_library(&serde_json::json!([
         v,
         {"name": "a", "kind": "art", "art": rect_art(10.0, 4.0), "width": 1e308, "scale": {"kind": "betweenGuides", "start": -3.0, "end": 9.0}},
-        {"name": "p", "kind": "pattern", "side": rect_art(10.0, 4.0), "scale": 0.0, "spacing": -5.0},
-        {"name": "c", "kind": "calligraphic", "angle": 400.0, "roundness": -1.0, "size": 1e9, "variation": [1e9, -1.0, 2.0]},
-        {"name": "b", "kind": "bristle", "size": 0.0, "length": 1000.0, "density": 0.0},
+        {"name": "p", "kind": "pattern", "side": rect_art(10.0, 4.0), "scale": 0.0, "spacing": -0.05},
+        {"name": "c", "kind": "calligraphic", "angle": -400.0, "roundness": -0.01, "size": 1e9, "variation": [1e9, -0.01, 2.0]},
+        {"name": "b", "kind": "bristle", "size": 0.0, "length": 10.0, "density": 0.0},
     ]));
     let [s, a, p, c, b] = lib.as_slice() else { panic!("{lib:?}") };
     let BrushKind::Scatter(s) = &s.kind else { panic!() };

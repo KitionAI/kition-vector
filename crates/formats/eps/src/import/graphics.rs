@@ -8,7 +8,7 @@ use kition_vector_color::swatch::REGISTRATION;
 use kition_vector_color::{Color, Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop, Paint};
 use kition_vector_doc::clipnest::{Clip, Drawn, MAX_NEST, deep_clips};
 use kition_vector_doc::pattern::PatternDef;
-use kition_vector_doc::{Appearance, AppearanceItem, Dash, Document, FillLayer, LineCap, LineJoin, Node, NodeId, NodeKind, StrokeLayer};
+use kition_vector_doc::{Appearance, AppearanceItem, Dash, Document, FillLayer, LineCap, LineJoin, Node, NodeId, NodeKind, PT_PER_PX, StrokeLayer};
 use kition_vector_geom::{Affine, BezPath, FillRule, PathData, Point, Rect, Vec2};
 use kurbo::{PathEl, Shape};
 
@@ -17,11 +17,11 @@ use super::obj::{DictRef, Key, Obj, Op, PsError, Res, Shared, ps_err};
 
 /// Most objects one file makes.
 const MAX_NODES: usize = 1 << 20;
-/// Objects reaching further than this from the page (points) come from damaged coordinates and
+/// Objects reaching further than this from the page (pixels) come from damaged coordinates and
 /// are left out.
 const LIMIT: f64 = 1e6;
-/// Width of a zero-width line (the thinnest a device draws), points.
-const HAIRLINE: f64 = 0.25;
+/// Width of a zero-width line (the thinnest a device draws): a quarter point, in pixels.
+const HAIRLINE: f64 = 0.25 / PT_PER_PX;
 /// Most inks a `DeviceN` space has (PostScript's own limit).
 const MAX_INKS: usize = 32;
 /// Most dashes `strokepath` makes of a path (more and it outlines the path undashed).
@@ -1382,7 +1382,7 @@ impl Interp<'_> {
             CurrentPageDevice => {
                 let mut d = super::obj::Dict::new();
                 let f = self.out.frame;
-                d.insert(Key::name("PageSize"), Obj::array(vec![Obj::Real(f.width()), Obj::Real(f.height())]));
+                d.insert(Key::name("PageSize"), Obj::array(vec![Obj::Real(f.width() * PT_PER_PX), Obj::Real(f.height() * PT_PER_PX)]));
                 self.push(Obj::dict(d))?;
             }
             // The cache and stack sizes programs read (they `get` them without asking first).

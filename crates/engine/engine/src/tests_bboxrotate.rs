@@ -48,7 +48,7 @@ fn near(a: f64, b: f64) -> bool {
 fn turned_rect(s: &mut Session) -> NodeId {
     let a = rect(s, 150.0, 175.0, 100.0, 50.0);
     sel(s, &[a]);
-    s.execute("object.rotate", &json!({"angle": 45, "absolute": true})).unwrap();
+    s.execute("object.rotate", &json!({"angle": -45, "absolute": true})).unwrap();
     a
 }
 
@@ -61,14 +61,14 @@ fn rotating_to_45_keeps_45() {
     // The panel's angle and the inspector's.
     let b = selection_box(&s);
     assert!(near(b.angle, 45.0) && near(angle(&s, a), 45.0), "{b:?}");
-    assert!(near(s.execute("file.inspect", &json!({})).unwrap()["selectionRotation"].as_f64().unwrap(), 45.0));
+    assert!(near(s.execute("file.inspect", &json!({})).unwrap()["selectionRotation"].as_f64().unwrap(), -45.0));
     // The box hugs the rectangle: its own sides, its own centre.
     assert!(near(b.rect.width(), 100.0) && near(b.rect.height(), 50.0), "{b:?}");
     assert!(b.center().distance(Point::new(200.0, 200.0)) < 1e-6);
     // Absolute angles: entering 45 again changes nothing, 90 turns it by 45 more.
-    s.execute("object.rotate", &json!({"angle": 45, "absolute": true})).unwrap();
+    s.execute("object.rotate", &json!({"angle": -45, "absolute": true})).unwrap();
     assert!(near(angle(&s, a), 45.0));
-    s.execute("object.rotate", &json!({"angle": 90, "absolute": true})).unwrap();
+    s.execute("object.rotate", &json!({"angle": -90, "absolute": true})).unwrap();
     assert!(near(angle(&s, a), 90.0));
     let b = s.doc().unwrap().doc.bounds_of(&[a], false).unwrap();
     assert!(near(b.width(), 50.0) && near(b.height(), 100.0), "{b:?}");
@@ -149,7 +149,7 @@ fn page_flips_keep_an_upright_box_upright() {
     s.execute("object.reflect", &json!({"axis": "vertical"})).unwrap();
     s.execute("object.reflect", &json!({"axis": "horizontal"})).unwrap();
     assert_eq!(angle(&s, a), 0.0);
-    s.execute("object.rotate", &json!({"angle": 30})).unwrap();
+    s.execute("object.rotate", &json!({"angle": -30})).unwrap();
     s.execute("object.reflect", &json!({"axis": "vertical"})).unwrap();
     assert!(near(angle(&s, a), -30.0));
 }
@@ -161,7 +161,7 @@ fn groups_type_and_multiple_selections_keep_their_angle() {
     let a = rect(&mut s, 100.0, 100.0, 100.0, 50.0);
     let b = rect(&mut s, 300.0, 100.0, 100.0, 50.0);
     sel(&mut s, &[a, b]);
-    s.execute("object.rotate", &json!({"angle": 20})).unwrap();
+    s.execute("object.rotate", &json!({"angle": -20})).unwrap();
     assert!(near(selection_box(&s).angle, 20.0) && near(angle(&s, a), 20.0) && near(angle(&s, b), 20.0));
     // Mixed angles: the box is square to the page.
     let c = rect(&mut s, 100.0, 300.0, 50.0, 50.0);
@@ -170,7 +170,7 @@ fn groups_type_and_multiple_selections_keep_their_angle() {
     // A group turns as one; its members keep their own angles inside it.
     let g = id_of(&s.execute("arrange.group", &json!({})).unwrap());
     assert_eq!(selection_box(&s).angle, 0.0);
-    s.execute("object.rotate", &json!({"angle": 30, "absolute": true})).unwrap();
+    s.execute("object.rotate", &json!({"angle": -30, "absolute": true})).unwrap();
     assert!(near(angle(&s, g), 30.0) && near(angle(&s, a), 50.0) && near(angle(&s, c), 30.0));
     s.execute("arrange.ungroup", &json!({})).unwrap();
     sel(&mut s, &[c]);
@@ -180,7 +180,7 @@ fn groups_type_and_multiple_selections_keep_their_angle() {
     let t = id_of(&s.execute("text.add", &json!({"x": 50, "y": 500, "text": "Turn"})).unwrap());
     sel(&mut s, &[t]);
     let before = selection_box(&s).rect;
-    s.execute("object.rotate", &json!({"angle": 60, "absolute": true})).unwrap();
+    s.execute("object.rotate", &json!({"angle": -60, "absolute": true})).unwrap();
     let tb = selection_box(&s);
     assert!(near(tb.angle, 60.0), "{tb:?}");
     assert!(near(tb.rect.width(), before.width()) && near(tb.rect.height(), before.height()), "{tb:?} vs {before:?}");

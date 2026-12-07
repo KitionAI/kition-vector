@@ -160,7 +160,7 @@ test('a row moved in the Layers panel is one undo step, and Undo puts it back', 
   const [, layer1] = inspect(doc).layers
   const [ellipse, rect] = layer1.children.map((child) => child.id)
   const before = inspect(doc).history.length
-  run(doc, 'layer.move', { ids: [rect], target: ellipse, place: 'above' })
+  run(doc, 'layer.move', { ids: [rect], to: ellipse, place: 'above' })
   let state = inspect(doc)
   assert.deepEqual(state.layers[1].children.map((child) => child.id), [rect, ellipse])
   assert.equal(state.history.length, before + 1)

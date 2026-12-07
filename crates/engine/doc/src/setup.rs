@@ -191,14 +191,14 @@ impl Background {
     }
 }
 
-/// Largest bleed on any side, in points (1 inch).
-pub const MAX_BLEED: f64 = 72.0;
+/// Largest bleed on any side, in pixels (1 inch).
+pub const MAX_BLEED: f64 = 96.0;
 
 /// File → Document Setup.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct DocSetup {
-    /// Bleed beyond every artboard edge in points: top, bottom, left, right.
+    /// Bleed beyond every artboard edge in pixels: top, bottom, left, right.
     pub bleed: [f64; 4],
     /// Show Images in Outline Mode.
     pub outline_images: bool,
@@ -225,7 +225,8 @@ pub struct DocSetup {
     pub typographers_quotes: bool,
     pub superscript: ScriptMetrics,
     pub subscript: ScriptMetrics,
-    /// Synthesized small capitals, percent of the font size.
+    /// Synthesized small capitals, percent of the font size (stored as a ratio).
+    #[serde(with = "crate::stored::percent")]
     pub small_caps_size: f64,
     pub export_text: ExportText,
     /// Background Contents chosen in New Document.

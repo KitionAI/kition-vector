@@ -121,7 +121,7 @@ fn a_command_that_deselects_the_text_ends_the_edit() {
     click(&mut s, 100.0, 100.0);
     // Commands on the edited text (the Character panel) keep editing it.
     let id = texts(&s)[0].0;
-    s.execute("text.setRangeStyle", &json!({"id": id.0, "size": 30})).unwrap();
+    s.execute("text.setRangeStyle", &json!({"id": id.0, "fontSize": 30})).unwrap();
     s.execute("file.inspect", &json!({})).unwrap();
     assert!(s.tool_wants_text());
     s.execute("edit.deselectAll", &json!({})).unwrap();

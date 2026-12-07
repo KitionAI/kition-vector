@@ -45,7 +45,7 @@ fn png8_and_gif_export_palettes() {
     assert_eq!(img.get_pixel(39, 0).0, [255, 255, 255, 255], "the white background");
 
     // Black & White: two entries whatever the art.
-    let bw = b64(&s.execute("file.export", &json!({"format": "png", "colors": 256, "reduction": "blackWhite", "transparency": false})).unwrap());
+    let bw = b64(&s.execute("file.export", &json!({"format": "png", "colors": 256, "reduction": "blackWhite", "alphaChannel": false})).unwrap());
     assert!(plte_len(&bw) <= 2);
     for bad in [json!({"reduction": "octree"}), json!({"dither": "lots"}), json!({"matte": "plaid"})] {
         assert!(s.execute("file.export", &merge(json!({"format": "gif"}), bad.clone())).is_err(), "{bad}");
@@ -60,7 +60,7 @@ fn palette_formats_reach_export_as_and_screens() {
     let f = |id: &str| r["formats"].as_array().unwrap().iter().find(|f| f["id"] == id).unwrap().clone();
     assert_eq!((f("png8")["extensions"][0].as_str(), f("png8")["read"].as_bool()), (Some("png"), Some(false)));
     assert_eq!(f("gif")["write"], true);
-    for k in ["colors", "reduction", "dither", "ditherAmount", "transparency", "matte", "interlaced"] {
+    for k in ["colors", "reduction", "dither", "ditherAmount", "alphaChannel", "matte", "interlaced"] {
         assert!(f("gif")["options"].get(k).is_some() && f("png8")["options"].get(k).is_some(), "{k}");
     }
     assert_eq!(format_for_name("a.png").unwrap().id, "png");

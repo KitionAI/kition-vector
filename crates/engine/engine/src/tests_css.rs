@@ -46,7 +46,7 @@ fn a_rounded_rectangle_gives_background_border_and_radius() {
 #[test]
 fn type_gives_font_properties_and_gradients_css_gradients() {
     let mut s = session();
-    let t = run(&mut s, "text.add", json!({"x": 20, "y": 50, "text": "Title", "size": 24}))["id"].as_u64().unwrap();
+    let t = run(&mut s, "text.add", json!({"x": 20, "y": 50, "text": "Title", "fontSize": 24}))["id"].as_u64().unwrap();
     let text = css(&run(&mut s, "css.selection", json!({"ids": [t]}))).to_string();
     for decl in ["font-family: 'Source Sans 3';", "font-size: 24px;", "color: #"] {
         assert!(text.contains(decl), "{decl} in {text}");

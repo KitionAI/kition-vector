@@ -70,7 +70,7 @@ fn webp_is_lossless_and_says_so_when_lossy_is_asked_for() {
 fn save_for_office_writes_a_png_at_the_resolution() {
     // An artboard as a PNG for office documents: file.export {format: png, dpi, background, pages}.
     let mut s = Session::new();
-    s.execute("file.new", &json!({"width": 612, "height": 792, "artboards": 2})).unwrap();
+    s.execute("file.new", &json!({"width": 816, "height": 1056, "artboards": 2})).unwrap();
     // The pixel size, from the PNG header.
     let size = |png: &[u8]| {
         let side = |at: usize| u32::from_be_bytes(png[at..at + 4].try_into().unwrap());

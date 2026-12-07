@@ -31,7 +31,7 @@ fn area(s: &mut Session, w: f64, h: f64, text: &str, extra: Value) -> NodeId {
     if let (Some(a), Some(e)) = (a.as_object_mut(), extra.as_object()) {
         a.extend(e.clone());
     }
-    let id = NodeId(s.execute("text.add", &json!({"x": 40, "y": 40, "size": 12, "area": a, "text": text})).unwrap()["id"].as_u64().unwrap());
+    let id = NodeId(s.execute("text.add", &json!({"x": 40, "y": 40, "fontSize": 12, "area": a, "text": text})).unwrap()["id"].as_u64().unwrap());
     s.execute("select.set", &json!({"ids": [id.0]})).unwrap();
     id
 }
@@ -192,7 +192,7 @@ fn auto_height_x_vertical_align() {
 fn shrink_text_x_inline_graphics_and_paragraphs() {
     let mut s = session();
     circle_symbol(&mut s, "Dot", 8.0);
-    let id = area(&mut s, 160.0, 60.0, "Short rules.\nFlavor.", json!({"fit": "shrinkText", "fitMinPercent": 20}));
+    let id = area(&mut s, 160.0, 60.0, "Short rules.\nFlavor.", json!({"fit": "shrinkText", "fitMinScale": 0.2}));
     assert_eq!(query(&mut s)["fitScale"], 1.0);
     // Inline art and per-paragraph spacing push it over; shrinking makes it fit.
     s.execute("text.setFormat", &json!({"ids": [id.0], "spaceBefore": 12, "start": 13, "end": 13})).unwrap();
@@ -284,7 +284,7 @@ fn every_feature_saves_and_reopens() {
         220.0,
         70.0,
         &format!(": Add one mana of any color. {STORY}\n{STORY}"),
-        json!({"verticalAlign": "center", "fit": "shrinkText", "fitMinPercent": 30}),
+        json!({"verticalAlign": "center", "fit": "shrinkText", "fitMinScale": 0.3}),
     );
     s.execute("text.insertInline", &json!({"id": id.0, "at": 0, "symbol": "Tap", "scale": 0.8, "shift": 0.5})).unwrap();
     let flavor = text(&s, id).plain_text().find('\n').unwrap() + 1;

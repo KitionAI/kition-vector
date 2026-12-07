@@ -70,10 +70,10 @@ fn mixed_values_and_align_stroke_follow_the_selection() {
 #[test]
 fn stroke_unit_follows_the_preference() {
     let mut s = session();
-    assert_eq!(s.stroke_unit(), Unit::Points);
+    assert_eq!(s.stroke_unit(), Unit::Pixels);
     s.prefs.units_stroke = "millimeters".into();
     assert_eq!(s.stroke_unit(), Unit::Millimeters);
-    assert_eq!(s.stroke_unit().format(1.0), "0.3528 mm");
+    assert_eq!(s.stroke_unit().format(1.0), "0.2646 mm");
 }
 
 #[test]

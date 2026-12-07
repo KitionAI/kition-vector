@@ -42,7 +42,7 @@ export function useVectorExport(editor: KitEditor, info: VectorInfo | null, curr
   const { t, host } = editor
   const exports = useMemo(() => (host.exports ?? []).map((entry) => entry.extension.toLowerCase()), [host])
   const command = editor.byId.get('file.export')
-  const schemaFields = useMemo(() => exportFields(command, { formats: exports, ppi: 72 }), [command, exports])
+  const schemaFields = useMemo(() => exportFields(command, { formats: exports, ppi: 96 }), [command, exports])
   const selection = info?.selection ?? []
   const now = useRef({ info, current, selection })
   now.current = { info, current, selection }
@@ -148,14 +148,14 @@ export function useVectorExport(editor: KitEditor, info: VectorInfo | null, curr
     () => ({
       scopes,
       defaultScope: 'all',
-      ppi: 72,
+      ppi: 96,
       formatLabels: FORMAT_LABELS,
       baseName: () => exportStem(host.init.document.name),
       fields,
       preview: (value, scope) => {
         if (!value.format) return undefined
         const chosen = scopes.find((row) => row.id === scope && row.formats?.includes(value.format))
-        const params = exportParams(value, { fields: fields(value, scope, schemaFields), command, scope: chosen, ppi: 72 })
+        const params = exportParams(value, { fields: fields(value, scope, schemaFields), command, scope: chosen, ppi: 96 })
         const key = JSON.stringify([editor.session.path, editor.session.change.revision, params])
         if (wanted.current !== key) {
           wanted.current = key

@@ -17,7 +17,7 @@ fn the_permissions_password_opens_a_protected_pdf_too() {
     let e = open(&mut s, "nope").unwrap_err().to_string();
     assert!(e.contains("password is wrong"), "{e}");
     open(&mut s, "pw-owner").unwrap();
-    assert_eq!(s.doc().unwrap().doc.artboards[0].rect.width(), 80.0);
+    assert_eq!(s.doc().unwrap().doc.artboards[0].rect.width(), 80.0 / 0.75);
 }
 
 #[test]

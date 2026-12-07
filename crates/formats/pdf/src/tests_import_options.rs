@@ -25,6 +25,16 @@ fn art(d: &Document) -> Rect {
     d.art_bounds().unwrap()
 }
 
+/// `v` page points in the drawing's pixels (0.75 pt each).
+fn px(v: f64) -> f64 {
+    v / 0.75
+}
+
+/// `r`, in page points, in the drawing's pixels.
+fn px_rect(r: Rect) -> Rect {
+    Rect::new(px(r.x0), px(r.y0), px(r.x1), px(r.y1))
+}
+
 fn close(a: Rect, b: Rect) -> bool {
     [a.x0 - b.x0, a.y0 - b.y0, a.x1 - b.x1, a.y1 - b.y1].iter().all(|v| v.abs() < 1e-6)
 }
@@ -44,9 +54,10 @@ fn each_crop_box_sizes_the_artboard_and_places_the_art_in_it() {
     for (crop, (w, h), (x, y)) in cases {
         let d = open(&bytes, ImportOptions { crop, ..Default::default() });
         let ab = d.artboards[0].rect;
-        assert!((ab.width() - w).abs() < 1e-6 && (ab.height() - h).abs() < 1e-6, "{crop:?}: {ab:?}");
+        assert!((ab.width() - px(w)).abs() < 1e-6 && (ab.height() - px(h)).abs() < 1e-6, "{crop:?}: {ab:?}");
         let r = art(&d);
-        assert!(close(r, Rect::new(ab.x0 + x, ab.y0 + y, ab.x0 + x + 200.0, ab.y0 + y + 100.0)), "{crop:?}: art {r:?} on {ab:?}");
+        let (x, y) = (ab.x0 + px(x), ab.y0 + px(y));
+        assert!(close(r, Rect::new(x, y, x + px(200.0), y + px(100.0))), "{crop:?}: art {r:?} on {ab:?}");
     }
     // The default is the crop box, as before.
     assert_eq!(ImportOptions::default().crop, CropTo::Crop);
@@ -58,13 +69,13 @@ fn missing_boxes_fall_back_to_the_crop_box_and_boxes_are_clipped_to_the_media_bo
     let bytes = pdf(&[page], None);
     for crop in [CropTo::Bleed, CropTo::Trim] {
         let ab = open(&bytes, ImportOptions { crop, ..Default::default() }).artboards[0].rect;
-        assert_eq!((ab.width(), ab.height()), (280.0, 380.0), "{crop:?}");
+        assert_eq!((ab.width(), ab.height()), (px(280.0), px(380.0)), "{crop:?}");
     }
     let ab = open(&bytes, ImportOptions { crop: CropTo::Art, ..Default::default() }).artboards[0].rect;
-    assert_eq!((ab.width(), ab.height()), (100.0, 100.0));
+    assert_eq!((ab.width(), ab.height()), (px(100.0), px(100.0)));
     // A page without art keeps its crop box for Bounding.
     let ab = open(&bytes, ImportOptions { crop: CropTo::Bounding, ..Default::default() }).artboards[0].rect;
-    assert_eq!((ab.width(), ab.height()), (280.0, 380.0));
+    assert_eq!((ab.width(), ab.height()), (px(280.0), px(380.0)));
 }
 
 #[test]
@@ -72,10 +83,10 @@ fn a_rotated_page_rotates_its_boxes() {
     let page = PdfPage { rotate: 90, ..boxed_page() };
     let d = open(&pdf(&[page], None), ImportOptions { crop: CropTo::Art, ..Default::default() });
     let ab = d.artboards[0].rect;
-    assert_eq!((ab.width(), ab.height()), (300.0, 200.0));
+    assert_eq!((ab.width(), ab.height()), (px(300.0), px(200.0)));
     // The rectangle turns with the page (clockwise): PDF (x, y) shows at (y − 100, x − 100) on
     // the art box's artboard.
-    assert!(close(art(&d), Rect::new(50.0, 20.0, 150.0, 220.0)), "{:?}", art(&d));
+    assert!(close(art(&d), px_rect(Rect::new(50.0, 20.0, 150.0, 220.0))), "{:?}", art(&d));
 }
 
 #[test]
@@ -84,15 +95,17 @@ fn pages_pick_which_pages_import_and_in_what_order() {
     let bytes = pdf(&pages, None);
     let d = open(&bytes, ImportOptions { pages: Some(vec![1, 2]), ..Default::default() });
     let widths: Vec<f64> = d.artboards.iter().map(|a| a.rect.width()).collect();
-    assert_eq!(widths, [200.0, 300.0]);
+    // Each artboard is the page's width in pixels, laid at x (its left edge): (x + w) − x.
+    let (x1, x2) = (0.0, px(200.0) + 48.0);
+    assert_eq!(widths, [(x1 + px(200.0)) - x1, (x2 + px(300.0)) - x2]);
     let names: Vec<&str> = d.layers.iter().map(|l| l.name.as_deref().unwrap_or_default()).collect();
     assert_eq!(names, ["Page 2", "Page 3"]);
     assert_eq!(d.artboards.iter().map(|a| a.name.as_str()).collect::<Vec<_>>(), ["Artboard 1", "Artboard 2"]);
     // Artboards sit side by side with the gap between them.
-    assert_eq!(d.artboards[1].rect.x0, d.artboards[0].rect.x1 + 36.0);
+    assert_eq!(d.artboards[1].rect.x0, d.artboards[0].rect.x1 + 48.0);
     let d = open(&bytes, ImportOptions { pages: Some(vec![3, 0]), max_pages: Some(1), ..Default::default() });
     assert_eq!(d.artboards.len(), 1);
-    assert_eq!(d.artboards[0].rect.width(), 400.0);
+    assert_eq!(d.artboards[0].rect.width(), px(400.0));
     assert_eq!(import_with_report(&bytes, &ImportOptions { pages: Some(vec![4]), ..Default::default() }).unwrap_err(), PdfError::BadPage(5, 4));
     assert_eq!(import_with_report(&bytes, &ImportOptions { pages: Some(vec![]), ..Default::default() }).unwrap_err(), PdfError::NoPages);
 }
@@ -102,8 +115,8 @@ fn bounding_boxes_of_several_pages_do_not_overlap() {
     let page = |x: f64| PdfPage::new(300.0, 300.0, &format!("0 g {x} 10 50 50 re f"));
     let d = open(&pdf(&[page(240.0), page(0.0)], None), ImportOptions { crop: CropTo::Bounding, ..Default::default() });
     let (a, b) = (d.artboards[0].rect, d.artboards[1].rect);
-    assert_eq!((a.width(), b.width()), (50.0, 50.0));
-    assert!(b.x0 >= a.x1 + 36.0, "{a:?} {b:?}");
+    assert!((a.width() - px(50.0)).abs() < 1e-6 && (b.width() - px(50.0)).abs() < 1e-6, "{a:?} {b:?}");
+    assert!(b.x0 >= a.x1 + 48.0, "{a:?} {b:?}");
 }
 
 #[test]
@@ -129,7 +142,7 @@ fn an_encrypted_pdf_opens_with_its_password_only() {
     let d = open(&bytes, ImportOptions { password: Some("secret".into()), ..Default::default() });
     let NodeKind::Layer { children, .. } = &d.layers[0].kind else { panic!() };
     assert_eq!(children.len(), 1, "the decrypted page has its rectangle");
-    assert!(close(art(&d), Rect::new(10.0, 40.0, 60.0, 90.0)), "{:?}", art(&d));
+    assert!(close(art(&d), px_rect(Rect::new(10.0, 40.0, 60.0, 90.0))), "{:?}", art(&d));
     // A file that isn't encrypted ignores a password.
     let plain = pdf(&[PdfPage::new(200.0, 100.0, "")], None);
     assert!(import_with_report(&plain, &ImportOptions { password: Some("x".into()), ..Default::default() }).is_ok());
@@ -158,7 +171,7 @@ fn a_page_without_area_gets_the_size_viewers_give_it() {
     assert!(w > 0.0 && h > 0.0);
     for crop in [CropTo::Crop, CropTo::Media, CropTo::Art] {
         let ab = open(&bytes, ImportOptions { crop, ..Default::default() }).artboards[0].rect;
-        assert_eq!((ab.width(), ab.height()), (w, h), "{crop:?}");
+        assert_eq!((ab.width(), ab.height()), (px(w), px(h)), "{crop:?}");
     }
 }
 

@@ -88,7 +88,7 @@ fn a_ps_path_prints_postscript_and_pdf_stays_the_default() {
 #[test]
 fn transparency_is_flattened_for_postscript() {
     let mut s = session(1);
-    s.execute("transparency.set", &json!({"opacity": 50})).unwrap();
+    s.execute("transparency.set", &json!({"opacity": 0.5})).unwrap();
     let (ps, v) = print_ps(&mut s, json!({}));
     assert!(v["warnings"].as_array().unwrap().iter().any(|w| w.as_str().unwrap().contains("flattened")), "{v}");
     assert!(!v["warnings"].as_array().unwrap().iter().any(|w| w.as_str().unwrap().contains("opaque: EPS")), "{v}");

@@ -163,7 +163,8 @@ pub struct PatternDef {
     #[serde(default, skip_serializing_if = "crate::Uid::is_empty")]
     pub uid: crate::Uid,
     pub name: String,
-    /// Tile rectangle in the art's coordinates.
+    /// Tile rectangle in the art's coordinates, stored in the `frame` form.
+    #[serde(with = "crate::stored::frame")]
     pub tile: Rect,
     #[serde(default)]
     pub tile_type: TileType,

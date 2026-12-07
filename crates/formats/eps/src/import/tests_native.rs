@@ -100,7 +100,7 @@ fn layers_come_in_with_their_names_colours_and_hidden_state() {
     assert!(r.warnings.is_empty(), "{:?}", r.warnings);
     // The page is where the page's art was.
     let b = d.layers[0].children().unwrap()[0].visual_bounds().unwrap();
-    assert!((b.x0 - 10.0).abs() < 1e-6 && (b.y0 - 86.0).abs() < 1e-6, "{b:?}");
+    assert!((b.x0 - 10.0 / 0.75).abs() < 1e-6 && (b.y0 - 86.0 / 0.75).abs() < 1e-6, "{b:?}");
 }
 
 #[test]
@@ -198,11 +198,13 @@ fn private(native: &str) -> Vec<u8> {
     [b"%AI24_ZStandard_Data".as_slice(), &zstd(native)].concat()
 }
 
-/// A page of 100 × 100 with a square at (`x`, `y`) in one layer, as a PDF part would give.
+/// A page of 100 × 100 pt with a 4 pt square at (`x`, `y`) pt in one layer, in pixels (0.75 pt
+/// each), as a PDF part would give.
 fn pdf_part(x: f64, y: f64) -> Document {
-    let mut d = Document::new(100.0, 100.0);
+    let px = |v: f64| v / 0.75;
+    let mut d = Document::new(px(100.0), px(100.0));
     let id = d.alloc_id();
-    let path = kition_vector_geom::shapes::rectangle(kition_vector_geom::Rect::new(x, y, x + 4.0, y + 4.0));
+    let path = kition_vector_geom::shapes::rectangle(kition_vector_geom::Rect::new(px(x), px(y), px(x + 4.0), px(y + 4.0)));
     let paint = kition_vector_color::Paint::solid(kition_vector_color::Color::cmyk(0.0, 0.0, 1.0, 0.0));
     let item = kition_vector_doc::AppearanceItem::Fill(kition_vector_doc::FillLayer::new(paint));
     let n = Node::path(id, path, kition_vector_doc::Appearance { items: vec![item], ..Default::default() });
@@ -348,13 +350,13 @@ fn type_on_a_hidden_layer_comes_from_the_text_document() {
     let [a, b] = [texts[0], texts[1]];
     assert_eq!(a.plain_text(), "Hi there");
     let [.., e, f] = a.xf.as_coeffs();
-    assert!((e - 58.5).abs() < 1e-6 && (f - 38.5).abs() < 1e-6, "{:?}", a.xf);
-    assert_eq!(a.runs[0].style.size, 14.0);
+    assert!((e - 58.5 / 0.75).abs() < 1e-6 && (f - 38.5 / 0.75).abs() < 1e-6, "{:?}", a.xf);
+    assert!((a.runs[0].style.size - 14.0 / 0.75).abs() < 1e-9, "14 pt in pixels");
     assert_eq!(a.para.justify, kition_vector_doc::Justify::Left);
     // Centred type is anchored at its middle.
     assert_eq!(b.para.justify, kition_vector_doc::Justify::Center);
     let [.., e, f] = b.xf.as_coeffs();
-    assert!((e - 50.0).abs() < 1e-6 && (f - 50.0).abs() < 1e-6, "{:?}", b.xf);
+    assert!((e - 50.0 / 0.75).abs() < 1e-6 && (f - 50.0 / 0.75).abs() < 1e-6, "{:?}", b.xf);
     assert!(!r.warnings.iter().any(|w| w.contains("couldn't be read")), "{:?}", r.warnings);
 }
 
@@ -694,18 +696,21 @@ fn area_type_and_type_on_a_path_come_from_the_text_document() {
     let (area, path) = (texts[0], texts[1]);
     assert_eq!(area.plain_text(), "Area type\nSecond");
     let kition_vector_doc::TextKind::Area { frame } = &area.kind else { panic!("area type: {:?}", area.kind) };
-    // Art y 20..40 is 60..80 down the 100 pt page.
+    // Art y 20..40 is 60..80 pt down the 100 pt page, in pixels (0.75 pt each).
     let b = frame.bounds().unwrap();
-    assert!((b.x0 - 10.0).abs() < 1e-6 && (b.y0 - 60.0).abs() < 1e-6 && (b.x1 - 60.0).abs() < 1e-6 && (b.y1 - 80.0).abs() < 1e-6, "{b:?}");
+    let px = |v: f64| v / 0.75;
+    assert!((b.x0 - px(10.0)).abs() < 1e-6 && (b.y0 - px(60.0)).abs() < 1e-6 && (b.x1 - px(60.0)).abs() < 1e-6 && (b.y1 - px(80.0)).abs() < 1e-6, "{b:?}");
     assert_eq!(area.para.justify, kition_vector_doc::Justify::Center);
-    assert_eq!((area.para.first_line_indent, area.para.left_indent, area.para.space_before), (4.0, 6.0, 3.0));
+    let p = &area.para;
+    assert!([(p.first_line_indent, 4.0), (p.left_indent, 6.0), (p.space_before, 3.0)].iter().all(|(g, w)| (g - px(*w)).abs() < 1e-9), "{p:?}");
     let style = &area.runs[0].style;
-    assert_eq!((style.size, style.tracking, style.h_scale), (9.0, 50.0, 150.0));
+    assert!((style.size - 9.0 / 0.75).abs() < 1e-9, "9 pt in pixels: {}", style.size);
+    assert_eq!((style.tracking, style.h_scale), (50.0, 150.0));
     assert_eq!(style.fill.color(), Some(kition_vector_color::Color::rgb(1.0, 0.0, 0.0)));
     let kition_vector_doc::TextKind::OnPath { path: p, start, end } = &path.kind else { panic!("type on a path: {:?}", path.kind) };
     assert!((start - 0.25).abs() < 1e-3 && end.is_none(), "{start} {end:?}");
-    assert_eq!(p.bounds().unwrap().width(), 40.0);
-    assert_eq!(path.runs[0].style.size, 8.0);
+    assert!((p.bounds().unwrap().width() - px(40.0)).abs() < 1e-9, "{:?}", p.bounds());
+    assert!((path.runs[0].style.size - 8.0 / 0.75).abs() < 1e-9, "8 pt in pixels");
     assert!(!r.warnings.iter().any(|w| w.contains("couldn't be read")), "{:?}", r.warnings);
 }
 

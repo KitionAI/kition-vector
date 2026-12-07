@@ -119,14 +119,14 @@ fn everything() -> Document {
 /// The session [`everything`] is the drawing of.
 fn everything_session() -> Session {
     let mut s = rich_session();
-    exec(&mut s, "graph.add", json!({"type": "column", "x": 20, "y": 420, "width": 120, "height": 80, "rows": [[1, 2], [3, 4]]}));
+    exec(&mut s, "graph.add", json!({"kind": "column", "x": 20, "y": 420, "width": 120, "height": 80, "rows": [[1, 2], [3, 4]]}));
     exec(&mut s, "file.place", json!({"name": "picture.png", "dataBase64": kition_vector_format::base64_encode(&png()), "at": [420, 420]}));
     exec(&mut s, "artboard.new", json!({"x": 600, "y": 0, "width": 200, "height": 200, "name": "Second board"}));
     let styled = rect(&mut s, 450.0, 20.0, 30.0, 30.0);
     exec(&mut s, "effect.apply", json!({"effect": "stylize.dropShadow", "ids": [styled.0]}));
     exec(&mut s, "graphicStyle.new", json!({"name": "Shadowed", "id": styled.0}));
-    let words = id_of(&exec(&mut s, "text.add", json!({"x": 20, "y": 520, "text": "Styled words", "size": 16})));
-    exec(&mut s, "charStyle.new", json!({"name": "Emphasis", "attrs": {"size": 24.0, "fontStyle": "Bold"}}));
+    let words = id_of(&exec(&mut s, "text.add", json!({"x": 20, "y": 520, "text": "Styled words", "fontSize": 16})));
+    exec(&mut s, "charStyle.new", json!({"name": "Emphasis", "attrs": {"fontSize": 24.0, "fontStyle": "Bold"}}));
     exec(&mut s, "charStyle.apply", json!({"name": "Emphasis", "id": words.0}));
     exec(&mut s, "paraStyle.new", json!({"name": "Head", "attrs": {"justify": "center", "spaceAfter": 8.0}}));
     exec(&mut s, "paraStyle.apply", json!({"name": "Head", "id": words.0}));
@@ -141,7 +141,7 @@ fn everything_session() -> Session {
     exec(&mut s, "object.blend.make", json!({"ids": [b1.0, b2.0]}));
     let warped = rect(&mut s, 220.0, 460.0, 60.0, 30.0);
     select(&mut s, &[warped]);
-    exec(&mut s, "object.envelope.makeWithWarp", json!({"style": "arc", "bend": 50}));
+    exec(&mut s, "object.envelope.makeWithWarp", json!({"style": "arc", "bend": 0.5}));
     let meshed = rect(&mut s, 300.0, 460.0, 40.0, 40.0);
     select(&mut s, &[meshed]);
     exec(&mut s, "object.mesh.add", json!({"rows": 2, "cols": 2}));
@@ -386,7 +386,7 @@ fn every_feature() -> (Document, Vec<String>) {
         }
     };
     run(&mut s, "print.setup", json!({"settings": {"copies": 2, "marks": {"trim": true}, "output": {"inks": [{"name": "Cyan", "print": false}]}}}));
-    run(&mut s, "perspective.grid.show", json!({"visible": true}));
+    run(&mut s, "perspective.grid.show", json!({"hidden": false}));
     let meshed = rect(&mut s, 40.0, 660.0, 40.0, 30.0);
     select(&mut s, &[meshed]);
     run(&mut s, "object.envelope.makeWithMesh", json!({"rows": 2, "cols": 2}));

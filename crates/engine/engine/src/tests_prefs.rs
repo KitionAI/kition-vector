@@ -61,7 +61,7 @@ fn set_normalizes_strings_labels_and_colours() {
         .unwrap();
     assert_eq!(r["uiBrightness"], json!("mediumLight"));
     assert_eq!(s.prefs.grid_color, "#abcdef");
-    assert_eq!(s.prefs.keyboard_increment, 2.5);
+    assert_eq!(s.prefs.keyboard_increment, 2.5 * (96.0 / 72.0), "2.5 pt in pixels");
     assert!(!s.prefs.scale_strokes);
 }
 
@@ -446,9 +446,9 @@ fn transform_pattern_tiles_is_the_transforms_default() {
     s.execute("object.move", &json!({"dx": 10, "dy": 0})).unwrap();
     assert_eq!(tiles(&s), [1.0, 0.0, 0.0, 1.0, 10.0, 0.0], "on: they move with the art");
     assert_eq!(s.journal.last().unwrap().1["patterns"], json!(true), "the journal keeps the choice");
-    s.execute("object.scale", &json!({"sx": 200, "origin": [0, 0], "patterns": false})).unwrap();
+    s.execute("object.scale", &json!({"sx": 2, "origin": [0, 0], "patterns": false})).unwrap();
     assert_eq!(tiles(&s), [1.0, 0.0, 0.0, 1.0, 10.0, 0.0], "the param wins");
-    s.execute("object.scale", &json!({"sx": 50, "origin": [0, 0]})).unwrap();
+    s.execute("object.scale", &json!({"sx": 0.5, "origin": [0, 0]})).unwrap();
     assert_eq!(tiles(&s), [0.5, 0.0, 0.0, 0.5, 5.0, 0.0]);
 }
 
@@ -464,7 +464,7 @@ fn select_same_tint_percent() {
         .into_iter()
         .map(|(x, tint)| {
             let id = square(&mut s, x, 10.0);
-            s.execute("paint.setFill", &json!({"ids": [id.0], "swatch": "Ink", "tint": tint})).unwrap();
+            s.execute("paint.setFill", &json!({"ids": [id.0], "swatch": "Ink", "tint": f64::from(tint) / 100.0})).unwrap();
             id
         })
         .collect();
@@ -498,7 +498,7 @@ fn type_increments_step_the_type() {
     use kition_vector_tools::PointerKind::{Down, Up};
     use kition_vector_tools::{Mods, ToolKey};
     let mut s = new_doc();
-    let id = NodeId(s.execute("text.add", &json!({"x": 100, "y": 100, "text": "Hello world", "size": 20})).unwrap()["id"].as_u64().unwrap());
+    let id = NodeId(s.execute("text.add", &json!({"x": 100, "y": 100, "text": "Hello world", "fontSize": 20})).unwrap()["id"].as_u64().unwrap());
     s.execute("select.set", &json!({"ids": [id.0]})).unwrap();
     s.execute("format.increaseFontSize", &json!({})).unwrap();
     assert_eq!(style_at(&s, id, 0).size, 22.0, "Size/Leading is 2 pt");
@@ -578,17 +578,17 @@ fn missing_glyph_protection_keeps_glyphs_a_new_font_lacks() {
         return; // Installed fonts of these names cover other characters.
     }
     let mut s = new_doc();
-    let id = NodeId(s.execute("text.add", &json!({"x": 10, "y": 50, "text": "a\u{180}c", "font": from})).unwrap()["id"].as_u64().unwrap());
+    let id = NodeId(s.execute("text.add", &json!({"x": 10, "y": 50, "text": "a\u{180}c", "fontFamily": from})).unwrap()["id"].as_u64().unwrap());
     s.execute("select.set", &json!({"ids": [id.0]})).unwrap();
     let fonts = |s: &Session| [0, 1, 3].map(|b| style_at(s, id, b).font_family);
-    s.execute("text.setStyle", &json!({"font": to})).unwrap();
+    s.execute("text.setStyle", &json!({"fontFamily": to})).unwrap();
     assert_eq!(fonts(&s), [to, from, to], "the character keeps its font");
     s.execute("edit.undo", &json!({})).unwrap();
-    s.execute("text.setRangeStyle", &json!({"id": id.0, "start": 1, "end": 4, "font": to})).unwrap();
+    s.execute("text.setRangeStyle", &json!({"id": id.0, "start": 1, "end": 4, "fontFamily": to})).unwrap();
     assert_eq!(fonts(&s), [from, from, to]);
     s.execute("edit.undo", &json!({})).unwrap();
     set_pref(&mut s, "missingGlyphProtection", json!(false));
-    s.execute("text.setStyle", &json!({"font": to})).unwrap();
+    s.execute("text.setStyle", &json!({"fontFamily": to})).unwrap();
     assert_eq!(fonts(&s), [to, to, to]);
 }
 
@@ -601,7 +601,7 @@ fn missing_glyph_protection_keeps_glyphs_a_new_font_lacks() {
 fn type_selection_by_path_only_picks_type_on_its_baseline() {
     use kition_vector_tools::{PointerEvent, PointerKind};
     let mut s = new_doc();
-    let id = NodeId(s.execute("text.add", &json!({"x": 100, "y": 100, "text": "Hello world", "size": 20})).unwrap()["id"].as_u64().unwrap());
+    let id = NodeId(s.execute("text.add", &json!({"x": 100, "y": 100, "text": "Hello world", "fontSize": 20})).unwrap()["id"].as_u64().unwrap());
     s.execute("edit.deselectAll", &json!({})).unwrap();
     let b = s.doc().unwrap().doc.node(id).and_then(|n| n.geometric_bounds()).unwrap();
     assert!(b.y0 < 95.0 && b.x1 > 130.0, "the glyphs rise above the baseline at y = 100: {b:?}");
@@ -636,7 +636,7 @@ fn type_selection_by_path_only_takes_every_line_and_spares_the_type_tool_and_eye
         .execute(
             "text.add",
             &json!({"x": 100, "y": 100, "text": "Hello
-world", "size": 20}),
+world", "fontSize": 20}),
         )
         .unwrap();
     let src = NodeId(created["id"].as_u64().unwrap());

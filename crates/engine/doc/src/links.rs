@@ -33,8 +33,9 @@ pub struct LinkInfo {
     /// is found after the document and its links move together.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub relative: Option<String>,
-    /// The file's modification time when last read (milliseconds since the Unix epoch).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    /// The file's modification time when last read (milliseconds since the Unix epoch; stored as
+    /// an ISO 8601 UTC date).
+    #[serde(default, with = "crate::stored::unix_millis_date", skip_serializing_if = "Option::is_none")]
     pub modified: Option<u64>,
     /// The file's size when last read (bytes).
     #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -35,7 +35,7 @@ fn drawing() -> Vec<u8> {
     let mut doc = VectorDocument::create(FILE, 800, 600).unwrap();
     let mut ex = |command: &str, params: Value| doc.execute(command, params.clone()).unwrap_or_else(|e| panic!("{command} {params}: {e}"));
     ex("swatch.new", json!({"name": "Brand", "color": "#123456", "global": true}));
-    ex("swatch.new", json!({"swatch": "Brand", "tint": 40}));
+    ex("swatch.new", json!({"swatch": "Brand", "tint": 0.4}));
     ex("swatch.new", json!({"name": "Other", "color": "#654321"}));
     let mut r4 = 0;
     for n in 0..8 {
@@ -259,7 +259,7 @@ async fn a_restack_rests_on_where_its_object_is_among_its_siblings() {
 async fn hide_others_rests_on_the_other_layers() {
     refused_then_applied(
         "hide others after another showed and hid a layer",
-        |n| vec![("layer.setProps", json!({"ids": [n["Top"]], "visible": false}))],
+        |n| vec![("layer.setProps", json!({"ids": [n["Top"]], "hidden": true}))],
         |n| vec![("layer.setProps", json!({"ids": [n["Top"]], "name": "Top 2"}))],
         |n| json!({"command": "layer.hideOthers", "params": {"ids": [n["R2"]]}}),
     )

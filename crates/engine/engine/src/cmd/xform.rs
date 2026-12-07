@@ -173,6 +173,8 @@ fn distort(s: &mut Session, p: &Value) -> Result<Value> {
 pub struct FillAttrs {
     pub color: bool,
     /// Its own opacity and blend mode.
+    /// Given and answered as `opacity` (the opacity and the blend mode).
+    #[serde(rename = "opacity")]
     pub transparency: bool,
     pub overprint: bool,
 }
@@ -193,6 +195,8 @@ impl Default for FillAttrs {
 pub struct StrokeAttrs {
     pub color: bool,
     /// Its own opacity and blend mode.
+    /// Given and answered as `opacity` (the opacity and the blend mode).
+    #[serde(rename = "opacity")]
     pub transparency: bool,
     pub overprint: bool,
     pub weight: bool,
@@ -220,6 +224,8 @@ impl Default for StrokeAttrs {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
 pub struct AppearanceAttrs {
+    /// Given and answered as `opacity` (the opacity and the blend mode).
+    #[serde(rename = "opacity")]
     pub transparency: bool,
     pub fill: FillAttrs,
     pub stroke: StrokeAttrs,

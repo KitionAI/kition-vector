@@ -48,7 +48,7 @@ fn property_fields(command: &str, params: &Value) -> Vec<String> {
     let mut fields = Vec::new();
     for (parameter, field) in [
         ("name", "name"),
-        ("visible", "visible"),
+        ("hidden", "hidden"),
         ("locked", "locked"),
         ("opacity", "props.opacity"),
         ("blend", "props.blend"),
@@ -268,7 +268,7 @@ pub(crate) fn under(editor: &Editor<'_>, command: &str, params: &Value) -> Optio
         && let Some(layer) = editor.insertion
     {
         // New art goes into the insertion layer, which has to stay there, shown and unlocked.
-        under.premises.push(Premise::on(layer.0).fields(["visible", "locked", "data.kind"]).positions(no_position()));
+        under.premises.push(Premise::on(layer.0).fields(["hidden", "locked", "data.kind"]).positions(no_position()));
     }
     with_text(doc, &mut under);
     join_premises(&mut under);
@@ -867,7 +867,7 @@ fn join_premises(under: &mut Under) {
 
 /// What besides the tree decides whether an object is under a picking command's point or stroke:
 /// its geometry and kind (`data`), and whether it is shown and unlocked.
-const COVERS: &[&str] = &["data", "visible", "locked"];
+const COVERS: &[&str] = &["data", "hidden", "locked"];
 
 fn selection_of(ids: &[NodeId]) -> Selection {
     let mut selection = Selection::default();
@@ -963,7 +963,7 @@ fn then(node: &Node, before: &serde_json::Map<String, Value>) -> Option<Node> {
                 }
                 value["kind"] = kind;
             }
-            "visible" | "locked" => value[field.as_str()] = was.clone(),
+            "hidden" | "locked" => value[field.as_str()] = was.clone(),
             _ => {}
         }
     }

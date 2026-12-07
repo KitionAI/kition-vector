@@ -54,7 +54,7 @@ fn export_writes_an_emf_or_wmf_of_one_artboard() {
     let emf = b64(&r);
     assert_eq!(kition_vector_metafile::sniff(&emf), Some(kition_vector_metafile::Kind::Emf));
     // The first artboard's frame in 0.01 mm.
-    let side = (100.0 * 2540.0 / 72.0f64).round() as i32;
+    let side = (100.0 * 2540.0 / 96.0f64).round() as i32;
     assert_eq!([i32_at(&emf, 24), i32_at(&emf, 28), i32_at(&emf, 32), i32_at(&emf, 36)], [0, 0, side, side]);
     assert_eq!(emf_kinds(&emf).iter().filter(|k| **k == 62).count(), 1, "one rectangle on it");
     // The second artboard alone; with nothing selected the current artboard is the first: the same bytes.
@@ -81,9 +81,9 @@ fn use_artboards_writes_one_picture_each_or_the_art() {
     // Without artboards: the bounds of the art (both rectangles).
     let r = s.execute("file.export", &json!({"format": "emf", "useArtboards": false})).unwrap();
     let emf = b64(&r);
-    let width_pt = f64::from(i32_at(&emf, 32)) / 2540.0 * 72.0;
+    let width_px = f64::from(i32_at(&emf, 32)) / 2540.0 * 96.0;
     let second = s.doc().unwrap().doc.artboards[1].rect.x0;
-    assert!((width_pt - (second + 30.0)).abs() < 0.05, "{width_pt}");
+    assert!((width_px - (second + 30.0)).abs() < 0.05, "{width_px}");
 }
 
 #[test]

@@ -45,7 +45,7 @@ fn crlf_with_returns_removed_places_one_paragraph_per_block_as_area_type() {
     let st = s.doc().unwrap();
     assert_eq!((st.history.undo.len(), st.selection.objects.len()), (1, 1), "one undo step, selected");
     // Without options each line is a paragraph; `rect` sets the frame.
-    let r = place_text(&mut s, text, json!({"rect": [10, 20, 100, 50]}));
+    let r = place_text(&mut s, text, json!({"frame": {"x": 10, "y": 20, "width": 100, "height": 50}}));
     let (body, frame) = placed(&s, &r);
     assert_eq!(body, "Dear reader,\nthis is the first\nparagraph.\n\nAnd   here\nthe second.");
     assert!(close(frame, Rect::new(10.0, 20.0, 110.0, 70.0)), "{frame:?}");

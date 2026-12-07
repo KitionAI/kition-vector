@@ -21,7 +21,8 @@ export function ColorBalanceDialog({ title, onClose }: { title: string; onClose:
   const [convert, setConvert] = useState(last?.convert ?? false)
   const [fill, setFill] = useState(last?.fill ?? true)
   const [stroke, setStroke] = useState(last?.stroke ?? true)
-  const params = { mode, ...Object.fromEntries(MODES[mode].map((channel) => [channel, channels[channel] ?? 0])), convert, fill, stroke }
+  // The sliders show percent; `edit.colors.adjustBalance` takes ratios (-1 to 1).
+  const params = { mode, ...Object.fromEntries(MODES[mode].map((channel) => [channel, (channels[channel] ?? 0) / 100])), convert, fill, stroke }
   return (
     <DialogFrame
       command="edit.colors.adjustBalance"

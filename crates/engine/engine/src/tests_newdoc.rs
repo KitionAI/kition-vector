@@ -66,7 +66,7 @@ fn every_setting_reaches_the_document() {
     let d = &s.doc().unwrap().doc;
     assert_eq!(d.title, "Poster");
     assert_eq!(d.units, Unit::Millimeters);
-    assert!((d.artboards[0].rect.width() - 595.2756).abs() < 1e-3);
+    assert!((d.artboards[0].rect.width() - 793.7008).abs() < 1e-3);
     assert_eq!(d.setup.bleed, [9.0, 9.0, 4.5, 4.5]);
     assert_eq!(d.setup.background, Background::White);
     assert_eq!(d.color_mode, ColorMode::Cmyk);
@@ -92,8 +92,8 @@ fn a_white_background_exports_opaque() {
 fn a_preset_starts_the_document_and_params_change_it() {
     let s = new_doc(json!({"preset": "a4"}));
     let d = &s.doc().unwrap().doc;
-    assert_eq!((d.units, d.color_mode, d.raster_effects_ppi), (Unit::Points, ColorMode::Cmyk, 300.0), "print sizes in prefs unitsGeneral");
-    assert!((d.artboards[0].rect.height() - 841.89).abs() < 0.01);
+    assert_eq!((d.units, d.color_mode, d.raster_effects_ppi), (Unit::Pixels, ColorMode::Cmyk, 300.0), "print sizes in prefs unitsGeneral");
+    assert!((d.artboards[0].rect.height() - 1122.52).abs() < 0.01);
     let s = new_doc(json!({"preset": "Web 1920×1080", "colorMode": "cmyk", "artboards": 2}));
     let d = &s.doc().unwrap().doc;
     assert_eq!((d.units, d.color_mode, d.artboards.len()), (Unit::Pixels, ColorMode::Cmyk, 2));
@@ -148,19 +148,19 @@ fn categories_list_generated_presets_with_neutral_names() {
     let mut s = Session::new();
     let r = s.execute("file.newPresets", &json!({})).unwrap();
     let names: Vec<&str> = r["categories"].as_array().unwrap().iter().map(|c| c["name"].as_str().unwrap()).collect();
-    assert_eq!(names, ["Recent", "Saved", "Mobile", "Web", "Print", "Film & Video", "Art & Illustration", "Branding", "Social"]);
+    assert_eq!(names, ["recent", "saved", "mobile", "web", "print", "filmAndVideo", "artAndIllustration", "branding", "social"]);
     let print = presets(&mut s, "print");
     let letter = print.iter().find(|p| p["name"] == "Letter").unwrap();
     assert_eq!(
         (letter["size"].as_str(), letter["colorMode"].as_str(), letter["orientation"].as_str()),
-        (Some("612 × 792 pt"), Some("cmyk"), Some("portrait"))
+        (Some("816 × 1056 px"), Some("cmyk"), Some("portrait"))
     );
-    assert_eq!(presets(&mut s, "Film & Video").iter().find(|p| p["name"] == "4K UHD").unwrap()["size"], "3840 × 2160 px");
-    for c in ["Mobile", "Web", "Print", "Film & Video", "Art & Illustration", "Branding", "Social"] {
+    assert_eq!(presets(&mut s, "filmAndVideo").iter().find(|p| p["name"] == "4K UHD").unwrap()["size"], "3840 × 2160 px");
+    for c in ["mobile", "web", "print", "filmAndVideo", "artAndIllustration", "branding", "social"] {
         assert!(!presets(&mut s, c).is_empty(), "{c}");
     }
     // A listed preset can be passed straight back to file.new.
-    let story = presets(&mut s, "Social").into_iter().find(|p| p["name"] == "Social Story 1080×1920").unwrap();
+    let story = presets(&mut s, "social").into_iter().find(|p| p["name"] == "Social Story 1080×1920").unwrap();
     s.execute("file.new", &story).unwrap();
     assert_eq!(boards(&s)[0], Rect::new(0.0, 0.0, 1080.0, 1920.0));
     assert!(s.execute("file.newPresets", &json!({"category": "Furniture"})).is_err());
@@ -179,7 +179,7 @@ fn recent_remembers_the_last_sizes() {
     // The same size again moves to the front instead of repeating.
     s.execute("file.new", &json!({"width": 300, "height": 200})).unwrap();
     assert_eq!(presets(&mut s, "Recent").len(), 3);
-    assert_eq!(presets(&mut s, "Recent")[0]["size"], "300 × 200 pt");
+    assert_eq!(presets(&mut s, "Recent")[0]["size"], "300 × 200 px");
     for i in 0..20 {
         s.execute("file.new", &json!({"width": 100 + i, "height": 100})).unwrap();
     }

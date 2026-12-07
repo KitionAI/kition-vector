@@ -28,7 +28,7 @@ fn steps(s: &Session) -> usize {
 fn knockout_group(s: &mut Session) -> u64 {
     let a = run(s, "shape.rectangle", json!({"x": 10, "y": 10, "width": 100, "height": 100}))["id"].clone();
     let b = run(s, "shape.rectangle", json!({"x": 60, "y": 60, "width": 100, "height": 100}))["id"].clone();
-    run(s, "transparency.set", json!({"ids": [a, b], "opacity": 50}));
+    run(s, "transparency.set", json!({"ids": [a, b], "opacity": 0.5}));
     run(s, "select.set", json!({"ids": [a, b]}));
     run(s, "arrange.group", json!({}))["id"].as_u64().unwrap()
 }
@@ -55,7 +55,7 @@ fn knockout_takes_three_states_names_and_bools() {
     // A bad state changes nothing, also next to an opacity (which would go to an appearance item).
     let before = steps(&s);
     assert!(s.execute("transparency.set", &json!({"knockout": "maybe"})).is_err());
-    assert!(s.execute("transparency.set", &json!({"knockout": 3, "opacity": 20})).is_err());
+    assert!(s.execute("transparency.set", &json!({"knockout": 3, "opacity": 0.2})).is_err());
     assert!(s.execute("object.setProps", &json!({"knockout": "maybe"})).is_err());
     assert_eq!((node(&s, g).knockout, node(&s, g).opacity, steps(&s)), (Knockout::Off, 1.0, before));
     // Undo is one step per change.

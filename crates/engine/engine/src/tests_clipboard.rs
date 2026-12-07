@@ -177,12 +177,12 @@ fn tints_and_their_tint_swatches_follow_the_base() {
     let mut s = session();
     s.execute("swatch.new", &json!({"name": "Ink", "color": {"c": 0, "m": 100, "y": 100, "k": 0}, "spot": true})).unwrap();
     let r = rect(&mut s, 0.0, 0.0, 10.0, 10.0);
-    s.execute("paint.setFill", &json!({"ids": [r.0], "swatch": "Ink", "tint": 40})).unwrap();
+    s.execute("paint.setFill", &json!({"ids": [r.0], "swatch": "Ink", "tint": 0.4})).unwrap();
     // The 40% tint swatch, and one of another tint the art doesn't use.
     assert_eq!(s.execute("swatch.new", &json!({})).unwrap()["name"], "Ink 40%");
-    s.execute("paint.setFill", &json!({"ids": [r.0], "swatch": "Ink", "tint": 70})).unwrap();
+    s.execute("paint.setFill", &json!({"ids": [r.0], "swatch": "Ink", "tint": 0.7})).unwrap();
     s.execute("swatch.new", &json!({})).unwrap();
-    s.execute("paint.setFill", &json!({"ids": [r.0], "swatch": "Ink", "tint": 40})).unwrap();
+    s.execute("paint.setFill", &json!({"ids": [r.0], "swatch": "Ink", "tint": 0.4})).unwrap();
     copy(&mut s, &[r]);
     assert_eq!(s.clipboard.swatches.iter().map(|w| w.name.as_str()).collect::<Vec<_>>(), ["Ink", "Ink 40%"]);
 
@@ -342,7 +342,7 @@ fn styles_symbols_and_images_of_the_same_name_are_renamed() {
     let mut s = session();
     // A character style, a symbol and an image named like the target's own.
     let t = id_of(&s.execute("text.add", &json!({"x": 10, "y": 50, "text": "Hello"})).unwrap());
-    s.execute("charStyle.new", &json!({"name": "Emphasis", "attrs": {"size": 24.0}})).unwrap();
+    s.execute("charStyle.new", &json!({"name": "Emphasis", "attrs": {"fontSize": 24.0}})).unwrap();
     s.execute("charStyle.apply", &json!({"name": "Emphasis", "id": t.0})).unwrap();
     let m = rect(&mut s, 200.0, 100.0, 30.0, 30.0);
     sel(&mut s, &[m]);
@@ -358,7 +358,7 @@ fn styles_symbols_and_images_of_the_same_name_are_renamed() {
     copy(&mut s, &[t, mark, img]);
 
     new_doc(&mut s);
-    s.execute("charStyle.new", &json!({"name": "Emphasis", "attrs": {"size": 8.0}})).unwrap();
+    s.execute("charStyle.new", &json!({"name": "Emphasis", "attrs": {"fontSize": 8.0}})).unwrap();
     let m2 = ellipse(&mut s);
     sel(&mut s, &[m2]);
     s.execute("symbol.new", &json!({"name": "Mark"})).unwrap();
@@ -420,7 +420,7 @@ fn pasting_again_reuses_what_an_earlier_paste_added() {
 fn brushes_travel_with_their_strokes() {
     let mut s = session();
     let name = s
-        .execute("brush.new", &json!({"type": "calligraphic", "name": "Wide Nib", "params": {"angle": 30, "roundness": 20, "size": 9}}))
+        .execute("brush.new", &json!({"kind": "calligraphic", "name": "Wide Nib", "params": {"angle": -30, "roundness": 0.2, "size": 9}}))
         .unwrap()["name"]
         .as_str()
         .unwrap()
@@ -452,7 +452,7 @@ fn pasting_back_into_the_source_document_adds_nothing() {
 fn paste_without_formatting_leaves_text_styles_behind() {
     let mut s = session();
     let t = id_of(&s.execute("text.add", &json!({"x": 10, "y": 50, "text": "Hello"})).unwrap());
-    s.execute("charStyle.new", &json!({"name": "Emphasis", "attrs": {"size": 24.0}})).unwrap();
+    s.execute("charStyle.new", &json!({"name": "Emphasis", "attrs": {"fontSize": 24.0}})).unwrap();
     s.execute("charStyle.apply", &json!({"name": "Emphasis", "id": t.0})).unwrap();
     copy(&mut s, &[t]);
     new_doc(&mut s);

@@ -110,8 +110,8 @@ fn count(k: &[u32], kind: u32) -> usize {
 
 #[test]
 fn emf_header_frame_is_the_region_in_hundredths_of_a_millimetre() {
-    // 72 × 144 pt is 25.4 × 50.8 mm; a rectangle from (36, 36) to (54, 72) pt.
-    let d = doc_with(72.0, 144.0, vec![path(shapes::rectangle(Rect::new(36.0, 36.0, 54.0, 72.0)), red(), Paint::None, 0.0)]);
+    // 96 × 192 px is 25.4 × 50.8 mm; a rectangle from (48, 48) to (72, 96) px.
+    let d = doc_with(96.0, 192.0, vec![path(shapes::rectangle(Rect::new(48.0, 48.0, 72.0, 96.0)), red(), Paint::None, 0.0)]);
     let b = &emf(&d).bytes;
     assert_eq!(sniff(b), Some(Kind::Emf));
     assert_eq!(u32_at(b, 0), 1);
@@ -189,7 +189,7 @@ fn emf_paths_keep_their_curves_brushes_and_pens() {
     assert_eq!(style & 0x000f_0000, 0x0001_0000, "geometric");
     assert_eq!(style & 0xf00, 0, "round caps");
     assert_eq!(style & 0xf000, 0x1000, "bevel joins");
-    assert_eq!(u32_at(pen, 32), (4.0 * 2540.0 / 72.0f64).round() as u32, "4 pt in 0.01 mm");
+    assert_eq!(u32_at(pen, 32), (4.0 * 2540.0 / 96.0f64).round() as u32, "4 px in 0.01 mm");
     assert_eq!(u32_at(pen, 40), 0x00ff_0000, "a blue COLORREF");
     assert!(recs.iter().any(|r| r.0 == 19 && u32_at(r.1, 8) == 2), "WINDING for non-zero");
     // One brush and one pen for two shapes of the same colours.
@@ -214,7 +214,7 @@ fn emf_dashes_are_pen_styles() {
     let pen = recs.iter().find(|r| r.0 == 95).unwrap().1;
     assert_eq!(u32_at(pen, 28) & 0xf, 7, "PS_USERSTYLE");
     assert_eq!(u32_at(pen, 48), 2);
-    assert_eq!([u32_at(pen, 52), u32_at(pen, 56)], [(6.0 * 2540.0 / 72.0f64).round() as u32, (3.0 * 2540.0 / 72.0f64).round() as u32]);
+    assert_eq!([u32_at(pen, 52), u32_at(pen, 56)], [(6.0 * 2540.0 / 96.0f64).round() as u32, (3.0 * 2540.0 / 96.0f64).round() as u32]);
     // With an offset, the dashes are separate lines drawn with a solid pen.
     l.appearance.stroke_mut().unwrap().dash = Some(Dash { pattern: vec![6.0, 3.0], offset: 2.0, align_corners: false });
     let b = emf(&doc_with(100.0, 100.0, vec![l])).bytes;
@@ -258,7 +258,7 @@ fn type_is_written_as_outlines() {
 
 #[test]
 fn wmf_placeable_header_checksum_and_record_sizes() {
-    let d = doc_with(72.0, 144.0, vec![path(shapes::ellipse(Rect::new(10.0, 10.0, 60.0, 40.0)), red(), blue(), 1.0)]);
+    let d = doc_with(96.0, 192.0, vec![path(shapes::ellipse(Rect::new(10.0, 10.0, 60.0, 40.0)), red(), blue(), 1.0)]);
     let out = wmf(&d);
     let b = &out.bytes;
     assert_eq!(sniff(b), Some(Kind::Wmf));
@@ -290,7 +290,7 @@ fn wmf_placeable_header_checksum_and_record_sizes() {
 fn wmf_sizes_fit_sixteen_bits() {
     assert_eq!(crate::wmf::units_per_inch(612.0, 792.0), 1440);
     let inch = crate::wmf::units_per_inch(3000.0, 1000.0);
-    assert!(inch < 1440 && f64::from(inch) * 3000.0 / 72.0 <= 32767.0);
+    assert!(inch < 1440 && f64::from(inch) * 3000.0 / 96.0 <= 32767.0);
     let d = doc_with(3000.0, 1000.0, vec![path(shapes::rectangle(Rect::new(0.0, 0.0, 3000.0, 1000.0)), red(), Paint::None, 0.0)]);
     let b = wmf(&d).bytes;
     assert_eq!(u16_at(&b, 14), inch);

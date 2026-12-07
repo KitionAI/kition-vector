@@ -41,7 +41,7 @@ fn settings_report_change_in_one_step_and_reject_junk() {
     let r = s.execute(C, &json!({})).unwrap();
     assert_eq!(
         r,
-        json!({"resolution": 72.0, "colorModel": "rgb", "background": "transparent", "antiAlias": true, "clippingMask": false, "addAround": 0.0, "preserveSpotColors": true})
+        json!({"resolution": 96.0, "colorModel": "rgb", "background": "transparent", "antiAlias": true, "clippingMask": false, "addAround": 0.0, "preserveSpotColors": true})
     );
     let r = s
         .execute(C, &json!({"resolution": "high", "colorModel": "grayscale", "background": "white", "antiAlias": false, "clippingMask": true, "addAround": 36}))
@@ -65,7 +65,7 @@ fn settings_report_change_in_one_step_and_reject_junk() {
     }
     s.execute("edit.undo", &json!({})).unwrap();
     let d = &s.doc().unwrap().doc;
-    assert_eq!((d.raster_effects_ppi, &d.raster_effects), (72.0, &RasterEffectsSettings::default()));
+    assert_eq!((d.raster_effects_ppi, &d.raster_effects), (96.0, &RasterEffectsSettings::default()));
     // A CMYK document names its own mode.
     let mut s = Session::new();
     s.execute("file.new", &json!({"colorMode": "cmyk"})).unwrap();
@@ -94,7 +94,7 @@ fn add_around_grows_the_effect_image() {
     let before = effect_image(&s.doc().unwrap().doc);
     s.execute(C, &json!({"addAround": 36})).unwrap();
     let after = effect_image(&s.doc().unwrap().doc);
-    // 36 pt on every side at 72 ppi.
+    // 36 px on every side at 96 ppi.
     assert_eq!((after.width() - before.width(), after.height() - before.height()), (72, 72));
 }
 
@@ -124,8 +124,8 @@ fn rasterize_takes_the_document_settings_as_defaults() {
     s.execute("paint.setFill", &json!({"color": "#ff0000", "ids": [r.0]})).unwrap();
     s.execute("paint.setStroke", &json!({"none": true, "ids": [r.0]})).unwrap();
     s.execute("select.set", &json!({"ids": [r.0]})).unwrap();
-    let out = s.execute("object.rasterize", &json!({"ppi": 72})).unwrap();
-    assert_eq!((out["width"].as_u64(), out["height"].as_u64()), (Some(60), Some(60)), "10 pt around");
+    let out = s.execute("object.rasterize", &json!({"ppi": 96})).unwrap();
+    assert_eq!((out["width"].as_u64(), out["height"].as_u64()), (Some(60), Some(60)), "10 px around");
     let d = &s.doc().unwrap().doc;
     let NodeKind::Image(im) = &d.node(id(&out)).unwrap().kind else { panic!("an image") };
     let img = image::load_from_memory(&d.images[&im.key].bytes).unwrap().to_rgba8();
@@ -159,11 +159,11 @@ fn raster_settings_round_trip_and_old_files_load() {
     let written: RasterEffectsSettings = serde_json::from_value(content["objects"]["drawing"]["settings"]["rasterEffects"].clone()).unwrap();
     assert_eq!(written, RasterEffectsSettings::default(), "default settings are written as the defaults");
     let back = kdm_model::file::load(&bytes).unwrap();
-    assert_eq!((back.raster_effects_ppi, back.raster_effects), (72.0, RasterEffectsSettings::default()));
+    assert_eq!((back.raster_effects_ppi, back.raster_effects), (96.0, RasterEffectsSettings::default()));
     // Saved before the settings existed: only the resolution.
     let older = kdm_model::file::forge(&old, |_| vec![("rasterEffects".into(), Value::Null)]).unwrap();
     let text = kdm_model::file::content_text(&older);
     assert!(!text.contains("\"rasterEffects\"") && text.contains("\"rasterEffectsPpi\""), "the file has only the resolution");
     let back = kdm_model::file::load(&older).unwrap();
-    assert_eq!((back.raster_effects_ppi, back.raster_effects), (72.0, RasterEffectsSettings::default()));
+    assert_eq!((back.raster_effects_ppi, back.raster_effects), (96.0, RasterEffectsSettings::default()));
 }

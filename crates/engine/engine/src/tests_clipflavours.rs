@@ -206,8 +206,8 @@ fn copy_offers_flavours_by_the_preferences() {
 fn paste_copied_range(plain: bool) -> f64 {
     let mut s = session();
     let v = ViewInfo::default();
-    let id = run(&mut s, "text.add", json!({"x": 100, "y": 100, "text": "Big small", "size": 10}))["id"].clone();
-    run(&mut s, "text.setRangeStyle", json!({"id": id, "start": 0, "end": 3, "size": 40}));
+    let id = run(&mut s, "text.add", json!({"x": 100, "y": 100, "text": "Big small", "fontSize": 10}))["id"].clone();
+    run(&mut s, "text.setRangeStyle", json!({"id": id, "start": 0, "end": 3, "fontSize": 40}));
     if plain {
         run(&mut s, "prefs.set", json!({"key": "pasteTextFormatting", "value": "plain"}));
     }

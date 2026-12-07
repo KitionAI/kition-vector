@@ -303,6 +303,18 @@ pub(crate) fn bad(cmd: &str, msg: impl Into<String>) -> EngineError {
 pub(crate) fn f64_or(p: &Value, key: &str, default: f64) -> f64 {
     p.get(key).and_then(Value::as_f64).unwrap_or(default)
 }
+
+/// A `frame` parameter, `{x, y, width, height}` (the shared frame), as its rectangle: `None` when
+/// `key` is absent, an error when it is not four finite numbers.
+pub(crate) fn frame_param(p: &Value, key: &str, cmd: &str) -> Result<Option<kition_vector_geom::Rect>> {
+    let Some(v) = p.get(key) else { return Ok(None) };
+    let num = |k: &str| v.get(k).and_then(Value::as_f64).filter(|x| x.is_finite());
+    match (num("x"), num("y"), num("width"), num("height")) {
+        (Some(x), Some(y), Some(w), Some(h)) => Ok(Some(kition_vector_geom::Rect::new(x, y, x + w, y + h))),
+        _ => Err(bad(cmd, format!("`{key}` must be {{x, y, width, height}}"))),
+    }
+}
+
 pub(crate) fn f64_req(p: &Value, key: &str, cmd: &str) -> Result<f64> {
     p.get(key).and_then(Value::as_f64).ok_or_else(|| bad(cmd, format!("missing number `{key}`")))
 }

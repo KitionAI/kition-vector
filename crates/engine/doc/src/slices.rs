@@ -81,7 +81,7 @@ keyed!(
         #[default]
         Default = ("default", "Default"),
         Top = ("top", "Top"),
-        Middle = ("middle", "Middle"),
+        Center = ("center", "Center"),
         Baseline = ("baseline", "Baseline"),
         Bottom = ("bottom", "Bottom"),
     }
@@ -114,9 +114,11 @@ pub struct SliceOptions {
     /// The cell's background: empty (none), `matte` or `#rrggbb`.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub background: String,
-    #[serde(skip_serializing_if = "crate::skip::is_default")]
+    /// Stored as `align`.
+    #[serde(rename = "align", skip_serializing_if = "crate::skip::is_default")]
     pub h_align: CellAlign,
-    #[serde(skip_serializing_if = "crate::skip::is_default")]
+    /// Stored as `verticalAlign`.
+    #[serde(rename = "verticalAlign", skip_serializing_if = "crate::skip::is_default")]
     pub v_align: CellVAlign,
 }
 
@@ -126,6 +128,7 @@ pub struct SliceOptions {
 pub struct Slice {
     /// From the document's id counter (never an object's id).
     pub id: NodeId,
+    #[serde(rename = "frame", with = "crate::stored::frame")]
     pub rect: Rect,
     #[serde(default, skip_serializing_if = "crate::skip::is_default")]
     pub options: SliceOptions,

@@ -8,8 +8,8 @@ use crate::bytes::{Reader, slice};
 use crate::dib::{self, Alpha};
 use crate::{Imported, Kind};
 
-/// Points per millimetre.
-const PT_PER_MM: f64 = 72.0 / 25.4;
+/// Drawing pixels (96 an inch) per millimetre.
+const PX_PER_MM: f64 = 96.0 / 25.4;
 /// Most points one record may give (a hostile count can't make a huge allocation).
 const MAX_POINTS: usize = 1 << 22;
 /// Records that change nothing Kition Vector keeps (background mode and colour, raster modes,
@@ -125,11 +125,11 @@ fn frame(bytes: &[u8]) -> Option<(Affine, f64, Rect)> {
         _ => 25.4 / 96.0,
     };
     let mm_per_px = if mm_per_px.is_finite() && mm_per_px > 1e-9 { mm_per_px } else { 25.4 / 96.0 };
-    let k = mm_per_px * PT_PER_MM;
+    let k = mm_per_px * PX_PER_MM;
     // The frame (0.01 mm) in device pixels; an empty frame falls back to the bounds.
     let f = frame.abs();
     let (origin, size) = if f.width() > 0.0 && f.height() > 0.0 {
-        (Point::new(f.x0 / 100.0 / mm_per_px, f.y0 / 100.0 / mm_per_px), (f.width() / 100.0 * PT_PER_MM, f.height() / 100.0 * PT_PER_MM))
+        (Point::new(f.x0 / 100.0 / mm_per_px, f.y0 / 100.0 / mm_per_px), (f.width() / 100.0 * PX_PER_MM, f.height() / 100.0 * PX_PER_MM))
     } else {
         let b = bounds.abs();
         (b.origin(), ((b.width() + 1.0) * k, (b.height() + 1.0) * k))

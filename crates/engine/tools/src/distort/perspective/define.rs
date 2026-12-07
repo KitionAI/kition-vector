@@ -161,7 +161,7 @@ impl GridDefinition {
 
     /// Artboard points per real-world unit.
     pub fn ratio(&self) -> f64 {
-        self.unit().points() * self.scale[0] / self.scale[1]
+        self.unit().px() * self.scale[0] / self.scale[1]
     }
 
     /// Merge `patch` (any subset of the fields; other keys are ignored) into this definition.

@@ -33,6 +33,12 @@ fn leaves(d: &Document) -> Vec<&Node> {
     out
 }
 
+/// `r`, given in a page's points, in the drawing's pixels (0.75 pt each): how an import places it.
+pub(crate) fn px(r: Rect) -> Rect {
+    let k = kition_vector_doc::PT_PER_PX;
+    Rect::new(r.x0 / k, r.y0 / k, r.x1 / k, r.y1 / k)
+}
+
 fn close(a: Rect, b: Rect, tol: f64) -> bool {
     (a.x0 - b.x0).abs() < tol && (a.y0 - b.y0).abs() < tol && (a.x1 - b.x1).abs() < tol && (a.y1 - b.y1).abs() < tol
 }
@@ -92,7 +98,8 @@ fn one_page_per_artboard_with_sizes() {
     let bytes = export(&d, &PdfOptions::default()).unwrap();
     let pdf = hayro_syntax::Pdf::new(bytes).unwrap();
     let sizes: Vec<(f32, f32)> = pdf.pages().iter().map(|p| p.render_dimensions()).collect();
-    assert_eq!(sizes, vec![(200.0, 100.0), (100.0, 400.0), (612.0, 792.0)]);
+    // The pages are in points, 0.75 a pixel of the drawing.
+    assert_eq!(sizes, vec![(150.0, 75.0), (75.0, 300.0), (459.0, 594.0)]);
 }
 
 #[test]
@@ -108,7 +115,7 @@ fn artboard_range_and_bad_index() {
     let bytes = export(&d, &PdfOptions { artboards: Some(vec![1]), ..Default::default() }).unwrap();
     let pdf = hayro_syntax::Pdf::new(bytes).unwrap();
     assert_eq!(pdf.pages().len(), 1);
-    assert_eq!(pdf.pages()[0].render_dimensions(), (100.0, 400.0));
+    assert_eq!(pdf.pages()[0].render_dimensions(), (75.0, 300.0));
     assert_eq!(export(&d, &PdfOptions { artboards: Some(vec![5]), ..Default::default() }), Err(PdfError::BadArtboard(5)));
     d.artboards.clear();
     assert_eq!(export(&d, &PdfOptions::default()), Err(PdfError::NoArtboards));
@@ -422,20 +429,20 @@ fn import_handmade_pdf() {
     let bytes = handmade_pdf(content, "[0 0 200 300]");
     let r = import_with_report(&bytes, &ImportOptions::default()).unwrap();
     let d = r.document;
-    assert!(close(d.artboards[0].rect, Rect::new(0.0, 0.0, 200.0, 300.0), 1e-9));
+    assert!(close(d.artboards[0].rect, px(Rect::new(0.0, 0.0, 200.0, 300.0)), 1e-9));
     let l = leaves(&d);
     assert_eq!(l.len(), 3);
-    // y-up PDF rect (10,10)-(60,40) → y-down (10,260)-(60,290).
-    assert!(close(l[0].geometric_bounds().unwrap(), Rect::new(10.0, 260.0, 60.0, 290.0), 1e-6), "{:?}", l[0].geometric_bounds());
+    // y-up PDF rect (10,10)-(60,40) pt → y-down (10,260)-(60,290) pt, in pixels.
+    assert!(close(l[0].geometric_bounds().unwrap(), px(Rect::new(10.0, 260.0, 60.0, 290.0)), 1e-6), "{:?}", l[0].geometric_bounds());
     assert_eq!(l[0].appearance.fill_paint().color().unwrap().to_hex(), "#0000ff");
     assert_eq!(l[0].appearance.stroke_paint().color().unwrap().to_hex(), "#ff0000");
-    assert!((l[0].appearance.stroke_width() - 3.0).abs() < 1e-6);
+    assert!((l[0].appearance.stroke_width() - 4.0).abs() < 1e-6);
     // CMYK red-ish (0,1,1,0) → approximately red through the CMYK profile.
     let [r_, g_, b_] = l[1].appearance.fill_paint().color().unwrap().to_rgb();
     assert!(r_ > 0.8 && g_ < 0.3 && b_ < 0.3, "{r_} {g_} {b_}");
     // Gray 0.5 and the `cm` translation.
     assert_eq!(l[2].appearance.fill_paint().color().unwrap().to_hex(), "#808080");
-    assert!(close(l[2].geometric_bounds().unwrap(), Rect::new(150.0, 270.0, 190.0, 300.0), 1e-6));
+    assert!(close(l[2].geometric_bounds().unwrap(), px(Rect::new(150.0, 270.0, 190.0, 300.0)), 1e-6));
 }
 
 /// Art off the page opens on the pasteboard round its artboard, not cut away.
@@ -443,9 +450,9 @@ fn import_handmade_pdf() {
 fn import_keeps_art_outside_the_page() {
     let content = "0 0 1 rg 10 10 50 30 re f 0 1 0 rg -300 -300 50 50 re f 1 0 0 rg 500 500 20 20 re f";
     let d = import(&handmade_pdf(content, "[0 0 200 300]")).unwrap();
-    assert!(close(d.artboards[0].rect, Rect::new(0.0, 0.0, 200.0, 300.0), 1e-9));
+    assert!(close(d.artboards[0].rect, px(Rect::new(0.0, 0.0, 200.0, 300.0)), 1e-9));
     let bounds: Vec<Rect> = leaves(&d).iter().map(|n| n.geometric_bounds().unwrap()).collect();
-    let want = [Rect::new(10.0, 260.0, 60.0, 290.0), Rect::new(-300.0, 550.0, -250.0, 600.0), Rect::new(500.0, -220.0, 520.0, -200.0)];
+    let want = [Rect::new(10.0, 260.0, 60.0, 290.0), Rect::new(-300.0, 550.0, -250.0, 600.0), Rect::new(500.0, -220.0, 520.0, -200.0)].map(px);
     assert_eq!(bounds.len(), want.len(), "{bounds:?}");
     for (b, w) in bounds.iter().zip(want) {
         assert!(close(*b, w, 1e-6), "{b:?} vs {w:?}");
@@ -465,7 +472,7 @@ fn import_invalid_dash_array_strokes_solid() {
         items => panic!("no stroke: {items:?}"),
     };
     assert_eq!(dash(l[0]), None);
-    assert_eq!(dash(l[1]).map(|d| d.pattern), Some(vec![6.0, 2.0]));
+    assert_eq!(dash(l[1]).map(|d| d.pattern), Some(vec![8.0, 2.0 / 0.75]));
     // And the exporter never writes an invalid array back.
     let mut d2 = doc(100.0, 100.0);
     let mut n = rect_node(Rect::new(10.0, 10.0, 90.0, 90.0), Color::rgb(1.0, 0.0, 0.0));
@@ -486,7 +493,7 @@ fn import_clip_from_handmade_pdf() {
     d.walk(|n| {
         if matches!(n.kind, NodeKind::Group { clip: true, .. }) {
             clip_groups += 1;
-            assert!(close(n.geometric_bounds().unwrap(), Rect::new(0.0, 50.0, 50.0, 100.0), 1e-6));
+            assert!(close(n.geometric_bounds().unwrap(), px(Rect::new(0.0, 50.0, 50.0, 100.0)), 1e-6));
         }
     });
     assert_eq!(clip_groups, 1);

@@ -96,9 +96,9 @@ test('number fields read arithmetic and lengths with units (issue-field-arithmet
   assert.equal(evaluate(' (10 + 4) * 2 '), 28)
   assert.equal(evaluate('-5'), -5)
   assert.equal(evaluate('2,5'), 2.5)
-  assert.equal(evaluate('1in', 1, true), 72)
-  assert.equal(Math.round(evaluate('10 mm', 1, true) * 1000) / 1000, 28.346)
-  assert.equal(evaluate('72pt', 72, true), 1, 'points into a field in inches')
+  assert.equal(evaluate('1in', 4 / 3, true), 72, 'an inch in a field in points')
+  assert.equal(Math.round(evaluate('10 mm', 4 / 3, true) * 1000) / 1000, 28.346)
+  assert.equal(evaluate('72pt', 96, true), 1, 'points into a field in inches')
   assert.equal(evaluate('3px + 1', 1, true), 4)
   assert.equal(evaluate('1in', 1, false), null, 'no units where the field is not a length')
   assert.equal(evaluate('abc'), null)
@@ -219,7 +219,7 @@ test('a click on any swatch paints with it, a gradient swatch too (issue-gradien
   for (const swatch of swatches.filter((item) => item.name !== '[Registration]')) {
     execute(doc, 'paint.setFill', swatchParams(swatch))
     const fill = execute(doc, 'paint.proxies').fill
-    assert.equal(fill.type, { none: 'none', color: 'solid', gradient: 'gradient', pattern: 'pattern' }[swatch.kind], swatch.name)
+    assert.equal(fill.kind, { none: 'none', color: 'solid', gradient: 'gradient', pattern: 'pattern' }[swatch.kind], swatch.name)
   }
   assert.deepEqual(swatchParams({ name: '[None]', kind: 'none' }), { none: true })
 })
@@ -229,11 +229,11 @@ test('the Gradient panel\'s edits keep the gradient: stops, a stop\'s colour, re
   execute(doc, 'select.set', { ids: [3] })
   execute(doc, 'paint.setFill', { swatch: 'Sunset' })
   let fill = execute(doc, 'paint.proxies').fill
-  assert.equal(fill.type, 'gradient')
+  assert.equal(fill.kind, 'gradient')
   const { draft } = addStop(fromPaint(fill), 0.5)
   execute(doc, 'paint.editGradient', { stroke: false, stops: engineStops(setStop(draft, 1, { color: '#2266ff' })) })
   fill = execute(doc, 'paint.proxies').fill
-  assert.equal(fill.type, 'gradient')
+  assert.equal(fill.kind, 'gradient')
   assert.equal(fill.gradient.stops.length, 3)
   assert.equal(colorHex(fill.gradient.stops[1].color), '#2266ff')
   execute(doc, 'paint.editGradient', { stroke: false, stops: engineStops(reversed(fromPaint(fill))) })
@@ -241,7 +241,7 @@ test('the Gradient panel\'s edits keep the gradient: stops, a stop\'s colour, re
   // The canvas annotator's stop: the picker's colour recolours that stop and keeps the gradient.
   execute(doc, 'paint.sampleColor', { color: { c: 0, m: 0, y: 1, k: 0 }, stop: 0 })
   fill = execute(doc, 'paint.proxies').fill
-  assert.equal(fill.type, 'gradient')
+  assert.equal(fill.kind, 'gradient')
   assert.equal(colorHex(fill.gradient.stops[0].color), '#ffff00')
 })
 
@@ -253,8 +253,8 @@ test('the Stroke, Appearance and Align panels\' parameters run', { skip }, () =>
     execute(doc, 'stroke.set', params)
   }
   for (const blend of BLEND_MODES) execute(doc, 'transparency.set', { blend })
-  execute(doc, 'transparency.set', { opacity: 40 })
-  assert.equal(execute(doc, 'transparency.info').opacity, 40)
+  execute(doc, 'transparency.set', { opacity: 0.4 })
+  assert.equal(execute(doc, 'transparency.info').opacity, 0.4)
   execute(doc, 'object.setBounds', boundsParams('x', 100, 4))
   const bounds = JSON.parse(doc.inspect()).selectionBounds
   assert.equal(Math.round(bounds.x + bounds.width / 2), 100)

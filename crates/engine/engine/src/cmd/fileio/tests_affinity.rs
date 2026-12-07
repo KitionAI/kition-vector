@@ -259,7 +259,7 @@ mod native {
         let spread =
             F::Def(2, vec![tag(b"Sprd")], vec![(tag(b"SprB"), F::F64s(vec![0.0, 0.0, 420.0, 120.0])), (tag(b"Chld"), F::Shared(vec![board, layer]))]);
         let doc = synth::stream(&[
-            (tag(b"UVCn"), F::Obj(tag(b"UVCn"), vec![(tag(b"UPPI"), F::F64(144.0))])),
+            (tag(b"UVCn"), F::Obj(tag(b"UVCn"), vec![(tag(b"UPPI"), F::F64(192.0))])),
             (tag(b"DocR"), F::Def(1, vec![tag(b"DocN")], vec![(tag(b"Chld"), F::Shared(vec![spread]))])),
         ]);
         synth::container(&[("doc.dat", &doc, method)], Some(&png()))
@@ -277,7 +277,7 @@ mod native {
             let st = s.doc().unwrap();
             assert!(st.path.is_none(), "Save must not write back over the Affinity file");
             let d = &st.doc;
-            // 144 ppi: two document pixels per point.
+            // 192 ppi: two document pixels per drawing pixel.
             assert_eq!(d.artboards.len(), 1);
             assert_eq!(d.artboards[0].name, "Board");
             assert_eq!(d.artboards[0].rect, kurbo::Rect::new(10.0, 5.0, 110.0, 55.0));

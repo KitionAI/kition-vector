@@ -22,7 +22,7 @@ pub const REQUEST: &str = "View:";
 pub struct Toggles {
     /// View › Outline: paths as thin lines on white, no paint; the tools pick by path.
     pub outline: bool,
-    /// View › Pixel Preview: the art drawn as the pixels it rasterizes to at 72 ppi.
+    /// View › Pixel Preview: the art drawn as the pixels it rasterizes to at 96 ppi.
     pub pixel_preview: bool,
     pub smart_guides: bool,
     pub snap_to_grid: bool,
@@ -114,7 +114,7 @@ impl Toggles {
 }
 
 /// Where the canvas window is: the document pixel at its top-left, its size in screen pixels and
-/// the zoom (screen pixels per point).
+/// the zoom (screen pixels per drawing pixel).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Screen {
     pub x: f64,
@@ -257,7 +257,7 @@ pub fn report(toggles: &Toggles, session: &Session, state: &DocState) -> Value {
 }
 
 /// An area the canvas asks for: document pixel (`x`, `y`) at its top-left, `scale` screen pixels
-/// per point, `width × height` pixels.
+/// per drawing pixel, `width × height` pixels.
 #[derive(Clone, Copy, Debug)]
 pub struct Tile {
     pub x: f64,

@@ -14,7 +14,7 @@ use kition_vector_doc::Document;
 use kition_vector_doc::color::Color;
 use serde_json::Value;
 
-const NODE_FIELDS: [&str; 6] = ["name", "visible", "locked", "appearance", "props", "data"];
+const NODE_FIELDS: [&str; 6] = ["name", "hidden", "locked", "appearance", "props", "data"];
 
 fn registers(replica: &Replica, object: &ObjectId) -> Vec<Value> {
     NODE_FIELDS.iter().map(|f| replica.get(object, f).unwrap_or(Value::Null)).collect()

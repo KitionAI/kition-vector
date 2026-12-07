@@ -34,7 +34,8 @@ pub struct CharStyle {
     /// wouldn't pick (an imported file's type matched to it); None = the one they pick.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub font_version: Option<String>,
-    /// Size in points.
+    /// The type size, in the drawing's units (stored as `fontSize`).
+    #[serde(rename = "fontSize")]
     pub size: f64,
     /// Leading in points; None = Auto (120% of size).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -47,11 +48,14 @@ pub struct CharStyle {
     pub kerning: Option<f64>,
     #[serde(default)]
     pub baseline_shift: f64,
-    #[serde(default = "hundred")]
+    /// Horizontal scale in percent, stored as a ratio.
+    #[serde(default = "hundred", with = "crate::stored::percent")]
     pub h_scale: f64,
-    #[serde(default = "hundred")]
+    /// Vertical scale in percent, stored as a ratio.
+    #[serde(default = "hundred", with = "crate::stored::percent")]
     pub v_scale: f64,
-    #[serde(default)]
+    /// Degrees counter-clockwise, stored clockwise (x+ toward y+).
+    #[serde(default, with = "crate::stored::clockwise")]
     pub rotation: f64,
     pub fill: Paint,
     #[serde(default)]
@@ -91,7 +95,7 @@ pub struct CharStyle {
     pub position: CharPosition,
     /// Small Caps (Character panel): lowercase letters drawn as capitals at this percentage of the
     /// size (Document Setup → Type → Small Caps); None = off.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, with = "crate::stored::percent_option", skip_serializing_if = "Option::is_none")]
     pub small_caps: Option<f64>,
     /// Character Alignment (Character panel menu): where characters smaller than the largest on
     /// their line line up with it.
@@ -119,9 +123,12 @@ pub enum CharAlign {
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ScriptMetrics {
-    /// Glyph size.
+    /// Glyph size, percent of the type size (stored as a ratio).
+    #[serde(with = "crate::stored::percent")]
     pub size: f64,
-    /// Baseline offset: up for superscript, down for subscript.
+    /// Baseline offset, percent of the type size: up for superscript, down for subscript (stored
+    /// as a ratio).
+    #[serde(with = "crate::stored::percent")]
     pub position: f64,
 }
 
@@ -723,7 +730,7 @@ impl Default for AreaOptions {
 }
 
 /// How area type and its frame fit each other. Serialized as `{"kind": "none"}`,
-/// `{"kind": "autoHeight"}` or `{"kind": "shrinkText", "minPercent": 50}`.
+/// `{"kind": "autoHeight"}` or `{"kind": "shrinkText", "minScale": 0.5}`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum AreaFit {
@@ -736,7 +743,7 @@ pub enum AreaFit {
     /// Text that overflows is scaled down (size, leading and baseline shift; not paragraph
     /// spacing) by the largest factor down to `min_percent` % that makes it fit, at layout time.
     ShrinkText {
-        #[serde(rename = "minPercent", default = "AreaFit::default_min_percent")]
+        #[serde(rename = "minScale", default = "AreaFit::default_min_percent", with = "crate::stored::percent")]
         min_percent: f64,
     },
 }

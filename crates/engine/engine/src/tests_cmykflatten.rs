@@ -59,7 +59,7 @@ fn every_blend_mode_flattens_to_the_canvas_pixels_in_cmyk() {
     let _settings = crate::tests_colormgmt::GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
     for mode in BlendMode::ALL {
         let (mut s, a, b) = session([20.0, 60.0, 10.0, 30.0], [70.0, 10.0, 50.0, 10.0]);
-        run(&mut s, "transparency.set", json!({"ids": [b], "blend": mode.label(), "opacity": 70}));
+        run(&mut s, "transparency.set", json!({"ids": [b], "blend": mode.label(), "opacity": 0.7}));
         let before = picture(&s);
         let ids = run(&mut s, "object.flattenTransparency", json!({"ids": [a, b]}))["ids"].as_array().unwrap()[0].as_u64().unwrap();
         for p in [Point::new(30.5, 30.5), Point::new(85.5, 85.5), Point::new(140.5, 140.5)] {

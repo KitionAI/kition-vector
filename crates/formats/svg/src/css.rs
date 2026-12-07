@@ -143,8 +143,8 @@ fn color_css(c: &Color, opacity: f32) -> String {
 // ---------- CSS for objects ----------
 
 /// The units of the lengths [`css_rules`] writes (CSS Properties → Units). One CSS pixel is one
-/// point, as in SVG export; the other units keep the document's physical sizes (72 points to the
-/// inch).
+/// drawing pixel, as in SVG export; the other units keep the document's physical sizes (96 pixels
+/// to the inch).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum CssUnits {
@@ -170,15 +170,16 @@ impl CssUnits {
         }
     }
 
-    /// `points` in these units (`0` without a unit).
-    fn len(self, points: f64) -> String {
-        let per_point = match self {
-            CssUnits::Px | CssUnits::Pt => 1.0,
-            CssUnits::Mm => 25.4 / 72.0,
-            CssUnits::Cm => 2.54 / 72.0,
-            CssUnits::In => 1.0 / 72.0,
+    /// `px` (drawing pixels, CSS pixels) in these units (`0` without a unit).
+    fn len(self, px: f64) -> String {
+        let per_px = match self {
+            CssUnits::Px => 1.0,
+            CssUnits::Pt => 0.75,
+            CssUnits::Mm => 25.4 / 96.0,
+            CssUnits::Cm => 2.54 / 96.0,
+            CssUnits::In => 1.0 / 96.0,
         };
-        match fmt_num(points * per_point, 3) {
+        match fmt_num(px * per_px, 3) {
             zero if zero == "0" => zero,
             v => format!("{v}{}", self.name()),
         }
@@ -296,8 +297,8 @@ impl Art {
 }
 
 impl Rules<'_> {
-    fn len(&self, points: f64) -> String {
-        self.opts.units.len(points)
+    fn len(&self, px: f64) -> String {
+        self.opts.units.len(px)
     }
 
     fn warn(&mut self, w: &str) {

@@ -51,7 +51,7 @@ impl TransformKind {
         match self {
             TransformKind::Rotate => json!({ "angle": 0, "origin": o }),
             TransformKind::Reflect => json!({ "axis": "vertical", "origin": o }),
-            TransformKind::Scale => json!({ "sx": 100, "sy": 100, "origin": o }),
+            TransformKind::Scale => json!({ "sx": 1, "sy": 1, "origin": o }),
             TransformKind::Shear => json!({ "angle": 0, "axis": "horizontal", "origin": o }),
         }
     }

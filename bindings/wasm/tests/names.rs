@@ -93,7 +93,7 @@ fn a_text_style_write_rests_on_that_style_not_on_the_table() {
     // A style's tool id is its persistent identity, saved as `uid`.
     let uid = |table: &str| named(&file["document"][table], "Emphasis")["uid"].as_str().unwrap().to_owned();
     let doc = VectorDocument::open("Names.kvector", &file_of(&file)).unwrap();
-    let under = doc.under("charStyle.setAttrs", &json!({"name":"Emphasis","attrs":{"size":18}})).unwrap().unwrap();
+    let under = doc.under("charStyle.setAttrs", &json!({"name":"Emphasis","attrs":{"fontSize":18}})).unwrap().unwrap();
     let ids = premise_ids(&under.premises);
     assert!(ids.contains(&format!("charStyle:{}", uid("charStyles"))), "{ids:?}");
     assert!(!ids.contains(&"drawing".to_owned()), "no table digest: {:?}", under.premises);

@@ -71,7 +71,7 @@ export function AlignSection({ info }: { info: VectorInfo }) {
         <div className="vector-buttons vector-align-spacing">
           <IconButton icon={DistributeSpacingVerticalIcon} label={t('align.spacing.vertical')} disabled={readOnly || count < 2 || !enabled('object.distributeSpacing')} onClick={() => act('object.distributeSpacing', { axis: 'vertical', ...(spacing !== null ? { spacing } : {}) })} data-testid="vector-spacing-vertical" />
           <IconButton icon={DistributeSpacingHorizontalIcon} label={t('align.spacing.horizontal')} disabled={readOnly || count < 2 || !enabled('object.distributeSpacing')} onClick={() => act('object.distributeSpacing', { axis: 'horizontal', ...(spacing !== null ? { spacing } : {}) })} data-testid="vector-spacing-horizontal" />
-          <PanelNumber label={t('align.gap')} title={t('align.gapHint')} value={spacing} unit="pt" decimals={2} min={0} lengths placeholder={t('dialog.auto')} onSet={(value) => setSpacing(value)} onClear={() => setSpacing(null)} testId="vector-spacing-value" />
+          <PanelNumber label={t('align.gap')} title={t('align.gapHint')} value={spacing} unit="px" decimals={2} min={0} lengths placeholder={t('dialog.auto')} onSet={(value) => setSpacing(value)} onClear={() => setSpacing(null)} testId="vector-spacing-value" />
         </div>
         <div className="vector-field" data-wide>
           <Choice

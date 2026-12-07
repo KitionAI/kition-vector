@@ -58,7 +58,7 @@ fn two_fills_and_an_offset_stroke_become_three_paths_that_look_the_same() {
     assert!(!expandable(&s), "a basic appearance has nothing to expand");
     // A second fill on top (half-transparent green) and an outset stroke.
     run(&mut s, "appearance.addFill", json!({}));
-    run(&mut s, "appearance.setItem", json!({"index": 2, "color": "#00ff00", "opacity": 50}));
+    run(&mut s, "appearance.setItem", json!({"index": 2, "color": "#00ff00", "opacity": 0.5}));
     run(&mut s, "effect.apply", json!({"effect": "path.offsetPath", "params": {"offset": 10}, "item": 1}));
     assert!(expandable(&s));
     let before = render(&s);
@@ -88,7 +88,7 @@ fn a_shadow_becomes_an_image_under_the_art_and_transparency_stays_on_the_group()
     let mut s = session();
     let id = square(&mut s);
     run(&mut s, "effect.apply", json!({"effect": "stylize.dropShadow", "params": {"x": 8, "y": 8, "blur": 2, "opacity": 100}}));
-    run(&mut s, "transparency.set", json!({"opacity": 60, "blend": "multiply"}));
+    run(&mut s, "transparency.set", json!({"opacity": 0.6, "blend": "multiply"}));
     let before = render(&s);
     run(&mut s, "effect.expandAppearance", json!({}));
     let n = node(&s, id);
@@ -163,7 +163,7 @@ fn a_targeted_layer_with_a_fill_expands_into_art_among_its_members() {
 #[test]
 fn type_with_a_shadow_stays_type_and_type_with_its_own_stroke_is_outlined() {
     let mut s = session();
-    let t = NodeId(run(&mut s, "text.add", json!({"x": 20, "y": 80, "text": "Hi", "size": 48}))["id"].as_u64().unwrap());
+    let t = NodeId(run(&mut s, "text.add", json!({"x": 20, "y": 80, "text": "Hi", "fontSize": 48}))["id"].as_u64().unwrap());
     run(&mut s, "select.set", json!({"ids": [t.0]}));
     run(&mut s, "effect.apply", json!({"effect": "stylize.dropShadow"}));
     run(&mut s, "effect.expandAppearance", json!({}));
@@ -171,7 +171,7 @@ fn type_with_a_shadow_stays_type_and_type_with_its_own_stroke_is_outlined() {
     let ch = n.children().unwrap();
     assert!(matches!(ch[0].kind, NodeKind::Image(_)) && matches!(ch[1].kind, NodeKind::Text(_)));
     // A stroke of its own: outlined glyphs.
-    let u = NodeId(run(&mut s, "text.add", json!({"x": 20, "y": 160, "text": "Yo", "size": 48}))["id"].as_u64().unwrap());
+    let u = NodeId(run(&mut s, "text.add", json!({"x": 20, "y": 160, "text": "Yo", "fontSize": 48}))["id"].as_u64().unwrap());
     run(&mut s, "select.set", json!({"ids": [u.0]}));
     run(&mut s, "appearance.addStroke", json!({}));
     run(&mut s, "effect.expandAppearance", json!({}));

@@ -382,7 +382,7 @@ fn art_past_the_page_is_clipped_in_a_pdf_but_not_in_an_ai_file() {
         let past = r.warnings.iter().any(|w| w == crate::import::PAST_PAGE_NOTE);
         assert_eq!((clips, past), if ai { (0, false) } else { (1, true) }, "ai: {ai}: {:?}", r.warnings);
         let art = r.document.art_bounds().unwrap();
-        assert_eq!(art.x1 > 100.5, ai, "ai: {ai}: {art:?}");
+        assert_eq!(art.x1 > 100.5 / 0.75, ai, "ai: {ai}: {art:?}");
     }
 }
 

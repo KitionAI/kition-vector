@@ -156,7 +156,7 @@ fn set_overprint_reaches_groups_items_and_type() {
 fn overprinting_type_previews_through() {
     let mut s = session();
     rect(&mut s, [0.0, 0.0, 100.0, 100.0], yellow_ink(), None, 0.0);
-    let t = NodeId(s.execute("text.add", &json!({"x": 5, "y": 90, "text": "H", "size": 90})).unwrap()["id"].as_u64().unwrap());
+    let t = NodeId(s.execute("text.add", &json!({"x": 5, "y": 90, "text": "H", "fontSize": 90})).unwrap()["id"].as_u64().unwrap());
     s.execute("paint.setFill", &json!({"ids": [t.0], "color": cyan_ink()})).unwrap();
     let doc = s.doc().unwrap().doc.clone();
     let b = kition_vector_render::Renderer::new().render(&doc, 100, 100, Affine::IDENTITY, &RenderOptions::default());
@@ -218,7 +218,7 @@ fn overprint_black_options() {
     s.execute("edit.colors.overprintBlack", &json!({"ids": ids, "includeCmyBlacks": true})).unwrap();
     assert_eq!(overprints(&s, rich), (true, false), "rich black included with CMY");
     assert_eq!(undo_len(&s), before + 1, "one undo step");
-    s.execute("edit.colors.overprintBlack", &json!({"ids": ids, "percentage": 75})).unwrap();
+    s.execute("edit.colors.overprintBlack", &json!({"ids": ids, "percentage": 0.75})).unwrap();
     assert_eq!(overprints(&s, rich), (true, true), "80% K at 75%");
 
     s.execute("edit.colors.overprintBlack", &json!({"ids": ids, "remove": true, "stroke": false, "includeCmyBlacks": true})).unwrap();

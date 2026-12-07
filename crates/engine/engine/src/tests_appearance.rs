@@ -48,7 +48,7 @@ fn stroke_set_with_item_changes_only_that_stroke() {
     assert_eq!(stroke(&n, 1).width, 6.0);
     assert!(stroke(&n, 2).dash.is_none());
     assert_eq!(stroke(&n, 2).width, 1.0);
-    run(&mut s, "stroke.setAdvanced", json!({"item": 1, "arrowScale": [50, 200]}));
+    run(&mut s, "stroke.setAdvanced", json!({"item": 1, "arrowScale": [0.5, 2]}));
     let n = node(&s, id);
     assert_eq!((stroke(&n, 1).arrow_scale, stroke(&n, 2).arrow_scale), ((50.0, 200.0), (100.0, 100.0)));
     // An explicit item must be a stroke; nothing changes when it is not.
@@ -149,20 +149,20 @@ fn item_rows_follow_remove_and_move() {
 fn transparency_goes_to_the_targeted_item() {
     let mut s = session();
     let id = rect(&mut s, 100.0);
-    run(&mut s, "transparency.set", json!({"item": 1, "opacity": 40, "blend": "multiply"}));
+    run(&mut s, "transparency.set", json!({"item": 1, "opacity": 0.4, "blend": "multiply"}));
     let n = node(&s, id);
     assert_eq!((stroke(&n, 1).opacity, stroke(&n, 1).blend), (0.4, BlendMode::Multiply));
     assert_eq!((n.opacity, n.blend), (1.0, BlendMode::Normal));
     run(&mut s, "appearance.setActiveItem", json!({"index": 0}));
     // Opacity and blend go to the active item, isolate stays on the object.
-    run(&mut s, "transparency.set", json!({"opacity": 1, "isolate": true}));
+    run(&mut s, "transparency.set", json!({"opacity": 0.01, "isolate": true}));
     let n = node(&s, id);
     assert!((n.appearance.items[0].opacity() - 0.01).abs() < 1e-6);
     assert!(n.isolate);
     assert_eq!(n.opacity, 1.0);
-    run(&mut s, "transparency.set", json!({"item": null, "opacity": 50}));
+    run(&mut s, "transparency.set", json!({"item": null, "opacity": 0.5}));
     assert_eq!(node(&s, id).opacity, 0.5);
-    assert!(s.execute("transparency.set", &json!({"item": 9, "opacity": 50})).is_err());
+    assert!(s.execute("transparency.set", &json!({"item": 9, "opacity": 0.5})).is_err());
 }
 
 #[test]
@@ -222,7 +222,7 @@ fn effects_land_on_the_targeted_item() {
     assert_eq!(l["applied"][0]["items"][0]["kind"], "fill");
     assert_eq!(l["applied"][0]["items"][0]["effects"].as_array().unwrap().len(), 2);
     // Sub-row eye, duplicate and delete address the item's list.
-    run(&mut s, "effect.setParams", json!({"index": 1, "visible": false}));
+    run(&mut s, "effect.setParams", json!({"index": 1, "hidden": true}));
     run(&mut s, "effect.duplicate", json!({"index": 0}));
     run(&mut s, "effect.remove", json!({"index": 2}));
     let fx = node(&s, id).appearance.items[0].effects().clone();
@@ -252,7 +252,7 @@ fn per_fill_offset_path_renders() {
 #[test]
 fn text_fill_items_composite_with_their_opacity() {
     let mut s = session();
-    let t = NodeId(run(&mut s, "text.add", json!({"x": 20, "y": 200, "text": "HIM", "size": 150}))["id"].as_u64().unwrap());
+    let t = NodeId(run(&mut s, "text.add", json!({"x": 20, "y": 200, "text": "HIM", "fontSize": 150}))["id"].as_u64().unwrap());
     run(&mut s, "select.set", json!({"ids": [t.0]}));
     run(&mut s, "appearance.addFill", json!({}));
     run(&mut s, "appearance.setItem", json!({"index": 0, "color": "#ff0000"}));
@@ -262,7 +262,7 @@ fn text_fill_items_composite_with_their_opacity() {
     let opaque = render(&s);
     // A pixel the red fill covers fully (over the black character fill).
     let (x, y) = (0..400u32).flat_map(|y| (0..400u32).map(move |x| (x, y))).find(|&(x, y)| opaque.pixel(x, y) == [255, 0, 0, 255]).expect("red text");
-    run(&mut s, "appearance.setItem", json!({"index": 0, "opacity": 50, "blend": "multiply"}));
+    run(&mut s, "appearance.setItem", json!({"index": 0, "opacity": 0.5, "blend": "multiply"}));
     let px = render(&s).pixel(x, y);
     // Half of red multiplied over black: black.
     assert!(px[0] < 20 && px[3] == 255, "{px:?}");
@@ -292,12 +292,12 @@ fn add_fill_and_stroke_copy_the_top_ones() {
 fn set_item_and_remove_item() {
     let mut s = session();
     let id = rect(&mut s, 100.0);
-    run(&mut s, "appearance.setItem", json!({"index": 1, "opacity": 50, "blend": "screen", "weight": 3, "color": "#0000ff"}));
+    run(&mut s, "appearance.setItem", json!({"index": 1, "opacity": 0.5, "blend": "screen", "weight": 3, "color": "#0000ff"}));
     let n = node(&s, id);
     let st = stroke(&n, 1);
     assert_eq!((st.opacity, st.blend, st.width), (0.5, BlendMode::Screen, 3.0));
     assert_eq!(st.paint.color().unwrap().to_hex(), "#0000ff");
-    run(&mut s, "appearance.setItem", json!({"index": 0, "visible": false, "opacity": 25}));
+    run(&mut s, "appearance.setItem", json!({"index": 0, "hidden": true, "opacity": 0.25}));
     let n = node(&s, id);
     assert!(!n.appearance.items[0].visible() && n.appearance.items[0].opacity() == 0.25);
     assert!(s.execute("appearance.setItem", &json!({})).is_err());
@@ -312,11 +312,11 @@ fn clear_and_reduce_to_basic() {
     let mut s = session();
     let id = rect(&mut s, 100.0);
     run(&mut s, "appearance.addStroke", json!({}));
-    run(&mut s, "appearance.setItem", json!({"index": 2, "visible": false, "color": "#00ff00"}));
-    run(&mut s, "appearance.setItem", json!({"index": 1, "opacity": 50}));
+    run(&mut s, "appearance.setItem", json!({"index": 2, "hidden": true, "color": "#00ff00"}));
+    run(&mut s, "appearance.setItem", json!({"index": 1, "opacity": 0.5}));
     run(&mut s, "effect.apply", json!({"effect": "distort.roughen", "item": 1}));
     run(&mut s, "effect.apply", json!({"effect": "stylize.dropShadow", "item": null}));
-    run(&mut s, "transparency.set", json!({"opacity": 40, "blend": "multiply"}));
+    run(&mut s, "transparency.set", json!({"opacity": 0.4, "blend": "multiply"}));
     // Reduce keeps the topmost visible fill and stroke, plain, and the object's transparency.
     run(&mut s, "appearance.reduceToBasic", json!({}));
     let n = node(&s, id);
@@ -402,7 +402,7 @@ fn clear_and_reduce_keep_a_groups_stack_empty() {
     run(&mut s, "appearance.addStroke", json!({}));
     run(&mut s, "appearance.reduceToBasic", json!({}));
     assert_eq!(node(&s, g).appearance.items.iter().map(AppearanceItem::kind_name).collect::<Vec<_>>(), ["stroke"]);
-    run(&mut s, "transparency.set", json!({"opacity": 50}));
+    run(&mut s, "transparency.set", json!({"opacity": 0.5}));
     run(&mut s, "appearance.clear", json!({}));
     let n = node(&s, g);
     assert!(n.appearance.items.is_empty() && n.opacity == 1.0);

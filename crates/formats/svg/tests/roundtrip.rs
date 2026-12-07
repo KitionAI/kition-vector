@@ -779,15 +779,14 @@ fn import_invalid_is_error() {
 
 #[test]
 fn import_absolute_units_keep_their_physical_size() {
-    // An A4 drawing in millimetres is 595.3 × 841.9 pt, not its CSS
-    // pixel size (793.7 × 1122.5, i.e. 280 × 396 mm): 1 px = 1 pt as we export, so absolute units go
-    // through 72 pt per inch.
+    // An A4 drawing in millimetres is its CSS pixel size, 793.7 × 1122.5 px (96 per inch): the
+    // drawing's unit is the CSS pixel.
     let a4 = import(
         r#"<svg xmlns="http://www.w3.org/2000/svg" width="210mm" height="297mm" viewBox="0 0 210 297">
         <rect x="10" y="20" width="100" height="50" fill="red" stroke="blue" stroke-width="2"/></svg>"#,
     )
     .unwrap();
-    let mm = 72.0 / 25.4;
+    let mm = 96.0 / 25.4;
     assert!(close_rect(a4.artboards[0].rect, Rect::new(0.0, 0.0, 210.0 * mm, 297.0 * mm), 0.01), "{:?}", a4.artboards[0].rect);
     let r = art(&a4)[0];
     assert!(close_rect(r.geometric_bounds().unwrap(), Rect::new(10.0 * mm, 20.0 * mm, 110.0 * mm, 70.0 * mm), 0.01), "{:?}", r.geometric_bounds());
@@ -798,38 +797,38 @@ fn import_absolute_units_keep_their_physical_size() {
         <text x="96" y="300" font-size="24">Hi</text></svg>"#,
     )
     .unwrap();
-    assert!(close_rect(letter.artboards[0].rect, Rect::new(0.0, 0.0, 612.0, 792.0), 0.01), "{:?}", letter.artboards[0].rect);
+    assert!(close_rect(letter.artboards[0].rect, Rect::new(0.0, 0.0, 816.0, 1056.0), 0.01), "{:?}", letter.artboards[0].rect);
     let a = art(&letter);
-    assert!(close_rect(a[0].geometric_bounds().unwrap(), Rect::new(72.0, 72.0, 144.0, 108.0), 0.01), "{:?}", a[0].geometric_bounds());
+    assert!(close_rect(a[0].geometric_bounds().unwrap(), Rect::new(96.0, 96.0, 192.0, 144.0), 0.01), "{:?}", a[0].geometric_bounds());
     let NodeKind::Text(t) = &a[1].kind else { panic!() };
-    assert!(t.xf.translation().to_point().distance(Point::new(72.0, 225.0)) < 0.01, "{:?}", t.xf);
-    // Pixels and unitless sizes stay 1 px = 1 pt.
+    assert!(t.xf.translation().to_point().distance(Point::new(96.0, 300.0)) < 0.01, "{:?}", t.xf);
+    // Pixels and unitless sizes are one unit of the drawing each.
     for size in [r#"width="400px" height="300""#, r#"viewBox="0 0 400 300""#] {
         let d = import(&format!(r#"<svg xmlns="http://www.w3.org/2000/svg" {size}><rect width="10" height="10"/></svg>"#)).unwrap();
         assert!(close_rect(d.artboards[0].rect, Rect::new(0.0, 0.0, 400.0, 300.0), 1e-6), "{size}");
     }
 }
 
-/// A root with one absolute side and one unitless or px side opens as if both were
-/// absolute (CSS pixels at 96 per inch), so nothing is stretched and the viewport keeps its size.
+/// A root with one absolute side and one unitless or px side opens with both in CSS pixels (96 per
+/// inch), so nothing is stretched and the viewport keeps its size.
 #[test]
 fn import_mixed_root_units_scale_both_sides_alike() {
     let rect = |d: &Document| art(d)[0].geometric_bounds().unwrap();
     for (size, board) in [
-        (r#"width="96pt" height="96""#, Rect::new(0.0, 0.0, 96.0, 72.0)),
-        (r#"width="96pt" height="96px""#, Rect::new(0.0, 0.0, 96.0, 72.0)),
-        (r#"width="96pt" height="72pt""#, Rect::new(0.0, 0.0, 96.0, 72.0)),
-        (r#"width="128" height="72pt""#, Rect::new(0.0, 0.0, 96.0, 72.0)),
+        (r#"width="96pt" height="96""#, Rect::new(0.0, 0.0, 128.0, 96.0)),
+        (r#"width="96pt" height="96px""#, Rect::new(0.0, 0.0, 128.0, 96.0)),
+        (r#"width="96pt" height="72pt""#, Rect::new(0.0, 0.0, 128.0, 96.0)),
+        (r#"width="128" height="72pt""#, Rect::new(0.0, 0.0, 128.0, 96.0)),
     ] {
         let svg =
             |extra: &str| format!(r##"<svg xmlns="http://www.w3.org/2000/svg" {size} {extra}><rect width="32" height="32" fill="#f00"/></svg>"##);
         let d = import(&svg("")).unwrap();
         assert!(close_rect(d.artboards[0].rect, board, 1e-6), "{size}: {:?}", d.artboards[0].rect);
-        assert!(close_rect(rect(&d), Rect::new(0.0, 0.0, 24.0, 24.0), 1e-6), "{size}: {:?}", rect(&d));
+        assert!(close_rect(rect(&d), Rect::new(0.0, 0.0, 32.0, 32.0), 1e-6), "{size}: {:?}", rect(&d));
         // With a viewBox: fitted uniformly (xMidYMid meet), unless preserveAspectRatio is none.
         let d = import(&svg(r#"viewBox="0 0 32 32""#)).unwrap();
         assert!(close_rect(d.artboards[0].rect, board, 1e-6), "{size}: {:?}", d.artboards[0].rect);
-        assert!(close_rect(rect(&d), Rect::new(12.0, 0.0, 84.0, 72.0), 1e-6), "{size} viewBox: {:?}", rect(&d));
+        assert!(close_rect(rect(&d), Rect::new(16.0, 0.0, 112.0, 96.0), 1e-6), "{size} viewBox: {:?}", rect(&d));
         let d = import(&svg(r#"viewBox="0 0 32 32" preserveAspectRatio="none""#)).unwrap();
         assert!(close_rect(rect(&d), board, 1e-6), "{size} none: {:?}", rect(&d));
     }

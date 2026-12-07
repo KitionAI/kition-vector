@@ -94,7 +94,7 @@ fn without_artboards_the_export_covers_the_visible_art() {
     let img = rgba(&png);
     assert_eq!(img.dimensions(), (110, 65));
     assert_eq!(img.get_pixel(0, 0)[3], 255, "the art starts at the corner");
-    assert_eq!(rgba(&b64(&s.execute("file.export", &json!({"format": "png", "useArtboards": false, "dpi": 144})).unwrap())).dimensions(), (220, 130));
+    assert_eq!(rgba(&b64(&s.execute("file.export", &json!({"format": "png", "useArtboards": false, "dpi": 192})).unwrap())).dimensions(), (220, 130));
     // A PDF takes the art's bounds too (SVG has its own `useArtboards` option).
     let pdf = kition_vector_pdf::import(&b64(&s.execute("file.export", &json!({"format": "pdf", "useArtboards": false})).unwrap())).unwrap();
     let page = pdf.artboards[0].rect;

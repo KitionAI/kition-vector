@@ -484,14 +484,14 @@ async fn s13_a_text_style_edit_rests_on_that_style_only() {
     let f = Fixture::new();
     f.colleague(&[("charStyle.new", json!({"name":"Emphasis"})), ("charStyle.new", json!({"name":"Quiet"}))]);
     let (_, basis) = f.inspect().await;
-    f.colleague(&[("charStyle.setAttrs", json!({"name":"Quiet","attrs":{"size":9}}))]);
-    let mine = json!({"command":"charStyle.setAttrs","params":{"name":"Emphasis","attrs":{"size":18}}});
+    f.colleague(&[("charStyle.setAttrs", json!({"name":"Quiet","attrs":{"fontSize":9}}))]);
+    let mine = json!({"command":"charStyle.setAttrs","params":{"name":"Emphasis","attrs":{"fontSize":18}}});
     let ran = f.ok("run", json!({"basis": basis, "steps": [mine]})).await;
     let (_, basis) = f.inspect().await;
     let _ = ran;
-    f.colleague(&[("charStyle.setAttrs", json!({"name":"Emphasis","attrs":{"size":30}}))]);
+    f.colleague(&[("charStyle.setAttrs", json!({"name":"Emphasis","attrs":{"fontSize":30}}))]);
     let refused =
-        f.refused("run", json!({"basis": basis, "steps": [{"command":"charStyle.setAttrs","params":{"name":"Emphasis","attrs":{"size":12}}}]})).await;
+        f.refused("run", json!({"basis": basis, "steps": [{"command":"charStyle.setAttrs","params":{"name":"Emphasis","attrs":{"fontSize":12}}}]})).await;
     assert_eq!(refused["error"]["code"], "conflict", "{refused}");
     println!("s13: a style edit after another style's edit: applied; after its own: refused {}", refused["conflicts"]);
     f.shutdown().await;

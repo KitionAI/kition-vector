@@ -34,7 +34,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "New Art Appearance",
             [],
             None,
-            "{} what the next object drawn gets → {basic: New Art Has Basic Appearance, appearance: {items, effects} (the model's JSON; placed gradients relative to the unit box), opacity: 0..100, blend, graphicStyle: the style it is linked to or null, inherited: taken from the last selection}",
+            "{} what the next object drawn gets → {basic: New Art Has Basic Appearance, appearance: {items, effects} (the model's JSON; placed gradients relative to the unit box), opacity: 0..1, blend, graphicStyle: the style it is linked to or null, inherited: taken from the last selection}",
             always,
             describe
         ),
@@ -226,7 +226,7 @@ fn describe(s: &mut Session, _: &Value) -> Result<Value> {
     Ok(json!({
         "basic": s.prefs.new_art_basic,
         "appearance": s.new_art(),
-        "opacity": (opacity * 100.0).round(),
+        "opacity": opacity,
         "blend": blend.label(),
         "graphicStyle": style,
         "inherited": s.paint.inherited,

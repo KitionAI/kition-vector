@@ -331,11 +331,11 @@ fn info(s: &mut Session, p: &Value) -> Result<Value> {
 }
 
 fn document_summary(d: &Document) -> Value {
-    let u = d.units.points();
+    let u = d.units.px();
     json!({
         "title": d.title,
         "colorMode": match d.color_mode { ColorMode::Rgb => "RGB", ColorMode::Cmyk => "CMYK" },
-        "units": d.units.label(),
+        "units": d.units.key(),
         "artboards": d.artboards.iter().map(|a| json!({ "name": a.name, "width": a.rect.width() / u, "height": a.rect.height() / u })).collect::<Vec<_>>(),
         "rasterEffectsPpi": d.raster_effects_ppi,
     })

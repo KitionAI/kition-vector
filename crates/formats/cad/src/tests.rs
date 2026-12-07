@@ -81,9 +81,9 @@ fn path(d: &mut Document, p: PathData, fill: Paint, stroke: Paint, width: f64) -
     Node::path(d.alloc_id(), p, Appearance::basic(fill, stroke, width))
 }
 
-/// The options with the first artboard as the region, in points.
+/// The options with the first artboard as the region, in pixels (1 unit a pixel).
 fn opts(d: &Document) -> DxfOptions {
-    DxfOptions { region: d.artboards[0].rect, unit: Unit::Points, ..DxfOptions::default() }
+    DxfOptions { region: d.artboards[0].rect, unit: Unit::Pixels, ..DxfOptions::default() }
 }
 
 /// A red-filled rectangle with a black 1 pt stroke, and an unfilled blue 2 pt ellipse.
@@ -149,7 +149,7 @@ fn lines_are_lwpolylines_curves_splines_and_fills_hatches() {
         assert_eq!(corners(poly), rect);
     }
     // Laser and cutter software skips hatches: the fill's outline comes first, without a lineweight.
-    assert_eq!((get(&e[0], 370), get(&e[2], 370)), (None, Some("35")));
+    assert_eq!((get(&e[0], 370), get(&e[2], 370)), (None, Some("25")));
     let hatch = &e[1];
     assert_eq!((get(hatch, 2), get(hatch, 70), get(hatch, 91), get(hatch, 93)), (Some("SOLID"), Some("1"), Some("1"), Some("4")));
     // The ellipse: four cubics through clamped knots.
@@ -212,18 +212,18 @@ fn units_scale_coordinates_and_set_insunits() {
     let max_x = |o: &DxfOutput| all(&entities(o)[2], 10).into_iter().fold(f64::MIN, f64::max);
     let mm = export(&d, &DxfOptions { unit: Unit::Millimeters, ..opts(&d) }).unwrap();
     assert_eq!(insunits(&mm).as_deref(), Some("4"));
-    assert!((max_x(&mm) - 110.0 * 25.4 / 72.0).abs() < 1e-5);
+    assert!((max_x(&mm) - 110.0 * 25.4 / 96.0).abs() < 1e-5);
     assert_eq!(header(&pairs(&mm.bytes), "$MEASUREMENT").as_deref(), Some("1"));
     let inches = export(&d, &DxfOptions { unit: Unit::Inches, ..opts(&d) }).unwrap();
     assert_eq!(insunits(&inches).as_deref(), Some("1"));
     // 1 in = 10 units: unitless, coordinates ten times larger.
     let scaled = export(&d, &DxfOptions { unit: Unit::Inches, scale: 10.0, ..opts(&d) }).unwrap();
     assert_eq!(insunits(&scaled).as_deref(), Some("0"));
-    assert!((max_x(&scaled) - 110.0 / 72.0 * 10.0).abs() < 1e-5);
-    // Lineweights: 1 pt is 0.35 mm, scaled with the drawing only when asked.
-    assert_eq!(get(&entities(&scaled)[2], 370), Some("35"));
+    assert!((max_x(&scaled) - 110.0 / 96.0 * 10.0).abs() < 1e-5);
+    // Lineweights: 1 px is 0.26 mm (the nearest lineweight 0.25), scaled with the drawing only when asked.
+    assert_eq!(get(&entities(&scaled)[2], 370), Some("25"));
     let heavy = export(&d, &DxfOptions { unit: Unit::Inches, scale: 2.0, scale_lineweights: true, ..opts(&d) }).unwrap();
-    assert_eq!(get(&entities(&heavy)[2], 370), Some("70"));
+    assert_eq!(get(&entities(&heavy)[2], 370), Some("53"));
     assert!(export(&d, &DxfOptions { scale: 0.0, ..opts(&d) }).is_err());
     assert!(export(&d, &DxfOptions { scale: f64::NAN, ..opts(&d) }).is_err());
 }

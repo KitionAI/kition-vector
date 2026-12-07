@@ -58,7 +58,7 @@ pub(crate) const CHAR_KEYS: &[&str] = &[
     "fontFamily",
     "fontStyle",
     "fontVersion",
-    "size",
+    "fontSize",
     "leading",
     "tracking",
     "kerning",

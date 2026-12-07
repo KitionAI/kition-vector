@@ -59,7 +59,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Effect Options",
             [],
             None,
-            "{index: int, params?: {…} (merged into the current parameters), visible?: bool, item?: appearance item index|null (as effect.remove), ids?: [..]} → {ids}",
+            "{index: int, params?: {…} (merged into the current parameters), hidden?: bool, item?: appearance item index|null (as effect.remove), ids?: [..]} → {ids}",
             has_doc,
             set_params
         ),
@@ -313,7 +313,7 @@ fn set_params(s: &mut Session, p: &Value) -> Result<Value> {
     if !params.is_null() && !params.is_object() {
         return Err(bad(C, "`params` must be an object"));
     }
-    let visible = p.get("visible").and_then(Value::as_bool);
+    let visible = p.get("hidden").and_then(Value::as_bool).map(|h| !h);
     let item = item_target(s, p, C)?;
     for id in appearance_targets(s, p)? {
         let n = s.doc()?.doc.node(id).ok_or(EngineError::NoNode(id))?;
@@ -627,7 +627,7 @@ mod tests {
         let l = s.execute("effect.list", &json!({})).unwrap();
         assert!(l["catalog"].as_array().unwrap().len() >= 34);
         assert_eq!(l["applied"][0]["effects"].as_array().unwrap().len(), 2);
-        s.execute("effect.setParams", &json!({"index": 0, "params": {"angle": 45}, "visible": false})).unwrap();
+        s.execute("effect.setParams", &json!({"index": 0, "params": {"angle": 45}, "hidden": true})).unwrap();
         let e = &node(&s, id).appearance.effects[0];
         assert_eq!(e.params["angle"], json!(45));
         assert!(!e.visible);

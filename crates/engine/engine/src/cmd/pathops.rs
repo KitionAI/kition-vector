@@ -121,7 +121,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Offset Path…",
             ["Object", "Path"],
             None,
-            "{offset: pt (negative insets), joins?: \"miter\"|\"round\"|\"bevel\", miterLimit?: 4} → {ids} (new objects above the originals)",
+            "{offset: px (negative insets), joins?: \"miter\"|\"round\"|\"bevel\", miterLimit?: 4} → {ids} (new objects above the originals)",
             has_selection,
             offset_path
         ),
@@ -130,7 +130,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Simplify…",
             ["Object", "Path"],
             None,
-            "{tolerance?: pt (1), cornerAngle?: deg (30), straightLines?: bool} → {ids, before, after} anchor counts",
+            "{tolerance?: px (1), cornerAngle?: deg (30), straightLines?: bool} → {ids, before, after} anchor counts",
             has_selection,
             simplify
         ),
@@ -149,7 +149,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Split Into Grid…",
             ["Object", "Path"],
             None,
-            "{rows?: 2, columns?: 2, gutter?: pt (12)} → {ids}",
+            "{rows?: 2, columns?: 2, gutter?: px (12)} → {ids}",
             has_selection,
             split_into_grid
         ),
@@ -184,7 +184,7 @@ pub(crate) fn num_param(p: &Value, key: &str) -> Option<f64> {
 /// points).
 pub(crate) fn len_param(p: &Value, key: &str) -> Option<f64> {
     match p.get(key)? {
-        Value::String(s) => kition_vector_doc::Unit::Points.parse(s).filter(|v| v.is_finite()).or_else(|| num_param(p, key)),
+        Value::String(s) => kition_vector_doc::Unit::Pixels.parse(s).filter(|v| v.is_finite()).or_else(|| num_param(p, key)),
         _ => num_param(p, key),
     }
 }

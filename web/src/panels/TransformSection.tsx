@@ -3,7 +3,7 @@ import { LinkIcon as Link, UnlinkIcon as Unlink } from '@kition/tessera/icons/re
 import { IconButton, PanelSection, useKitEditor, useReadOnly } from '@kition/sdk/editor'
 import { ReferencePointPicker, type ReferencePoint as ReferencePointValue } from '@kition/tessera/ui'
 import { boundsParams, referencePoint, type BoundsKey } from '../canvas/bounds'
-import { fromPoints, pointsPer, toPoints, unitAbbreviation, unitDecimals } from '../dialogs/units'
+import { fromPixels, pixelsPer, toPixels, unitAbbreviation, unitDecimals } from '../dialogs/units'
 import type { VectorInfo } from '../vector'
 import { PanelNumber } from './fields'
 import { useLive } from './useLive'
@@ -30,12 +30,13 @@ export function TransformSection({ info }: { info: VectorInfo }) {
   const bounds = info.selectionBounds
   const unit = info.units
   const at = bounds ? referencePoint(bounds, reference) : null
-  const shown = (key: BoundsKey) => (!bounds || !at ? null : fromPoints(key === 'x' ? at.x : key === 'y' ? at.y : bounds[key], unit))
+  const shown = (key: BoundsKey) => (!bounds || !at ? null : fromPixels(key === 'x' ? at.x : key === 'y' ? at.y : bounds[key], unit))
   const params = (key: BoundsKey, value: number) => {
-    const base = boundsParams(key, toPoints(value, unit), reference)
+    const base = boundsParams(key, toPixels(value, unit), reference)
     return base && locked && (key === 'width' || key === 'height') ? { ...base, proportional: true } : base
   }
-  const rotateParams = (angle: number) => ({ angle, absolute: true, ...(at ? { origin: [at.x, at.y] } : {}) })
+  // The field is counter-clockwise; `object.rotate` takes clockwise degrees.
+  const rotateParams = (angle: number) => ({ angle: 0 - angle, absolute: true, ...(at ? { origin: [at.x, at.y] } : {}) })
   return (
     <PanelSection title={p('Transform')} testId="vector-transform">
       {bounds ? (
@@ -53,7 +54,7 @@ export function TransformSection({ info }: { info: VectorInfo }) {
                 decimals={unitDecimals(unit)}
                 min={key === 'width' || key === 'height' ? 0 : -Infinity}
                 lengths
-                pointsPerUnit={pointsPer(unit)}
+                pixelsPerUnit={pixelsPer(unit)}
                 onSet={(value) => {
                   const next = params(key, value)
                   if (next) void run('object.setBounds', next)

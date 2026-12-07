@@ -7,37 +7,77 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 /// A percentage the engine keeps (`70`) written as the fraction it is (`0.7`), read back to the
 /// percent (to a billionth of a percent, so a value read and written again is the same number).
-pub(crate) mod percent {
+pub mod percent {
     use super::*;
 
-    pub(crate) fn to_fraction(p: f64) -> f64 {
-        (p / 100.0 * 1e11).round() / 1e11
+    pub fn to_fraction(p: f64) -> f64 {
+        let f = (p / 100.0 * 1e11).round() / 1e11;
+        // Too large to round (a damaged value): the plain fraction, never infinity.
+        if f.is_finite() { f } else { p / 100.0 }
     }
 
-    pub(crate) fn from_fraction(f: f64) -> f64 {
-        (f * 100.0 * 1e9).round() / 1e9
+    pub fn from_fraction(f: f64) -> f64 {
+        let p = (f * 100.0 * 1e9).round() / 1e9;
+        if p.is_finite() {
+            p
+        } else if (f * 100.0).is_finite() {
+            f * 100.0
+        } else {
+            // Past f64's range (a damaged value): the largest percent of its sign, which ranges clamp.
+            f64::MAX.copysign(f)
+        }
     }
 
-    pub(crate) fn serialize<S: Serializer>(p: &f64, s: S) -> Result<S::Ok, S::Error> {
+    pub fn serialize<S: Serializer>(p: &f64, s: S) -> Result<S::Ok, S::Error> {
         to_fraction(*p).serialize(s)
     }
 
-    pub(crate) fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<f64, D::Error> {
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<f64, D::Error> {
         f64::deserialize(d).map(from_fraction)
     }
 }
 
 /// [`percent`] for an `f32`.
-pub(crate) mod percent_f32 {
+pub mod percent_f32 {
     use super::*;
 
-    pub(crate) fn serialize<S: Serializer>(p: &f32, s: S) -> Result<S::Ok, S::Error> {
+    pub fn serialize<S: Serializer>(p: &f32, s: S) -> Result<S::Ok, S::Error> {
         percent::to_fraction(f64::from(*p)).serialize(s)
     }
 
-    pub(crate) fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<f32, D::Error> {
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<f32, D::Error> {
         #[allow(clippy::cast_possible_truncation)]
         f64::deserialize(d).map(|f| percent::from_fraction(f) as f32)
+    }
+}
+
+/// [`percent`] for a pair (`(start, end)`).
+pub mod percent_pair {
+    use super::*;
+
+    pub fn serialize<S: Serializer>(p: &(f64, f64), s: S) -> Result<S::Ok, S::Error> {
+        (percent::to_fraction(p.0), percent::to_fraction(p.1)).serialize(s)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<(f64, f64), D::Error> {
+        <(f64, f64)>::deserialize(d).map(|(a, b)| (percent::from_fraction(a), percent::from_fraction(b)))
+    }
+}
+
+/// [`percent`] for an `Option<f64>`.
+pub mod percent_option {
+    use super::*;
+
+    #[allow(clippy::ref_option)]
+    pub fn serialize<S: Serializer>(p: &Option<f64>, s: S) -> Result<S::Ok, S::Error> {
+        match p {
+            Some(p) => percent::to_fraction(*p).serialize(s),
+            None => s.serialize_none(),
+        }
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Option<f64>, D::Error> {
+        Ok(Option::<f64>::deserialize(d)?.map(percent::from_fraction))
     }
 }
 
@@ -46,14 +86,14 @@ pub(crate) mod whole_percent {
     use super::*;
 
     #[allow(clippy::ref_option)]
-    pub(crate) fn serialize<S: Serializer>(p: &Option<u8>, s: S) -> Result<S::Ok, S::Error> {
+    pub fn serialize<S: Serializer>(p: &Option<u8>, s: S) -> Result<S::Ok, S::Error> {
         match p {
             Some(p) => (f64::from(*p) / 100.0).serialize(s),
             None => s.serialize_none(),
         }
     }
 
-    pub(crate) fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Option<u8>, D::Error> {
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Option<u8>, D::Error> {
         #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
         Ok(Option::<f64>::deserialize(d)?.filter(|f| f.is_finite()).map(|f| (f * 100.0).round().clamp(0.0, 100.0) as u8))
     }
@@ -70,11 +110,11 @@ pub(crate) mod width_points {
         right: f64,
     }
 
-    pub(crate) fn serialize<S: Serializer>(points: &[(f64, f64, f64)], s: S) -> Result<S::Ok, S::Error> {
+    pub fn serialize<S: Serializer>(points: &[(f64, f64, f64)], s: S) -> Result<S::Ok, S::Error> {
         s.collect_seq(points.iter().map(|&(at, left, right)| Point { at, left, right }))
     }
 
-    pub(crate) fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<(f64, f64, f64)>, D::Error> {
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<(f64, f64, f64)>, D::Error> {
         Ok(Vec::<Point>::deserialize(d)?.into_iter().map(|p| (p.at, p.left, p.right)).collect())
     }
 }
@@ -89,11 +129,11 @@ pub(crate) mod pressure_points {
         pressure: f64,
     }
 
-    pub(crate) fn serialize<S: Serializer>(points: &[(f64, f64)], s: S) -> Result<S::Ok, S::Error> {
+    pub fn serialize<S: Serializer>(points: &[(f64, f64)], s: S) -> Result<S::Ok, S::Error> {
         s.collect_seq(points.iter().map(|&(at, pressure)| Sample { at, pressure }))
     }
 
-    pub(crate) fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<(f64, f64)>, D::Error> {
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<(f64, f64)>, D::Error> {
         Ok(Vec::<Sample>::deserialize(d)?.into_iter().map(|p| (p.at, p.pressure)).collect())
     }
 }
@@ -108,11 +148,11 @@ pub(crate) mod name_values {
         value: String,
     }
 
-    pub(crate) fn serialize<S: Serializer>(pairs: &[(String, String)], s: S) -> Result<S::Ok, S::Error> {
+    pub fn serialize<S: Serializer>(pairs: &[(String, String)], s: S) -> Result<S::Ok, S::Error> {
         s.collect_seq(pairs.iter().map(|(name, value)| Entry { name: name.clone(), value: value.clone() }))
     }
 
-    pub(crate) fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<(String, String)>, D::Error> {
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<(String, String)>, D::Error> {
         Ok(Vec::<Entry>::deserialize(d)?.into_iter().map(|e| (e.name, e.value)).collect())
     }
 }
@@ -176,14 +216,14 @@ pub(crate) mod unix_date {
     }
 
     #[allow(clippy::ref_option)]
-    pub(crate) fn serialize<S: Serializer>(t: &Option<i64>, s: S) -> Result<S::Ok, S::Error> {
+    pub fn serialize<S: Serializer>(t: &Option<i64>, s: S) -> Result<S::Ok, S::Error> {
         match t {
             Some(t) => format(*t).serialize(s),
             None => s.serialize_none(),
         }
     }
 
-    pub(crate) fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Option<i64>, D::Error> {
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Option<i64>, D::Error> {
         match Option::<String>::deserialize(d)? {
             Some(text) => parse(&text).map(Some).ok_or_else(|| serde::de::Error::custom(format!("not an ISO 8601 UTC date: {text}"))),
             None => Ok(None),
@@ -218,11 +258,11 @@ pub(crate) mod key_anchors {
     const MAX_KEYS: usize = 1 << 16;
 
     #[allow(clippy::ref_option)]
-    pub(crate) fn serialize<S: Serializer>(starts: &[Option<u32>], s: S) -> Result<S::Ok, S::Error> {
+    pub fn serialize<S: Serializer>(starts: &[Option<u32>], s: S) -> Result<S::Ok, S::Error> {
         s.collect_seq(starts.iter().enumerate().filter_map(|(key, a)| a.map(|anchor| Entry { key, anchor })))
     }
 
-    pub(crate) fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<Option<u32>>, D::Error> {
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<Option<u32>>, D::Error> {
         let mut starts = Vec::new();
         for e in Vec::<Entry>::deserialize(d)?.into_iter().filter(|e| e.key < MAX_KEYS) {
             if starts.len() <= e.key {
@@ -253,11 +293,218 @@ pub(crate) mod icc_refs {
         mime: String,
     }
 
-    pub(crate) fn serialize<S: Serializer>(refs: &BTreeMap<String, String>, s: S) -> Result<S::Ok, S::Error> {
+    pub fn serialize<S: Serializer>(refs: &BTreeMap<String, String>, s: S) -> Result<S::Ok, S::Error> {
         s.collect_map(refs.iter().map(|(name, asset)| (name, AssetRef { asset: asset.clone(), mime: MIME.to_owned() })))
     }
 
-    pub(crate) fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<BTreeMap<String, String>, D::Error> {
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<BTreeMap<String, String>, D::Error> {
         Ok(BTreeMap::<String, AssetRef>::deserialize(d)?.into_iter().map(|(name, r)| (name, r.asset)).collect())
+    }
+}
+
+/// A rectangle the engine keeps by its edges (`Rect {x0, y0, x1, y1}`), stored as the shared
+/// `frame` form `{"x", "y", "width", "height"}`. The right and bottom edges are read back as
+/// `x + width` and `y + height`.
+pub mod frame {
+    use kition_vector_geom::Rect;
+
+    use super::*;
+
+    #[derive(Serialize, Deserialize)]
+    struct Frame {
+        x: f64,
+        y: f64,
+        width: f64,
+        height: f64,
+    }
+
+    /// The size from `a` to `b` that gives `b` back when added to `a`: `b - a`, nudged by the
+    /// last bit where the subtraction rounded, so a frame reads back as the very same edges.
+    fn span(a: f64, b: f64) -> f64 {
+        let w = b - a;
+        if !w.is_finite() || a + w == b {
+            return w;
+        }
+        let (mut down, mut up) = (w, w);
+        for _ in 0..4 {
+            (down, up) = (down.next_down(), up.next_up());
+            if a + down == b {
+                return down;
+            }
+            if a + up == b {
+                return up;
+            }
+        }
+        w
+    }
+
+    /// The far edge `a + w` reads back at. Where no size gives the edge back exactly (`a + w` can
+    /// skip the edge's float), the sum is a few bits off; an edge written as a decimal of nine
+    /// places or fewer (what commands, files and people give) is taken back exactly.
+    fn edge(a: f64, w: f64) -> f64 {
+        let b = a + w;
+        let Ok(decimal) = format!("{b:.9}").parse::<f64>() else { return b };
+        if decimal != b && (decimal - b).abs() <= 4.0 * f64::EPSILON * b.abs().max(1.0) { decimal } else { b }
+    }
+
+    /// `r` as `{x, y, width, height}`.
+    pub fn to_value(r: &Rect) -> serde_json::Value {
+        serde_json::json!({ "x": r.x0, "y": r.y0, "width": span(r.x0, r.x1), "height": span(r.y0, r.y1) })
+    }
+
+    /// The rectangle `{x, y, width, height}` names.
+    pub fn from_value(v: &serde_json::Value) -> Option<Rect> {
+        let f = Frame::deserialize(v).ok()?;
+        Some(Rect::new(f.x, f.y, edge(f.x, f.width), edge(f.y, f.height)))
+    }
+
+    pub fn serialize<S: Serializer>(r: &Rect, s: S) -> Result<S::Ok, S::Error> {
+        Frame { x: r.x0, y: r.y0, width: span(r.x0, r.x1), height: span(r.y0, r.y1) }.serialize(s)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Rect, D::Error> {
+        let f = Frame::deserialize(d)?;
+        Ok(Rect::new(f.x, f.y, edge(f.x, f.width), edge(f.y, f.height)))
+    }
+}
+
+/// [`frame`] for an `Option<Rect>`.
+pub mod frame_option {
+    use kition_vector_geom::Rect;
+
+    use super::*;
+
+    #[allow(clippy::ref_option)]
+    pub fn serialize<S: Serializer>(r: &Option<Rect>, s: S) -> Result<S::Ok, S::Error> {
+        match r {
+            Some(r) => frame::serialize(r, s),
+            None => s.serialize_none(),
+        }
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Rect>, D::Error> {
+        Ok(Option::<serde_json::Value>::deserialize(d)?.and_then(|v| frame::from_value(&v)))
+    }
+}
+
+/// Whether something shows, kept by the engine as `visible`, stored as the shared `hidden` (its
+/// opposite): written only when hidden.
+pub mod hidden {
+    use super::*;
+
+    pub fn serialize<S: Serializer>(visible: &bool, s: S) -> Result<S::Ok, S::Error> {
+        (!*visible).serialize(s)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<bool, D::Error> {
+        bool::deserialize(d).map(|hidden| !hidden)
+    }
+}
+
+/// An angle the engine keeps counter-clockwise on the y-down page, stored in the shared direction:
+/// degrees from x+ toward y+ (clockwise on the page). The same number with its sign turned.
+pub mod clockwise {
+    use super::*;
+
+    pub fn serialize<S: Serializer>(a: &f64, s: S) -> Result<S::Ok, S::Error> {
+        (0.0 - *a).serialize(s)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<f64, D::Error> {
+        f64::deserialize(d).map(|a| 0.0 - a)
+    }
+}
+
+/// [`clockwise`] for an `f32`.
+pub mod clockwise_f32 {
+    use super::*;
+
+    pub fn serialize<S: Serializer>(a: &f32, s: S) -> Result<S::Ok, S::Error> {
+        (0.0 - *a).serialize(s)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<f32, D::Error> {
+        f32::deserialize(d).map(|a| 0.0 - a)
+    }
+}
+
+/// A pie's `(start, end)`, kept counter-clockwise (the pie runs counter-clockwise from start to
+/// end), stored clockwise: `[start, end]` with the pie running clockwise from start to end, which
+/// is the kept pie's `[-end, -start]`. A whole ellipse (`(0, 360)`) is left out.
+pub mod pie {
+    use super::*;
+
+    /// The whole ellipse.
+    pub fn whole() -> (f64, f64) {
+        (0.0, 360.0)
+    }
+
+    pub fn is_whole(p: &(f64, f64)) -> bool {
+        *p == whole()
+    }
+
+    pub fn serialize<S: Serializer>(p: &(f64, f64), s: S) -> Result<S::Ok, S::Error> {
+        (0.0 - p.1, 0.0 - p.0).serialize(s)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<(f64, f64), D::Error> {
+        <(f64, f64)>::deserialize(d).map(|(start, end)| (0.0 - end, 0.0 - start))
+    }
+}
+
+/// A time kept as Unix milliseconds, stored as an ISO 8601 UTC date with milliseconds
+/// (`2026-12-05T09:30:00.250Z`; whole seconds without the fraction).
+pub(crate) mod unix_millis_date {
+    use super::*;
+
+    /// `ms` as `YYYY-MM-DDTHH:MM:SS[.mmm]Z`.
+    pub(crate) fn format(ms: i64) -> String {
+        let (secs, frac) = (ms.div_euclid(1000), ms.rem_euclid(1000));
+        let whole = unix_date::format(secs);
+        if frac == 0 {
+            whole
+        } else {
+            format!("{}.{frac:03}Z", whole.trim_end_matches('Z'))
+        }
+    }
+
+    /// Unix milliseconds of `YYYY-MM-DDTHH:MM:SS[.fff]Z` (to the millisecond).
+    pub(crate) fn parse(s: &str) -> Option<i64> {
+        let secs = unix_date::parse(s)?;
+        let frac = s.strip_suffix('Z')?.split_once('.').map_or(Some(0), |(_, f)| {
+            let digits: String = f.chars().take(3).collect();
+            if digits.is_empty() || !digits.chars().all(|c| c.is_ascii_digit()) {
+                return None;
+            }
+            format!("{digits:0<3}").parse::<i64>().ok()
+        })?;
+        Some(secs * 1000 + frac)
+    }
+
+    #[allow(clippy::ref_option)]
+    pub fn serialize<S: Serializer>(ms: &Option<u64>, s: S) -> Result<S::Ok, S::Error> {
+        match ms {
+            Some(ms) => format(i64::try_from(*ms).unwrap_or(i64::MAX)).serialize(s),
+            None => s.serialize_none(),
+        }
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Option<u64>, D::Error> {
+        match Option::<String>::deserialize(d)? {
+            Some(text) => parse(&text).and_then(|ms| u64::try_from(ms).ok()).map(Some).ok_or_else(|| serde::de::Error::custom(format!("not an ISO 8601 UTC date: {text}"))),
+            None => Ok(None),
+        }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        #[test]
+        fn dates_with_milliseconds_read_back() {
+            for ms in [0, 1, 999, 1_000, 1_764_927_000_250, 4_102_444_800_000] {
+                assert_eq!(super::parse(&super::format(ms)), Some(ms), "{}", super::format(ms));
+            }
+            assert_eq!(super::format(1_764_927_000_250), "2025-12-05T09:30:00.250Z");
+            assert_eq!(super::format(1_764_927_000_000), "2025-12-05T09:30:00Z");
+        }
     }
 }

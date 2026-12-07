@@ -40,7 +40,7 @@ fn bug_nested_commands_double_journal() {
 fn bug_native_roundtrip_not_bit_exact() {
     let mut s = session();
     exec(&mut s, "shape.ellipse", json!({"x": 100.1, "y": 60.3, "width": 120.7, "height": 120.9}));
-    exec(&mut s, "object.rotate", json!({"angle": 33.3}));
+    exec(&mut s, "object.rotate", json!({"angle": -33.3}));
     check_native_roundtrip_exact(&s.doc().unwrap().doc).unwrap();
 }
 

@@ -17,7 +17,7 @@ pub struct ViewInfo {
     pub guides: bool,
     pub snap_to_grid: bool,
     pub show_bbox: bool,
-    /// View → Snap to Pixel: drawing and moving land on whole pixels (points at 72 ppi).
+    /// View → Snap to Pixel: drawing and moving land on whole pixels (the drawing's units).
     pub snap_to_pixel: bool,
     /// View → Snap to Point: picked points (a transform's reference point) land on anchors.
     pub snap_to_point: bool,

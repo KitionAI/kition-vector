@@ -25,7 +25,7 @@ fn text(s: &Session, id: NodeId) -> TextObject {
 }
 
 fn create_text(s: &mut Session, t: &str) -> NodeId {
-    NodeId(s.execute("text.add", &json!({"x": 10, "y": 50, "text": t, "size": 20})).unwrap()["id"].as_u64().unwrap())
+    NodeId(s.execute("text.add", &json!({"x": 10, "y": 50, "text": t, "fontSize": 20})).unwrap()["id"].as_u64().unwrap())
 }
 
 /// Click with the Type tool at (x, y) and type `keys` one at a time; returns the new text object.
@@ -47,7 +47,7 @@ fn type_at(s: &mut Session, x: f64, y: f64, keys: &[&str]) -> NodeId {
 fn query_reports_the_defaults_and_accepts_them_back() {
     let mut s = session();
     let q = s.execute("file.setup", &json!({})).unwrap();
-    assert_eq!(q["units"], "Points");
+    assert_eq!(q["units"], "pixels");
     assert_eq!(q["bleed"], json!([0.0, 0.0, 0.0, 0.0]));
     assert_eq!(q["gridColors"], json!(["#ffffff", "#cccccc"]));
     assert_eq!(q["gridColorsName"], "Light");
@@ -55,7 +55,7 @@ fn query_reports_the_defaults_and_accepts_them_back() {
     assert_eq!(q["backgroundContents"], "transparent");
     assert_eq!(q["quotes"], json!({"double": "“”", "single": "‘’"}));
     assert_eq!(q["typographersQuotes"], true);
-    assert_eq!(q["superscript"], json!({"size": 58.3, "position": 33.3}));
+    assert_eq!(q["superscript"], json!({"size": 0.583, "position": 0.333}));
     // Feeding the report back changes nothing (and records no undo step).
     assert_eq!(s.execute("file.setup", &q).unwrap(), q);
     assert!(s.doc().unwrap().history.undo.is_empty());
@@ -70,10 +70,10 @@ fn many_settings_are_one_undo_step() {
         .execute(
             "file.setup",
             &json!({
-                "units": "Millimeters", "bleed": {"top": 9, "right": 4.5}, "gridSize": "large", "gridColors": "Blue",
+                "units": "millimeters", "bleed": {"top": 9, "right": 4.5}, "gridSize": "large", "gridColors": "Blue",
                 "simulatePaper": true, "flattenerPreset": "high", "discardWhiteOverprint": false,
                 "outlineImages": true, "highlightSubstitutedGlyphs": true, "exportText": "appearance",
-                "superscript": {"size": 60}, "subscript": {"position": 20}, "smallCapsSize": 75,
+                "superscript": {"size": 0.6}, "subscript": {"position": 0.2}, "smallCapsSize": 0.75,
             }),
         )
         .unwrap();
@@ -96,7 +96,7 @@ fn many_settings_are_one_undo_step() {
 fn bad_values_are_rejected_and_change_nothing() {
     let mut s = session();
     for p in [
-        json!({"bleed": 73}),
+        json!({"bleed": 97}),
         json!({"bleed": [1, 2, 3]}),
         json!({"bleed": {"middle": 2}}),
         json!({"bleed": -1}),
@@ -126,7 +126,7 @@ fn set_units_is_an_alias() {
     let mut s = session();
     s.execute("file.setUnits", &json!({"units": "inches"})).unwrap();
     assert_eq!(s.doc().unwrap().doc.units, Unit::Inches);
-    assert_eq!(s.execute("file.setup", &json!({})).unwrap()["units"], "Inches");
+    assert_eq!(s.execute("file.setup", &json!({})).unwrap()["units"], "inches");
     assert!(s.execute("file.setUnits", &json!({"units": "parsecs"})).is_err());
 }
 
@@ -168,7 +168,7 @@ fn smart_punctuation_uses_the_document_quotes() {
 fn superscript_and_small_caps_use_and_follow_the_setup_sizes() {
     let mut s = session();
     let id = create_text(&mut s, "E=mc2");
-    s.execute("file.setup", &json!({"superscript": {"size": 50, "position": 40}})).unwrap();
+    s.execute("file.setup", &json!({"superscript": {"size": 0.5, "position": 0.4}})).unwrap();
     s.execute("text.setRangeStyle", &json!({"id": id.0, "start": 4, "end": 5, "position": "superscript"})).unwrap();
     s.execute("text.setFormat", &json!({"ids": [id.0], "smallCaps": true})).unwrap();
     let t = text(&s, id);
@@ -177,7 +177,7 @@ fn superscript_and_small_caps_use_and_follow_the_setup_sizes() {
     let narrow = t.cached_bounds.unwrap();
     // A Document Setup change restyles the text in the same undo step.
     let undo = s.doc().unwrap().history.undo.len();
-    s.execute("file.setup", &json!({"superscript": {"size": 100}, "smallCapsSize": 100})).unwrap();
+    s.execute("file.setup", &json!({"superscript": {"size": 1}, "smallCapsSize": 1})).unwrap();
     assert_eq!(s.doc().unwrap().history.undo.len(), undo + 1);
     let t = text(&s, id);
     assert_eq!(t.runs.last().unwrap().style.position, CharPosition::Superscript(ScriptMetrics { size: 100.0, position: 40.0 }));
@@ -191,16 +191,16 @@ fn superscript_and_small_caps_use_and_follow_the_setup_sizes() {
 #[test]
 fn character_styles_follow_the_setup_sizes() {
     let mut s = session();
-    let attrs = json!({"position": {"kind": "subscript", "size": 58.3, "position": 33.3}, "smallCaps": 70.0});
+    let attrs = json!({"position": {"kind": "subscript", "size": 0.583, "position": 0.333}, "smallCaps": 0.7});
     Arc::make_mut(&mut s.doc_mut().unwrap().doc).char_styles.push(TextStyleDef {
         uid: Default::default(),
         name: "Note".into(),
         attrs: attrs.as_object().unwrap().clone(),
     });
-    s.execute("file.setup", &json!({"subscript": {"size": 40}, "smallCapsSize": 80})).unwrap();
+    s.execute("file.setup", &json!({"subscript": {"size": 0.4}, "smallCapsSize": 0.8})).unwrap();
     let def = &s.doc().unwrap().doc.char_styles[0];
-    assert_eq!(def.attrs["position"], json!({"kind": "subscript", "size": 40.0, "position": 33.3}));
-    assert_eq!(def.attrs["smallCaps"], json!(80.0));
+    assert_eq!(def.attrs["position"], json!({"kind": "subscript", "size": 0.4, "position": 0.333}));
+    assert_eq!(def.attrs["smallCaps"], json!(0.8));
 }
 
 #[test]

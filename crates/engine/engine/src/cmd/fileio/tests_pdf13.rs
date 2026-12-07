@@ -18,7 +18,7 @@ fn session() -> Session {
     run(&mut s, "paint.setFill", json!({"color": "#2060e0"}));
     run(&mut s, "shape.rectangle", json!({"x": 50, "y": 40, "width": 90, "height": 70}));
     run(&mut s, "paint.setFill", json!({"color": "#f02010"}));
-    run(&mut s, "transparency.set", json!({"opacity": 50}));
+    run(&mut s, "transparency.set", json!({"opacity": 0.5}));
     run(&mut s, "shape.ellipse", json!({"x": 90, "y": 20, "width": 80, "height": 80}));
     run(&mut s, "paint.setFill", json!({"color": "#20c040"}));
     run(&mut s, "transparency.set", json!({"blend": "multiply"}));

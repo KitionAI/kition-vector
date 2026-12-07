@@ -281,10 +281,10 @@ try {
 
   // ---------- Eye and lock ----------
   await kit.getByTestId(`vector-layer-visibility-${ellipse.id}`).click()
-  await until(async () => (await childrenOf(layer1.id)).find((node) => node.id === ellipse.id)?.visible === false)
-  step('the eye on an object row hides the object', (await childrenOf(layer1.id)).find((node) => node.id === ellipse.id)?.visible === false)
+  await until(async () => (await childrenOf(layer1.id)).find((node) => node.id === ellipse.id)?.hidden === true)
+  step('the eye on an object row hides the object', (await childrenOf(layer1.id)).find((node) => node.id === ellipse.id)?.hidden === true)
   await kit.getByTestId(`vector-layer-visibility-${ellipse.id}`).click()
-  await until(async () => (await childrenOf(layer1.id)).find((node) => node.id === ellipse.id)?.visible === true)
+  await until(async () => (await childrenOf(layer1.id)).find((node) => node.id === ellipse.id)?.hidden === false)
   await run('edit.deselectAll')
   await kit.getByTestId(`vector-layer-lock-${ellipse.id}`).click()
   await until(async () => (await childrenOf(layer1.id)).find((node) => node.id === ellipse.id)?.locked === true)

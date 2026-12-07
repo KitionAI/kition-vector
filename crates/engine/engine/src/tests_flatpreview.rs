@@ -35,9 +35,9 @@ fn ids(v: &Value) -> Vec<u64> {
 #[test]
 fn type_under_a_transparent_rectangle_counts_as_affected() {
     let mut s = session();
-    let text = run(&mut s, "text.add", json!({"x": 20, "y": 80, "text": "Under", "size": 48}))["id"].as_u64().unwrap();
+    let text = run(&mut s, "text.add", json!({"x": 20, "y": 80, "text": "Under", "fontSize": 48}))["id"].as_u64().unwrap();
     let top = rect(&mut s, 10.0, 30.0, 200.0, 80.0, "#3366cc");
-    run(&mut s, "transparency.set", json!({"ids": [top], "opacity": 50}));
+    run(&mut s, "transparency.set", json!({"ids": [top], "opacity": 0.5}));
     // Apart from them: an opaque stroked square nothing overlaps.
     let alone = rect(&mut s, 220.0, 220.0, 40.0, 40.0, "#20a040");
     run(&mut s, "paint.setStroke", json!({"color": "#000000", "ids": [alone]}));
@@ -65,7 +65,7 @@ fn an_opaque_document_reports_nothing() {
     let mut s = session();
     rect(&mut s, 10.0, 10.0, 100.0, 100.0, "#ff0000");
     rect(&mut s, 50.0, 50.0, 100.0, 100.0, "#0000ff");
-    run(&mut s, "text.add", json!({"x": 20, "y": 200, "text": "Solid", "size": 30}));
+    run(&mut s, "text.add", json!({"x": 20, "y": 200, "text": "Solid", "fontSize": 30}));
     for h in Highlight::ALL {
         let v = preview(&mut s, json!({ "highlight": h.id(), "preset": "low" }));
         assert!(v["regions"].as_array().unwrap().is_empty(), "{}", h.id());
@@ -79,7 +79,7 @@ fn rasterized_areas_follow_the_balance_and_raster_effects() {
     let mut s = session();
     let a = rect(&mut s, 10.0, 10.0, 100.0, 100.0, "#ff0000");
     let b = rect(&mut s, 60.0, 60.0, 100.0, 100.0, "#0000ff");
-    run(&mut s, "transparency.set", json!({"ids": [b], "opacity": 50}));
+    run(&mut s, "transparency.set", json!({"ids": [b], "opacity": 0.5}));
     // Balance 0 rasterizes the group whole: a complex region, also among all rasterized ones.
     let v = preview(&mut s, json!({"highlight": "rasterizedRegions", "balance": 0}));
     assert_eq!((v["counts"]["rasterizedRegions"].as_u64(), v["counts"]["allRasterized"].as_u64()), (Some(1), Some(1)));
@@ -108,7 +108,7 @@ fn overprints_and_patterns_are_reported() {
     let p = rect(&mut s, 100.0, 100.0, 100.0, 100.0, "#000000");
     run(&mut s, "paint.setFill", json!({"ids": [p], "swatch": "Dots"}));
     let top = rect(&mut s, 150.0, 150.0, 100.0, 100.0, "#ffcc00");
-    run(&mut s, "transparency.set", json!({"ids": [top], "opacity": 60}));
+    run(&mut s, "transparency.set", json!({"ids": [top], "opacity": 0.6}));
     let v = preview(&mut s, json!({"highlight": "expandedPatterns"}));
     assert_eq!(ids(&v), [p]);
     // An overprinting object alone: affected once overprints are discarded.

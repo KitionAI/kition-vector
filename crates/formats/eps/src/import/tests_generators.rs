@@ -520,7 +520,7 @@ showpage"##;
     let d = &r.document;
     let rect = all(d).into_iter().find(|n| fill(n).and_then(Paint::color) == Some(Color::rgb(0.2, 0.4, 0.8))).unwrap();
     assert!(near(bounds(&rect), Rect::new(10.0, 10.0, 90.0, 60.0)), "{:?}", bounds(&rect));
-    assert!(all(d).iter().any(|n| stroke(n).is_some_and(|s| (s.width - 1.0).abs() < 1e-9)));
+    assert!(all(d).iter().any(|n| stroke(n).is_some_and(|s| (s.width - 1.0 / 0.75).abs() < 1e-9)), "1 pt in pixels");
     let NodeKind::Text(t) = &of_kind(d, "Type")[0].kind else { panic!() };
     assert_eq!(t.plain_text(), "Office");
 }
@@ -641,7 +641,7 @@ showpage"##;
     let d = &r.document;
     let rect = all(d).into_iter().find(|n| fill(n).and_then(Paint::color) == Some(Color::cmyk(0.0, 0.94, 0.94, 0.12))).unwrap();
     assert!(near(bounds(&rect), Rect::new(10.0, 10.0, 90.0, 60.0)), "{:?}", bounds(&rect));
-    assert!(all(d).iter().any(|n| stroke(n).is_some_and(|s| s.width == 2.0)));
+    assert!(all(d).iter().any(|n| stroke(n).is_some_and(|s| (s.width - 2.0 / 0.75).abs() < 1e-9)), "2 pt in pixels");
     assert_eq!(of_kind(d, "Type").len(), 1);
 }
 

@@ -100,8 +100,8 @@ fn compound_steps_stay_compound_paths() {
 #[test]
 fn text_moves_and_recolours_while_its_words_switch_halfway() {
     let mut s = session();
-    let a = id_of(&s.execute("text.add", &json!({"x": 0, "y": 100, "text": "Hi", "size": 20, "color": "#000000"})).unwrap());
-    let b = id_of(&s.execute("text.add", &json!({"x": 200, "y": 100, "text": "Yo", "size": 40, "color": "#ffffff"})).unwrap());
+    let a = id_of(&s.execute("text.add", &json!({"x": 0, "y": 100, "text": "Hi", "fontSize": 20, "color": "#000000"})).unwrap());
+    let b = id_of(&s.execute("text.add", &json!({"x": 200, "y": 100, "text": "Yo", "fontSize": 40, "color": "#ffffff"})).unwrap());
     let g = make(&mut s, &[a, b], 3);
     let st = steps(&s, g);
     let NodeKind::Text(t) = &st[2].kind else { panic!("a text step") };
@@ -121,7 +121,7 @@ fn symbol_instances_interpolate_their_transforms() {
     let a = id_of(&s.execute("symbol.new", &json!({"name": "Dot"})).unwrap());
     let b = id_of(&s.execute("symbol.place", &json!({"name": "Dot", "x": 210, "y": 10})).unwrap());
     s.execute("select.set", &json!({"ids": [b.0]})).unwrap();
-    s.execute("object.rotate", &json!({"angle": 90})).unwrap();
+    s.execute("object.rotate", &json!({"angle": -90})).unwrap();
     let g = make(&mut s, &[a, b], 1);
     let mid = &steps(&s, g)[1];
     let NodeKind::SymbolInstance { xf, .. } = &mid.kind else { panic!("{}", mid.kind_label()) };
@@ -138,7 +138,7 @@ fn knockout_blends_draw_as_they_export() {
     for id in [a, b] {
         s.execute("paint.setFill", &json!({"ids": [id.0], "color": "#ff0000"})).unwrap();
         s.execute("paint.setStroke", &json!({"ids": [id.0], "color": null})).ok();
-        s.execute("object.setProps", &json!({"ids": [id.0], "opacity": 50})).unwrap();
+        s.execute("object.setProps", &json!({"ids": [id.0], "opacity": 0.5})).unwrap();
     }
     let g = make(&mut s, &[a, b], 3);
     assert_eq!(node(&s, g).knockout, Knockout::On, "blends knock out by default");
@@ -162,7 +162,7 @@ fn expand_and_release_keep_what_the_blend_carries() {
     let mut s = session();
     let (a, b) = (rect(&mut s, 0.0, 0.0, 10.0, 10.0), rect(&mut s, 100.0, 0.0, 10.0, 10.0));
     let g = make(&mut s, &[a, b], 2);
-    s.execute("object.setProps", &json!({"ids": [g.0], "name": "Fade", "opacity": 40, "isolate": true})).unwrap();
+    s.execute("object.setProps", &json!({"ids": [g.0], "name": "Fade", "opacity": 0.4, "isolate": true})).unwrap();
     s.edit("mask", |d, _| {
         let art = Node::path(d.alloc_id(), kition_vector_geom::shapes::rectangle(Rect::new(0.0, 0.0, 50.0, 10.0)), Default::default());
         let mask = kition_vector_doc::OpacityMask::new(art, false);

@@ -51,7 +51,7 @@ fn show_print_tiling_is_a_per_document_view_toggle() {
 #[test]
 fn tiling_pages_are_print_preview_tiles() {
     let mut s = session();
-    let set = json!({"scaling": "tileImageable", "scale": {"width": 600, "height": 600}, "margin": 18, "overlap": 9, "tileRange": "1-2, 5"});
+    let set = json!({"scaling": "tileImageable", "scale": {"width": 6, "height": 6}, "margin": 18, "overlap": 9, "tileRange": "1-2, 5"});
     let pv = s.execute("print.preview", &json!({ "settings": set })).unwrap();
     let grid = &pv["tiles"][0];
     let tiles = grid["tiles"].as_array().unwrap();
@@ -68,7 +68,7 @@ fn tiling_pages_are_print_preview_tiles() {
         assert!((im[0] - pg[0] - 3.0).abs() < 1e-6 && (pg[3] - im[3] - 3.0).abs() < 1e-6);
     }
     // Full pages: the tiles are the paper, the imageable area inside it.
-    let full = json!({"scaling": "tileFull", "scale": {"width": 400, "height": 400}, "margin": 18});
+    let full = json!({"scaling": "tileFull", "scale": {"width": 4, "height": 4}, "margin": 18});
     let pv = s.execute("print.preview", &json!({ "settings": full })).unwrap();
     let pages = tiling(&mut s, full)["pages"].as_array().unwrap().clone();
     assert_eq!(pages.len(), pv["tiles"][0]["tiles"].as_array().unwrap().len());
@@ -87,7 +87,7 @@ fn untiled_pages_come_from_the_sheets_once_per_page() {
     assert_eq!(pages.len(), 2, "each page once, not once per ink");
     for (p, cx) in pages.iter().zip([150.0, 550.0]) {
         let pg = rect(&p["page"]);
-        assert!(close(pg, [cx - 396.0, 100.0 - 306.0, cx + 396.0, 100.0 + 306.0]), "{pg:?}");
+        assert!(close(pg, [cx - 528.0, 100.0 - 408.0, cx + 528.0, 100.0 + 408.0]), "{pg:?}");
         assert!(close(rect(&p["imageable"]), [pg[0] + 36.0, pg[1] + 36.0, pg[2] - 36.0, pg[3] - 36.0]));
     }
 }
@@ -137,7 +137,7 @@ fn the_tool_puts_the_first_page_where_it_is_dragged_as_one_undo_step() {
 #[test]
 fn tiles_start_at_the_tile_origin_and_cover_the_art() {
     let mut s = session();
-    let tiles = json!({"scaling": "tileImageable", "scale": {"width": 400, "height": 400}});
+    let tiles = json!({"scaling": "tileImageable", "scale": {"width": 4, "height": 4}});
     s.execute("print.setup", &json!({ "settings": tiles })).unwrap();
     let before = tiling(&mut s, json!({}))["pages"].as_array().unwrap().len();
     s.execute("print.tiling.set", &json!({"origin": [60, 35]})).unwrap();

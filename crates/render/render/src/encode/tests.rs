@@ -86,14 +86,14 @@ fn export(d: &Document, format: RasterFormat, o: &RasterExportOptions) -> image:
 fn resolution_sets_the_pixel_size_and_is_stored() {
     let d = circle_doc();
     assert_eq!(export(&d, RasterFormat::Png, &RasterExportOptions::default()).dimensions(), (40, 30));
-    let o = RasterExportOptions { ppi: 144.0, ..Default::default() };
-    assert_eq!(export(&d, RasterFormat::Png, &o).dimensions(), (80, 60), "144 ppi doubles the size");
+    let o = RasterExportOptions { ppi: 192.0, ..Default::default() };
+    assert_eq!(export(&d, RasterFormat::Png, &o).dimensions(), (80, 60), "192 ppi doubles the size");
     let png = Renderer::new().export_region(&d, d.artboards[0].rect, RasterFormat::Png, &o).unwrap();
-    assert_eq!(&chunk_data(&png, b"pHYs").unwrap()[..4], pixels_per_metre(144.0).to_be_bytes());
+    assert_eq!(&chunk_data(&png, b"pHYs").unwrap()[..4], pixels_per_metre(192.0).to_be_bytes());
     let jpg = Renderer::new().export_region(&d, d.artboards[0].rect, RasterFormat::Jpeg, &o).unwrap();
     // JFIF APP0: units 1 (dots per inch), then the x and y density.
     let app0 = jpg.windows(5).position(|w| w == b"JFIF\0").unwrap();
-    assert_eq!(&jpg[app0 + 7..app0 + 12], [1, 0, 144, 0, 144]);
+    assert_eq!(&jpg[app0 + 7..app0 + 12], [1, 0, 192, 0, 192]);
 }
 
 #[test]
@@ -131,11 +131,11 @@ fn translucent_edges_over_opaque_art_stay_opaque() {
     };
     d.insert(Some(l), 0, under).unwrap();
     d.insert(Some(l), 1, over).unwrap();
-    // Over a black background at 72 ppi, and over an opaque rectangle at a scale that puts the
+    // Over a black background at 96 ppi, and over an opaque rectangle at a scale that puts the
     // edges on fractions of a pixel.
     for (doc, o) in [
         (&only_over, RasterExportOptions { background: Some([0, 0, 0]), ..Default::default() }),
-        (&d, RasterExportOptions { ppi: 72.0 * 0.3515625, ..Default::default() }),
+        (&d, RasterExportOptions { ppi: 96.0 * 0.3515625, ..Default::default() }),
     ] {
         let png = Renderer::new().export_region(doc, doc.artboards[0].rect, RasterFormat::Png, &o).unwrap();
         let img = image::load_from_memory(&png).unwrap().to_rgba8();

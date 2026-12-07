@@ -75,7 +75,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Links",
             [],
             None,
-            "{show?: all (default)|missing|modified|embedded, sort?: name|kind (file format)|status (missing, modified, ok, embedded) (default: stacking order, top first)} every image object and placed document in the layers, as the Links panel lists them → {links: [{id, name, linked, status: ok|modified|missing|embedded, format, pixelWidth, pixelHeight, path?, found?: path (found away from its path), page?, preview?: true (showing the saved preview), document?: true (a placed document: pageWidth and pageHeight in pt instead of pixels)}], missing, modified, embedded}",
+            "{show?: all (default)|missing|modified|embedded, sort?: name|kind (file format)|status (missing, modified, ok, embedded) (default: stacking order, top first)} every image object and placed document in the layers, as the Links panel lists them → {links: [{id, name, linked, status: ok|modified|missing|embedded, format, pixelWidth, pixelHeight, path?, found?: path (found away from its path), page?, preview?: true (showing the saved preview), document?: true (a placed document: pageWidth and pageHeight in the drawing's px instead of image pixels)}], missing, modified, embedded}",
             has_doc,
             list
         ),
@@ -111,7 +111,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Link Info",
             [],
             None,
-            "{id?} an image's or placed document's Link Info (default: the one selected) → image.info's fields (id, name, linked, link, colorMode, pixelWidth, pixelHeight, width, height) and status: ok|modified|missing|embedded, format, ppi: [x, y] (the file's), effectivePpi: [x, y] (at its placed size), scale: [x%, y%] (of its 100% size), rotation (degrees, counter-clockwise), placement: {preserve, align, clip}; linked images also fileName, location (its folder), page?, fileSize? (bytes), modified?, created? (ms since the Unix epoch); a placed document has document: true, pageWidth and pageHeight (pt) instead of pixels, ppi and colorMode, and its scale is of its artboard's 100% size",
+            "{id?} an image's or placed document's Link Info (default: the one selected) → image.info's fields (id, name, linked, link, colorMode, pixelWidth, pixelHeight, width, height) and status: ok|modified|missing|embedded, format, ppi: [x, y] (the file's), effectivePpi: [x, y] (at its placed size), scale: [x, y] (ratios of its 100% size), rotation (degrees, clockwise: from x+ toward y+), placement: {preserve, align, clip}; linked images also fileName, location (its folder), page?, fileSize? (bytes), modified?, created? (ms since the Unix epoch); a placed document has document: true, pageWidth and pageHeight (the drawing's px) instead of image pixels, ppi and colorMode, and its scale is of its artboard's 100% size",
             has_doc,
             info
         ),
@@ -429,10 +429,10 @@ fn install_document(d: &mut Document, ids: &[NodeId], link: &LinkInfo, src: &sup
     clips.into_iter().try_for_each(|(id, clip)| clip_image(d, id, clip))
 }
 
-/// Points per pixel of the file image `key` of `d` shows, at the resolution it declares (72 ppi
+/// Drawing units per pixel of the file image `key` of `d` shows, at the resolution it declares (96 ppi
 /// when it declares none, or when only its preview is loaded).
-fn file_pt(d: &Document, key: &str) -> (f64, f64) {
-    super::place::pt_per_px(file_ppi(d, key))
+fn file_units(d: &Document, key: &str) -> (f64, f64) {
+    super::place::units_per_px(file_ppi(d, key))
 }
 
 /// The resolution the file image `key` of `d` shows declares (none while only its preview is
@@ -512,13 +512,13 @@ fn clip_image(d: &mut Document, id: NodeId, (frame, room): Clip) -> Result<()> {
 /// Image objects `ids` show the file read for `link` (`img`), each placed as its Placement
 /// Options say (`keep_bounds`: in its bounds, whatever they say).
 fn install(d: &mut Document, ids: &[NodeId], (link, img): FileRead, keep_bounds: bool) -> Result<()> {
-    let new_pt = super::place::pt_per_px(img.ppi);
+    let new_pt = super::place::units_per_px(img.ppi);
     let mut clips = vec![];
     for id in ids {
         let Some(NodeKind::Image(im)) = d.node(*id).map(|n| &n.kind) else { continue };
         let o = if keep_bounds { PlacementOptions { preserve: Preserve::Bounds, ..im.placement } } else { im.placement };
         let size = |w: u32, h: u32| (w as f64, h as f64);
-        let (xf, clip) = placed_xf(im.xf, size(im.width, im.height), file_pt(d, &im.key), size(img.width, img.height), new_pt, o);
+        let (xf, clip) = placed_xf(im.xf, size(im.width, im.height), file_units(d, &im.key), size(img.width, img.height), new_pt, o);
         if let Some(n) = d.node_mut(*id)
             && let NodeKind::Image(im) = &mut n.kind
         {
@@ -1150,8 +1150,9 @@ fn file_fields(st: &crate::DocState, id: NodeId, l: &LinkInfo, out: &mut Value) 
 /// Scale (% of 100%, given points per unit at 100%) and counter-clockwise rotation of `xf`.
 fn scale_rotation(xf: Affine, (px, py): (f64, f64)) -> (Value, Value) {
     let [a, b, c, d, ..] = xf.as_coeffs();
-    // Counter-clockwise on the page (y points down). Adding 0 turns -0 into 0.
-    (json!([a.hypot(b) / px * 100.0, c.hypot(d) / py * 100.0]), json!((-b).atan2(a).to_degrees() + 0.0))
+    // Clockwise on the page (from x+ toward y+; y points down), and the scale as ratios of the
+    // 100% size. Adding 0 turns -0 into 0.
+    (json!([a.hypot(b) / px, c.hypot(d) / py]), json!(b.atan2(a).to_degrees() + 0.0))
 }
 
 /// Link Info of placed document `id`.
@@ -1188,9 +1189,9 @@ fn info(s: &mut Session, p: &Value) -> Result<Value> {
     let mut out = super::place::image_info(s, &json!({ "id": id.0 }))?;
     let st = s.doc()?;
     let im = image_of(&st.doc, id).ok_or_else(|| bad(C, format!("object {} is not an image", id.0)))?;
-    let (px, py) = file_pt(&st.doc, &im.key);
+    let (px, py) = file_units(&st.doc, &im.key);
     out["effectivePpi"] = out["ppi"].take();
-    out["ppi"] = json!([72.0 / px, 72.0 / py]);
+    out["ppi"] = json!([kition_vector_doc::PX_PER_IN / px, kition_vector_doc::PX_PER_IN / py]);
     (out["scale"], out["rotation"]) = scale_rotation(im.xf, (px, py));
     out["format"] = json!(format_label(&st.doc, im));
     out["placement"] = placement_json(im.placement);

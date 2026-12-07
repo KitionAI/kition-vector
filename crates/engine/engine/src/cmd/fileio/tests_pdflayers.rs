@@ -20,7 +20,7 @@ fn session() -> Session {
     s.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 20, "height": 20})).unwrap();
     let notes = s.execute("layer.new", &json!({"name": "Notes"})).unwrap()["id"].as_u64().unwrap();
     s.execute("shape.rectangle", &json!({"x": 50, "y": 10, "width": 20, "height": 20})).unwrap();
-    s.execute("layer.setProps", &json!({"id": notes, "visible": false, "printable": false})).unwrap();
+    s.execute("layer.setProps", &json!({"id": notes, "hidden": true, "printable": false})).unwrap();
     s
 }
 
@@ -69,7 +69,7 @@ fn ai_files_write_their_layers_and_sublayers_as_pdf_layers() {
     let sub = s.execute("layer.newSublayer", &json!({"parent": layer1, "name": "Sketch"})).unwrap()["id"].as_u64().unwrap();
     s.execute("layer.setCurrent", &json!({"id": sub})).unwrap();
     s.execute("shape.ellipse", &json!({"x": 10, "y": 40, "width": 20, "height": 20})).unwrap();
-    s.execute("layer.setProps", &json!({"id": sub, "visible": false})).unwrap();
+    s.execute("layer.setProps", &json!({"id": sub, "hidden": true})).unwrap();
     // Name, shown and what it holds (sublayers by name), top-level layers in paint order.
     fn rows(layers: &[std::sync::Arc<kition_vector_doc::Node>]) -> Vec<(String, bool, Vec<String>)> {
         layers

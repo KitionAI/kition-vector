@@ -17,7 +17,7 @@ fn session() -> Session {
 /// 12 pt type on a path along `d` (SVG path data), starting where the path is nearest `at`.
 fn path_type(s: &mut Session, d: &str, at: [f64; 2], text: &str) -> NodeId {
     let pid = s.execute("path.add", &json!({ "d": d })).unwrap()["id"].as_u64().unwrap();
-    let r = s.execute("text.addInPath", &json!({"path": pid, "mode": "onPath", "text": text, "size": 12, "at": at})).unwrap();
+    let r = s.execute("text.addInPath", &json!({"path": pid, "mode": "onPath", "text": text, "fontSize": 12, "at": at})).unwrap();
     let id = NodeId(r["id"].as_u64().unwrap());
     s.execute("select.set", &json!({"ids": [id.0]})).unwrap();
     id

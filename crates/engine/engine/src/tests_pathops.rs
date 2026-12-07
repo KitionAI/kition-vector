@@ -219,7 +219,7 @@ fn offset_rect_grows_bounds() {
     assert!(d.index_path(r[0]).unwrap() > d.index_path(a).unwrap());
     // Negative insets; string params are accepted.
     s.execute("select.set", &json!({"ids": [a.0]})).unwrap();
-    let r = ids(&s.execute("object.path.offsetPath", &json!({"offset": "-5 pt", "joins": "round"})).unwrap());
+    let r = ids(&s.execute("object.path.offsetPath", &json!({"offset": "-5 px", "joins": "round"})).unwrap());
     assert!(close(bounds(&s, r[0]), Rect::new(105.0, 105.0, 145.0, 135.0), 1e-2));
 }
 
@@ -332,7 +332,7 @@ fn divide_objects_below_cuts() {
 }
 
 fn text(s: &mut Session, t: &str, size: f64) -> NodeId {
-    let r = s.execute("text.add", &json!({"x": 10, "y": 50, "text": t, "size": size})).unwrap();
+    let r = s.execute("text.add", &json!({"x": 10, "y": 50, "text": t, "fontSize": size})).unwrap();
     NodeId(r["id"].as_u64().unwrap())
 }
 
@@ -361,7 +361,7 @@ fn set_style_size_changes_bounds() {
     let mut s = session();
     let t = text(&mut s, "Hello", 12.0);
     let b0 = bounds(&s, t);
-    s.execute("text.setStyle", &json!({"size": 24, "justify": "center", "fill": "#ff0000", "leading": "auto"})).unwrap();
+    s.execute("text.setStyle", &json!({"fontSize": 24, "justify": "center", "fill": "#ff0000", "leading": "auto"})).unwrap();
     let b1 = bounds(&s, t);
     assert!(b1.width() > b0.width() * 1.8, "{b0:?} → {b1:?}");
     let NodeKind::Text(tx) = node(&s, t).kind else { panic!() };
@@ -396,7 +396,7 @@ fn commands_reject_bad_input() {
         ("object.path.offsetPath", json!({"offset": 1e300})),
         ("object.path.simplify", json!({"tolerance": -5})),
         ("object.path.splitIntoGrid", json!({"rows": 1e9, "columns": -1})),
-        ("text.setStyle", json!({"size": -3})),
+        ("text.setStyle", json!({"fontSize": -3})),
         ("text.convertToOutlines", json!({})),
         ("object.pathfinder.divide", json!({"junk": [1, 2]})),
     ] {

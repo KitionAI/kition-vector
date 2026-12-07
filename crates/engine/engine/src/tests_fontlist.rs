@@ -23,18 +23,18 @@ fn the_font_list_names_every_available_family_with_its_styles() {
     installed.load_system_fonts();
     let missing: Vec<String> = installed.menu_family_list().iter().filter(|f| !fams.contains(f)).cloned().collect();
     assert!(missing.is_empty(), "{missing:?}");
-    let r = s.execute("text.fontList", &json!({"family": "source sans 3"})).unwrap();
-    assert_eq!(r["family"], "Source Sans 3");
+    let r = s.execute("text.fontList", &json!({"fontFamily": "source sans 3"})).unwrap();
+    assert_eq!(r["fontFamily"], "Source Sans 3");
     let styles = names(&r["styles"]);
     assert!(["Regular", "Semibold", "Bold", "Italic"].iter().all(|x| styles.iter().any(|s| s == x)), "{styles:?}");
-    assert!(s.execute("text.fontList", &json!({"family": "No Such Font"})).is_err());
+    assert!(s.execute("text.fontList", &json!({"fontFamily": "No Such Font"})).is_err());
 }
 
 #[test]
 fn refreshing_the_font_list_redraws_type_without_editing_the_document() {
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 200, "height": 200})).unwrap();
-    s.execute("text.add", &json!({"x": 10, "y": 40, "text": "Type", "font": "No Such Font"})).unwrap();
+    s.execute("text.add", &json!({"x": 10, "y": 40, "text": "Type", "fontFamily": "No Such Font"})).unwrap();
     s.doc_mut().unwrap().mark_saved();
     let revision = s.doc().unwrap().revision;
     let r = s.execute("text.rescanFonts", &json!({})).unwrap();

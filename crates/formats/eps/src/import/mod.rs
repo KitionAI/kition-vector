@@ -58,7 +58,7 @@ use std::sync::Arc;
 
 use kition_vector_color::Paint;
 use kition_vector_color::swatch::Swatch;
-use kition_vector_doc::{ColorMode, Document, LayerColor, Node};
+use kition_vector_doc::{ColorMode, Document, LayerColor, Node, PT_PER_PX};
 use kition_vector_geom::{Affine, Rect};
 
 use graphics::{GState, Out};
@@ -185,10 +185,12 @@ pub fn import_with(bytes: &[u8], editing_data: bool) -> Result<Imported, String>
     }
     let dsc = Dsc::read(ps);
     let [llx, lly, urx, ury] = dsc.bbox.unwrap_or(LETTER);
-    let frame = Rect::new(0.0, 0.0, urx - llx, ury - lly);
+    // The page is in points; the drawing in pixels, 0.75 pt each.
+    let frame = Rect::new(0.0, 0.0, (urx - llx) / PT_PER_PX, (ury - lly) / PT_PER_PX);
     let mut doc = Document::new(frame.width(), frame.height());
     doc.layers.clear();
-    let page = Affine::new([1.0, 0.0, 0.0, -1.0, -llx, ury]);
+    let k = 1.0 / PT_PER_PX;
+    let page = Affine::new([k, 0.0, 0.0, -k, -llx / PT_PER_PX, ury / PT_PER_PX]);
     let mut it = Interp::new(ps, GState::default(), Out::new(doc, page, frame));
     it.illustrator = dsc.illustrator;
     let result = it.run();

@@ -183,7 +183,7 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
   })
   const viewNow = useRef(view)
   viewNow.current = view
-  const viewer = useViewerTools(editor, state?.units ?? 'Points')
+  const viewer = useViewerTools(editor, state?.units ?? 'pixels')
   const bounds = state?.selectionBounds
   const commands = useMemo(() => readOnly ? editor.commands.filter(({ id }) => VIEWER_COMMANDS.has(id)) : editor.commands, [editor.commands, readOnly])
   const viewerById = useMemo(() => readOnly ? new Map(commands.map(command => [command.id, command])) : editor.byId, [commands, editor.byId, readOnly])

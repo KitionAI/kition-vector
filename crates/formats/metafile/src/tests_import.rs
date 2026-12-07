@@ -190,7 +190,7 @@ fn hand_built_emf_plays_like_gdi() {
         (84, text),
     ];
     let back = import(&hand_emf(5000, 3000, &records)).unwrap();
-    let mm = 72.0 / 25.4;
+    let mm = 96.0 / 25.4;
     assert!(near(back.document.artboards[0].rect, Rect::new(0.0, 0.0, 50.0 * mm, 30.0 * mm), 0.01));
     assert_eq!(back.warnings, vec!["2 records of kinds Kition Vector doesn't read were skipped".to_string()]);
     let layer = back.document.layers[0].children().unwrap().clone();
@@ -228,7 +228,7 @@ fn emf_mapping_modes_and_world_transforms() {
     ];
     let back = import(&hand_emf(10000, 10000, &records)).unwrap();
     let p = paths(&back.document);
-    let mm = 72.0 / 25.4;
+    let mm = 96.0 / 25.4;
     // 10 units → 100 × 200 pixels → 1 × 2 mm.
     assert!(near(p[0].geometric_bounds().unwrap(), Rect::new(0.0, 0.0, mm, 2.0 * mm), 0.01));
     assert!(near(p[1].geometric_bounds().unwrap(), Rect::new(0.5 * mm, 0.0, 1.5 * mm, 2.0 * mm), 0.01));
@@ -278,14 +278,14 @@ fn hand_built_wmf_plays_like_gdi() {
         (0x0418, le16(&[1440, 1440, 720, 0])),
     ];
     let back = import(&hand_wmf(1440, 1440, &records)).unwrap();
-    assert!(near(back.document.artboards[0].rect, Rect::new(0.0, 0.0, 72.0, 72.0), 1e-9));
+    assert!(near(back.document.artboards[0].rect, Rect::new(0.0, 0.0, 96.0, 96.0), 1e-9));
     assert_eq!(back.warnings, vec!["1 record of kinds Kition Vector doesn't read was skipped".to_string()]);
     let p = paths(&back.document);
     assert_eq!(p.len(), 2);
     assert_eq!(fill_rgb(&p[0]), Some([0, 0, 255]));
-    assert!(near(p[0].geometric_bounds().unwrap(), Rect::new(0.0, 0.0, 72.0, 36.0), 1e-9));
+    assert!(near(p[0].geometric_bounds().unwrap(), Rect::new(0.0, 0.0, 96.0, 48.0), 1e-9));
     let st = p[0].appearance.stroke().unwrap();
-    assert!((st.width - 1.0).abs() < 1e-9 && st.cap == kition_vector_doc::LineCap::Square);
+    assert!((st.width - 20.0 / 15.0).abs() < 1e-9 && st.cap == kition_vector_doc::LineCap::Square);
     assert_eq!(fill_rgb(&p[1]), Some([0, 255, 0]), "the new brush took the freed slot");
 }
 

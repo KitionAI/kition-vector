@@ -34,7 +34,7 @@ fn a_targeted_layer_takes_transparency_appearance_and_effects() {
     let r = run(&mut s, "layer.target", json!({"id": layer.0}));
     assert_eq!(r["selected"], json!([a.0, b.0]), "the layer's art is selected");
     assert_eq!(s.doc().unwrap().selection.target, Some(layer));
-    run(&mut s, "transparency.set", json!({"opacity": 40, "blend": "multiply"}));
+    run(&mut s, "transparency.set", json!({"opacity": 0.4, "blend": "multiply"}));
     let l = node(&s, layer);
     assert!((l.opacity - 0.4).abs() < 1e-6 && l.blend == BlendMode::Multiply);
     assert_eq!(node(&s, a).opacity, 1.0, "the art keeps its own opacity");
@@ -53,7 +53,7 @@ fn a_targeted_layer_takes_transparency_appearance_and_effects() {
     run(&mut s, "select.set", json!({"ids": [a.0]}));
     assert_eq!(s.doc().unwrap().selection.target, None);
     assert_eq!(s.appearance_item(), None);
-    run(&mut s, "transparency.set", json!({"opacity": 50}));
+    run(&mut s, "transparency.set", json!({"opacity": 0.5}));
     assert!((node(&s, a).opacity - 0.5).abs() < 1e-6);
     assert!((node(&s, layer).opacity - 0.4).abs() < 1e-6);
 }
@@ -92,17 +92,17 @@ fn transfer_moves_or_copies_the_appearance() {
     run(&mut s, "paint.setFill", json!({"color": "#ff0000"}));
     run(&mut s, "appearance.addFill", json!({}));
     run(&mut s, "effect.apply", json!({"effect": "distort.twist"}));
-    run(&mut s, "transparency.set", json!({"opacity": 30, "blend": "screen"}));
+    run(&mut s, "transparency.set", json!({"opacity": 0.3, "blend": "screen"}));
     let src = node(&s, a);
     // Copy (Alt-drag): both have it.
-    run(&mut s, "appearance.transfer", json!({"source": a.0, "target": b.0, "copy": true}));
+    run(&mut s, "appearance.transfer", json!({"source": a.0, "id": b.0, "copy": true}));
     let (na, nb) = (node(&s, a), node(&s, b));
     assert_eq!(na.appearance, src.appearance);
     assert_eq!(nb.appearance, src.appearance);
     assert!((nb.opacity - 0.3).abs() < 1e-6 && nb.blend == BlendMode::Screen);
     // Move onto the layer: the source is left cleared; one undo step brings it back.
     let layer = s.doc().unwrap().doc.layers[0].id;
-    run(&mut s, "appearance.transfer", json!({"source": a.0, "target": layer.0}));
+    run(&mut s, "appearance.transfer", json!({"source": a.0, "id": layer.0}));
     let (na, nl) = (node(&s, a), node(&s, layer));
     assert_eq!(nl.appearance.items.len(), src.appearance.items.len());
     assert_eq!(nl.appearance.effects.len(), 1);
@@ -112,6 +112,6 @@ fn transfer_moves_or_copies_the_appearance() {
     run(&mut s, "edit.undo", json!({}));
     assert_eq!(node(&s, a).appearance, src.appearance);
     assert!(node(&s, layer).appearance.items.is_empty());
-    assert!(s.execute("appearance.transfer", &json!({"source": a.0, "target": a.0})).is_err());
+    assert!(s.execute("appearance.transfer", &json!({"source": a.0, "id": a.0})).is_err());
     assert!(s.execute("appearance.transfer", &json!({"source": a.0})).is_err());
 }

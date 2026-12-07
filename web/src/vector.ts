@@ -78,7 +78,7 @@ export type VectorInfo = {
   typing: Typing
 }
 
-type InspectedNode = { id?: number; name?: string; kind?: string; visible?: boolean; locked?: boolean; color?: string; template?: boolean; printable?: boolean; preview?: boolean; dimImages?: number | null; text?: string; fill?: string | null; stroke?: string | null; strokeWidth?: number; strokeOptions?: Partial<StrokeOptions> & { widthPoints?: number[][] | null }; bounds?: Bounds; children?: InspectedNode[] }
+type InspectedNode = { id?: number; name?: string; kind?: string; hidden?: boolean; locked?: boolean; color?: string; template?: boolean; printable?: boolean; preview?: boolean; dimImages?: number | null; text?: string; fill?: string | null; stroke?: string | null; strokeWidth?: number; strokeOptions?: Partial<StrokeOptions> & { widthPoints?: number[][] | null }; bounds?: Bounds; children?: InspectedNode[] }
 
 /** The stroke options of `node`, with the engine's defaults where it leaves one out. */
 function strokeOptionsOf(options: InspectedNode['strokeOptions']): StrokeOptions | null {
@@ -103,7 +103,7 @@ function nodeOf(node: InspectedNode): VectorNode {
     id: node.id ?? -1,
     name: node.name ?? '',
     kind: node.kind ?? '',
-    visible: node.visible !== false,
+    visible: node.hidden !== true,
     locked: node.locked === true,
     color: typeof node.color === 'string' ? node.color : null,
     fill: typeof node.fill === 'string' ? node.fill : null,
@@ -115,7 +115,8 @@ function nodeOf(node: InspectedNode): VectorNode {
     template: node.template === true,
     printable: node.printable !== false,
     preview: node.preview !== false,
-    dimImages: typeof node.dimImages === 'number' ? node.dimImages : null,
+    // The engine answers a ratio (0..1); the panels show percent.
+    dimImages: typeof node.dimImages === 'number' ? Math.round(node.dimImages * 100) : null,
     text: typeof node.text === 'string' ? node.text : null,
     children: (node.children ?? []).map(nodeOf),
   }
@@ -164,13 +165,14 @@ export function describe(info: KitEngineInfo): VectorInfo {
     artboards: inspected.artboards ?? [],
     objects: count(layers),
     paint: selected ? { ...paint, fill: selected.fill, stroke: selected.stroke, strokeWidth: selected.strokeWidth ?? paint.strokeWidth } : paint,
-    units: inspected.units ?? 'Points',
+    units: inspected.units ?? 'pixels',
     outlineSvgText: inspected.exportText === 'appearance',
     rasterBackground: inspected.backgroundContents === 'white' ? '#ffffff' : 'transparent',
     origin: Array.isArray(inspected.origin) && inspected.origin.length === 2 ? [Number(inspected.origin[0]) || 0, Number(inspected.origin[1]) || 0] : [0, 0],
     isolation: typeof inspected.isolation === 'number' ? inspected.isolation : null,
     toolKeys: Array.isArray(inspected.toolKeys) ? inspected.toolKeys.filter((key): key is string => typeof key === 'string') : [],
-    rotation: typeof inspected.selectionRotation === 'number' && Number.isFinite(inspected.selectionRotation) ? inspected.selectionRotation : 0,
+    // The engine answers clockwise degrees; the Transform panel shows them counter-clockwise.
+    rotation: typeof inspected.selectionRotation === 'number' && Number.isFinite(inspected.selectionRotation) ? 0 - inspected.selectionRotation : 0,
     layerRows: Array.isArray(inspected.layerRows) ? inspected.layerRows.filter((id): id is number => typeof id === 'number') : [],
     target: typeof inspected.target === 'number' ? inspected.target : null,
     history: Array.isArray(inspected.history) ? inspected.history.map(String) : [],

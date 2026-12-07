@@ -86,16 +86,16 @@ fn transform_and_again() {
 fn rotate_and_scale() {
     let mut s = session();
     let a = rect(&mut s, 0.0, 0.0, 20.0, 10.0);
-    s.execute("object.rotate", &json!({"angle": 90})).unwrap();
+    s.execute("object.rotate", &json!({"angle": -90})).unwrap();
     let b = s.doc().unwrap().doc.node(a).unwrap().geometric_bounds().unwrap();
     assert!((b.width() - 10.0).abs() < 1e-9 && (b.height() - 20.0).abs() < 1e-9);
-    s.execute("object.scale", &json!({"sx": 200})).unwrap();
+    s.execute("object.scale", &json!({"sx": 2})).unwrap();
     let b = s.doc().unwrap().doc.node(a).unwrap().geometric_bounds().unwrap();
     assert!((b.width() - 20.0).abs() < 1e-9);
     // Scale Strokes & Effects is off by default: the stroke keeps its weight
     assert_eq!(s.doc().unwrap().doc.node(a).unwrap().appearance.stroke_width(), 1.0);
     // and scales with the object when asked
-    s.execute("object.scale", &json!({"sx": 200, "strokes": true})).unwrap();
+    s.execute("object.scale", &json!({"sx": 2, "strokes": true})).unwrap();
     assert_eq!(s.doc().unwrap().doc.node(a).unwrap().appearance.stroke_width(), 2.0);
 }
 
@@ -446,7 +446,7 @@ fn direct_selection_drags_segments() {
 #[test]
 fn text_create_has_bounds() {
     let mut s = session();
-    let r = s.execute("text.add", &json!({"x": 10, "y": 50, "text": "Hello Kition Vector", "size": 24})).unwrap();
+    let r = s.execute("text.add", &json!({"x": 10, "y": 50, "text": "Hello Kition Vector", "fontSize": 24})).unwrap();
     let n = s.doc().unwrap().doc.node(NodeId(r["id"].as_u64().unwrap())).unwrap().clone();
     let b = n.geometric_bounds().unwrap();
     assert!(b.width() > 100.0, "{b:?}");
@@ -586,7 +586,7 @@ fn document_find_searches_names_kinds_and_text() {
 #[test]
 fn inspect_reports_the_paint_of_types_characters() {
     let mut s = session();
-    let id = s.execute("text.add", &json!({"x": 50, "y": 60, "text": "HI", "size": 24})).unwrap()["id"].as_u64().unwrap();
+    let id = s.execute("text.add", &json!({"x": 50, "y": 60, "text": "HI", "fontSize": 24})).unwrap()["id"].as_u64().unwrap();
     s.execute("paint.setFill", &json!({"color": "#ff0000", "ids": [id]})).unwrap();
     let node = |s: &mut Session| {
         let v = s.execute("file.inspect", &json!({})).unwrap();
@@ -742,7 +742,7 @@ fn object_mosaic_tiles_follow_the_image_colours() {
     s.execute("paint.setFill", &json!({"color": "#0000ff", "ids": [b.0]})).unwrap();
     s.execute("paint.setStroke", &json!({"none": true, "ids": [b.0]})).unwrap();
     s.execute("select.set", &json!({"ids": [a.0, b.0]})).unwrap();
-    s.execute("object.rasterize", &json!({"ppi": 72})).unwrap();
+    s.execute("object.rasterize", &json!({"ppi": 96})).unwrap();
     let r = s.execute("object.addObjectMosaic", &json!({"columns": 2, "rows": 1, "spacingX": 4, "deleteRaster": true})).unwrap();
     assert_eq!(r["tiles"], json!(2));
     let st = s.doc().unwrap();
@@ -939,13 +939,13 @@ fn new_layers_and_sublayers_are_numbered_together() {
 #[test]
 fn given_targets_are_used_as_given_and_range_style_takes_the_selected_type() {
     let mut s = session();
-    let first = s.execute("text.add", &json!({"x": 10, "y": 60, "text": "first", "size": 30})).unwrap()["id"].clone();
-    s.execute("text.add", &json!({"x": 10, "y": 140, "text": "second", "size": 30})).unwrap();
+    let first = s.execute("text.add", &json!({"x": 10, "y": 60, "text": "first", "fontSize": 30})).unwrap()["id"].clone();
+    s.execute("text.add", &json!({"x": 10, "y": 140, "text": "second", "fontSize": 30})).unwrap();
     for bad in [
-        json!({"id": "$1.id", "size": 60}),
-        json!({"id": 2.5, "size": 60}),
-        json!({"ids": [first.clone(), "$1.id"], "size": 60}),
-        json!({"ids": 3, "size": 60}),
+        json!({"id": "$1.id", "fontSize": 60}),
+        json!({"id": 2.5, "fontSize": 60}),
+        json!({"ids": [first.clone(), "$1.id"], "fontSize": 60}),
+        json!({"ids": 3, "fontSize": 60}),
     ] {
         assert!(s.execute("text.setStyle", &bad).is_err(), "{bad}");
     }
@@ -954,11 +954,11 @@ fn given_targets_are_used_as_given_and_range_style_takes_the_selected_type() {
     assert!(s.execute("effect.apply", &json!({"id": "stylize.dropShadow"})).is_ok());
     assert_eq!(s.doc().unwrap().selection.objects, sel);
     // The selected type object (the second) is styled when no id is given.
-    let r = s.execute("text.setRangeStyle", &json!({"start": 0, "end": 3, "style": "Bold"})).unwrap();
+    let r = s.execute("text.setRangeStyle", &json!({"start": 0, "end": 3, "fontStyle": "Bold"})).unwrap();
     assert_ne!(r["id"], first);
     s.execute("edit.selectAll", &json!({})).unwrap();
-    assert!(s.execute("text.setRangeStyle", &json!({"start": 0, "end": 3, "size": 40})).is_err(), "two type objects: which one?");
-    assert!(s.execute("text.setRangeStyle", &json!({"id": "two", "size": 40})).is_err());
+    assert!(s.execute("text.setRangeStyle", &json!({"start": 0, "end": 3, "fontSize": 40})).is_err(), "two type objects: which one?");
+    assert!(s.execute("text.setRangeStyle", &json!({"id": "two", "fontSize": 40})).is_err());
 }
 
 #[test]

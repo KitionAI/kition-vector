@@ -70,7 +70,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Missing Fonts",
             [],
             None,
-            "{} → {fonts: [{family, style, status: missing|substitute, resolved: {family, style}}] (sorted by name; at most 1000), count, fontsNextToDocument?} the fonts the active document's type uses, in its layers and its symbols, that aren't available as named: missing (the family is unknown and the fallback family stands in) or substitute (the family is there but not the style; resolved names the stand-in), as text.fonts says. CSS generic families such as sans-serif and names longer than 256 bytes are left out. fontsNextToDocument: the Fonts folder next to the saved document (File › Package writes it), when there is one and a search may start there (not in another app's folders, such as a mail app's attachments)",
+            "{} → {fonts: [{fontFamily, fontStyle, status: missing|substitute, resolved: {fontFamily, fontStyle}}] (sorted by name; at most 1000), count, fontsNextToDocument?} the fonts the active document's type uses, in its layers and its symbols, that aren't available as named: missing (the family is unknown and the fallback family stands in) or substitute (the family is there but not the style; resolved names the stand-in), as text.fonts says. CSS generic families such as sans-serif and names longer than 256 bytes are left out. fontsNextToDocument: the Fonts folder next to the saved document (File › Package writes it), when there is one and a search may start there (not in another app's folders, such as a mail app's attachments)",
             has_doc,
             missing
         ),
@@ -79,7 +79,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Find Font Files",
             [],
             None,
-            "{folder?: an absolute path, fonts?: [{family, style?}] (1 to 1000; default: the active document's missing fonts, as text.missingFonts lists them), maxSeconds?: 60 (1 to 600), stop?: false (true: stop the last search)} with folder: look in it and its subfolders for font files that make the fonts available, on separate threads, and answer at once (state: searching); without folder: the last search's state, with the files found so far. A search reads the table directories and the name, fvar and OS/2 tables of .ttf, .otf, .ttc and .otc files of at most 256 MB and, on macOS, of suitcase fonts (files without an extension or with .suit, whose fonts are in a resource fork of at most 8 MB), and lists a file for a font when the file, added with text.addFontFiles, makes the font resolve exactly as text.fonts resolves it; fonts that resolve exactly already are left out. It doesn't enter app packages, folders named Program Files (also x86 and Arm), ProgramData, $Recycle.Bin or System Volume Information, the system's folders at the root of a volume, the Shared and Public folders in Users, a home folder's Library, AppData, Applications, snap and dot folders, a Library folder's app data folders or the folders the environment names for apps' data, and a search of a folder inside one of them fails; the walk also skips other hidden folders, folders whose contents are in the cloud and folders more than 64 levels deep, and follows no links (a picked path is resolved through its links); none on the web → {id (absent while idle), state: idle|searching|done|stopped|failed, folder?, fonts: [{family, style, status, files: [paths]}], searched?: {folders, files, fontFiles}, skipped?, unreadable?, stopped?: stop|time|limit, error?, seconds?}",
+            "{folder?: an absolute path, fonts?: [{fontFamily, fontStyle?}] (1 to 1000; default: the active document's missing fonts, as text.missingFonts lists them), timeLimit?: 60000 (integer ms, 1000 to 600000), stop?: false (true: stop the last search)} with folder: look in it and its subfolders for font files that make the fonts available, on separate threads, and answer at once (state: searching); without folder: the last search's state, with the files found so far. A search reads the table directories and the name, fvar and OS/2 tables of .ttf, .otf, .ttc and .otc files of at most 256 MB and, on macOS, of suitcase fonts (files without an extension or with .suit, whose fonts are in a resource fork of at most 8 MB), and lists a file for a font when the file, added with text.addFontFiles, makes the font resolve exactly as text.fonts resolves it; fonts that resolve exactly already are left out. It doesn't enter app packages, folders named Program Files (also x86 and Arm), ProgramData, $Recycle.Bin or System Volume Information, the system's folders at the root of a volume, the Shared and Public folders in Users, a home folder's Library, AppData, Applications, snap and dot folders, a Library folder's app data folders or the folders the environment names for apps' data, and a search of a folder inside one of them fails; the walk also skips other hidden folders, folders whose contents are in the cloud and folders more than 64 levels deep, and follows no links (a picked path is resolved through its links); none on the web → {id (absent while idle), state: idle|searching|done|stopped|failed, folder?, fonts: [{fontFamily, fontStyle, status, files: [paths]}], searched?: {folders, files, fontFiles}, skipped?, unreadable?, stopped?: stop|time|limit, error?, duration?: integer ms}",
             always,
             find
         ),
@@ -138,8 +138,8 @@ pub fn missing_fonts_of(st: &DocState, rules: Option<&findfiles::Rules>) -> Valu
         .into_iter()
         .map(|m| {
             json!({
-                "family": m.family, "style": m.style, "status": m.status.as_str(),
-                "resolved": m.resolved.map(|(family, style)| json!({ "family": family, "style": style })),
+                "fontFamily": m.family, "fontStyle": m.style, "status": m.status.as_str(),
+                "resolved": m.resolved.map(|(family, style)| json!({ "fontFamily": family, "fontStyle": style })),
             })
         })
         .collect();
@@ -213,8 +213,8 @@ fn font_list(v: &Value) -> Option<Vec<(String, String)>> {
     let list = v.as_array().filter(|a| (1..=MAX_FONTS).contains(&a.len()))?;
     list.iter()
         .map(|f| {
-            let family = f.get("family")?.as_str().filter(|s| !s.trim().is_empty() && s.len() <= MAX_NAME)?;
-            let style = match f.get("style") {
+            let family = f.get("fontFamily")?.as_str().filter(|s| !s.trim().is_empty() && s.len() <= MAX_NAME)?;
+            let style = match f.get("fontStyle") {
                 None | Some(Value::Null) => "Regular",
                 Some(s) => s.as_str().filter(|s| s.len() <= MAX_NAME)?,
             };
@@ -239,9 +239,10 @@ fn find(s: &mut Session, p: &Value) -> Result<Value> {
     }
     let given = match p.get("fonts") {
         None | Some(Value::Null) => None,
-        Some(v) => Some(font_list(v).ok_or_else(|| bad(C, "each of `fonts` is {family, style?}; 1 to 1000 of them"))?),
+        Some(v) => Some(font_list(v).ok_or_else(|| bad(C, "each of `fonts` is {fontFamily, fontStyle?}; 1 to 1000 of them"))?),
     };
-    let seconds = p.get("maxSeconds").and_then(Value::as_f64).filter(|x| x.is_finite()).unwrap_or(60.0).clamp(1.0, 600.0);
+    // `timeLimit` is integer milliseconds.
+    let seconds = p.get("timeLimit").and_then(Value::as_f64).filter(|x| x.is_finite()).map_or(60.0, |ms| ms / 1000.0).clamp(1.0, 600.0);
     // Only checked here: the folder is read on a walker thread.
     let folder = folder
         .as_str()
@@ -298,14 +299,14 @@ fn state(s: &Session) -> Value {
         .zip(files)
         .map(|(font, mut files)| {
             files.sort();
-            json!({ "family": font.family, "style": font.style, "status": font.status.as_str(), "files": files })
+            json!({ "fontFamily": font.family, "fontStyle": font.style, "status": font.status.as_str(), "files": files })
         })
         .collect();
     let folder = if p.folder.as_os_str().is_empty() { f.folder.clone() } else { p.folder.to_string_lossy().into_owned() };
     let mut out = json!({
         "id": f.id, "state": p.state(), "folder": folder, "fonts": fonts,
         "searched": { "folders": p.folders, "files": p.files, "fontFiles": p.read },
-        "skipped": p.skipped, "unreadable": p.unreadable, "seconds": (p.seconds * 10.0).round() / 10.0,
+        "skipped": p.skipped, "unreadable": p.unreadable, "duration": (p.seconds * 1000.0).round() as i64,
     });
     if let Some(why) = p.stopped() {
         out["stopped"] = json!(why);

@@ -33,8 +33,10 @@ fn pdf(d: &Document, v: serde_json::Value) -> Vec<u8> {
 }
 
 /// Page 1's box `which` (PDF space: y up).
+/// Page box `which`, read in points, in the drawing's pixels (0.75 pt each).
 fn page_box(bytes: &[u8], which: CropTo) -> Rect {
-    info(bytes, None).unwrap().pages[0].boxes.iter().find(|(c, _)| *c == which).unwrap().1
+    let r = info(bytes, None).unwrap().pages[0].boxes.iter().find(|(c, _)| *c == which).unwrap().1;
+    Rect::new(r.x0 / 0.75, r.y0 / 0.75, r.x1 / 0.75, r.y1 / 0.75)
 }
 
 /// The bounds of every path of `d` painted with a paint `pick` accepts.
@@ -75,7 +77,7 @@ fn bleed_grows_the_media_box_around_the_trim_box() {
     // A document bleed read from a file is kept in range.
     nine.setup.bleed = [f64::NAN, -3.0, 1e9, 2.0];
     let b = pdf(&nine, json!({"bleed": {"useDocument": true}}));
-    assert_eq!(page_box(&b, CropTo::Media), Rect::new(0.0, 0.0, 274.0, 100.0));
+    assert_eq!(page_box(&b, CropTo::Media), Rect::new(0.0, 0.0, 298.0, 100.0));
     // Uneven bleed (PDF space is y up: the bottom bleed is below the trim box).
     let bytes = pdf(&d, json!({"bleed": {"top": 4, "bottom": 2, "left": 3, "right": 1}}));
     assert_eq!(page_box(&bytes, CropTo::Media), Rect::new(0.0, 0.0, 204.0, 106.0));

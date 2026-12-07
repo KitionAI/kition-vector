@@ -22,9 +22,9 @@ const C: &str = "file.exportForScreens";
 /// How big a raster row's files are.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum ScreenSize {
-    /// Pixels per point (`2x`).
+    /// Image pixels per drawing pixel (`2x`).
     Scale(f64),
-    /// Pixels per inch, stored in the file (`144ppi`: twice 72, so `2x`).
+    /// Pixels per inch, stored in the file (`192ppi`: twice 96, so `2x`).
     Ppi(f64),
     /// The width in pixels; the height follows the artboard's proportions (`100w`).
     Width(f64),
@@ -73,12 +73,12 @@ impl ScreenSize {
     fn factor(self) -> Option<f64> {
         match self {
             Self::Scale(s) => Some(s),
-            Self::Ppi(p) => Some(p / 72.0),
+            Self::Ppi(p) => Some(p / kition_vector_doc::PX_PER_IN),
             Self::Width(_) | Self::Height(_) => None,
         }
     }
 
-    /// Pixels per point for `region`.
+    /// Image pixels per drawing pixel for `region`.
     fn scale_for(self, region: Rect) -> Result<f64> {
         let per = |px: f64, pt: f64| (pt > 0.0).then(|| px / pt).ok_or_else(|| bad(C, "an empty artboard has no width or height to scale to"));
         match self {

@@ -93,6 +93,16 @@ pub fn flare_params(o: &Value, c: Point) -> Value {
     for (key, default, ..) in FLARE_OPTIONS {
         v[key] = o.get(key).cloned().unwrap_or_else(|| option_json(key, default));
     }
+    // The options give percentages and a counter-clockwise direction; `shape.flare` takes ratios
+    // and a clockwise one.
+    for key in ["opacity", "brightness", "growth", "fuzziness", "longest", "rayFuzziness", "largest"] {
+        if let Some(x) = v[key].as_f64() {
+            v[key] = json!(x / 100.0);
+        }
+    }
+    if let Some(a) = v["direction"].as_f64() {
+        v["direction"] = json!(0.0 - a);
+    }
     for (on, key) in [("raysOn", "rays"), ("ringsOn", "rings")] {
         if o.get(on).and_then(Value::as_bool) == Some(false) {
             v[key] = json!(0);
@@ -407,7 +417,7 @@ impl GraphTool {
             d = Vec2::new(k * d.x.signum(), k * d.y.signum());
         }
         let r = if m.alt { kition_vector_geom::Rect::from_points(s - d, s + d) } else { kition_vector_geom::Rect::from_points(s, s + d) };
-        json!({ "type": self.kind(), "x": r.x0, "y": r.y0, "width": r.width().max(1.0), "height": r.height().max(1.0) })
+        json!({ "kind": self.kind(), "x": r.x0, "y": r.y0, "width": r.width().max(1.0), "height": r.height().max(1.0) })
     }
 }
 
@@ -447,7 +457,7 @@ impl Tool for GraphTool {
                         Action::Dialog("graphData".into(), json!({})),
                     ]
                 } else {
-                    vec![Action::Dialog("graph".into(), json!({ "x": s.x, "y": s.y, "type": self.kind() }))]
+                    vec![Action::Dialog("graph".into(), json!({ "x": s.x, "y": s.y, "kind": self.kind() }))]
                 }
             }
             _ => vec![],

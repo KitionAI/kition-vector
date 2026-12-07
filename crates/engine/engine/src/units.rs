@@ -39,7 +39,7 @@ impl Measure {
     }
 }
 
-/// The unit a Units preference value names (points when it names none).
+/// The unit a Units preference value names (pixels when it names none).
 fn pref_unit(value: &str) -> Unit {
     Unit::named(value).unwrap_or_default()
 }

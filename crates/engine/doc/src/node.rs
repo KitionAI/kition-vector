@@ -107,9 +107,12 @@ impl LayerColor {
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum LiveShape {
     Rectangle {
-        /// Untransformed width/height. Transforms fold their scale into these (see
-        /// [`LiveShape::transform`]), so they are document lengths unless `xf` shears.
+        /// Untransformed width/height (stored as `width`, `height`). Transforms fold their scale
+        /// into these (see [`LiveShape::transform`]), so they are document lengths unless `xf`
+        /// shears.
+        #[serde(rename = "width")]
         w: f64,
+        #[serde(rename = "height")]
         h: f64,
         /// Corner radii: top-left, top-right, bottom-right, bottom-left. In the same units as
         /// `w`/`h`: the corners are circular arcs in the document whenever `xf` doesn't scale.
@@ -123,9 +126,13 @@ pub enum LiveShape {
         xf: Affine,
     },
     Ellipse {
+        #[serde(rename = "width")]
         w: f64,
+        #[serde(rename = "height")]
         h: f64,
-        /// Pie start/end angles in degrees (0/360 = full ellipse).
+        /// Pie start/end angles in degrees, counter-clockwise (0/360 = full ellipse); stored
+        /// clockwise ([`crate::stored::pie`]).
+        #[serde(default = "crate::stored::pie::whole", with = "crate::stored::pie", skip_serializing_if = "crate::stored::pie::is_whole")]
         pie: (f64, f64),
         xf: Affine,
     },
@@ -530,7 +537,7 @@ pub struct Node {
     pub id: NodeId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
-    #[serde(default = "yes", skip_serializing_if = "crate::skip::is_true")]
+    #[serde(rename = "hidden", default = "yes", with = "crate::stored::hidden", skip_serializing_if = "crate::skip::is_true")]
     pub visible: bool,
     #[serde(default, skip_serializing_if = "crate::skip::is_default")]
     pub locked: bool,
@@ -588,7 +595,7 @@ pub struct Node {
     /// The angle of the object's own axes, counter-clockwise degrees (0: square to the page): its
     /// bounding box and handles stand at this angle. Transforms turn it with the object (see
     /// [`crate::orient`]); Reset Bounding Box sets it back to 0.
-    #[serde(default, skip_serializing_if = "crate::skip::is_default")]
+    #[serde(default, with = "crate::stored::clockwise", skip_serializing_if = "crate::skip::is_default")]
     pub bbox_angle: f64,
     /// Object › Perspective: the perspective grid plane the object is attached to.
     #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useKitEditor } from '@kition/sdk/editor'
 import { DialogFrame } from './DialogFrame'
 import { CheckRow, ChoiceRow, NumberRow } from './controls'
-import { fromPoints, toPoints, unitAbbreviation, unitDecimals, UNITS } from './units'
+import { fromPixels, toPixels, unitAbbreviation, unitDecimals, unitKey, UNITS } from './units'
 
 /** What `file.setup {}` answers: the document's setup (lengths in points). */
 export type DocumentSetup = {
@@ -30,7 +30,7 @@ const SIDES = ['top', 'bottom', 'left', 'right'] as const
  */
 export function DocumentSetupDialog({ setup, title, onClose }: { setup: DocumentSetup; title: string; onClose: () => void }) {
   const { t } = useKitEditor()
-  const [units, setUnits] = useState(setup.units ?? 'Points')
+  const [units, setUnits] = useState(unitKey(setup.units ?? 'pixels'))
   const [bleed, setBleed] = useState<number[]>(() => SIDES.map((_, index) => setup.bleed?.[index] ?? 0))
   const [gridSize, setGridSize] = useState(setup.gridSize ?? 'medium')
   const [gridColors, setGridColors] = useState(setup.gridColorsName ?? 'Light')
@@ -53,12 +53,12 @@ export function DocumentSetupDialog({ setup, title, onClose }: { setup: Document
           <NumberRow
             key={side}
             label={t(`dialog.bleed.${side}`)}
-            value={fromPoints(bleed[index] ?? 0, units)}
+            value={fromPixels(bleed[index] ?? 0, units)}
             min={0}
-            max={fromPoints(72, units)}
+            max={fromPixels(96, units)}
             decimals={unitDecimals(units)}
             unit={unit}
-            onChange={(next) => setBleed((current) => current.map((value, at) => (at === index ? Math.min(72, Math.max(0, toPoints(next ?? 0, units))) : value)))}
+            onChange={(next) => setBleed((current) => current.map((value, at) => (at === index ? Math.min(96, Math.max(0, toPixels(next ?? 0, units))) : value)))}
             testId={`vector-dialog-bleed-${side}`}
           />
         ))}

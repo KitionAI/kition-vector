@@ -920,7 +920,7 @@ fn shape_builder_merges_rosette_rings_cleanly() {
         let id =
             s.execute("shape.ellipse", &json!({"x": c[0] - 60.0, "y": c[1] - 172.0, "width": 120, "height": 324})).unwrap()["id"].as_u64().unwrap();
         s.execute("select.set", &json!({"ids": [id]})).unwrap();
-        s.execute("object.rotate", &json!({"angle": 45.0 * f64::from(k), "origin": c})).unwrap();
+        s.execute("object.rotate", &json!({"angle": -(45.0 * f64::from(k)), "origin": c})).unwrap();
         petals.push(id);
     }
     s.execute("select.set", &json!({"ids": petals})).unwrap();

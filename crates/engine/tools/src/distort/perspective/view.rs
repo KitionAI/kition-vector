@@ -79,7 +79,7 @@ impl PerspectiveGrid {
     pub fn ruler_overlays(&self, tol: f64) -> Vec<Overlay> {
         let Some(h) = self.homography(Plane::Left) else { return vec![] };
         let unit = Unit::named(&self.units).unwrap_or_default();
-        let ratio = unit.points() * self.scale[0] / self.scale[1];
+        let ratio = unit.px() * self.scale[0] / self.scale[1];
         let color = [0x40, 0x40, 0x40];
         let mut out = vec![];
         let (Some(o), Some(top)) = (h.apply(Point::ZERO), h.apply(Point::new(0.0, self.height))) else { return out };
@@ -95,7 +95,7 @@ impl PerspectiveGrid {
             let long = i % every == 0;
             out.push(Overlay::Line { a: p, b: p + Vec2::new(if long { -2.0 * tick } else { -tick }, 0.0), color, dashed: false });
             if long {
-                let text = format!("{} {}", unit.number(unit.to_pt(v / ratio)), unit.suffix());
+                let text = format!("{} {}", unit.number(unit.to_px(v / ratio)), unit.suffix());
                 out.push(Overlay::Label { p: p + Vec2::new(-2.0 * tick, 0.0), text, color });
             }
         }

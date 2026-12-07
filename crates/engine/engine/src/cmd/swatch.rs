@@ -1,6 +1,6 @@
 //! The Swatches panel: new, delete and duplicate swatches, colour groups and sorting.
 
-use kition_vector_color::{Color, Paint, Swatch, SwatchGroup, tint_percent};
+use kition_vector_color::{Color, Paint, Swatch, SwatchGroup};
 use kition_vector_doc::pattern::pattern_paint;
 use kition_vector_doc::swatches::{LinkFn, color_name, node_colors};
 use kition_vector_doc::{Document, NodeId};
@@ -17,7 +17,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "New Swatch",
             ["Window", "Swatches"],
             None,
-            "{name?, color? | colors?: [colour] (one swatch each, in one undo step) | swatch? | gradient? | pattern?: name (default: the current fill), tint?: 0..100 (% of the global or spot `swatch`, or of the one the current fill links to), mode?: \"gray\"|\"rgb\"|\"hsb\"|\"lab\"|\"cmyk\"|\"web\" (convert the colour; lab: CIE L*a*b*, how spot colours are usually defined), global?, spot? (a spot colour, always global), group?: colour group name (solid colours only; default: ungrouped)} save a colour, gradient or pattern as a swatch. A tint of a global or spot colour (below 100%, without mode, global or spot) becomes a tint swatch, \"Name 40%\", linked to its base: it follows edits to the base and applies as that tint of it. Names are unique (\"Sky 2\"); a colour's default name is its values (\"C=10 M=20 Y=30 K=0\", \"R=255 G=128 B=0\", \"Gray K=40\", \"L=55 a=60 b=40\") → {name, names: [every new swatch]}",
+            "{name?, color? | colors?: [colour] (one swatch each, in one undo step) | swatch? | gradient? | pattern?: name (default: the current fill), tint?: 0..1 (of the global or spot `swatch`, or of the one the current fill links to), mode?: \"gray\"|\"rgb\"|\"hsb\"|\"lab\"|\"cmyk\"|\"web\" (convert the colour; lab: CIE L*a*b*, how spot colours are usually defined), global?, spot? (a spot colour, always global), group?: colour group name (solid colours only; default: ungrouped)} save a colour, gradient or pattern as a swatch. A tint of a global or spot colour (below 100%, without mode, global or spot) becomes a tint swatch, \"Name 40%\", linked to its base: it follows edits to the base and applies as that tint of it. Names are unique (\"Sky 2\"); a colour's default name is its values (\"C=10 M=20 Y=30 K=0\", \"R=255 G=128 B=0\", \"Gray K=40\", \"L=55 a=60 b=40\") → {name, names: [every new swatch]}",
             has_doc,
             swatch_new
         ),
@@ -55,7 +55,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Swatches",
             [],
             None,
-            "{group?: name (only that colour group's swatches)} → {swatches: [{name, kind: \"none\"|\"color\"|\"gradient\"|\"pattern\", group, global, spot, color?, hex?, tintOf?: base swatch of a tint swatch, tint?: its %, gradient?: linear|radial|freeform, angle?, stops?: [{offset, color, hex, opacity, midpoint}] (a gradient's), pattern?}] (the built-in [Registration] after None: it prints on every plate and can't be edited, moved or deleted), groups: [{name, swatches: [names]}]}",
+            "{group?: name (only that colour group's swatches)} → {swatches: [{name, kind: \"none\"|\"color\"|\"gradient\"|\"pattern\", group, global, spot, color?, hex?, tintOf?: base swatch of a tint swatch, tint?: its ratio (0..1), gradient?: linear|radial|freeform, angle?, stops?: [{offset, color, hex, opacity, midpoint}] (a gradient's), pattern?}] (the built-in [Registration] after None: it prints on every plate and can't be edited, moved or deleted), groups: [{name, swatches: [names]}]}",
             has_doc,
             swatch_list
         ),
@@ -578,14 +578,14 @@ pub(super) fn swatch_json(sw: &Swatch, group: Option<&str>) -> Value {
             v["hex"] = json!(color.to_hex());
             if let Some(base) = swatch {
                 v["tintOf"] = json!(base);
-                v["tint"] = json!(tint_percent(*tint));
+                v["tint"] = json!((f64::from(*tint) * 1000.0).round() / 1000.0);
             }
         }
         Paint::Gradient(g) => {
             v["kind"] = json!("gradient");
             v["gradient"] = json!(g.gradient.kind.label().to_lowercase());
             // Its stops and angle, so a panel draws the swatch as the gradient it is.
-            v["angle"] = json!(g.angle);
+            v["angle"] = json!(0.0 - g.angle);
             v["stops"] = g
                 .gradient
                 .stops

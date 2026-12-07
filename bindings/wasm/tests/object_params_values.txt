@@ -4,8 +4,8 @@ appearance.moveItem	from	an appearance item (fill, stroke) inside the target; th
 appearance.moveItem	to	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 appearance.setActiveItem	index	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 appearance.setItem	index	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
-appearance.setItem	opacity	a value, no object: an opacity percentage
-appearance.setItem	tint	a value, no object: a tint percentage
+appearance.setItem	opacity	a value, no object: an opacity ratio
+appearance.setItem	tint	a value, no object: a tint ratio
 artboard.rearrange	columns	a value, no object: a count of columns
 attribute.info	item	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 charStyle.apply	end	a value, no object: a byte offset in the text to end at
@@ -20,9 +20,9 @@ clipboard.importText	artboard	an artboard a command that changes no drawing cont
 color.harmony	amount	a value, no object: an amount
 color.harmony	steps	a value, no object: a count of steps
 edit.colors.adjustBalance	gray	a value, no object: a grey level
-edit.colors.adjustBalance	k	a value, no object: a black percentage
-edit.colors.adjustBalance	tint	a value, no object: a tint percentage
-edit.colors.overprintBlack	percentage	a value, no object: a percentage
+edit.colors.adjustBalance	k	a value, no object: a black ratio
+edit.colors.adjustBalance	tint	a value, no object: a tint ratio
+edit.colors.overprintBlack	percentage	a value, no object: a ratio
 edit.colors.saturate	intensity	a value, no object: an effect strength
 effect.apply	item	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 effect.duplicate	index	a position inside the target object's own geometry or paint, held by the target's premise (effects (0-based, list chosen by item))
@@ -41,16 +41,16 @@ file.close	index	an open document tab, not drawing content
 file.export	colors	a value, no object: a colour count
 file.export	decimals	a value, no object: a count of decimal places
 file.export	depth	a value, no object: a bit depth or nesting depth
-file.export	ditherAmount	a value, no object: a dither percentage
+file.export	ditherAmount	a value, no object: a dither ratio
 file.export	level	a value, no object: a PostScript or compression level
 file.export	quality	a value, no object: a JPEG or WebP quality
 file.export	scans	a value, no object: a count of scans
 file.exportForWeb	colors	a value, no object: a colour count
-file.exportForWeb	ditherAmount	a value, no object: a dither percentage
+file.exportForWeb	ditherAmount	a value, no object: a dither ratio
 file.exportForWeb	lossy	a value, no object: a lossy amount
-file.exportForWeb	percent	a value, no object: a percentage
+file.exportForWeb	scale	a value, no object: a ratio
 file.exportForWeb	quality	a value, no object: a JPEG quality
-file.exportForWeb	webSnap	a value, no object: a percentage
+file.exportForWeb	webSnap	a value, no object: a ratio
 file.exportForWeb.preview	slice	a slice's number in the export layout, read by a command that writes nothing
 file.find	limit	a value, no object: a count of matches
 file.inspect	childLimit	a value, no object: a count of children shown
@@ -60,7 +60,7 @@ file.new	artboards	a value, no object: read as a number
 file.new	rasterEffectsPpi	a value, no object: a resolution
 file.node	childLimit	a value, no object: a count of children shown
 file.node	depth	a value, no object: a bit depth or nesting depth
-file.pdfSettings	advanced.fontSubsetPercent	a value, no object: a percentage
+file.pdfSettings	advanced.fontSubset	a value, no object: a ratio
 file.pdfSettings	compression.gray.abovePpi	a value, no object: a resolution
 file.pdfSettings	compression.gray.ppi	a value, no object: a resolution
 file.pdfSettings	compression.mono.abovePpi	a value, no object: a resolution
@@ -93,8 +93,8 @@ guide.setLayer	index	a ruler guide: guides are the drawing's settings, held by t
 image.info	page	a page of the linked file being read, not drawing content
 layer.setProps	color	a layer colour preset (0..26), no object
 library.addGroup	items[].item	an item of a user library (its graphic number or name), not drawing content
-livePaint.fill	tint	a value, no object: a tint percentage
-livePaint.strokeEdge	tint	a value, no object: a tint percentage
+livePaint.fill	tint	a value, no object: a tint ratio
+livePaint.strokeEdge	tint	a value, no object: a tint ratio
 magicWand.set	fillTolerance	a value, no object: a colour tolerance
 magicWand.set	strokeTolerance	a value, no object: a colour tolerance
 object.addObjectMosaic	columns	a value, no object: a count of columns
@@ -138,13 +138,13 @@ object.repeat.radial	instances	a value, no object: a count of instances
 object.setBounds	reference	a position inside the target object's own geometry or paint, held by the target's premise (9-point reference grid (0-based 0..8, default 4 = cent)
 object.setLiveShape	sides	a value, no object: a count of sides
 object.setOverprint	item	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
-object.setProps	opacity	a value, no object: an opacity percentage
+object.setProps	opacity	a value, no object: an opacity ratio
 object.slice.divide	columns	a value, no object: a count of columns
 object.slice.divide	rows	a value, no object: a count of rows
 object.transformEach	reference	a position inside the target object's own geometry or paint, held by the target's premise (9-point reference grid (0-based 0..8, 4 = centre))
 object.transformEach	seed	a value, no object: a random seed
 paint.editGradient	item	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
-paint.editGradient	stops[].tint	a value, no object: a tint percentage
+paint.editGradient	stops[].tint	a value, no object: a tint ratio
 paint.freeform.addLine	item	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 paint.freeform.addLine	points	a position inside the target object's own geometry or paint, held by the target's premise (freeform gradient points (0-based))
 paint.freeform.addPoint	item	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
@@ -157,14 +157,14 @@ paint.freeform.splitLine	item	an appearance item (fill, stroke) inside the targe
 paint.freeform.splitLine	line	a position inside the target object's own geometry or paint, held by the target's premise (freeform gradient lines (0-based))
 paint.freeform.splitLine	segment	a position inside the target object's own geometry or paint, held by the target's premise (points along that line (0-based; segment k = point k t)
 paint.sampleColor	stop	a position inside the target object's own geometry or paint, held by the target's premise (gradient stops (0-based) of the gradient behind the pr)
-paint.setFill	gradient.stops[].tint	a value, no object: a tint percentage
+paint.setFill	gradient.stops[].tint	a value, no object: a tint ratio
 paint.setFill	item	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
-paint.setFill	tint	a value, no object: a tint percentage
+paint.setFill	tint	a value, no object: a tint ratio
 paint.setGradientGeom	index	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 paint.setGradientGeom	item	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
-paint.setStroke	gradient.stops[].tint	a value, no object: a tint percentage
+paint.setStroke	gradient.stops[].tint	a value, no object: a tint ratio
 paint.setStroke	item	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
-paint.setStroke	tint	a value, no object: a tint percentage
+paint.setStroke	tint	a value, no object: a tint ratio
 paraStyle.apply	end	a value, no object: a byte offset in the text to end at
 paraStyle.apply	start	a value, no object: a byte offset in the text to start from
 path.convertAnchor	anchor	a position inside the target object's own geometry or paint, held by the target's premise (anchors of subpath (0-based, required))
@@ -217,14 +217,14 @@ stroke.setAdvanced	item	an appearance item (fill, stroke) inside the target; the
 stroke.widthPoint.copy	index	a position inside the target object's own geometry or paint, held by the target's premise (width points of topmost stroke profile (0-based, requi)
 stroke.widthPoint.set	index	a position inside the target object's own geometry or paint, held by the target's premise (width points of the topmost stroke's width profile (0-)
 swatch.move	to	a destination position in the panel list the moved entries are named in by name
-swatch.new	tint	a value, no object: a tint percentage
+swatch.new	tint	a value, no object: a tint ratio
 symbol.adjust	intensity	a value, no object: an effect strength
 symbol.adjust	radius	a value, no object: a distance
 symbol.spray	density	a value, no object: a density
 symbol.spray	radius	a value, no object: a distance
 symbol.spray	scale	a value, no object: a scale factor
 text.areaOptions	columns	a value, no object: a count of columns
-text.areaOptions	fitMinPercent	a value, no object: a percentage
+text.areaOptions	fitMinScale	a value, no object: a ratio
 text.areaOptions	rows	a value, no object: a count of rows
 text.editRange	end	a value, no object: a number to end at
 text.editRange	start	a value, no object: a page or number to start from
@@ -245,4 +245,4 @@ text.tabs.get	start	a value, no object: a page or number to start from
 text.tabs.set	end	a value, no object: a number to end at
 text.tabs.set	start	a value, no object: a page or number to start from
 transparency.set	item	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
-transparency.set	opacity	a value, no object: an opacity percentage
+transparency.set	opacity	a value, no object: an opacity ratio

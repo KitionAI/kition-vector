@@ -30,7 +30,7 @@ export function StrokeSection({ info }: { info: VectorInfo }) {
         <PanelNumber
           label={t('strokeWeight')}
           value={info.paint.strokeWidth}
-          unit="pt"
+          unit="px"
           decimals={3}
           min={0}
           max={1000}

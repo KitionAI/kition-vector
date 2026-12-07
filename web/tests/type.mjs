@@ -180,7 +180,7 @@ try {
   await kit.getByTestId('vector-control-size').press('Enter')
   await until(async () => (await runs(id)).length === 2)
   const sized = await runs(id)
-  step('a size set with "world" selected sizes "world" only', sized.length === 2 && sized[0].text === 'Hello ' && sized[1].text === 'world' && sized[1].style.size === 36 && sized[0].style.size !== 36, JSON.stringify(sized.map((r) => [r.text, r.style.size])))
+  step('a size set with "world" selected sizes "world" only', sized.length === 2 && sized[0].text === 'Hello ' && sized[1].text === 'world' && sized[1].style.fontSize === 36 && sized[0].style.fontSize !== 36, JSON.stringify(sized.map((r) => [r.text, r.style.size])))
   await kit.getByTestId('vector-fill').fill('#e03131')
   const red = (run) => Math.abs((run?.style.fill?.color?.r ?? 0) - 0xe0 / 255) < 0.01 && Math.abs((run?.style.fill?.color?.g ?? 1) - 0x31 / 255) < 0.01
   await until(async () => (await runs(id)).some(red))
@@ -326,7 +326,7 @@ try {
   await page.keyboard.type('Big')
   const big = (await typing()).editing
   await until(async () => (await textOf(big)) === 'Big')
-  step('with nothing selected the size sets what new type is set in (30 pt)', (await runs(big))[0]?.style.size === 30, JSON.stringify((await runs(big))[0]?.style))
+  step('with nothing selected the size sets what new type is set in (30 pt)', (await runs(big))[0]?.style.fontSize === 30, JSON.stringify((await runs(big))[0]?.style))
   await page.keyboard.press('Escape')
 
   // ---------- area type by a drag, type on a path by a click ----------

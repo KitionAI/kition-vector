@@ -64,7 +64,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Pattern Options",
             ["Window", "Pattern Options"],
             None,
-            "{name? (default: the pattern being edited), newName?, tileType?, brickOffset?, width?, height?, hSpacing?, vSpacing?, sizeTileToArt?: bool, overlap?: {h: left|right, v: top|bottom}, copies?: 3|5|7|9, dimCopies?: %, showTileEdge?: bool, showSwatchBounds?: bool (outline the part of the tiling the swatch repeats, dashed)}",
+            "{name? (default: the pattern being edited), newName?, tileType?, brickOffset?, width?, height?, hSpacing?, vSpacing?, sizeTileToArt?: bool, overlap?: {h: left|right, v: top|bottom}, copies?: 3|5|7|9, dimCopies?: ratio 0..1, showTileEdge?: bool, showSwatchBounds?: bool (outline the part of the tiling the swatch repeats, dashed)}",
             has_doc,
             pattern_options
         ),
@@ -93,7 +93,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Radial",
             ["Object", "Repeat"],
             None,
-            "{ids?, instances?: n (8), radius?: pt} radial repeat of the selection (or switch the selected repeat to radial) → {id}",
+            "{ids?, instances?: n (8), radius?: px} radial repeat of the selection (or switch the selected repeat to radial) → {id}",
             has_selection,
             repeat_radial
         ),
@@ -102,7 +102,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Grid",
             ["Object", "Repeat"],
             None,
-            "{ids?, hSpacing?: pt, vSpacing?: pt (¼ of the art size), rows?: n (3), cols?: n (3)} grid repeat of the selection → {id}",
+            "{ids?, hSpacing?: px, vSpacing?: px (¼ of the art size), rows?: n (3), cols?: n (3)} grid repeat of the selection → {id}",
             has_selection,
             repeat_grid
         ),
@@ -111,7 +111,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Mirror",
             ["Object", "Repeat"],
             None,
-            "{ids?, angle?: deg (90 = vertical axis), offset?: pt (10)} mirror repeat of the selection → {id}",
+            "{ids?, angle?: deg (90 = vertical axis), offset?: px (10)} mirror repeat of the selection → {id}",
             has_selection,
             repeat_mirror
         ),
@@ -258,7 +258,7 @@ fn after_edit_mode(s: &mut Session, layer: Option<NodeId>) -> Result<()> {
 }
 
 fn tile_type_param(p: &Value, cmd: &str, current: TileType) -> Result<TileType> {
-    let off = p.get("brickOffset").and_then(Value::as_f64).map(|o| if o > 1.0 { o / 100.0 } else { o });
+    let off = p.get("brickOffset").and_then(Value::as_f64);
     match str_param(p, "tileType") {
         Some(t) => TileType::parse(t, off).ok_or_else(|| bad(cmd, format!("unknown tileType `{t}` ({})", TileType::IDS.join("|")))),
         None => Ok(match (current, off) {
@@ -448,7 +448,8 @@ fn pattern_options(s: &mut Session, p: &Value) -> Result<Value> {
             def.copies = (v as u32).clamp(1, 15) | 1;
         }
         if let Some(v) = num("dimCopies") {
-            def.dim_copies = v.clamp(0.0, 100.0) as f32;
+            // A ratio (0..1), kept in percent.
+            def.dim_copies = kition_vector_doc::stored::percent::from_fraction(v.clamp(0.0, 1.0)) as f32;
         }
         if let Some(v) = p.get("showTileEdge").and_then(Value::as_bool) {
             def.show_tile_edge = v;
@@ -554,7 +555,7 @@ fn pattern_list(s: &mut Session, _: &Value) -> Result<Value> {
                 "sizeTileToArt": p.size_tile_to_art,
                 "overlap": {"h": if p.overlap.right_in_front { "right" } else { "left" }, "v": if p.overlap.bottom_in_front { "bottom" } else { "top" }},
                 "copies": p.copies,
-                "dimCopies": p.dim_copies,
+                "dimCopies": f64::from(p.dim_copies) / 100.0,
                 "showTileEdge": p.show_tile_edge,
                 "showSwatchBounds": p.show_swatch_bounds,
                 "artCount": p.art.len(),

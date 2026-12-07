@@ -27,9 +27,9 @@ fn pages_place_the_artboard_on_the_trim_box() {
     s.execute("file.setup", &json!({"bleed": 9})).unwrap();
     // Centred on Letter, turned landscape for the wide artboard.
     let p = first_sheet(&mut s, json!({}));
-    assert_eq!((p["width"].clone(), p["height"].clone()), (json!(792.0), json!(612.0)));
-    assert_eq!(p["trim"], json!([246.0, 206.0, 546.0, 406.0]));
-    assert!(close(apply(&p["transform"], (0.0, 0.0)), (246.0, 206.0)) && close(apply(&p["transform"], (300.0, 200.0)), (546.0, 406.0)));
+    assert_eq!((p["width"].clone(), p["height"].clone()), (json!(1056.0), json!(816.0)));
+    assert_eq!(p["trim"], json!([378.0, 308.0, 678.0, 508.0]));
+    assert!(close(apply(&p["transform"], (0.0, 0.0)), (378.0, 308.0)) && close(apply(&p["transform"], (300.0, 200.0)), (678.0, 508.0)));
     assert_eq!(p["area"], json!([-9.0, -9.0, 309.0, 209.0]), "the artboard with the document's bleed");
     // Flipped, the artboard's top-left corner lands on the trim box's bottom-right one.
     let p = first_sheet(

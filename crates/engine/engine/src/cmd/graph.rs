@@ -25,7 +25,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Create Graph",
             [],
             None,
-            "{type: column|stackedColumn|bar|stackedBar|line|area|scatter|pie|radar, x, y, width, height, series?: [..], categories?: [..], rows?: [[number|null]], csv?} → {id}; an empty CSV cell or a null is a blank value, a number in straight quotes is a label",
+            "{kind: column|stackedColumn|bar|stackedBar|line|area|scatter|pie|radar, x, y, width, height, series?: [..], categories?: [..], rows?: [[number|null]], csv?} → {id}; an empty CSV cell or a null is a blank value, a number in straight quotes is a label",
             has_doc,
             create
         ),
@@ -43,7 +43,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Type…",
             ["Object", "Graph"],
             None,
-            "{id?, type?, seriesIndexes?: [index], columnWidth?: %, clusterWidth?: %, legend?: bool, markPoints?: bool, connectPoints?: bool, edgeToEdge?: bool (line graphs: true runs the lines across the whole plot, false puts the points at the centres of their categories), ticks?: n, axisMin?, axisMax?, valueAxis?: left|right|both (the bar graphs' value axis stays along the bottom), separateScales?: bool, rightTicks?: n, rightAxisMin?, rightAxisMax?, tickLength?: none|short|full, tickMarks?: n per division, rightTickLength?, rightTickMarks?, categoryTickLength?: none|short|full, categoryTickMarks?: n, ticksBetweenLabels?: bool, prefix?, suffix?, rightPrefix?, rightSuffix?: text around the value axis numbers} change the graph type and options; with `seriesIndexes`, or (no `id`) with only series selected with Group Selection, `type` goes to those series only and `valueAxis` (left|right; both is refused) puts them on that value axis, while the other options still apply to the whole graph (Combine different graph types: column, stacked column, line and area mix, and so do bar and stacked bar; a series given the graph's type follows the graph again) (axisMin and axisMax together override the calculated value axis: exactly that range in `ticks` divisions, 5 when 0; with the value axis on both sides, separateScales gives the series on the right axis a scale of their own, set the same way with rightTicks, rightAxisMin and rightAxisMax); no options → the current ones",
+            "{id?, kind?, seriesIndexes?: [index], columnWidth?: ratio, clusterWidth?: ratio, legend?: bool, markPoints?: bool, connectPoints?: bool, edgeToEdge?: bool (line graphs: true runs the lines across the whole plot, false puts the points at the centres of their categories), ticks?: n, axisMin?, axisMax?, valueAxis?: left|right|both (the bar graphs' value axis stays along the bottom), separateScales?: bool, rightTicks?: n, rightAxisMin?, rightAxisMax?, tickLength?: none|short|full, tickMarks?: n per division, rightTickLength?, rightTickMarks?, categoryTickLength?: none|short|full, categoryTickMarks?: n, ticksBetweenLabels?: bool, prefix?, suffix?, rightPrefix?, rightSuffix?: text around the value axis numbers} change the graph type and options; with `seriesIndexes`, or (no `id`) with only series selected with Group Selection, `kind` goes to those series only and `valueAxis` (left|right; both is refused) puts them on that value axis, while the other options still apply to the whole graph (Combine different graph types: column, stacked column, line and area mix, and so do bar and stacked bar; a series given the graph's type follows the graph again) (axisMin and axisMax together override the calculated value axis: exactly that range in `ticks` divisions, 5 when 0; with the value axis on both sides, separateScales gives the series on the right axis a scale of their own, set the same way with rightTicks, rightAxisMin and rightAxisMax); no options → the current ones",
             has_selection,
             set_type
         ),
@@ -821,7 +821,7 @@ fn regenerate(d: &mut Document, id: NodeId, mut spec: GraphSpec) -> Result<()> {
 fn create(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "graph.add";
     let kind =
-        str_param(p, "type").map(|t| GraphKind::parse(t).ok_or_else(|| bad(C, format!("unknown graph type `{t}`")))).transpose()?.unwrap_or_default();
+        str_param(p, "kind").map(|t| GraphKind::parse(t).ok_or_else(|| bad(C, format!("unknown graph type `{t}`")))).transpose()?.unwrap_or_default();
     let (x, y) = (f64_req(p, "x", C)?, f64_req(p, "y", C)?);
     let (w, h) = (f64_or(p, "width", 200.0).abs().max(1.0), f64_or(p, "height", 150.0).abs().max(1.0));
     let mut spec = GraphSpec { kind, rect: Rect::new(x, y, x + w, y + h), ..GraphSpec::default() };
@@ -987,7 +987,7 @@ fn set_type(s: &mut Session, p: &Value) -> Result<Value> {
     let picked: Vec<usize> = match p.get("seriesIndexes") {
         Some(v) => {
             let a = v.as_array().filter(|a| !a.is_empty()).ok_or_else(|| bad(C, "`seriesIndexes` is a non-empty list of series indexes"))?;
-            if str_param(p, "type").is_none() && str_param(p, "valueAxis").is_none() {
+            if str_param(p, "kind").is_none() && str_param(p, "valueAxis").is_none() {
                 return Err(bad(C, "`seriesIndexes` needs a `type` or a `valueAxis`"));
             }
             a.iter()
@@ -1006,7 +1006,7 @@ fn set_type(s: &mut Session, p: &Value) -> Result<Value> {
         None => vec![],
     };
     let keys = [
-        "type",
+        "kind",
         "seriesIndexes",
         "columnWidth",
         "clusterWidth",
@@ -1046,7 +1046,7 @@ fn set_type(s: &mut Session, p: &Value) -> Result<Value> {
             Some(_) => None,
         };
         return Ok(json!({
-            "type": kind.id(), "columnWidth": spec.column_width, "clusterWidth": spec.cluster_width, "legend": spec.legend,
+            "kind": kind.id(), "columnWidth": kition_vector_doc::stored::percent::to_fraction(spec.column_width), "clusterWidth": kition_vector_doc::stored::percent::to_fraction(spec.cluster_width), "legend": spec.legend,
             "markPoints": spec.mark_points, "connectPoints": spec.connect_points, "edgeToEdge": spec.edge_to_edge, "ticks": spec.ticks,
             "axisMin": spec.axis_min, "axisMax": spec.axis_max, "valueAxis": value_axis, "separateScales": spec.separate_scales,
             "rightTicks": spec.right_ticks, "rightAxisMin": spec.right_axis_min, "rightAxisMax": spec.right_axis_max,
@@ -1059,7 +1059,7 @@ fn set_type(s: &mut Session, p: &Value) -> Result<Value> {
     }
     // Series picked with Group Selection stay selected through the regeneration (their groups are new nodes).
     let reselect: Vec<u32> = if p.get("seriesIndexes").is_none() { picked.iter().filter_map(|i| u32::try_from(*i).ok()).collect() } else { vec![] };
-    if let Some(t) = str_param(p, "type") {
+    if let Some(t) = str_param(p, "kind") {
         let kind = GraphKind::parse(t).ok_or_else(|| bad(C, format!("unknown graph type `{t}`")))?;
         if picked.is_empty() {
             spec.kind = kind;
@@ -1125,8 +1125,9 @@ fn set_type(s: &mut Session, p: &Value) -> Result<Value> {
     if let Some(v) = p.get("rightAxisMax") {
         spec.right_axis_max = v.as_f64();
     }
-    spec.column_width = f64_or(p, "columnWidth", spec.column_width).clamp(1.0, 1000.0);
-    spec.cluster_width = f64_or(p, "clusterWidth", spec.cluster_width).clamp(1.0, 100.0);
+    // Ratios (1 = 100%), kept in percent.
+    spec.column_width = p.get("columnWidth").and_then(Value::as_f64).map_or(spec.column_width, kition_vector_doc::stored::percent::from_fraction).clamp(1.0, 1000.0);
+    spec.cluster_width = p.get("clusterWidth").and_then(Value::as_f64).map_or(spec.cluster_width, kition_vector_doc::stored::percent::from_fraction).clamp(1.0, 100.0);
     spec.legend = bool_or(p, "legend", spec.legend);
     spec.mark_points = bool_or(p, "markPoints", spec.mark_points);
     spec.connect_points = bool_or(p, "connectPoints", spec.connect_points);
@@ -1173,7 +1174,7 @@ mod tests {
     fn graph(s: &mut Session, ty: &str) -> NodeId {
         let csv = ",2024,2025\nQ1,3,2\nQ2,5,4\nQ3,-1,6";
         NodeId(
-            s.execute("graph.add", &json!({"type": ty, "x": 100, "y": 100, "width": 300, "height": 200, "csv": csv})).unwrap()["id"]
+            s.execute("graph.add", &json!({"kind": ty, "x": 100, "y": 100, "width": 300, "height": 200, "csv": csv})).unwrap()["id"]
                 .as_u64()
                 .unwrap(),
         )
@@ -1229,10 +1230,10 @@ mod tests {
         assert!((h2[1] / h2[0] - 4.0).abs() < 1e-6, "{h2:?}");
         assert!((s.doc().unwrap().doc.node(id).unwrap().geometric_bounds().unwrap().x0 - x0).abs() < 1.0);
         // Type change keeps the data; undo restores the columns.
-        s.execute("graph.setType", &json!({"type": "pie"})).unwrap();
+        s.execute("graph.setType", &json!({"kind": "pie"})).unwrap();
         assert_eq!(s.doc().unwrap().doc.node(id).unwrap().graph.as_ref().unwrap().kind, kition_vector_doc::GraphKind::Pie);
         s.execute("edit.undo", &json!({})).unwrap();
-        assert_eq!(s.execute("graph.setType", &json!({})).unwrap()["type"], json!("column"));
+        assert_eq!(s.execute("graph.setType", &json!({})).unwrap()["kind"], json!("column"));
         // Selecting a bar inside still targets the graph.
         let n = s.doc().unwrap().doc.node(id).unwrap().clone();
         let bar = group(&n, "2024").children().unwrap()[0].id;
@@ -1289,7 +1290,7 @@ mod tests {
     fn an_overridden_value_axis_is_used_exactly() {
         let mut s = Session::new();
         s.execute("file.new", &json!({"width": 800, "height": 800})).unwrap();
-        let r = s.execute("graph.add", &json!({"type": "column", "x": 20, "y": 20, "width": 170, "height": 74, "series": ["a"], "categories": ["x", "y"], "rows": [[4839], [10488]]})).unwrap();
+        let r = s.execute("graph.add", &json!({"kind": "column", "x": 20, "y": 20, "width": 170, "height": 74, "series": ["a"], "categories": ["x", "y"], "rows": [[4839], [10488]]})).unwrap();
         let id = NodeId(r["id"].as_u64().unwrap());
         let tallest = |s: &Session| -> f64 {
             let n = s.doc().unwrap().doc.node(id).unwrap().clone();
@@ -1340,7 +1341,7 @@ mod tests {
             let selected_group = group(s.doc().unwrap().doc.node(id).unwrap(), "2024");
             assert!(selected_group.children().unwrap().iter().all(|n| n.appearance.fill_paint() == red), "{ty:?}");
             s.execute("graph.setData", &json!({"rows": [[2, 3], [4, 5]]})).unwrap();
-            s.execute("graph.setType", &json!({"type": "line"})).unwrap();
+            s.execute("graph.setType", &json!({"kind": "line"})).unwrap();
             let spec = s.doc().unwrap().doc.node(id).unwrap().graph.as_deref().unwrap();
             assert_eq!(spec.series_paints.first().and_then(|p| p.fill.clone()), Some(red.clone()), "{ty:?}");
             let series = group(s.doc().unwrap().doc.node(id).unwrap(), "2024").children().unwrap();
@@ -1513,7 +1514,7 @@ mod tests {
         let mut s = Session::new();
         s.execute("file.new", &json!({})).unwrap();
         let csv = ",Legend,Axes\nQ1,3,2\nQ2,5,4";
-        let id = NodeId(s.execute("graph.add", &json!({"type": "column", "x": 0, "y": 0, "csv": csv})).unwrap()["id"].as_u64().unwrap());
+        let id = NodeId(s.execute("graph.add", &json!({"kind": "column", "x": 0, "y": 0, "csv": csv})).unwrap()["id"].as_u64().unwrap());
         let legend_id = {
             let n = s.doc().unwrap().doc.node(id).unwrap();
             let legend = series(n, 0);
@@ -1601,7 +1602,7 @@ mod tests {
     fn blanks_read_back_as_null_and_year_header_rows_still_read_as_headers() {
         let mut s = Session::new();
         s.execute("file.new", &json!({"width": 800, "height": 800})).unwrap();
-        let r = s.execute("graph.add", &json!({"type": "line", "x": 0, "y": 0, "width": 300, "height": 200, "rows": [[1, null], [2, 3]]})).unwrap();
+        let r = s.execute("graph.add", &json!({"kind": "line", "x": 0, "y": 0, "width": 300, "height": 200, "rows": [[1, null], [2, 3]]})).unwrap();
         let id = NodeId(r["id"].as_u64().unwrap());
         assert_eq!(s.execute("graph.setData", &json!({"id": id.0})).unwrap()["rows"], json!([[1.0, null], [2.0, 3.0]]));
         // A label followed by empty cells is a header with no series names, as before blanks existed.
@@ -1621,7 +1622,7 @@ mod tests {
     fn a_label_only_row_stays_with_blank_values() {
         let mut s = Session::new();
         s.execute("file.new", &json!({"width": 800, "height": 800})).unwrap();
-        let r = s.execute("graph.add", &json!({"type": "column", "x": 0, "y": 0, "width": 300, "height": 200, "csv": ",a\nQ1,1\nQ2\nQ3,3"})).unwrap();
+        let r = s.execute("graph.add", &json!({"kind": "column", "x": 0, "y": 0, "width": 300, "height": 200, "csv": ",a\nQ1,1\nQ2\nQ3,3"})).unwrap();
         let id = NodeId(r["id"].as_u64().unwrap());
         let spec = s.doc().unwrap().doc.node(id).unwrap().graph.clone().unwrap();
         assert_eq!(spec.categories, vec!["Q1", "Q2", "Q3"]);
@@ -1634,17 +1635,17 @@ mod tests {
         s.execute("file.new", &json!({"width": 800, "height": 800})).unwrap();
         let rows = json!([[3, 1], [null, 2], [5, null], [4, 4]]);
         let r = s
-            .execute("graph.add", &json!({"type": "column", "x": 100, "y": 100, "width": 400, "height": 200, "series": ["a", "b"], "rows": rows}))
+            .execute("graph.add", &json!({"kind": "column", "x": 100, "y": 100, "width": 400, "height": 200, "series": ["a", "b"], "rows": rows}))
             .unwrap();
         let id = NodeId(r["id"].as_u64().unwrap());
         let count = |s: &Session, index: u32| series(&s.doc().unwrap().doc.node(id).unwrap().clone(), index).children().unwrap().len();
         // Three columns each (one blank), plus the legend swatch.
         assert_eq!((count(&s, 0), count(&s, 1)), (4, 4));
-        s.execute("graph.setType", &json!({"type": "stackedColumn"})).unwrap();
+        s.execute("graph.setType", &json!({"kind": "stackedColumn"})).unwrap();
         assert_eq!((count(&s, 0), count(&s, 1)), (4, 4));
         // Line: series a is 3, blank, 5, 4. The lone first point has nothing to connect to, so one line (5 to 4), three
         // markers and the legend swatch.
-        s.execute("graph.setType", &json!({"type": "line"})).unwrap();
+        s.execute("graph.setType", &json!({"kind": "line"})).unwrap();
         assert_eq!(count(&s, 0), 1 + 3 + 1);
         // Series b is 1, 2, blank, 4: one line (1 to 2), three markers and the swatch.
         assert_eq!(count(&s, 1), 1 + 3 + 1);
@@ -1678,7 +1679,7 @@ mod tests {
         s.execute("file.new", &json!({"width": 800, "height": 800})).unwrap();
         let id = graph(&mut s, "column");
         let one_column = marks(&s, id, 0)[0].width();
-        s.execute("graph.setType", &json!({"seriesIndexes": [1], "type": "line"})).unwrap();
+        s.execute("graph.setType", &json!({"seriesIndexes": [1], "kind": "line"})).unwrap();
         let g = spec(&s, id);
         assert_eq!((g.kind, g.series_kind(0), g.series_kind(1)), (GraphKind::Column, GraphKind::Column, GraphKind::Line));
         // The columns left take the whole cluster; the line runs through the category centres, one marker a value.
@@ -1692,8 +1693,8 @@ mod tests {
         let n = s.doc().unwrap().doc.node(id).unwrap().clone();
         let order: Vec<u32> = n.children().unwrap().iter().filter_map(|c| c.series_index).collect();
         assert_eq!(order, [0, 1]);
-        s.execute("graph.setType", &json!({"seriesIndexes": [0], "type": "line"})).unwrap();
-        s.execute("graph.setType", &json!({"seriesIndexes": [1], "type": "column"})).unwrap();
+        s.execute("graph.setType", &json!({"seriesIndexes": [0], "kind": "line"})).unwrap();
+        s.execute("graph.setType", &json!({"seriesIndexes": [1], "kind": "column"})).unwrap();
         let n = s.doc().unwrap().doc.node(id).unwrap().clone();
         let order: Vec<u32> = n.children().unwrap().iter().filter_map(|c| c.series_index).collect();
         assert_eq!(order, [1, 0]);
@@ -1713,12 +1714,12 @@ mod tests {
         let grp = series(&n, 1).id;
         s.execute("select.set", &json!({"ids": [grp.0]})).unwrap();
         // The dialog opens on the series' type, and its OK (every option sent back) keeps it.
-        assert_eq!(s.execute("graph.setType", &json!({})).unwrap()["type"], "column");
-        s.execute("graph.setType", &json!({"type": "area"})).unwrap();
+        assert_eq!(s.execute("graph.setType", &json!({})).unwrap()["kind"], "column");
+        s.execute("graph.setType", &json!({"kind": "area"})).unwrap();
         let g = spec(&s, id);
         assert_eq!((g.kind, g.series_kind(1)), (GraphKind::Column, GraphKind::Area));
         let mut all = s.execute("graph.setType", &json!({})).unwrap();
-        assert_eq!(all["type"], "area");
+        assert_eq!(all["kind"], "area");
         all["ticks"] = json!(4);
         s.execute("graph.setType", &all).unwrap();
         assert_eq!(spec(&s, id).series_kind(1), GraphKind::Area);
@@ -1727,12 +1728,12 @@ mod tests {
         assert_eq!(s.doc().unwrap().selection.objects.to_vec(), [grp]);
         // A series and something outside it selected, or an explicit `id`: the whole graph.
         s.execute("select.set", &json!({"ids": [grp.0, id.0]})).unwrap();
-        assert_eq!(s.execute("graph.setType", &json!({})).unwrap()["type"], "column");
+        assert_eq!(s.execute("graph.setType", &json!({})).unwrap()["kind"], "column");
         s.execute("select.set", &json!({"ids": [grp.0]})).unwrap();
-        assert_eq!(s.execute("graph.setType", &json!({"id": id.0})).unwrap()["type"], "column");
+        assert_eq!(s.execute("graph.setType", &json!({"id": id.0})).unwrap()["kind"], "column");
         // The whole graph selected: the graph's type changes, the series keeps its own.
         s.execute("select.set", &json!({"ids": [id.0]})).unwrap();
-        s.execute("graph.setType", &json!({"type": "line"})).unwrap();
+        s.execute("graph.setType", &json!({"kind": "line"})).unwrap();
         let g = spec(&s, id);
         assert_eq!((g.kind, g.series_kind(0), g.series_kind(1)), (GraphKind::Line, GraphKind::Line, GraphKind::Area));
     }
@@ -1743,19 +1744,19 @@ mod tests {
         s.execute("file.new", &json!({"width": 800, "height": 800})).unwrap();
         let id = graph(&mut s, "column");
         for ty in ["pie", "radar", "scatter", "bar"] {
-            assert!(s.execute("graph.setType", &json!({"seriesIndexes": [1], "type": ty})).is_err(), "{ty}");
+            assert!(s.execute("graph.setType", &json!({"seriesIndexes": [1], "kind": ty})).is_err(), "{ty}");
         }
         for bad in [json!([2]), json!([]), json!([-1]), json!(["x"]), json!([1e30]), json!({}), json!(1)] {
-            assert!(s.execute("graph.setType", &json!({"seriesIndexes": bad, "type": "line"})).is_err(), "{bad}");
+            assert!(s.execute("graph.setType", &json!({"seriesIndexes": bad, "kind": "line"})).is_err(), "{bad}");
         }
         assert!(s.execute("graph.setType", &json!({"seriesIndexes": [1]})).is_err(), "no type");
         assert!(spec(&s, id).series_kinds.is_empty());
         // A series type the graph's new type can't take is drawn as the graph's type, and kept for when it can.
-        s.execute("graph.setType", &json!({"seriesIndexes": [1], "type": "line"})).unwrap();
-        s.execute("graph.setType", &json!({"type": "pie"})).unwrap();
+        s.execute("graph.setType", &json!({"seriesIndexes": [1], "kind": "line"})).unwrap();
+        s.execute("graph.setType", &json!({"kind": "pie"})).unwrap();
         let g = spec(&s, id);
         assert_eq!(g.series_kind(1), GraphKind::Pie);
-        s.execute("graph.setType", &json!({"type": "column"})).unwrap();
+        s.execute("graph.setType", &json!({"kind": "column"})).unwrap();
         assert_eq!(spec(&s, id).series_kind(1), GraphKind::Line);
     }
 
@@ -1765,17 +1766,17 @@ mod tests {
         s.execute("file.new", &json!({"width": 800, "height": 800})).unwrap();
         let csv = ",a,b,c\nQ1,10,20,30\nQ2,10,20,30";
         let id = NodeId(
-            s.execute("graph.add", &json!({"type": "stackedColumn", "x": 0, "y": 0, "width": 300, "height": 200, "csv": csv})).unwrap()["id"]
+            s.execute("graph.add", &json!({"kind": "stackedColumn", "x": 0, "y": 0, "width": 300, "height": 200, "csv": csv})).unwrap()["id"]
                 .as_u64()
                 .unwrap(),
         );
-        s.execute("graph.setType", &json!({"seriesIndexes": [2], "type": "line"})).unwrap();
+        s.execute("graph.setType", &json!({"seriesIndexes": [2], "kind": "line"})).unwrap();
         let (a, b) = (marks(&s, id, 0), marks(&s, id, 1));
         assert!((a[0].x0 - b[0].x0).abs() < 1e-6 && (a[0].y0 - b[0].y1).abs() < 1e-6, "b sits on a");
         // a + b stack to 30, the line's highest value is 30: the axis ends at 30 and the stack reaches the top.
         assert!((b[0].y0 - 0.0).abs() < 1e-6, "{:?}", b[0]);
         // With a plain column too, the stack is the cluster's last slot, beside it.
-        s.execute("graph.setType", &json!({"seriesIndexes": [0], "type": "column"})).unwrap();
+        s.execute("graph.setType", &json!({"seriesIndexes": [0], "kind": "column"})).unwrap();
         let (a, b) = (marks(&s, id, 0), marks(&s, id, 1));
         assert!((a[0].width() - b[0].width()).abs() < 1e-6 && b[0].x0 > a[0].x1, "{:?} {:?}", a[0], b[0]);
     }
@@ -1785,7 +1786,7 @@ mod tests {
         let mut s = Session::new();
         s.execute("file.new", &json!({"width": 800, "height": 800})).unwrap();
         let id = graph(&mut s, "column");
-        s.execute("graph.setType", &json!({"seriesIndexes": [0], "type": "area"})).unwrap();
+        s.execute("graph.setType", &json!({"seriesIndexes": [0], "kind": "area"})).unwrap();
         let (area, cols) = (marks(&s, id, 0)[0], marks(&s, id, 1));
         assert!((area.x0 - cols[0].center().x).abs() < 1e-6 && (area.x1 - cols[2].center().x).abs() < 1e-6, "{area:?}");
         // The area is drawn behind the columns.
@@ -1793,7 +1794,7 @@ mod tests {
         let order: Vec<u32> = n.children().unwrap().iter().filter_map(|c| c.series_index).collect();
         assert_eq!(order, [0, 1]);
         // An area graph alone still spans the plot.
-        s.execute("graph.setType", &json!({"seriesIndexes": [1], "type": "area"})).unwrap();
+        s.execute("graph.setType", &json!({"seriesIndexes": [1], "kind": "area"})).unwrap();
         assert!((marks(&s, id, 0)[0].x0 - 100.0).abs() < 1e-6);
     }
 
@@ -1803,10 +1804,10 @@ mod tests {
         s.execute("file.new", &json!({"width": 800, "height": 800})).unwrap();
         let csv = ",a,b,c\nQ1,10,20,-5\nQ2,10,20,-5";
         let id = NodeId(
-            s.execute("graph.add", &json!({"type": "bar", "x": 0, "y": 0, "width": 300, "height": 200, "csv": csv})).unwrap()["id"].as_u64().unwrap(),
+            s.execute("graph.add", &json!({"kind": "bar", "x": 0, "y": 0, "width": 300, "height": 200, "csv": csv})).unwrap()["id"].as_u64().unwrap(),
         );
-        assert!(s.execute("graph.setType", &json!({"seriesIndexes": [1], "type": "column"})).is_err());
-        s.execute("graph.setType", &json!({"seriesIndexes": [1, 2], "type": "stackedBar"})).unwrap();
+        assert!(s.execute("graph.setType", &json!({"seriesIndexes": [1], "kind": "column"})).is_err());
+        s.execute("graph.setType", &json!({"seriesIndexes": [1, 2], "kind": "stackedBar"})).unwrap();
         let (a, b, c) = (marks(&s, id, 0), marks(&s, id, 1), marks(&s, id, 2));
         // b and c stack along x in the cluster's second slot, below a's bar; c, negative, runs left of the zero line.
         assert!((a[0].height() - b[0].height()).abs() < 1e-6 && b[0].y0 > a[0].y1, "{:?} {:?}", a[0], b[0]);
@@ -1818,7 +1819,7 @@ mod tests {
         let mut s = Session::new();
         s.execute("file.new", &json!({})).unwrap();
         let id = graph(&mut s, "column");
-        s.execute("graph.setType", &json!({"seriesIndexes": [1], "type": "line"})).unwrap();
+        s.execute("graph.setType", &json!({"seriesIndexes": [1], "kind": "line"})).unwrap();
         let path = kition_vector_testkit::temp_dir("graph-kinds").join("kinds.kvector");
         s.execute("file.save", &json!({"path": path})).unwrap();
         s.execute("file.open", &json!({"path": path})).unwrap();
@@ -1853,7 +1854,7 @@ mod tests {
         s.execute("file.new", &json!({"width": 800, "height": 800})).unwrap();
         let csv = ",a,b\nQ1,10,1000\nQ2,5,500";
         NodeId(
-            s.execute("graph.add", &json!({"type": "column", "x": 100, "y": 100, "width": 300, "height": 200, "csv": csv})).unwrap()["id"]
+            s.execute("graph.add", &json!({"kind": "column", "x": 100, "y": 100, "width": 300, "height": 200, "csv": csv})).unwrap()["id"]
                 .as_u64()
                 .unwrap(),
         )
@@ -1905,13 +1906,13 @@ mod tests {
         let v = s.execute("graph.setType", &json!({})).unwrap();
         assert_eq!((v["separateScales"].clone(), v["rightTicks"].clone(), v["rightAxisMax"].clone()), (json!(true), json!(4), json!(2000.0)));
         // Stacked series stack on their own axis, each axis' stack in a slot of its own.
-        s.execute("graph.setType", &json!({"type": "stackedColumn"})).unwrap();
+        s.execute("graph.setType", &json!({"kind": "stackedColumn"})).unwrap();
         let (a, b) = (marks(&s, id, 0), marks(&s, id, 1));
         assert!((a[0].y1 - 300.0).abs() < 1e-6 && (b[0].y1 - 300.0).abs() < 1e-6, "{:?} {:?}", a[0], b[0]);
         assert!(b[0].x0 >= a[0].x1 - 1e-6 && (a[0].width() - b[0].width()).abs() < 1e-6, "side by side: {:?} {:?}", a[0], b[0]);
         // A line on the right axis follows the right scale.
-        s.execute("graph.setType", &json!({"type": "column"})).unwrap();
-        s.execute("graph.setType", &json!({"seriesIndexes": [1], "type": "line"})).unwrap();
+        s.execute("graph.setType", &json!({"kind": "column"})).unwrap();
+        s.execute("graph.setType", &json!({"seriesIndexes": [1], "kind": "line"})).unwrap();
         let line = marks(&s, id, 1);
         assert!((line[1].center().y - 200.0).abs() < 1e-6 && (line[2].center().y - 250.0).abs() < 1e-6, "1000 and 500 of 2000: {line:?}");
     }
@@ -1970,7 +1971,7 @@ mod tests {
         s.execute("file.new", &json!({"width": 800, "height": 800})).unwrap();
         let csv = ",a,b,c\nQ1,10,1000,3\nQ2,5,500,4";
         let id = NodeId(
-            s.execute("graph.add", &json!({"type": "column", "x": 100, "y": 100, "width": 300, "height": 200, "csv": csv})).unwrap()["id"]
+            s.execute("graph.add", &json!({"kind": "column", "x": 100, "y": 100, "width": 300, "height": 200, "csv": csv})).unwrap()["id"]
                 .as_u64()
                 .unwrap(),
         );
@@ -2014,7 +2015,7 @@ mod tests {
         s.execute("file.new", &json!({"width": 800, "height": 800})).unwrap();
         let csv = ",a,b\nQ1,10,-500\nQ2,5,500";
         let id = NodeId(
-            s.execute("graph.add", &json!({"type": "column", "x": 100, "y": 100, "width": 300, "height": 200, "csv": csv})).unwrap()["id"]
+            s.execute("graph.add", &json!({"kind": "column", "x": 100, "y": 100, "width": 300, "height": 200, "csv": csv})).unwrap()["id"]
                 .as_u64()
                 .unwrap(),
         );

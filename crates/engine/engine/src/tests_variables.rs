@@ -300,7 +300,7 @@ fn capturing_records_what_the_art_holds_now() {
     assert_eq!((v["name"].clone(), v["values"].clone()), (json!("Data Set 1"), json!(2)));
     let sets = s.execute("dataset.list", &json!({})).unwrap();
     assert_eq!(sets["datasets"][0]["values"]["Name"], json!({"kind": "text", "text": "Alice"}));
-    assert_eq!(sets["datasets"][0]["values"]["Show"], json!({"kind": "visible", "visible": true}));
+    assert_eq!(sets["datasets"][0]["values"]["Show"], json!({"kind": "visibility", "hidden": false}));
     assert_eq!(sets["active"], "Data Set 1");
 
     // Change the art, capture again: a second row, and the first still matches its own text.
@@ -518,7 +518,7 @@ fn a_hidden_object_comes_back_and_is_captured_hidden() {
     s.execute("dataset.capture", &json!({"name": "Captured"})).unwrap();
     let sets = s.execute("dataset.list", &json!({})).unwrap();
     let captured = sets["datasets"].as_array().unwrap().iter().find(|d| d["name"] == "Captured").unwrap().clone();
-    assert_eq!(captured["values"]["Show"], json!({"kind": "visible", "visible": false}), "{captured}");
+    assert_eq!(captured["values"]["Show"], json!({"kind": "visibility", "hidden": true}), "{captured}");
     assert_eq!(captured["matches"], json!(true));
 
     // A hidden object can still be bound by id.

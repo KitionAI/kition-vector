@@ -234,7 +234,7 @@ fn a_changed_file_is_modified_and_update_links_reads_it_again() {
     source(&src, 100.0, 50.0, RED, 0);
     let mut s = session();
     let id = place(&mut s, &src);
-    s.execute("object.scale", &json!({"sx": 200})).unwrap();
+    s.execute("object.scale", &json!({"sx": 2})).unwrap();
     let before = bounds(&s, id);
     let c = s.execute("linkedFile.check", &json!({})).unwrap();
     assert_eq!((c["modified"].as_u64(), c["links"][0]["status"].as_str()), (Some(0), Some("ok")), "{c}");
@@ -426,7 +426,7 @@ fn expand_turns_a_placed_document_into_editable_art_with_its_resources() {
     let mut s = session();
     parent_star(&mut s);
     let id = place(&mut s, &src);
-    s.execute("object.scale", &json!({"sx": 200})).unwrap();
+    s.execute("object.scale", &json!({"sx": 2})).unwrap();
     let before = bounds(&s, id);
     s.execute("object.expand", &json!({})).unwrap();
     let doc = &s.doc().unwrap().doc;
@@ -470,9 +470,9 @@ fn link_info_gives_the_artboards_size_not_pixels() {
     source(&src, 100.0, 50.0, RED, 0);
     let mut s = session();
     let id = place(&mut s, &src);
-    s.execute("object.scale", &json!({"sx": 200})).unwrap();
+    s.execute("object.scale", &json!({"sx": 2})).unwrap();
     let i = s.execute("linkedFile.info", &json!({"id": id.0})).unwrap();
     assert_eq!((i["pageWidth"].as_f64(), i["pageHeight"].as_f64(), i["document"].as_bool()), (Some(100.0), Some(50.0), Some(true)), "{i}");
     assert!(i.get("pixelWidth").is_none() && i.get("ppi").is_none(), "no pixels: {i}");
-    assert_eq!((i["status"].as_str(), i["fileName"].as_str(), i["scale"].clone()), (Some("ok"), Some("logo.kvector"), json!([200.0, 200.0])), "{i}");
+    assert_eq!((i["status"].as_str(), i["fileName"].as_str(), i["scale"].clone()), (Some("ok"), Some("logo.kvector"), json!([2.0, 2.0])), "{i}");
 }

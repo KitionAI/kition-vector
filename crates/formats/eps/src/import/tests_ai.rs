@@ -104,11 +104,13 @@ fn a_postscript_ai_that_names_its_prolog_without_including_it_opens_with_its_lay
     assert_eq!(names, ["SECTION::Cut", "SECTION::Hatch"]);
     let colors: Vec<_> = d.layers.iter().map(|l| if let NodeKind::Layer { color, .. } = l.kind { Some(color) } else { None }).collect();
     assert_eq!(colors, [Some(LayerColor::Custom([0, 0, 0])), Some(LayerColor::Custom([191, 63, 255]))]);
-    assert_eq!(d.artboards[0].rect, Rect::new(0.0, 0.0, 200.0, 100.0), "the page is the bounding box");
+    // The file's points in pixels (0.75 pt each).
+    let near = |a: Rect, b: Rect| [(a.x0, b.x0), (a.y0, b.y0), (a.x1, b.x1), (a.y1, b.y1)].iter().all(|(x, y)| (x - y / 0.75).abs() < 1e-9);
+    assert!(near(d.artboards[0].rect, Rect::new(0.0, 0.0, 200.0, 100.0)), "the page is the bounding box: {:?}", d.artboards[0].rect);
     let square = &d.layers[0].children().unwrap()[0];
-    assert_eq!(square.geometric_bounds(), Some(Rect::new(10.0, 10.0, 90.0, 90.0)));
+    assert!(near(square.geometric_bounds().unwrap(), Rect::new(10.0, 10.0, 90.0, 90.0)), "{:?}", square.geometric_bounds());
     let stroke = square.appearance.stroke().unwrap();
-    assert_eq!((stroke.width, stroke.cap), (0.8, LineCap::Round));
+    assert!((stroke.width - 0.8 / 0.75).abs() < 1e-9 && stroke.cap == LineCap::Round, "{stroke:?}");
     assert_eq!(tree(d.layers[1].children().unwrap()), "p");
 }
 

@@ -55,7 +55,7 @@ fn recorded_actions_leave_out_replay_only_values() {
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 300, "height": 200})).unwrap();
     s.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 50, "height": 40})).unwrap();
-    s.execute("object.scale", &json!({"sx": 200})).unwrap();
+    s.execute("object.scale", &json!({"sx": 2})).unwrap();
     let steps = s.journal_for_action(0);
     assert_eq!(steps.len(), s.journal.len());
     // Playing the action later dates its new document then…
@@ -142,11 +142,11 @@ fn a_batch_step_records_what_it_took_from_the_preferences() {
     let steps = json!([
         {"command": "shape.rectangle", "params": {"x": 10, "y": 10, "width": 50, "height": 40}},
         {"command": "stroke.set", "params": {"weight": 2}},
-        {"command": "object.scale", "params": {"sx": 300}},
+        {"command": "object.scale", "params": {"sx": 3}},
     ]);
     s.execute("command.batch", &json!({ "commands": steps })).unwrap();
     let p = &s.journal.last().unwrap().1;
-    assert_eq!(p["commands"][2]["params"], json!({"sx": 300, "strokes": true, "corners": false}));
+    assert_eq!(p["commands"][2]["params"], json!({"sx": 3, "strokes": true, "corners": false}));
     // Replayed with other preferences, the scale still scales the stroke.
     let r = replayed(&s);
     assert!(!r.prefs.scale_strokes);
@@ -266,7 +266,7 @@ fn an_undo_group_is_one_undo_step() {
     }
     // A live drag committed in the group (the Transparency panel's opacity field) joins it too.
     s.begin_interaction("Opacity").unwrap();
-    s.preview("transparency.set", &json!({"opacity": 50})).unwrap();
+    s.preview("transparency.set", &json!({"opacity": 0.5})).unwrap();
     s.commit_interaction().unwrap();
     s.end_undo_group(false);
     assert!((width(&s) - 103.0).abs() < 1e-9);

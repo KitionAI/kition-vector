@@ -94,7 +94,7 @@ fn inside_alignment_keeps_the_outline_inside_the_path() {
 fn stroke_opacity_and_blend_move_to_the_new_fill() {
     let mut s = session();
     line(&mut s, json!({"weight": 4}));
-    s.execute("appearance.setItem", &json!({"index": 1, "opacity": 50, "blend": "multiply"})).unwrap();
+    s.execute("appearance.setItem", &json!({"index": 1, "opacity": 0.5, "blend": "multiply"})).unwrap();
     let n = outline(&mut s);
     let Some(AppearanceItem::Fill(f)) = n.appearance.items.first() else { panic!("{:?}", n.appearance) };
     assert!(near(f.opacity as f64, 0.5, 1e-6) && f.blend == BlendMode::Multiply, "{f:?}");
@@ -154,7 +154,7 @@ fn brushed_strokes_outline_to_their_brush_art() {
     let mut s = session();
     line(&mut s, json!({"weight": 2}));
     s.execute("brush.apply", &json!({"name": "Tapered Stroke"})).unwrap();
-    s.execute("appearance.setItem", &json!({"index": 1, "opacity": 50})).unwrap();
+    s.execute("appearance.setItem", &json!({"index": 1, "opacity": 0.5})).unwrap();
     let n = outline(&mut s);
     let doc = &s.doc().unwrap().doc;
     let mut fills = 0;

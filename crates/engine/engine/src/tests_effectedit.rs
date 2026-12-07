@@ -107,9 +107,9 @@ fn show_all_hidden_attributes() {
     run(&mut s, "effect.apply", json!({"effect": "distort.twist"}));
     run(&mut s, "effect.apply", json!({"effect": "distort.roughen", "item": 1}));
     assert!(s.execute("appearance.showAllHidden", &json!({})).is_err(), "nothing hidden yet");
-    run(&mut s, "appearance.setItem", json!({"index": 0, "visible": false}));
-    run(&mut s, "effect.setParams", json!({"index": 0, "visible": false, "item": null}));
-    run(&mut s, "effect.setParams", json!({"index": 0, "visible": false, "item": 1}));
+    run(&mut s, "appearance.setItem", json!({"index": 0, "hidden": true}));
+    run(&mut s, "effect.setParams", json!({"index": 0, "hidden": true, "item": null}));
+    run(&mut s, "effect.setParams", json!({"index": 0, "hidden": true, "item": 1}));
     assert!(node(&s, id).appearance.has_hidden());
     let r = run(&mut s, "appearance.showAllHidden", json!({}));
     assert_eq!(r["ids"], json!([id.0]));

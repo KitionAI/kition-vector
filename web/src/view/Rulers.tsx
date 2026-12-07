@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
 import type { KitCanvasHandle } from '@kition/sdk/editor'
-import { pointsPer } from '../dialogs/units'
+import { pixelsPer } from '../dialogs/units'
 import { rulerLabel, rulerStep } from './model'
 
 /** The rulers' thickness in CSS pixels (app.css's `--vector-ruler`). */
@@ -63,7 +63,7 @@ export function Ruler({ axis, canvas, area, tick, origin, unit, label, onGuide }
     context.fillRect(horizontal ? 0 : w - 1, horizontal ? h - 1 : 0, horizontal ? w : 1, horizontal ? 1 : h)
     context.globalAlpha = 1
     if (!view) return
-    const per = pointsPer(unit)
+    const per = pixelsPer(unit)
     const start = (horizontal ? view.x : view.y) + (horizontal ? origin[0] : origin[1])
     const end = start + length / view.zoom
     const screen = (points: number) => (points - start) * view.zoom

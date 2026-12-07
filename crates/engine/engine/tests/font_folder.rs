@@ -40,9 +40,9 @@ fn a_found_font_is_copied_without_replacing_a_file_and_its_type_redraws() {
     s.search_rules = Some(Rules { user_content: vec![root.clone()], ..Rules::default() });
     s.search_threads = Some(2);
     s.execute("file.new", &json!({"width": 300, "height": 200})).unwrap();
-    s.execute("text.add", &json!({"x": 10, "y": 40, "text": "Findme", "font": "Findme Sans 3"})).unwrap();
+    s.execute("text.add", &json!({"x": 10, "y": 40, "text": "Findme", "fontFamily": "Findme Sans 3"})).unwrap();
     let r = s.execute("text.missingFonts", &json!({})).unwrap();
-    assert_eq!((r["fonts"][0]["family"].as_str(), r["fonts"][0]["status"].as_str()), (Some("Findme Sans 3"), Some("missing")), "{r}");
+    assert_eq!((r["fonts"][0]["fontFamily"].as_str(), r["fonts"][0]["status"].as_str()), (Some("Findme Sans 3"), Some("missing")), "{r}");
     s.doc_mut().unwrap().mark_saved();
     let revision = s.doc().unwrap().revision;
 
@@ -60,8 +60,8 @@ fn a_found_font_is_copied_without_replacing_a_file_and_its_type_redraws() {
 
     // The type is set in the font now, without editing the document.
     let listed = s.execute("text.fonts", &json!({})).unwrap();
-    let findme = listed.as_array().unwrap().iter().find(|f| f["family"] == "Findme Sans 3").cloned().unwrap();
-    assert_eq!((findme["status"].as_str(), findme["resolved"]["family"].as_str()), (Some("exact"), Some("Findme Sans 3")), "{findme}");
+    let findme = listed.as_array().unwrap().iter().find(|f| f["fontFamily"] == "Findme Sans 3").cloned().unwrap();
+    assert_eq!((findme["status"].as_str(), findme["resolved"]["fontFamily"].as_str()), (Some("exact"), Some("Findme Sans 3")), "{findme}");
     let st = s.doc().unwrap();
     assert!(st.revision > revision && !st.is_dirty());
     assert_eq!(s.execute("text.missingFonts", &json!({})).unwrap()["count"], 0);

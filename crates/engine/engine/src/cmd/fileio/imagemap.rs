@@ -64,7 +64,7 @@ pub struct Map {
 }
 
 /// The areas of the visible objects of `doc` with a URL and an Image Map shape that `region`
-/// (exported at `scale` pixels per point) shows. `None` when there are none.
+/// (exported at `scale` image pixels per drawing pixel) shows. `None` when there are none.
 pub fn build(doc: &Document, region: Rect, scale: f64, kind: MapKind, file: usize) -> Option<Map> {
     if kind == MapKind::None {
         return None;

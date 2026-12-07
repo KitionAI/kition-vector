@@ -38,7 +38,7 @@ fn a_300_percent_arrowhead_grows_the_visual_bounds() {
     s.execute("shape.line", &json!({"x1": 100, "y1": 200, "x2": 300, "y2": 200})).unwrap();
     s.execute("stroke.set", &json!({"weight": 2, "join": "round", "endArrow": "triangle"})).unwrap();
     let plain = fitted(&mut s);
-    s.execute("stroke.setAdvanced", &json!({"arrowScale": [100, 300]})).unwrap();
+    s.execute("stroke.setAdvanced", &json!({"arrowScale": [1, 3]})).unwrap();
     let big = fitted(&mut s);
     // The 24 pt head reaches past the end and 12 pt to each side of the line.
     assert!(big.x1 > plain.x1 + 15.0 && big.y1 >= 212.0 && big.y0 <= 188.0, "{plain:?} → {big:?}");
