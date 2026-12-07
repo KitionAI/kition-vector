@@ -35,7 +35,10 @@ your draft of the drawing and leave the file as it is; only the person merges or
 - Coordinates are **pixels** (`px`, SVG user units: 96 per inch, so 1 pt is 4/3 px) in the
   drawing's space: `x` grows to the right, `y` grows **down**, and `(0, 0)` is the top-left corner
   of the first artboard. `vector_inspect` lists each artboard's `frame` (`x`, `y`, `width`,
-  `height`) and each object's `frame` (its bounds). Every length a command takes or answers (sizes, stroke weights, font sizes, offsets) is in px.
+  `height`) and each object's `frame`: its bounding box as an unturned `x`, `y`, `width`,
+  `height` box, turned about its centre by `rotation` (left out at 0). Hand a frame read there to
+  [`object.setFrame`](/kits/vector/commands/object.setFrame/) `{id, frame}` to move, size or turn
+  the object; written back unchanged it changes nothing. Layers have no `frame`. Every length a command takes or answers (sizes, stroke weights, font sizes, offsets) is in px.
 - **Angles** are degrees, positive from `x+` toward `y+`: clockwise on the page.
   **Ratios** (an object's opacity, a tint, scales, gradient positions) run from 0 to 1 (`0.5` is
   50%); a time is integer milliseconds. A live effect's `params` are in the units its entry in
@@ -194,8 +197,7 @@ No `fix` is given, so move the object yourself (its `frame` is in `vector_inspec
 
 ```json
 vector_run {"path": "Poster.kvector", "steps": [
-  {"command": "select.set", "params": {"ids": [4]}},
-  {"command": "object.move", "params": {"dx": -560, "dy": 40}}
+  {"command": "object.setFrame", "params": {"id": 4, "frame": {"x": 40, "y": 120}}}
 ]}
 ```
 
@@ -244,7 +246,7 @@ Every code the kit reports is on the [checks page](/kits/vector/checks/).
 | `vector.missing-symbol` | error | The instance names a symbol the drawing lacks: create the symbol again or delete the instance |
 | `vector.no-artboard` | warning | Add an artboard around the art |
 | `vector.missing-graphic-style` | warning | Apply an existing graphic style or clear the link |
-| `vector.off-artboard` | warning | Select the object and [`object.move`](/kits/vector/commands/object.move/) it onto an artboard, or delete it |
+| `vector.off-artboard` | warning | Move it onto an artboard with [`object.setFrame`](/kits/vector/commands/object.setFrame/) `{id, frame: {x, y}}`, or delete it |
 | `vector.font-substituted` | info | The font is not installed here; choose an available family ([`text.fontList`](/kits/vector/commands/text.fontList/)) |
 | `vector.empty-group`, `vector.empty-text`, `vector.stray-point` | info | `fix`: [`edit.delete`](/kits/vector/commands/edit.delete/) `{ids}` |
 | `vector.truncated` | info | More of one code than listed: fix the listed ones and check again |

@@ -132,7 +132,6 @@ pub const EDITOR_STATE: &[&str] = &[
     "/isolation",
     "/selection",
     "/selectionFrame",
-    "/selectionRotation",
     "/targetObject",
     "/tool",
     "/toolKeys",

@@ -301,10 +301,10 @@ fn a_click_sets_the_key_object_that_align_and_spacing_keep_still() {
     assert_eq!(s.doc().unwrap().selection.objects.len(), 3, "the selection stays");
     let x0 = |s: &Session, id| s.doc().unwrap().doc.node(id).unwrap().geometric_bounds().unwrap().x0;
     // With a key object, aligning aligns to it (the Control bar and Properties name no target).
-    s.execute("object.align", &json!({"horizontal": "left", "bounds": "geometric"})).unwrap();
+    s.execute("object.align", &json!({"horizontal": "left", "measure": "geometric"})).unwrap();
     assert_eq!((x0(&s, a), x0(&s, b), x0(&s, c)), (100.0, 100.0, 100.0), "the others moved to the key");
     s.execute("edit.undo", &json!({})).unwrap();
-    s.execute("object.distributeSpacing", &json!({"axis": "horizontal", "spacing": 5, "bounds": "geometric"})).unwrap();
+    s.execute("object.distributeSpacing", &json!({"axis": "horizontal", "spacing": 5, "measure": "geometric"})).unwrap();
     assert_eq!((x0(&s, a), x0(&s, b), x0(&s, c)), (85.0, 100.0, 125.0), "5 pt apart, the key still");
     click(&mut s);
     assert_eq!(s.doc().unwrap().selection.key, None, "a click on the key again lets it go");

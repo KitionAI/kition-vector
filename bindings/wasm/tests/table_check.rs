@@ -100,9 +100,10 @@ const SAMPLE: [&str; 80] = [
 /// now)`. The draw sorts each under its id then, so it draws the same commands.
 const RENAMED_SINCE: &[(&str, &str)] = &[("file.setInfo", "file.properties"), ("edit.findNext", "edit.find"), ("edit.findReplace", "edit.replace")];
 
-/// Commands added after the sample was drawn (2026-12-01, KitCommon 1.0): left out of the draw,
+/// Commands added after the sample was drawn (2026-12-01, KitCommon 1.0; `object.setFrame`
+/// 2026-12-07): left out of the draw,
 /// which ran over the commands there were then.
-const ADDED_SINCE: &[&str] = &["file.render", "effect.applyLast"];
+const ADDED_SINCE: &[&str] = &["file.render", "effect.applyLast", "object.setFrame"];
 
 /// The families most likely to be wrong, read whole: Pathfinder and Shape Builder, clipping and
 /// compound paths, type on a path and threads, symbols, blends, envelopes, meshes, Region Paint, the

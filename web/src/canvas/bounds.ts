@@ -19,9 +19,19 @@ export function boundsParams(key: BoundsKey, value: number, reference = TOP_LEFT
   return { [key]: value, reference }
 }
 
-/** The place of reference point `reference` (0 top left, 4 centre, 8 bottom right) of `bounds`. */
-export function referencePoint(bounds: { x: number; y: number; width: number; height: number }, reference: number): { x: number; y: number } {
+/**
+ * The place on the page of reference point `reference` (0 top left, 4 centre, 8 bottom right) of
+ * `bounds`, a frame: the unturned box, turned about its centre by `rotation` (degrees, clockwise).
+ */
+export function referencePoint(bounds: { x: number; y: number; width: number; height: number; rotation?: number }, reference: number): { x: number; y: number } {
   const column = reference % 3
   const row = Math.floor(reference / 3)
-  return { x: bounds.x + (bounds.width * column) / 2, y: bounds.y + (bounds.height * row) / 2 }
+  const dx = (bounds.width * (column - 1)) / 2
+  const dy = (bounds.height * (row - 1)) / 2
+  const cx = bounds.x + bounds.width / 2
+  const cy = bounds.y + bounds.height / 2
+  const angle = ((bounds.rotation ?? 0) * Math.PI) / 180
+  if (angle === 0) return { x: cx + dx, y: cy + dy }
+  const [cos, sin] = [Math.cos(angle), Math.sin(angle)]
+  return { x: cx + dx * cos - dy * sin, y: cy + dx * sin + dy * cos }
 }

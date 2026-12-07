@@ -43,14 +43,14 @@ fn parse_stops(p: &Value) -> Result<Vec<TabStop>> {
     for s in arr {
         let position = s.get("position").and_then(Value::as_f64).ok_or_else(|| bad(C, "each stop needs a position"))?;
         if !(0.0..=100_000.0).contains(&position) {
-            return Err(bad(C, "positions must be between 0 and 100000 pt"));
+            return Err(bad(C, format!("a stop's position must be between 0 and 100000 px, not {position}")));
         }
-        let align = match s.get("align").and_then(Value::as_str).unwrap_or("left").to_ascii_lowercase().as_str() {
-            "left" => TabAlign::Left,
-            "center" | "centre" => TabAlign::Center,
-            "right" => TabAlign::Right,
-            "decimal" => TabAlign::Decimal,
-            other => return Err(bad(C, format!("unknown align `{other}`"))),
+        let align = match s.get("align").filter(|v| !v.is_null()).map(|v| (v, v.as_str())) {
+            None | Some((_, Some("left"))) => TabAlign::Left,
+            Some((_, Some("center"))) => TabAlign::Center,
+            Some((_, Some("right"))) => TabAlign::Right,
+            Some((_, Some("decimal"))) => TabAlign::Decimal,
+            Some((v, _)) => return Err(bad(C, format!("a stop's align must be \"left\", \"center\", \"right\" or \"decimal\", not {v}"))),
         };
         let leader = s.get("leader").and_then(Value::as_str).unwrap_or("").chars().take(8).collect();
         let align_on = s.get("alignOn").and_then(Value::as_str).and_then(|a| a.chars().next()).unwrap_or('.');
@@ -111,6 +111,9 @@ mod tests {
         assert_eq!(g["stops"][0]["leader"], json!("."));
         assert_eq!(g["stops"][1]["align"], json!("decimal"));
         assert!(s.execute("text.tabs.set", &json!({"stops": [{"position": 10, "align": "diagonal"}]})).is_err());
+        // One spelling per value, and the error names the choices.
+        let err = s.execute("text.tabs.set", &json!({"stops": [{"position": 10, "align": "centre"}]})).unwrap_err().to_string();
+        assert!(err.contains("\"center\"") && err.contains("\"decimal\""), "{err}");
         s.execute("text.tabs.clear", &json!({})).unwrap();
         assert_eq!(s.execute("text.tabs.get", &json!({})).unwrap()["stops"], json!([]));
     }

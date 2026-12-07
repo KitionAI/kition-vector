@@ -176,6 +176,9 @@ test('the panels\' pure parts', () => {
   assert.deepEqual(boundsParams('x', 10, 4), { x: 10, reference: 4 })
   assert.deepEqual(referencePoint({ x: 10, y: 20, width: 100, height: 50 }, 8), { x: 110, y: 70 })
   assert.deepEqual(referencePoint({ x: 10, y: 20, width: 100, height: 50 }, 4), { x: 60, y: 45 })
+  // A turned frame: the corner turns about the centre with it (90° clockwise puts the top-left at the top right).
+  const turned = referencePoint({ x: 10, y: 20, width: 100, height: 50, rotation: 90 }, 0)
+  assert.ok(Math.abs(turned.x - 85) < 1e-9 && Math.abs(turned.y - -5) < 1e-9, JSON.stringify(turned))
 })
 
 test('every arrowhead, stroke option and blending mode the panels show has a Chinese label', () => {

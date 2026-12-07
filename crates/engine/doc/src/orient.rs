@@ -39,6 +39,14 @@ impl OrientedBox {
     pub fn center(&self) -> Point {
         self.to_doc() * self.rect.center()
     }
+    /// The box as a frame `[x, y, width, height, rotation]`: an unturned `width` × `height` box
+    /// with its top-left corner at `x`, `y`, turned about its centre by `rotation` (degrees,
+    /// clockwise: from x+ toward y+), is this box.
+    pub fn frame(&self) -> [f64; 5] {
+        let c = self.center();
+        let (w, h) = (self.rect.width(), self.rect.height());
+        [c.x - w / 2.0, c.y - h / 2.0, w, h, if self.angle == 0.0 { 0.0 } else { -self.angle }]
+    }
     /// One of the 9 reference points (row-major from the box's own top-left), on the page.
     pub fn reference_point(&self, index: usize) -> Point {
         self.to_doc() * kition_vector_geom::reference_point(self.rect, index)
@@ -85,6 +93,16 @@ pub fn transformed_angle(angle: f64, a: Affine) -> f64 {
 }
 
 impl Node {
+    /// This object's own bounding box, square to its `bbox_angle` (geometric bounds): the box
+    /// [`Document::oriented_bounds`] gives for this object alone.
+    pub fn oriented_box(&self) -> Option<OrientedBox> {
+        if self.bbox_angle == 0.0 {
+            return self.geometric_bounds().map(OrientedBox::aligned);
+        }
+        let to_local = OrientedBox { angle: self.bbox_angle, rect: Rect::ZERO }.to_doc().inverse();
+        Some(OrientedBox { angle: self.bbox_angle, rect: self.bounds_in(to_local, false)? })
+    }
+
     /// Bounds of this object as `a` would place it (geometric, or `visual` with its strokes),
     /// without changing it.
     pub fn bounds_in(&self, a: Affine, visual: bool) -> Option<Rect> {

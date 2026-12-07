@@ -24,7 +24,7 @@
     "class": "VectorDocument",
     "contract": 2,
     "crate": "kition-vector-kit",
-    "editorState": ["/currentLayer", "/layerRows", "/isolation", "/selection", "/selectionFrame", "/selectionRotation", "/targetObject", "/tool", "/toolKeys", "/paint", "/typing", "/view"]
+    "editorState": ["/currentLayer", "/layerRows", "/isolation", "/selection", "/selectionFrame", "/targetObject", "/tool", "/toolKeys", "/paint", "/typing", "/view"]
   },
   "formats": [
     {

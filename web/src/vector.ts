@@ -44,7 +44,8 @@ export type StrokeOptions = {
   profile: string
 }
 
-export type Bounds = { x: number; y: number; width: number; height: number }
+/** A frame: the unturned box, turned about its centre by `rotation` (degrees, clockwise; absent: 0). */
+export type Bounds = { x: number; y: number; width: number; height: number; rotation?: number }
 
 /** What the editor reads from the engine's `inspect()`. */
 export type VectorInfo = {
@@ -139,7 +140,6 @@ export function describe(info: KitEngineInfo): VectorInfo {
     origin?: [number, number]
     isolation?: number | null
     toolKeys?: string[]
-    selectionRotation?: number
     layerRows?: number[]
     targetObject?: number | null
     history?: unknown[]
@@ -173,8 +173,8 @@ export function describe(info: KitEngineInfo): VectorInfo {
     origin: Array.isArray(inspected.origin) && inspected.origin.length === 2 ? [Number(inspected.origin[0]) || 0, Number(inspected.origin[1]) || 0] : [0, 0],
     isolation: typeof inspected.isolation === 'number' ? inspected.isolation : null,
     toolKeys: Array.isArray(inspected.toolKeys) ? inspected.toolKeys.filter((key): key is string => typeof key === 'string') : [],
-    // The engine answers clockwise degrees; the Transform panel shows them counter-clockwise.
-    rotation: typeof inspected.selectionRotation === 'number' && Number.isFinite(inspected.selectionRotation) ? 0 - inspected.selectionRotation : 0,
+    // The engine answers clockwise degrees (the selection frame's rotation); the Transform panel shows them counter-clockwise.
+    rotation: typeof inspected.selectionFrame?.rotation === 'number' && Number.isFinite(inspected.selectionFrame.rotation) ? 0 - inspected.selectionFrame.rotation : 0,
     layerRows: Array.isArray(inspected.layerRows) ? inspected.layerRows.filter((id): id is number => typeof id === 'number') : [],
     targetObject: typeof inspected.targetObject === 'number' ? inspected.targetObject : null,
     history: Array.isArray(inspected.history) ? inspected.history.map(String) : [],

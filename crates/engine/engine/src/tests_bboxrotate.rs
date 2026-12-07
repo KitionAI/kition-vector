@@ -61,7 +61,7 @@ fn rotating_to_45_keeps_45() {
     // The panel's angle and the inspector's.
     let b = selection_box(&s);
     assert!(near(b.angle, 45.0) && near(angle(&s, a), 45.0), "{b:?}");
-    assert!(near(s.execute("file.inspect", &json!({})).unwrap()["selectionRotation"].as_f64().unwrap(), -45.0));
+    assert!(near(s.execute("file.inspect", &json!({})).unwrap()["selectionFrame"]["rotation"].as_f64().unwrap(), -45.0));
     // The box hugs the rectangle: its own sides, its own centre.
     assert!(near(b.rect.width(), 100.0) && near(b.rect.height(), 50.0), "{b:?}");
     assert!(b.center().distance(Point::new(200.0, 200.0)) < 1e-6);

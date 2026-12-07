@@ -1681,6 +1681,8 @@ mod tests_fontfiles;
 #[cfg(test)]
 mod tests_fontlist;
 #[cfg(test)]
+mod tests_frame;
+#[cfg(test)]
 mod tests_freeform;
 #[cfg(test)]
 mod tests_gradient;

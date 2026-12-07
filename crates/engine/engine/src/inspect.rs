@@ -1,6 +1,6 @@
 //! Agent-friendly document summaries and view-models for panels.
 
-use kition_vector_doc::{ArrowAlign, Document, LineCap, LineJoin, Node, NodeKind, StrokeAlign, StrokeLayer, WidthProfile};
+use kition_vector_doc::{ArrowAlign, Document, LineCap, LineJoin, Node, NodeKind, OrientedBox, StrokeAlign, StrokeLayer, WidthProfile};
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -11,6 +11,19 @@ fn rect_json(r: Option<kition_vector_geom::Rect>) -> Value {
         Some(r) => json!({ "x": r.x0, "y": r.y0, "width": r.width(), "height": r.height() }),
         None => Value::Null,
     }
+}
+
+/// A bounding box as the `frame` `object.setFrame` takes (`{x, y, width, height, rotation?}`, px
+/// and clockwise degrees: the unturned box, turned about its centre), or null. Written back
+/// unchanged, it changes nothing.
+pub fn frame_json(b: Option<OrientedBox>) -> Value {
+    let Some(b) = b else { return Value::Null };
+    let [x, y, width, height, rotation] = b.frame();
+    let mut v = json!({ "x": x, "y": y, "width": width, "height": height });
+    if rotation != 0.0 {
+        v["rotation"] = json!(rotation);
+    }
+    v
 }
 
 /// A paint as the drawing stores it (`{"kind": "solid", "color": {"rgb": "#ff0000"}}`,
@@ -36,7 +49,8 @@ pub struct SummaryOpts {
 
 /// Compact tree summary of a node (for `file.inspect`): the whole subtree. Its names and values
 /// are the stored ones (`kind` is the stored word, a paint and a colour are stored values), with
-/// fewer members; `frame` is the object's geometric bounds.
+/// fewer members; `frame` is the object's geometric bounding box, square to its own angle, as
+/// `object.setFrame` takes it (`rotation` inside it when the box is turned).
 pub fn node_summary(n: &Node) -> Value {
     node_summary_opts(n, SummaryOpts::default())
 }
@@ -49,14 +63,13 @@ pub fn node_summary_opts(n: &Node, opts: SummaryOpts) -> Value {
         "kind": n.kind_word(),
         "hidden": !n.visible,
         "locked": n.locked,
-        "frame": rect_json(n.geometric_bounds()),
     });
+    // A layer has no box of its own to set: its objects have.
+    if !n.is_layer() {
+        v["frame"] = frame_json(n.oriented_box());
+    }
     if n.opacity < 1.0 {
         v["opacity"] = json!(n.opacity);
-    }
-    // The angle of its rotated bounding box, clockwise (from x+ toward y+), as stored.
-    if n.bbox_angle != 0.0 {
-        v["rotation"] = json!(0.0 - n.bbox_angle);
     }
     if let NodeKind::Text(t) = &n.kind {
         // Type shows its characters' paint: the first run's, as paint.proxies and the Stroke
@@ -175,9 +188,9 @@ pub fn document_opts(s: &Session, opts: SummaryOpts) -> Value {
         "layerRows": st.highlighted_rows().iter().map(|i| i.0).collect::<Vec<_>>(),
         "isolation": st.isolation.map(|l| l.0),
         "selection": st.selection.objects.iter().map(|i| i.0).collect::<Vec<_>>(),
-        "selectionFrame": rect_json(d.bounds_of(&st.selection.objects, false)),
-        // The angle the selection's bounding box stands at (clockwise degrees, from x+ toward y+).
-        "selectionRotation": 0.0 - d.bbox_angle(&st.selection.objects),
+        // The selection's bounding box, square to the angle its objects share, as `object.setFrame`
+        // takes it with `ids` (its `rotation`: clockwise degrees, from x+ toward y+).
+        "selectionFrame": frame_json(d.oriented_bounds(&st.selection.objects, false)),
         // The layer, group or object targeted through the Layers panel (`layer.target`).
         "targetObject": st.selection.target_object.map(|t| t.0),
         "history": st.history.undo.iter().map(|h| h.label.clone()).collect::<Vec<_>>(),

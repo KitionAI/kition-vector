@@ -1664,12 +1664,12 @@
       },
       "y": {
        "type": "number"
+      },
+      "rotation": {
+       "type": "number"
       }
      },
      "type": "object"
-    },
-    "selectionRotation": {
-     "type": "number"
     },
     "targetObject": {
      "type": "json"
@@ -5512,6 +5512,58 @@
    },
    "proportional": {
     "type": "boolean"
+   },
+   "strokes": {
+    "type": "boolean"
+   }
+  }
+ },
+ "object.setFrame": {
+  "description": "Sets the box of the given objects (one object, or several as one box): its position, size and angle, as the frame file.inspect and file.node {summary: true} read for an object, or selectionFrame for the selection. A frame written back unchanged changes nothing.",
+  "output": {
+   "additionalProperties": false,
+   "properties": {
+    "ids": {
+     "items": {
+      "type": "integer"
+     },
+     "type": "array"
+    }
+   },
+   "required": [
+    "ids"
+   ],
+   "type": "object"
+  },
+  "params": {
+   "corners": {
+    "type": "boolean"
+   },
+   "frame": {
+    "additionalProperties": false,
+    "properties": {
+     "height": {
+      "description": "px, more than 0",
+      "type": "number"
+     },
+     "rotation": {
+      "description": "degrees, clockwise (from x+ toward y+), about the box's centre",
+      "type": "number"
+     },
+     "width": {
+      "description": "px, more than 0",
+      "type": "number"
+     },
+     "x": {
+      "description": "px: the unturned box's left edge",
+      "type": "number"
+     },
+     "y": {
+      "description": "px: the unturned box's top edge",
+      "type": "number"
+     }
+    },
+    "type": "object"
    },
    "strokes": {
     "type": "boolean"

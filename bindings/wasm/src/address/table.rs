@@ -2806,6 +2806,17 @@ pub(crate) const TABLE: &[D] = &[
         add: &[],
     },
     D {
+        id: "object.setFrame",
+        targets: Some("ids"),
+        objects: &["id"],
+        all_objects: &["ids", "id"],
+        types: &[("ids", &["Node"]), ("id", &["Node"])],
+        places: &[],
+        names: &[],
+        reads: &[R::Mode],
+        add: &[],
+    },
+    D {
         id: "object.setLiveShape",
         targets: Some("ids"),
         objects: &["id", "items[].id"],

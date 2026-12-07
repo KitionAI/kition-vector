@@ -55,12 +55,13 @@ fn align_left_differs_by_half_the_stroke() {
     assert_eq!(aligned_left(false, json!({})), 20.0);
     // The 10 pt stroke's outer edge lines up with the other object: the path sits 5 pt in.
     assert_eq!(aligned_left(true, json!({})), 25.0);
-    // `bounds` overrides the preference either way.
-    assert_eq!(aligned_left(true, json!({"bounds": "geometric"})), 20.0);
-    assert_eq!(aligned_left(false, json!({"bounds": "preview"})), 25.0);
+    // `measure` overrides the preference either way.
+    assert_eq!(aligned_left(true, json!({"measure": "geometric"})), 20.0);
+    assert_eq!(aligned_left(false, json!({"measure": "visual"})), 25.0);
     let mut s = session();
     rect(&mut s, 0.0, 10.0, 0.0);
-    assert!(s.execute("object.align", &json!({"horizontal": "left", "bounds": "visual"})).is_err());
+    let err = s.execute("object.align", &json!({"horizontal": "left", "measure": "preview"})).unwrap_err().to_string();
+    assert!(err.contains("\"geometric\"") && err.contains("\"visual\""), "the error names the choices: {err}");
 }
 
 #[test]

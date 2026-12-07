@@ -153,7 +153,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Align",
             ["Window", "Align"],
             None,
-            "{horizontal?: \"left\"|\"center\"|\"right\", vertical?: \"top\"|\"center\"|\"bottom\", to?: \"selection\"|\"artboard\"|\"key\" (default: the key object when the selection has one, select.key, else the selection), bounds?: \"preview\"|\"geometric\" (default: the Use Preview Bounds preference; preview bounds take in strokes)}",
+            "{horizontal?: \"left\"|\"center\"|\"right\", vertical?: \"top\"|\"center\"|\"bottom\", to?: \"selection\"|\"artboard\"|\"key\" (default: the key object when the selection has one, select.key, else the selection), measure?: \"geometric\"|\"visual\" (default: the Use Preview Bounds preference, on: visual; visual boxes take in strokes)}",
             has_selection,
             align
         ),
@@ -162,7 +162,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Distribute",
             ["Window", "Align"],
             None,
-            "{horizontal?: \"left\"|\"center\"|\"right\", vertical?: \"top\"|\"center\"|\"bottom\", bounds?: \"preview\"|\"geometric\" (default: the Use Preview Bounds preference; preview bounds take in strokes)}",
+            "{horizontal?: \"left\"|\"center\"|\"right\", vertical?: \"top\"|\"center\"|\"bottom\", measure?: \"geometric\"|\"visual\" (default: the Use Preview Bounds preference, on: visual; visual boxes take in strokes)}",
             has_multi,
             distribute
         ),
@@ -171,7 +171,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Distribute Spacing",
             ["Window", "Align"],
             None,
-            "{axis: \"horizontal\"|\"vertical\", spacing?: px (the key object, select.key, stays put and the others are spaced from it), bounds?: \"preview\"|\"geometric\" (default: the Use Preview Bounds preference; preview bounds take in strokes)}",
+            "{axis: \"horizontal\"|\"vertical\", spacing?: px (the key object, select.key, stays put and the others are spaced from it), measure?: \"geometric\"|\"visual\" (default: the Use Preview Bounds preference, on: visual; visual boxes take in strokes)}",
             has_multi,
             distribute_spacing
         ),
@@ -183,6 +183,15 @@ pub fn specs() -> Vec<CommandSpec> {
             "{x?, y?, width?, height?, reference?: 0..8 (9-point grid), proportional?, strokes?, corners?} (Transform panel; width/height and the reference point follow the bounding box, rotated with rotated objects; x, y are page coordinates; with Use Preview Bounds the values measure the visual bounds; strokes/corners as object.scale)",
             has_selection,
             set_bounds
+        ),
+        cmd!(
+            "object.setFrame",
+            "Set Frame",
+            [],
+            None,
+            "{ids?|id?, frame: {x?, y?, width?, height?, rotation?}, strokes?, corners?} set the box of the objects (`id`, or `ids` together as one box; one is required): frame is in px and degrees, an unturned width × height box with its top-left corner at x, y, turned clockwise (from x+ toward y+) about its centre by rotation; a member left out keeps its value; strokes and corners as object.scale. It takes the frame file.inspect and file.node {summary: true} read for an object (selectionFrame for the selection): written back unchanged it changes nothing → {ids}",
+            has_doc,
+            set_frame
         ),
         cmd!("object.expandShape", "Expand Shape", ["Object", "Shape"], None, "{} convert live shapes to plain paths", has_live_shapes, expand_shape),
         cmd!(
@@ -887,13 +896,15 @@ impl Session {
     }
 }
 
-/// Measure with preview (visual) bounds? The `bounds` param, else Use Preview Bounds.
+/// Measure the visual boxes (with strokes)? The `measure` param, else Use Preview Bounds.
 fn preview_bounds(s: &Session, p: &Value, cmd: &str) -> Result<bool> {
-    match str_param(p, "bounds") {
+    match p.get("measure").filter(|v| !v.is_null()) {
         None => Ok(s.prefs.use_preview_bounds),
-        Some("preview") => Ok(true),
-        Some("geometric") => Ok(false),
-        Some(b) => Err(bad(cmd, format!("bounds must be \"preview\" or \"geometric\", not `{b}`"))),
+        Some(v) => match v.as_str() {
+            Some("visual") => Ok(true),
+            Some("geometric") => Ok(false),
+            _ => Err(bad(cmd, format!("`measure` must be \"geometric\" (the paths) or \"visual\" (with strokes), not {v}"))),
+        },
     }
 }
 
@@ -1101,6 +1112,55 @@ fn set_bounds(s: &mut Session, p: &Value) -> Result<Value> {
     let page = frame.to_doc() * rp;
     let to = frame.to_local(Point::new(f64_or(p, "x", page.x), f64_or(p, "y", page.y)));
     apply_transform(s, "Transform", ids, frame.conjugate(Affine::translate(to - new_rp) * scale), p)
+}
+
+/// `object.setFrame`: the box of `ids` (square to the angle they share) becomes `frame`. Its size
+/// scales along the box's own sides about its centre, then it turns about its centre to the new
+/// angle, then its centre moves; a frame equal to the one read changes nothing (no undo step).
+fn set_frame(s: &mut Session, p: &Value) -> Result<Value> {
+    const C: &str = "object.setFrame";
+    const MEMBERS: [&str; 5] = ["x", "y", "width", "height", "rotation"];
+    let shape = "{x?, y?, width?, height?, rotation?} (px and clockwise degrees), as file.node {id, summary: true} reads it";
+    let ids = super::edit::given_roots(s, p, C)?.ok_or_else(|| bad(C, "give the objects: `id` (one object) or `ids` (several, set as one box)"))?;
+    let f = match p.get("frame") {
+        Some(Value::Object(f)) => f,
+        None | Some(Value::Null) => return Err(bad(C, format!("missing `frame`: {shape}"))),
+        Some(v) => return Err(bad(C, format!("`frame` must be {shape}, not {v}"))),
+    };
+    if let Some(k) = f.keys().find(|k| !MEMBERS.contains(&k.as_str())) {
+        return Err(bad(C, format!("`frame` has no member `{k}`: it takes {}", MEMBERS.join(", "))));
+    }
+    let num = |k: &str, now: f64| -> Result<f64> {
+        match f.get(k) {
+            None | Some(Value::Null) => Ok(now),
+            Some(v) => v.as_f64().filter(|x| x.is_finite()).ok_or_else(|| bad(C, format!("`frame.{k}` must be a number, not {v}"))),
+        }
+    };
+    let b = s.doc()?.doc.oriented_bounds(&ids, false).ok_or_else(|| bad(C, "the objects have no bounds to set (an empty group or empty type)"))?;
+    let [x0, y0, w0, h0, r0] = b.frame();
+    let (x, y, w, h, r) = (num("x", x0)?, num("y", y0)?, num("width", w0)?, num("height", h0)?, num("rotation", r0)?);
+    const EPS: f64 = 1e-9;
+    let ratio = |new: f64, old: f64, k: &str| -> Result<f64> {
+        if (new - old).abs() <= EPS {
+            Ok(1.0)
+        } else if new <= 0.0 {
+            Err(bad(C, format!("`frame.{k}` must be more than 0, not {new} (object.reflect mirrors)")))
+        } else if old <= EPS {
+            Err(bad(C, format!("the box has no {k} to scale: leave `frame.{k}` at {old}")))
+        } else {
+            Ok(new / old)
+        }
+    };
+    let (sx, sy) = (ratio(w, w0, "width")?, ratio(h, h0, "height")?);
+    let turn = kition_vector_geom::normalize_deg(r - r0);
+    let c = b.center();
+    let to = Point::new(x + w / 2.0, y + h / 2.0) - Point::new(x0 + w0 / 2.0, y0 + h0 / 2.0);
+    if sx == 1.0 && sy == 1.0 && turn.abs() <= EPS && to.hypot() <= EPS {
+        return Ok(json!({ "ids": ids.iter().map(|i| i.0).collect::<Vec<_>>() }));
+    }
+    let scale = b.conjugate(about(b.rect.center(), Affine::scale_non_uniform(sx, sy)));
+    let xf = Affine::translate(to) * about(c, Affine::rotate(turn.to_radians())) * scale;
+    apply_transform(s, "Set Frame", ids, xf, p)
 }
 
 /// Enabled when a selected object is a live shape (as `expand_shape` takes them).

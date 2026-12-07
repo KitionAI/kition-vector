@@ -757,7 +757,7 @@ const ROWS: &[Row] = &[
     ),
     r(
         "object.align",
-        r#"{"vertical":"top","bounds":"geometric"}"#,
+        r#"{"vertical":"top","measure":"geometric"}"#,
         &["$G", "$R"],
         "selection",
         &[
@@ -978,7 +978,7 @@ const ROWS: &[Row] = &[
     ),
     r(
         "object.distributeSpacing",
-        r#"{"axis":"vertical","spacing":10,"bounds":"geometric"}"#,
+        r#"{"axis":"vertical","spacing":10,"measure":"geometric"}"#,
         &["$R", "$E"],
         "selection",
         &[("$R", "data,appearance", false), ("$E", "data,appearance", false)],
@@ -1479,6 +1479,8 @@ const ROWS: &[Row] = &[
         "selection",
         &[("$T", "data,appearance,props.bboxAngle", false)],
     ),
+    // object.setFrame: given_roots (id or ids, required; no selection); their oriented geometric bounds give the scale, turn and move; transform as object.transform (strokes/corners/patterns from the preferences).
+    r("object.setFrame", r#"{"id":"$R","frame":{"x":5,"width":40}}"#, &[], "mode", &[("$R", "data,appearance,props.bboxAngle", false)]),
     // object.setBounds: selected_roots; oriented geometric (and with prefs preview) bounds give the scale and move; transform as object.transform.
     r("object.setBounds", r#"{"width":200}"#, &["$R"], "mode,selection", &[("$R", "data,appearance,props.bboxAngle", false)]),
     r(
