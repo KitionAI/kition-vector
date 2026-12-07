@@ -86,7 +86,7 @@ impl Brackets {
         (self.xf * p, unit(dir), unit(Vec2::new(dir.y, -dir.x)))
     }
 
-    /// The lines that draw bracket `b` at `zoom` (screen px per point).
+    /// The lines that draw bracket `b` at `zoom` (screen px per drawing px).
     fn lines(&self, b: Bracket, zoom: f64) -> Vec<(Point, Point)> {
         let px = 1.0 / zoom.max(1e-9);
         let (p, dir, up) = self.frame(self.at(b));

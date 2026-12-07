@@ -401,17 +401,16 @@ pub fn validate(key: &str, v: &Value) -> std::result::Result<Value, String> {
                 .map(|(val, _)| json!(val))
                 .ok_or_else(|| format!("`{key}` must be one of {}", opts.iter().map(|o| o.0).collect::<Vec<_>>().join(", ")))
         }
-        // An opaque `kdm.Color` `{"rgb": "#RRGGBB"}`, or its shorthand `"#RRGGBB"`.
+        // An opaque `kdm.Color` `{"rgb": "#RRGGBB"}`.
         PrefKind::Color => {
             let rgb = match v {
-                Value::String(s) => Some(s.as_str()),
                 Value::Object(o) if o.len() == 1 => o.get("rgb").and_then(Value::as_str),
                 _ => None,
             };
             let hex = rgb.and_then(|s| s.strip_prefix('#')).filter(|h| h.len() == 6 && h.chars().all(|c| c.is_ascii_hexdigit()));
             match hex.and_then(|h| kition_vector_color::Color::from_hex(&format!("#{h}"))) {
                 Some(c) => Ok(json!(c.to_kdm())),
-                None => Err(format!("`{key}` must be a kdm.Color {{\"rgb\": \"#RRGGBB\"}} or \"#RRGGBB\"")),
+                None => Err(format!("`{key}` must be a kdm.Color {{\"rgb\": \"#RRGGBB\"}}")),
             }
         }
         PrefKind::Text if key == "interfaceLanguage" => {

@@ -42,7 +42,7 @@ fn example_desaturate_loads_and_reports_its_manifest() {
     assert_eq!(m.id, "org.kitionvector.example.desaturate");
     assert_eq!(m.name, "Desaturate");
     assert_eq!(m.kind, Kind::Filter);
-    assert_eq!(m.params_doc(), "{amount: 0..100 (100)}");
+    assert_eq!(m.params_doc(), "{amount: 0..1 (1)}");
 }
 
 #[test]
@@ -53,7 +53,7 @@ fn example_desaturate_moves_every_colour_model_to_grey() {
         {"kind": "gradient", "gradient": {"kind": "linear", "stops": [
             {"offset": 0.0, "color": {"lab": [50.0, 40.0, -20.0]}},
             {"offset": 1.0, "color": {"cmyk": [0.9, 0.0, 0.3, 0.1]}}]}}]}]});
-    let out = p.run(input.to_string().as_bytes(), br#"{"amount": 100}"#).unwrap();
+    let out = p.run(input.to_string().as_bytes(), br#"{"amount": 1}"#).unwrap();
     let out: Value = serde_json::from_slice(&out).unwrap();
     let fills = &out["objects"][0]["fills"];
     // Red's luminance, 0.2126, on the 8 bits of `#RRGGBB`: 54.
@@ -64,7 +64,7 @@ fn example_desaturate_moves_every_colour_model_to_grey() {
     assert!((cmyk[0].as_f64().unwrap() - 0.4).abs() < 1e-9 && cmyk[3] == 0.1, "{cmyk}");
     assert_eq!(out["objects"][0]["id"], 3, "ids come back, so the objects are updated in place");
     // Half way.
-    let half: Value = serde_json::from_slice(&p.run(input.to_string().as_bytes(), br#"{"amount": 50}"#).unwrap()).unwrap();
+    let half: Value = serde_json::from_slice(&p.run(input.to_string().as_bytes(), br#"{"amount": 0.5}"#).unwrap()).unwrap();
     // Red half way to grey: 0.6063 and 0.1063 of 255.
     assert_eq!(half["objects"][0]["fills"][0]["color"], json!({"rgb": "#9B1B1B"}));
     // Nothing to work on: the plug-in's own message.

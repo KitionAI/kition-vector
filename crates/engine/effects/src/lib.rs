@@ -442,7 +442,7 @@ pub fn effect_catalog() -> Vec<EffectInfo> {
             "Grain…",
             TEXTURE,
             "{intensity: ratio 0..1 (0.4), contrast: ratio 0..1 (0.5; the image's contrast, 0.5 leaves it as it is), kind: \"regular\"|\"soft\"|\"sprinkles\"|\"clumped\"|\"contrasty\"|\"enlarged\"|\"stippled\"|\"horizontal\"|\"vertical\"|\"speckle\" (\"regular\")} adds grain in 1 px grains (2 px Enlarged, clumps Clumped, streaks Horizontal and Vertical); Sprinkles and Stippled use the background colour, white",
-            json!({"intensity": 40.0, "contrast": 50.0, "kind": "regular"}),
+            json!({"intensity": 0.4, "contrast": 0.5, "kind": "regular"}),
         ),
         r(
             "texture.mosaicTiles",

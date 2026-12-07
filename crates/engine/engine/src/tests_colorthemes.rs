@@ -24,21 +24,21 @@ fn themes_save_list_edit_and_delete() {
     let r = run(&mut s, "colorTheme.save", json!({"colors": ["#ff0000", "cmyk 0 100 100 0", {"gray": 0.6}]}));
     assert_eq!(r, json!({"name": "Theme 1", "count": 1}));
     let t = &run(&mut s, "colorTheme.list", json!({}))["themes"][0];
-    assert_eq!(t["colors"], json!(["#ff0000", Color::cmyk(0.0, 1.0, 1.0, 0.0).to_hex(), Color::gray(0.4).to_hex()]));
-    assert_eq!(t["keys"], json!(["rgb 255 0 0", "cmyk 0 100 100 0", "gray 40"]));
+    assert_eq!(t["colors"], json!([{"rgb": "#FF0000"}, Color::cmyk(0.0, 1.0, 1.0, 0.0).to_kdm(), {"gray": 0.6}]));
+    assert_eq!(t["colors"][1]["cmyk"].as_array().map(|c| c.iter().filter_map(Value::as_f64).collect::<Vec<_>>()), Some(vec![0.0, 1.0, 1.0, 0.0]));
     assert!(t.get("rule").is_none());
     // From a base colour and a harmony rule: its five colours, base first.
     let r = run(&mut s, "colorTheme.save", json!({"color": "#3366cc", "rule": "triad", "name": " Sea "}));
     assert_eq!(r["name"], "Sea");
     let t = &run(&mut s, "colorTheme.list", json!({}))["themes"][1];
-    let want: Vec<String> = Harmony::Triad.theme(Color::from_hex("#3366cc").unwrap()).iter().map(Color::to_hex).collect();
+    let want: Vec<_> = Harmony::Triad.theme(Color::from_hex("#3366cc").unwrap()).iter().map(Color::to_kdm).collect();
     assert_eq!(t["colors"], json!(want));
     assert_eq!(t["rule"], "triad");
     // Names stay unique (ignoring case); replace edits a theme in place, renaming it if asked.
     assert!(s.execute("colorTheme.save", &json!({"colors": ["#000000"], "name": "sea"})).is_err());
     run(&mut s, "colorTheme.save", json!({"colors": ["#111111", "#222222"], "replace": "Sea"}));
     assert_eq!(names(&mut s), ["Theme 1", "Sea"]);
-    assert_eq!(run(&mut s, "colorTheme.list", json!({}))["themes"][1]["colors"], json!(["#111111", "#222222"]));
+    assert_eq!(run(&mut s, "colorTheme.list", json!({}))["themes"][1]["colors"], json!([{"rgb": "#111111"}, {"rgb": "#222222"}]));
     run(&mut s, "colorTheme.save", json!({"colors": ["#111111"], "replace": "Theme 1", "name": "Dark"}));
     assert_eq!(names(&mut s), ["Dark", "Sea"]);
     assert!(s.execute("colorTheme.save", &json!({"colors": ["#111111"], "replace": "Dark", "name": "Sea"})).is_err());

@@ -36,7 +36,7 @@ fn liquify_tools_share_the_global_brush_but_not_their_own_options() {
     let mut s = session();
     select(&mut s, "warp");
     s.set_tool_option("width", &json!(60));
-    s.set_tool_option("intensity", &json!(80));
+    s.set_tool_option("intensity", &json!(0.8));
     s.set_tool_option("detail", &json!(7));
     select(&mut s, "twirl");
     let o = s.tool_options();

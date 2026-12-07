@@ -150,7 +150,7 @@ fn every_blend_mode_flattens_to_its_pixels() {
             let mut s = session();
             let a = rect(&mut s, 10.0, 10.0, 100.0, 100.0, "#cc6633");
             let b = rect(&mut s, 60.0, 60.0, 100.0, 100.0, "#4d99e6");
-            run(&mut s, "transparency.set", json!({"ids": [b], "blend": mode.label(), "opacity": f64::from(*opacity) / 100.0}));
+            run(&mut s, "transparency.set", json!({"ids": [b], "blend": mode.word(), "opacity": f64::from(*opacity) / 100.0}));
             let before = picture(&s);
             let (ids, vector, _) = flatten(&mut s, json!({"ids": [a, b]}));
             assert_eq!(vector, 3, "{mode:?}");

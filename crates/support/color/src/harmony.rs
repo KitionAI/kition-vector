@@ -146,13 +146,6 @@ impl Harmony {
         Self::ALL.into_iter().find(|h| h.id() == id)
     }
 
-    /// A rule from its id or label (case and spaces ignored), as a person types it.
-    pub fn parse(s: &str) -> Option<Self> {
-        let key = |x: &str| x.chars().filter(|c| !c.is_whitespace()).collect::<String>().to_ascii_lowercase();
-        let want = key(s);
-        Self::ALL.into_iter().find(|h| key(h.label()) == want)
-    }
-
     fn tones(self) -> &'static [Tone] {
         match self {
             Harmony::Complementary => const { &[t(0.0), t(180.0)] },
@@ -398,17 +391,16 @@ mod tests {
     }
 
     #[test]
-    fn rules_parse_by_id_and_label() {
+    fn rules_are_named_by_their_id_only() {
         for h in Harmony::ALL {
-            assert_eq!(Harmony::parse(&h.id()), Some(h));
-            assert_eq!(Harmony::parse(h.label()), Some(h));
             assert_eq!(Harmony::from_id(&h.id()), Some(h));
+            assert_eq!(Harmony::from_id(h.label()), (h.label() == h.id()).then_some(h), "{}", h.label());
         }
         // Commands take the id only.
         assert_eq!((Harmony::from_id("Split Complementary"), Harmony::from_id("triad ")), (None, None));
         assert_eq!(Harmony::SplitComplementary.id(), "splitComplementary");
         assert_eq!(Harmony::HighContrast3.id(), "highContrast3");
-        assert_eq!(Harmony::parse("square"), None);
+        assert_eq!(Harmony::from_id("square"), None);
     }
 
     #[test]

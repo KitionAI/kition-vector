@@ -47,6 +47,10 @@ fn a_persons_menu_fits_the_first_artboard() {
         let mut doc = drawing();
         doc.execute_as(command, json!({}), &Origin::person("user:test")).unwrap();
         let board = doc.inspect().unwrap()["artboards"][0].clone();
-        assert_eq!((board["x"].as_f64(), board["width"].as_f64()), (Some(9.5), Some(21.0)), "{command}: the first artboard fits the art: {board}");
+        assert_eq!(
+            (board["frame"]["x"].as_f64(), board["frame"]["width"].as_f64()),
+            (Some(9.5), Some(21.0)),
+            "{command}: the first artboard fits the art: {board}"
+        );
     }
 }

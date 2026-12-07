@@ -61,6 +61,9 @@ fn set_normalizes_strings_labels_and_colours() {
         .unwrap();
     assert_eq!(r["uiBrightness"], json!("mediumLight"));
     assert_eq!(json!(s.prefs.grid_color), json!({"rgb": "#ABCDEF"}));
+    // A colour is a kdm.Color only: a bare "#RRGGBB" is refused and changes nothing.
+    assert!(s.execute("prefs.set", &json!({"key": "gridColor", "value": "#000000"})).is_err());
+    assert_eq!(json!(s.prefs.grid_color), json!({"rgb": "#ABCDEF"}));
     assert_eq!(s.prefs.keyboard_increment, 2.5 * (96.0 / 72.0), "2.5 pt in pixels");
     assert!(!s.prefs.scale_strokes);
 }
@@ -95,7 +98,7 @@ fn history_states_limit_undo_depth() {
 #[test]
 fn reset_category_and_all() {
     let mut s = Session::new();
-    s.execute("prefs.set", &json!({"values": {"keyboardIncrement": 7, "gridColor": "#000000"}})).unwrap();
+    s.execute("prefs.set", &json!({"values": {"keyboardIncrement": 7, "gridColor": {"rgb": "#000000"}}})).unwrap();
     s.execute("prefs.reset", &json!({"category": "general"})).unwrap();
     assert_eq!(s.prefs.keyboard_increment, 1.0);
     assert_eq!(json!(s.prefs.grid_color), json!({"rgb": "#000000"}));
@@ -343,7 +346,7 @@ fn smart_guide_display_preferences_filter_the_overlays() {
     let magenta = s.overlays(v).iter().find_map(|o| if let Overlay::Line { color, .. } = o { Some(*color) } else { None });
     assert_eq!(magenta, Some(kition_vector_tools::guides::MAGENTA), "the default colour");
     release(&mut s);
-    set_pref(&mut s, "smartGuideColor", json!("#00ff00"));
+    set_pref(&mut s, "smartGuideColor", json!({"rgb": "#00FF00"}));
     drag_to(&mut s, 3.0);
     assert!(s.overlays(v).iter().all(|o| !matches!(o, Overlay::Line { color, .. } | Overlay::Label { color, .. } if *color != [0, 255, 0])));
     release(&mut s);

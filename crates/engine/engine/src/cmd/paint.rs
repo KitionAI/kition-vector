@@ -470,7 +470,7 @@ fn edited_range(s: &Session, p: &Value) -> Option<(NodeId, usize, usize)> {
     (a < b).then_some((id, a, b))
 }
 
-/// A type run's stroke; a painted stroke on a run without one gets 1 pt.
+/// A type run's stroke; a painted stroke on a run without one gets 1 px.
 fn set_run_stroke(style: &mut CharStyle, paint: Paint) {
     if !paint.is_none() {
         run_stroke_weight(style);

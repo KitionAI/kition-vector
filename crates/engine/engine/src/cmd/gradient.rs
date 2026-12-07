@@ -398,7 +398,7 @@ fn edit_gradient(s: &mut Session, p: &Value) -> Result<Value> {
     Ok(json!({"ids": ids.iter().map(|i| i.0).collect::<Vec<_>>()}))
 }
 
-/// A painted stroke on a type run without a weight gets 1 pt.
+/// A painted stroke on a type run without a weight gets 1 px.
 pub(crate) fn run_stroke_weight(style: &mut kition_vector_doc::CharStyle) {
     if style.stroke_width == 0.0 {
         style.stroke_width = 1.0;

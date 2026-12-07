@@ -172,7 +172,7 @@ pub struct PaintDefaults {
 }
 
 impl Default for PaintDefaults {
-    /// White fill, 1 pt black stroke, nothing else.
+    /// White fill, 1 px black stroke, nothing else.
     fn default() -> Self {
         Self {
             fill: Paint::solid(kition_vector_color::Color::WHITE),

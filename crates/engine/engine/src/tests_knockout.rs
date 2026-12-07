@@ -1,5 +1,5 @@
 //! Knockout groups, the knockout shape and the page group: commands, undo, files
-//! (old bools load) and the PDF and SVG output.
+//! (only the three words load) and the PDF and SVG output.
 
 use kition_vector_doc::Knockout;
 use serde_json::{Value, json};
@@ -34,20 +34,20 @@ fn knockout_group(s: &mut Session) -> u64 {
 }
 
 #[test]
-fn knockout_takes_three_states_names_and_bools() {
+fn knockout_takes_three_states_as_their_words_only() {
     let mut s = session();
     let g = knockout_group(&mut s);
     assert_eq!(node(&s, g).knockout, Knockout::Neutral, "new groups are neutral");
-    for (param, want) in [
-        (json!("on"), Knockout::On),
-        (json!("Off"), Knockout::Off),
-        (json!("neutral"), Knockout::Neutral),
-        (json!(true), Knockout::On),
-        (json!(false), Knockout::Neutral),
-    ] {
+    for (param, want) in [(json!("on"), Knockout::On), (json!("off"), Knockout::Off), (json!("neutral"), Knockout::Neutral)] {
         let before = steps(&s);
         run(&mut s, "transparency.set", json!({"knockout": param}));
         assert_eq!((node(&s, g).knockout, steps(&s)), (want, before + 1), "{param}");
+    }
+    // A label or a bool is not a state: it is refused and changes nothing.
+    for param in [json!("Off"), json!(true), json!(false)] {
+        let before = steps(&s);
+        assert!(s.execute("transparency.set", &json!({"knockout": param})).is_err(), "{param}");
+        assert_eq!((node(&s, g).knockout, steps(&s)), (Knockout::Neutral, before), "{param}");
     }
     run(&mut s, "transparency.set", json!({"knockout": "off"}));
     let info = run(&mut s, "transparency.info", json!({}));
@@ -100,7 +100,7 @@ fn page_group_toggles_are_undoable_document_settings() {
 }
 
 #[test]
-fn knockout_settings_round_trip_and_old_bools_load() {
+fn knockout_settings_round_trip_and_old_bools_are_refused() {
     let mut s = session();
     let g = knockout_group(&mut s);
     let child = node(&s, g).children().unwrap()[0].id.0;
@@ -115,7 +115,7 @@ fn knockout_settings_round_trip_and_old_bools_load() {
     // Defaults are not written.
     let text = kdm_model::file::content_text(&kdm_model::file::save(&session().doc().unwrap().doc));
     assert!(!text.contains("knockout") && !text.contains("pageIsolate"), "{text}");
-    // Files from before the three states stored a bool: true is On, false is Neutral.
+    // Files from before the three states stored a bool: such a file is not read.
     let mut patched = 0;
     fn patch(v: &mut Value, n: &mut usize) {
         match v {
@@ -132,8 +132,8 @@ fn knockout_settings_round_trip_and_old_bools_load() {
     }
     let old = kdm_model::file::rewrite(&bytes, |v| patch(v, &mut patched)).unwrap();
     assert_eq!(patched, 2);
-    let old = kdm_model::file::load(&old).unwrap();
-    assert_eq!((old.node(NodeId(g)).unwrap().knockout, old.node(NodeId(child)).unwrap().knockout), (Knockout::Neutral, Knockout::On));
+    let err = kdm_model::file::load(&old).unwrap_err().to_string();
+    assert!(err.contains("knockout"), "{err}");
 }
 
 #[test]

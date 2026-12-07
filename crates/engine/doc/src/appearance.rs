@@ -770,7 +770,7 @@ impl Appearance {
     pub fn basic(fill: Paint, stroke: Paint, width: f64) -> Self {
         Self { items: vec![AppearanceItem::Fill(FillLayer::new(fill)), AppearanceItem::Stroke(StrokeLayer::new(stroke, width))], ..Self::default() }
     }
-    /// White fill, 1 pt black stroke (the default for new art).
+    /// White fill, 1 px black stroke (the default for new art).
     pub fn default_art() -> Self {
         Self::basic(Paint::solid(Color::WHITE), Paint::solid(Color::BLACK), 1.0)
     }
@@ -810,7 +810,7 @@ impl Appearance {
             None => self.insert_item(0, AppearanceItem::Fill(FillLayer::new(p))),
         }
     }
-    /// Set the top stroke's paint, creating a 1 pt stroke if there is none.
+    /// Set the top stroke's paint, creating a 1 px stroke if there is none.
     pub fn set_stroke(&mut self, p: Paint) {
         match self.stroke_mut() {
             Some(s) => s.paint = p,

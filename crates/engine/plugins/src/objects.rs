@@ -49,7 +49,7 @@ pub struct OutObject {
 #[derive(Clone, Debug, PartialEq)]
 pub struct OutStroke {
     pub paint: Paint,
-    /// `None`: keep the stroke's weight (1 pt for a new stroke).
+    /// `None`: keep the stroke's weight (1 px for a new stroke).
     pub width: Option<f64>,
 }
 

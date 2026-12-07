@@ -17476,7 +17476,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
     ),
     (
         "appearance.addFill",
-        &["target=contents"],
+        &["scope=contents"],
         Rest {
             id: "appearance.addFill",
             leaf: Some(&[]),
@@ -17846,7 +17846,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
     ),
     (
         "appearance.reduceToBasic",
-        &["target=contents"],
+        &["scope=contents"],
         Rest {
             id: "appearance.reduceToBasic",
             leaf: Some(&[]),
@@ -20609,7 +20609,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
     ),
     (
         "effect.apply",
-        &["effect=stylize.dropShadow", "target=contents"],
+        &["effect=stylize.dropShadow", "scope=contents"],
         Rest {
             id: "effect.apply",
             leaf: Some(&[]),
@@ -21275,7 +21275,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
     ),
     (
         "graphicStyle.apply",
-        &["name=Style 1", "target=contents"],
+        &["name=Style 1", "scope=contents"],
         Rest {
             id: "graphicStyle.apply",
             leaf: Some(&[]),
@@ -21349,7 +21349,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
     ),
     (
         "graphicStyle.breakLink",
-        &["target=contents"],
+        &["scope=contents"],
         Rest {
             id: "graphicStyle.breakLink",
             leaf: Some(&[]),

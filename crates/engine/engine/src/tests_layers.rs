@@ -210,7 +210,14 @@ fn visibility_and_lock_per_row_are_undoable() {
 fn layer_options_validate_and_template_locks_and_dims() {
     let mut s = session();
     let (layer, ..) = tree(&mut s);
-    for bad in [json!({"color": 27}), json!({"color": "#zz"}), json!({"color": [1]}), json!({"locked": "yes"}), json!({"dimImages": "half"})] {
+    for bad in [
+        json!({"color": 27}),
+        json!({"color": "#zz"}),
+        json!({"color": "#123456"}),
+        json!({"color": [1]}),
+        json!({"locked": "yes"}),
+        json!({"dimImages": "half"}),
+    ] {
         let mut p = bad.clone();
         p["id"] = json!(layer.0);
         assert!(s.execute("layer.setProps", &p).is_err(), "{bad}");
@@ -221,7 +228,7 @@ fn layer_options_validate_and_template_locks_and_dims() {
     };
     run(&mut s, "layer.setProps", json!({"id": layer.0, "color": {"rgb": "#FF4F4F"}}));
     assert_eq!(color(&s), LayerColor::Preset(1));
-    run(&mut s, "layer.setProps", json!({"id": layer.0, "color": "#123456"}));
+    run(&mut s, "layer.setProps", json!({"id": layer.0, "color": {"rgb": "#123456"}}));
     assert_eq!(color(&s), LayerColor::Custom([0x12, 0x34, 0x56]));
     run(&mut s, "layer.setProps", json!({"id": layer.0, "color": {"rgb": "#FFFF4F"}}));
     assert_eq!(color(&s), LayerColor::Preset(4));

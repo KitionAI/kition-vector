@@ -79,7 +79,6 @@ recolor.randomize	rename	the colour group's new name, assigned, not looked up
 recolor.reduce	rename	the colour group's new name, assigned, not looked up
 select.editSaved	name	a savedSelection name: savedSelections are no object-model type of the drawing (session, preferences, libraries or fonts)
 select.editSaved	newName	a new name the command assigns, not a lookup
-select.font	style	a font name: fonts are no object-model type of the drawing (session, preferences, libraries or fonts)
 select.recall	name	a savedSelection name: savedSelections are no object-model type of the drawing (session, preferences, libraries or fonts)
 select.save	name	a new name the command assigns, not a lookup
 stroke.widthProfile.add	name	a new name the command assigns, not a lookup
@@ -98,15 +97,8 @@ swatch.newGroup	colors	a value, no lookup:
 swatch.newGroup	name	a new name the command assigns, not a lookup
 symbol.duplicate	newName	a new name the command assigns, not a lookup
 symbol.new	name	a new name the command assigns, not a lookup
-text.add	style	a font name: fonts are no object-model type of the drawing (session, preferences, libraries or fonts)
-text.addInPath	style	a font name: fonts are no object-model type of the drawing (session, preferences, libraries or fonts)
 text.editRange	runs[].style	the inserted run's character attributes, a value
-text.findFontFiles	fonts[].fontStyle	a font name: fonts are no object-model type of the drawing (session, preferences, libraries or fonts)
-text.replaceFont	from.fontStyle	a font name: fonts are no object-model type of the drawing (session, preferences, libraries or fonts)
 text.replaceFont	fontStyle	a font style: fonts are no object of the drawing
-text.replaceFont	to.fontStyle	a font name: fonts are no object-model type of the drawing (session, preferences, libraries or fonts)
-text.setRangeStyle	style	a font name: fonts are no object-model type of the drawing (session, preferences, libraries or fonts)
-text.setStyle	style	a font name: fonts are no object-model type of the drawing (session, preferences, libraries or fonts)
 variable.define	name	a new name the command assigns, not a lookup
 variable.delete	names	a variable name: variables are no object-model type of the drawing (session, preferences, libraries or fonts)
 variable.makeTextDynamic	name	a variable's name: variables are no object-model type

@@ -93,7 +93,7 @@ pointers are offsets into the module's memory.
   "author": "Example",
   "description": "What it does.",
   "params": {
-    "amount": {"type": "number", "min": 0, "max": 100, "default": 50},
+    "amount": {"type": "number", "min": 0, "max": 1, "default": 0.5},
     "steps":  {"type": "int", "min": 1, "max": 16, "default": 4},
     "closed": {"type": "bool", "default": false},
     "mode":   {"type": "choice", "options": ["soft", "hard"], "default": "soft"}
@@ -149,7 +149,7 @@ object, holding only geometry (`type`, `path`, `fillRule`, `bounds`).
 `params` points at `params_len` bytes of UTF-8 JSON: the validated parameters, plus `_context`:
 
 ```json
-{"amount": 50, "mode": "soft",
+{"amount": 0.5, "mode": "soft",
  "_context": {"mode": "filter", "bounds": [10, 0, 75, 60], "artboard": [0, 0, 612, 792]}}
 ```
 

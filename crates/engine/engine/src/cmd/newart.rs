@@ -233,7 +233,7 @@ fn describe(s: &mut Session, _: &Value) -> Result<Value> {
     }))
 }
 
-/// The defaults for new art reset (`paint.default`): white fill, 1 pt black stroke, no template.
+/// The defaults for new art reset (`paint.default`): white fill, 1 px black stroke, no template.
 pub(crate) fn reset(s: &mut Session) {
     s.paint = PaintDefaults::default();
 }

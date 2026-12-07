@@ -56,7 +56,7 @@ fn object_filter_recolours_the_selection_as_one_undo_step() {
     let b = rect(&mut s, 40.0, "#0000ff");
     run(&mut s, "edit.selectAll", json!({}));
     let undo = s.doc().unwrap().history.undo.len();
-    let r = run(&mut s, "plugin.run", json!({"id": DESATURATE_ID, "params": {"amount": 100}}));
+    let r = run(&mut s, "plugin.run", json!({"id": DESATURATE_ID, "params": {"amount": 1}}));
     assert_eq!(r["ids"], json!([a.0, b.0]));
     for id in [a, b] {
         let [r, g, b] = node(&s, id).appearance.fill_paint().color().unwrap().to_rgb_uncalibrated();
@@ -180,8 +180,8 @@ fn plugin_management_commands() {
     let list = run(&mut s, "plugin.list", json!({}));
     assert!(list["plugins"].as_array().unwrap().iter().any(|p| p["id"] == DESATURATE_ID));
     let info = run(&mut s, "plugin.info", json!({"id": DESATURATE_ID}));
-    assert_eq!(info["defaults"], json!({"amount": 100.0}));
-    assert_eq!(info["params"], "{amount: 0..100 (100)}");
+    assert_eq!(info["defaults"], json!({"amount": 1.0}));
+    assert_eq!(info["params"], "{amount: 0..1 (1)}");
     assert_eq!(info["manifest"]["kind"], "filter");
     // Refused installs.
     for bad in [

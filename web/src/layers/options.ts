@@ -45,6 +45,7 @@ export function layerOptionsDialog(node: VectorNode, title: string, memory: stri
         if (key === 'name' && (typeof value !== 'string' || !value.trim())) continue
         if (key === 'visible') params.hidden = value !== true
         else if (key === 'dimImages' && typeof value === 'number') params.dimImages = value / 100
+        else if (key === 'color' && typeof value === 'string') params.color = { rgb: value.toUpperCase() }
         else params[key] = key === 'name' ? (value as string).trim() : value
       }
       // A layer whose Dim Images box is left empty stops dimming.

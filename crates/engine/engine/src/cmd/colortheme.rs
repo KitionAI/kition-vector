@@ -4,7 +4,6 @@
 
 use kition_vector_color::Color;
 use kition_vector_color::harmony::{Harmony, THEME_SIZE};
-use kition_vector_color::recolor::ColorKey;
 use kition_vector_tools::params::color_json;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -30,7 +29,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Color Themes",
             [],
             None,
-            "{} the saved colour themes, in order → {themes: [{name, colors: [\"#rrggbb\"], keys: [colour keys, exact in each colour's model], rule?}]}",
+            "{} the saved colour themes, in order → {themes: [{name, colors: [kdm.Color, each in its own colour model], rule?}]}",
             always,
             list
         ),
@@ -72,8 +71,7 @@ fn has_themes(s: &Session) -> std::result::Result<(), String> {
 pub fn theme_json(t: &ColorTheme) -> Value {
     let mut v = json!({
         "name": t.name,
-        "colors": t.colors.iter().map(Color::to_hex).collect::<Vec<_>>(),
-        "keys": t.colors.iter().map(|c| ColorKey::of(c).to_string()).collect::<Vec<_>>(),
+        "colors": t.colors.iter().map(Color::to_kdm).collect::<Vec<_>>(),
     });
     if let Some(r) = &t.rule {
         v["rule"] = json!(r);

@@ -12,7 +12,7 @@ fn session() -> Session {
 }
 
 fn hexes(v: &Value) -> Vec<String> {
-    v.as_array().unwrap().iter().map(|h| h.as_str().unwrap().to_string()).collect()
+    v.as_array().unwrap().iter().map(|c| c["rgb"].as_str().unwrap_or_else(|| panic!("not an RGB kdm.Color: {c}")).to_ascii_lowercase()).collect()
 }
 
 #[test]
@@ -39,7 +39,7 @@ fn harmony_query_returns_the_group_and_its_grid() {
     // Every rule answers, base first.
     for h in kition_vector_color::harmony::Harmony::ALL {
         let r = s.execute("color.harmony", &json!({"color": "#3366cc", "rule": h.id()})).unwrap();
-        assert_eq!(r["colors"][0], "#3366cc", "{}", h.label());
+        assert_eq!(r["colors"][0], json!({"rgb": "#3366CC"}), "{}", h.label());
     }
     assert!(s.execute("color.harmony", &json!({"color": "#ff0000", "rule": "square"})).is_err());
     assert!(s.execute("color.harmony", &json!({"rule": "triad"})).is_err());

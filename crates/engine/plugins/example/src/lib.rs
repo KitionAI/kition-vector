@@ -2,7 +2,7 @@
 //! `docs/features/plugins.md`).
 //!
 //! It reads the selected paths as JSON, moves every colour (solid fills and strokes, gradient
-//! stops, freeform gradient points) towards grey by `amount` percent, keeping each colour in its
+//! stops, freeform gradient points) towards grey by `amount` (a ratio 0–1, 1 all the way), keeping each colour in its
 //! own colour model, and hands the objects back. Only `serde_json` is used: no imports, no WASI.
 
 use serde_json::{Value, json};
@@ -15,7 +15,7 @@ const MANIFEST: &str = r#"{
   "author": "Kition Vector contributors",
   "description": "Moves the colours of the selected paths towards grey; an example of the plug-in ABI.",
   "params": {
-    "amount": {"type": "number", "min": 0, "max": 100, "default": 100}
+    "amount": {"type": "number", "min": 0, "max": 1, "default": 1}
   }
 }"#;
 
@@ -50,7 +50,7 @@ pub unsafe extern "C" fn vc_run(input: *const u8, input_len: u32, params: *const
     // SAFETY: see the function's contract.
     let (input, params) = unsafe { (std::slice::from_raw_parts(input, input_len as usize), std::slice::from_raw_parts(params, params_len as usize)) };
     let (Ok(mut doc), Ok(params)) = (serde_json::from_slice::<Value>(input), serde_json::from_slice::<Value>(params)) else { return -1 };
-    let amount = (params["amount"].as_f64().unwrap_or(100.0) / 100.0).clamp(0.0, 1.0);
+    let amount = params["amount"].as_f64().unwrap_or(1.0).clamp(0.0, 1.0);
     if doc["objects"].as_array().is_none_or(|o| o.is_empty()) {
         return output(&json!({"error": "Select some paths to desaturate."}));
     }

@@ -5,7 +5,6 @@ appearance.moveItem	from	an appearance item (fill, stroke) inside the target; th
 appearance.moveItem	to	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 appearance.setActiveItem	index	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 appearance.setItem	index	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
-appearance.setItem	opacity	a value, no object: an opacity ratio
 appearance.setItem	tint	a value, no object: a tint ratio
 artboard.rearrange	columns	a value, no object: a count of columns
 attribute.info	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
@@ -19,7 +18,6 @@ clipboard.importImage	artboard	an artboard a command that changes no drawing con
 clipboard.importPdf	artboard	an artboard a command that changes no drawing content reads (clipboard import or conflict report)
 clipboard.importPdf	page	a position inside the file being read (PDF pages (1-based))
 clipboard.importText	artboard	an artboard a command that changes no drawing content reads (clipboard import or conflict report)
-color.harmony	amount	a value, no object: an amount
 color.harmony	steps	a value, no object: a count of steps
 edit.colors.adjustBalance	gray	a value, no object: a grey level
 edit.colors.adjustBalance	k	a value, no object: a black ratio
@@ -116,7 +114,6 @@ object.envelope.resetWithMesh	rows	a value, no object: a count of rows
 object.envelope.setMeshPoint	handle	a position inside the target object's own geometry or paint, held by the target's premise (handles of the point (0 right,1 left,2 down,3 up))
 object.envelope.setMeshPoint	index	a position inside the target object's own geometry or paint, held by the target's premise (envelope mesh points (0-based, flat list `points`))
 object.expand	steps	a value, no object: a count of steps
-object.flattenTransparency	balance	a value, no object: a raster/vector balance
 object.flattenTransparency	gradientPpi	a value, no object: a resolution
 object.flattenTransparency	lineArtPpi	a value, no object: a resolution
 object.liquify	complexity	a value, no object: a complexity level
@@ -141,7 +138,6 @@ object.repeat.radial	instances	a value, no object: a count of instances
 object.setBounds	reference	a position inside the target object's own geometry or paint, held by the target's premise (9-point reference grid (0-based 0..8, default 4 = cent)
 object.setLiveShape	sides	a value, no object: a count of sides
 object.setOverprint	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
-object.setProps	opacity	a value, no object: an opacity ratio
 object.setProps	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 object.slice.divide	columns	a value, no object: a count of columns
 object.slice.divide	rows	a value, no object: a count of rows
@@ -149,7 +145,6 @@ object.transformEach	reference	a position inside the target object's own geometr
 object.transformEach	seed	a value, no object: a random seed
 paint.complement	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 paint.editGradient	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
-paint.editGradient	stops[].tint	a value, no object: a tint ratio
 paint.freeform.addLine	points	a position inside the target object's own geometry or paint, held by the target's premise (freeform gradient points (0-based))
 paint.freeform.addLine	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 paint.freeform.addPoint	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
@@ -163,13 +158,9 @@ paint.freeform.splitLine	row	an appearance item (fill, stroke) inside the target
 paint.freeform.splitLine	segment	a position inside the target object's own geometry or paint, held by the target's premise (points along that line (0-based; segment k = point k t)
 paint.invert	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 paint.sampleColor	stop	a position inside the target object's own geometry or paint, held by the target's premise (gradient stops (0-based) of the gradient behind the pr)
-paint.setFill	gradient.stops[].tint	a value, no object: a tint ratio
 paint.setFill	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
-paint.setFill	tint	a value, no object: a tint ratio
 paint.setGradientGeom	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
-paint.setStroke	gradient.stops[].tint	a value, no object: a tint ratio
 paint.setStroke	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
-paint.setStroke	tint	a value, no object: a tint ratio
 paraStyle.apply	end	a value, no object: a byte offset in the text to end at
 paraStyle.apply	start	a value, no object: a byte offset in the text to start from
 path.convertAnchor	anchor	a position inside the target object's own geometry or paint, held by the target's premise (anchors of subpath (0-based, required))
@@ -191,9 +182,6 @@ path.split	anchor	a position inside the target object's own geometry or paint, h
 path.split	segment	a position inside the target object's own geometry or paint, held by the target's premise (segments of subpath (0-based))
 path.split	subpath	a position inside the target object's own geometry or paint, held by the target's premise (subpaths (0-based, default 0))
 pattern.options	copies	a value, no object: a count of copies
-perspective.grid.define	kind	a value, no object: a perspective grid kind (1, 2 or 3 points)
-perspective.grid.preset	kind	a value, no object: 1|2|3
-perspective.grid.set	kind	a value, no object: a perspective grid kind (1, 2 or 3 points)
 perspective.nudge	dy	a value, no object: a distance
 print.setup	settings.copies	a value, no object: a count of copies
 print.setup	settings.graphics.flatness	a value, no object: a flatness
@@ -222,14 +210,12 @@ stroke.setAdvanced	row	an appearance item (fill, stroke) inside the target; the 
 stroke.widthPoint.copy	index	a position inside the target object's own geometry or paint, held by the target's premise (width points of topmost stroke profile (0-based, requi)
 stroke.widthPoint.set	index	a position inside the target object's own geometry or paint, held by the target's premise (width points of the topmost stroke's width profile (0-)
 swatch.move	to	a destination position in the panel list the moved entries are named in by name
-swatch.new	tint	a value, no object: a tint ratio
 symbol.adjust	intensity	a value, no object: an effect strength
 symbol.adjust	radius	a value, no object: a distance
 symbol.spray	density	a value, no object: a density
 symbol.spray	radius	a value, no object: a distance
 symbol.spray	scale	a value, no object: a scale factor
 text.areaOptions	columns	a value, no object: a count of columns
-text.areaOptions	fitMinScale	a value, no object: a ratio
 text.areaOptions	rows	a value, no object: a count of rows
 text.editRange	end	a value, no object: a number to end at
 text.editRange	start	a value, no object: a page or number to start from
@@ -251,5 +237,4 @@ text.tabs.clear	start	a value, no object: a page or number to start from
 text.tabs.get	start	a value, no object: a page or number to start from
 text.tabs.set	end	a value, no object: a number to end at
 text.tabs.set	start	a value, no object: a page or number to start from
-transparency.set	opacity	a value, no object: an opacity ratio
 transparency.set	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance

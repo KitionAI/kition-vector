@@ -113,7 +113,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Color Guide",
             [],
             None,
-            "{color, rule: complementary|complementary2|splitComplementary|leftComplement|rightComplement|analogous|analogous2|monochromatic|shades|triad|triad2|triad3|tetrad|tetrad2|tetrad3|compound|compound2|highContrast|highContrast2|highContrast3|pentagram, steps?: 1..20 (4), variation?: \"tintsShades\"|\"warmCool\"|\"vividMuted\", amount?: ratio 0..1 (0.5; how far the outermost steps go), limitTo?: string (a swatch library id or name, or \"document\" for the document's swatches: every colour snaps to its nearest colour there, ΔE 2000)} the Color Guide for a base colour → {rule, colors: [\"#rrggbb\", the base first], grid: [per colour, 2·steps+1 variations from shades/cool/muted to tints/warm/vivid with the colour itself in the centre]}",
+            "{color, rule: complementary|complementary2|splitComplementary|leftComplement|rightComplement|analogous|analogous2|monochromatic|shades|triad|triad2|triad3|tetrad|tetrad2|tetrad3|compound|compound2|highContrast|highContrast2|highContrast3|pentagram, steps?: 1..20 (4), variation?: \"tintsShades\"|\"warmCool\"|\"vividMuted\", amount?: ratio 0..1 (0.5; how far the outermost steps go), limitTo?: string (a swatch library id or name, or \"document\" for the document's swatches: every colour snaps to its nearest colour there, ΔE 2000)} the Color Guide for a base colour → {rule, colors: [kdm.Color, the base first, in its own colour model], grid: [per colour, 2·steps+1 variations from shades/cool/muted to tints/warm/vivid with the colour itself in the centre]}",
             always,
             harmony
         ),
@@ -536,6 +536,6 @@ fn harmony(s: &mut Session, p: &Value) -> Result<Value> {
     if let Some(palette) = super::swatchlib::limit_param(s, p, C)? {
         g = g.limited(&palette);
     }
-    let hex = |cs: &[Color]| cs.iter().map(Color::to_hex).collect::<Vec<_>>();
-    Ok(json!({ "rule": rule.id(), "colors": hex(&g.colors), "grid": g.grid.iter().map(|r| hex(r)).collect::<Vec<_>>() }))
+    let kdm = |cs: &[Color]| cs.iter().map(Color::to_kdm).collect::<Vec<_>>();
+    Ok(json!({ "rule": rule.id(), "colors": kdm(&g.colors), "grid": g.grid.iter().map(|r| kdm(r)).collect::<Vec<_>>() }))
 }

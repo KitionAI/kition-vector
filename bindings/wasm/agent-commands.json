@@ -570,7 +570,7 @@
   }
  },
  "clipboard.exportPng": {
-  "description": "Answers the clipboard's objects as a PNG cropped to their visual bounds with a transparent background, at scale pixels per point.",
+  "description": "Answers the clipboard's objects as a PNG cropped to their visual bounds with a transparent background, at scale image pixels per drawing pixel.",
   "output": {
    "additionalProperties": true,
    "properties": {
@@ -1133,7 +1133,7 @@
     "type": "number"
    },
    "scale": {
-    "description": "pixels per point, at most 16 (default 1)",
+    "description": "image pixels per drawing pixel, at most 16 (default 1)",
     "type": "number"
    },
    "target": {
@@ -3903,7 +3903,8 @@
         "type": "array"
        },
        "fill": {
-        "type": "string"
+        "additionalProperties": true,
+        "type": "object"
        },
        "fills": {
         "type": "number"
@@ -3927,7 +3928,8 @@
         "type": "number"
        },
        "stroke": {
-        "type": "string"
+        "additionalProperties": true,
+        "type": "object"
        },
        "strokeWidth": {
         "type": "number"
@@ -5699,7 +5701,7 @@
   "description": "Replaces the active proxy's colours of the selection with their complements, keeping each colour's model."
  },
  "paint.default": {
-  "description": "Resets the selection or ids and the default paint to a white fill and a 1 pt black stroke (type: black fill, no stroke)."
+  "description": "Resets the selection or ids and the default paint to a white fill and a 1 px black stroke (type: black fill, no stroke)."
  },
  "paint.editGradient": {
   "description": "Sets or edits the gradient on the fill or stroke of the selection: kind (linear, radial, freeform), stops, angle and aspect.",

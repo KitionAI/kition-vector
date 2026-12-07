@@ -222,7 +222,7 @@ pub struct CssRule {
     pub unsupported: Option<&'static str>,
     /// With [`CssOptions::rasterize`], the file name of the PNG `background-image` refers to for
     /// unsupported art: the writer of the CSS file writes the object's picture under it (its
-    /// visual bounds at 1 px per point, which `left`/`top`/`width`/`height` then describe).
+    /// visual bounds at one image pixel per drawing pixel, which `left`/`top`/`width`/`height` then describe).
     pub image: Option<String>,
 }
 
