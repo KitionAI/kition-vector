@@ -544,7 +544,9 @@ impl Session {
                 self.web_presets()
                     .into_iter()
                     .find(|q| q.name.eq_ignore_ascii_case(key))
-                    .ok_or_else(|| format!("unknown preset `{name}` (see webExport.presets.list)"))?
+                    .ok_or_else(|| {
+                        format!("unknown preset `{name}`: the presets are {}", listed(self.web_presets().iter().map(|q| q.name.as_str())))
+                    })?
                     .settings
             }
             None => base.clone(),
@@ -1114,6 +1116,11 @@ fn presets_delete(s: &mut Session, p: &Value) -> Result<Value> {
     if is_builtin(name) {
         return Err(bad(S, format!("`{name}` is a built-in preset and stays")));
     }
-    let i = saved_index(&s.prefs.web_export_presets, name).ok_or_else(|| bad(S, format!("no saved preset named `{name}`")))?;
+    let i = saved_index(&s.prefs.web_export_presets, name).ok_or_else(|| {
+        bad(
+            S,
+            format!("no saved preset named `{name}`: the saved presets are {}", listed(s.prefs.web_export_presets.iter().map(|q| q.name.as_str()))),
+        )
+    })?;
     Ok(json!({ "deleted": s.prefs.web_export_presets.remove(i).name }))
 }

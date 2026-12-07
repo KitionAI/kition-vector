@@ -7,9 +7,9 @@ import { useLive } from './useLive'
 type Profile = { id: string; label: string }
 
 /**
- * Properties › Stroke: weight, cap, corner and its limit, where the stroke
+ * Properties › Stroke: width, cap, corner and its limit, where the stroke
  * sits on the path, dashes and gaps (exact, or fitted to corners and ends), the two arrowheads and
- * where their tips go, and the width profile. With nothing selected only the weight shows (what
+ * where their tips go, and the width profile. With nothing selected only the width shows (what
  * the next object drawn gets); the rest follow the first selected object.
  */
 export function StrokeSection({ info }: { info: VectorInfo }) {
@@ -20,7 +20,7 @@ export function StrokeSection({ info }: { info: VectorInfo }) {
   const options: StrokeOptions | null = first?.strokeOptions ?? null
   const profiles = useEngineQuery<{ profiles?: Profile[] }>('stroke.widthProfile.list', {}, info.selection.join(','))?.profiles ?? []
   const set = (params: Record<string, unknown>) => void run('stroke.set', params)
-  const weight = (value: number) => ({ strokeWidth: Math.round(value * 1000) / 1000 })
+  const strokeWidth = (value: number) => ({ strokeWidth: Math.round(value * 1000) / 1000 })
   const dash = options?.dash ?? null
   const dashed = dash !== null && dash.length > 0
   const arrows = [['', t('stroke.noArrow')] as const, ...ARROWHEADS.map((name) => [name, t(`arrow.${name}`)] as const)]
@@ -28,7 +28,7 @@ export function StrokeSection({ info }: { info: VectorInfo }) {
     <PanelSection title={p('Stroke')} testId="vector-stroke-panel">
       <div className="vector-fields">
         <PanelNumber
-          label={t('strokeWeight')}
+          label={t('strokeWidth')}
           value={info.paint.strokeWidth}
           unit="px"
           decimals={3}
@@ -37,8 +37,8 @@ export function StrokeSection({ info }: { info: VectorInfo }) {
           step={0.5}
           wide
           lengths
-          onSet={(value) => set(weight(value))}
-          onScrub={(value, final) => (final ? void live.commit('stroke.set', weight(value)) : live.set('stroke.set', weight(value)))}
+          onSet={(value) => set(strokeWidth(value))}
+          onScrub={(value, final) => (final ? void live.commit('stroke.set', strokeWidth(value)) : live.set('stroke.set', strokeWidth(value)))}
           onScrubCancel={() => void live.cancel()}
           testId="vector-stroke-width"
         />

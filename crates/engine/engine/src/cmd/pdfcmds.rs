@@ -140,7 +140,9 @@ fn delete(s: &mut Session, p: &Value) -> Result<Value> {
     if builtin_preset(name).is_some() {
         return Err(bad(C, format!("`{name}` is a built-in preset and stays")));
     }
-    let i = s.pdf_saved_index(name).ok_or_else(|| bad(C, format!("no saved PDF preset named `{name}`")))?;
+    let i = s.pdf_saved_index(name).ok_or_else(|| {
+        bad(C, format!("no saved PDF preset named `{name}`: the saved presets are {}", listed(s.prefs.pdf_presets.iter().map(|q| q.name.as_str()))))
+    })?;
     Ok(json!({ "deleted": s.prefs.pdf_presets.remove(i).name }))
 }
 
@@ -150,7 +152,9 @@ fn export(s: &mut Session, p: &Value) -> Result<Value> {
         Some(names) => {
             let find = |n: &Value| {
                 let n = n.as_str().unwrap_or_default();
-                find_preset(n, &s.prefs.pdf_presets).ok_or_else(|| bad(C, format!("no PDF preset named `{n}`")))
+                find_preset(n, &s.prefs.pdf_presets).ok_or_else(|| {
+                    bad(C, format!("no PDF preset named `{n}`: the presets are {}", listed(super::fileio::pdf::names(&s.prefs.pdf_presets))))
+                })
             };
             names.iter().map(find).collect::<Result<Vec<_>>>()?
         }

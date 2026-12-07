@@ -49,7 +49,7 @@ pub struct OutObject {
 #[derive(Clone, Debug, PartialEq)]
 pub struct OutStroke {
     pub paint: Paint,
-    /// `None`: keep the stroke's weight (1 px for a new stroke).
+    /// `None`: keep the stroke's width (1 px for a new stroke).
     pub width: Option<f64>,
 }
 
@@ -97,7 +97,7 @@ pub fn encode(n: &Node) -> Option<Value> {
         .collect();
     let mut o = json!({
         "id": n.id.0, "type": if compound { "compound" } else { "path" }, "path": path, "fillRule": rule_name(rule),
-        "fills": fills, "strokes": strokes, "opacity": n.opacity, "bounds": rect_json(path.bounds()),
+        "fills": fills, "strokes": strokes, "opacity": kition_vector_color::short_f32::short(n.opacity), "bounds": rect_json(path.bounds()),
     });
     if let Some(name) = &n.name {
         o["name"] = json!(name);

@@ -120,8 +120,10 @@ fn every_version_declares_its_acadver_and_is_well_formed() {
             assert!(header(&p, "$HANDSEED").is_none());
         }
     }
-    assert_eq!(DxfVersion::from_id("r2013"), Some(DxfVersion::R2013));
-    assert_eq!(DxfVersion::from_id("AC1009"), Some(DxfVersion::R12));
+    assert_eq!(DxfVersion::from_id("2013"), Some(DxfVersion::R2013));
+    assert_eq!(DxfVersion::from_id("R12"), Some(DxfVersion::R12));
+    assert_eq!(DxfVersion::from_id("r2013"), None, "one spelling");
+    assert_eq!(DxfVersion::from_id("AC1009"), None, "one spelling");
     assert_eq!(DxfVersion::from_id("2019"), None);
 }
 

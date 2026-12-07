@@ -103,7 +103,10 @@ impl Edits {
         Ok(Self {
             show_center: p.get("showCenter").map(|v| v.as_bool().ok_or_else(|| bad(C, "`showCenter` must be true or false"))).transpose()?,
             image_map: text("imageMap")?
-                .map(|s| ImageMap::parse(&s).ok_or_else(|| bad(C, "`imageMap` must be none, rectangle or polygon")))
+                .map(|s| {
+                    ImageMap::parse(&s)
+                        .ok_or_else(|| bad(C, format!("`imageMap` must be one of {}, not `{s}`", listed(ImageMap::ALL.map(ImageMap::word)))))
+                })
                 .transpose()?,
             url: text("url")?,
             note: text("note")?,

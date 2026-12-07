@@ -358,7 +358,6 @@
 	Pie End Angle:	扇形の終了角度:
 	Pie Start Angle:	扇形の開始角度:
 	Stroke Color	カラー (線)
-	Stroke Weight	線幅
 	Graphic Style	グラフィックスタイル
 	Symbol Instance	シンボルインスタンス
 	Font Family	フォントファミリー
@@ -3410,7 +3409,7 @@ theme	Appearance	外観
 @msg	the objects would leave the grid	オブジェクトがグリッドの外に出てしまいます
 @msg	the pointer is beyond the plane's horizon	ポインターが面の水平線を越えた位置にあります
 @msg	the selection isn't in perspective	選択範囲が遠近グリッド上にありません
-@msg	the stroke has no weight	線に線幅がありません
+@msg	the stroke has no width	線に線幅がありません
 @msg	{command} didn't create an object	{command} でオブジェクトが作成されませんでした
 @msg	Make Guides: select paths	ガイドを作成: パスを選択してください
 @msg	Release Guides: no guides	ガイドを解除: ガイドがありません

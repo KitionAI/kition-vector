@@ -1,5 +1,6 @@
-//! An artboard command edits the artboard its `index` names. `artboard.setProps`
-//! without one, or with one that is not a whole number, is refused (it edited artboard 1);
+//! An artboard command edits the artboard its `id` names (`"artboard:<n>"`, as inspect reads it).
+//! `artboard.setProps` without one, or with one written another way, is refused (it edited
+//! artboard 1), and so is the `index` it took before, with an error that names `id`;
 //! Fit to Artwork Bounds and Fit to Selected Art keep artboard 1 as their default for a person's
 //! menu, and an agent names the artboard (issue-artboard-index).
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
@@ -17,15 +18,21 @@ fn drawing() -> VectorDocument {
 }
 
 #[test]
-fn set_props_needs_the_index_of_an_artboard() {
+fn set_props_needs_the_id_of_an_artboard() {
     let mut doc = drawing();
     let before = doc.save(None).unwrap();
-    for params in [json!({"width": 50}), json!({"index": "1", "width": 50}), json!({"index": 0.5, "width": 50}), json!({"index": -1, "width": 50})] {
+    let id = doc.inspect().unwrap()["artboards"][0]["id"].clone();
+    for params in
+        [json!({"width": 50}), json!({"id": 1, "width": 50}), json!({"id": "artboard:0.5", "width": 50}), json!({"id": "artboard:-1", "width": 50})]
+    {
         let error = doc.execute("artboard.setProps", params.clone()).unwrap_err();
-        assert!(error.contains("index"), "{params}: {error}");
+        assert!(error.contains("id"), "{params}: {error}");
     }
+    // The index it took before is refused with the name to write.
+    let error = doc.execute("artboard.setProps", json!({"index": 0, "frame": {"width": 50}})).unwrap_err();
+    assert!(error.contains("`index`") && error.contains("`id`"), "{error}");
     assert_eq!(doc.save(None).unwrap(), before);
-    doc.execute("artboard.setProps", json!({"index": 0, "frame": {"width": 50}})).unwrap();
+    doc.execute("artboard.setProps", json!({"id": id, "frame": {"width": 50}})).unwrap();
 }
 
 #[test]
@@ -34,10 +41,11 @@ fn an_agent_names_the_artboard_it_fits() {
         let mut doc = drawing();
         let before = doc.save(None).unwrap();
         let error = doc.execute_as(command, json!({}), &Origin::agent("agent:test")).unwrap_err();
-        assert!(error.contains("index"), "{command}: {error}");
-        assert!(doc.execute_as(command, json!({"index": "x"}), &Origin::person("user:test")).is_err(), "{command}");
+        assert!(error.contains("id"), "{command}: {error}");
+        assert!(doc.execute_as(command, json!({"id": "x"}), &Origin::person("user:test")).is_err(), "{command}");
         assert_eq!(doc.save(None).unwrap(), before, "{command}");
-        doc.execute_as(command, json!({"index": 0}), &Origin::agent("agent:test")).unwrap();
+        let id = doc.inspect().unwrap()["artboards"][0]["id"].clone();
+        doc.execute_as(command, json!({"id": id}), &Origin::agent("agent:test")).unwrap();
     }
 }
 

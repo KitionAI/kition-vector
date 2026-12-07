@@ -24,6 +24,7 @@ export function ArtboardsPanel({ info }: { info: VectorInfo }) {
   const dragging = useRef<number | null>(null)
   const count = info.artboards.length
   const active = Math.min(nav.active, Math.max(0, count - 1))
+  const activeId = info.artboards[active]?.id
   const title = (command: string) => phrase(byId.get(command)?.title ?? command)
   const can = (command: string) => !readOnly && enabled(command)
 
@@ -31,11 +32,13 @@ export function ArtboardsPanel({ info }: { info: VectorInfo }) {
     setRenaming(null)
     const board = info.artboards[index]
     const name = text?.trim()
-    if (board && name && name !== board.name) void run('artboard.setProps', { index, name })
+    if (board && name && name !== board.name) void run('artboard.setProps', { id: board.id, name })
   }
   const reorder = (from: number, to: number) => {
     if (to < 0 || to >= count || to === from) return
-    void run('artboard.reorder', { index: from, to }).then((done) => {
+    const board = info.artboards[from]
+    if (!board) return
+    void run('artboard.reorder', { id: board.id, to }).then((done) => {
       if (done !== null) nav.setActive(to)
     })
   }
@@ -123,26 +126,26 @@ export function ArtboardsPanel({ info }: { info: VectorInfo }) {
               icon={Copy}
               label={title('artboard.duplicate')}
               disabled={!can('artboard.duplicate')}
-              onClick={() => void run('artboard.duplicate', { index: active }).then((done) => done !== null && nav.setActive(count))}
+              onClick={() => void run('artboard.duplicate', { id: activeId }).then((done) => done !== null && nav.setActive(count))}
               data-testid="vector-artboard-duplicate"
             />
             <IconButton
               icon={Trash}
               label={title('artboard.delete')}
               disabled={!can('artboard.delete') || count < 2}
-              onClick={() => void run('artboard.delete', { index: active }).then((done) => done !== null && nav.setActive(Math.max(0, active - 1)))}
+              onClick={() => void run('artboard.delete', { id: activeId }).then((done) => done !== null && nav.setActive(Math.max(0, active - 1)))}
               data-testid="vector-artboard-delete"
             />
             <MenuButton align="end" trigger={({ toggle }) => <IconButton icon={Ellipsis} label={t('artboards.menu')} onClick={toggle} data-testid="vector-artboards-menu" />}>
               <MenuItem label={title('artboard.new')} disabled={!can('artboard.new')} onSelect={() => void run('artboard.new', {})} testId="vector-artboards-menu-new" />
-              <MenuItem label={title('artboard.duplicate')} disabled={!can('artboard.duplicate')} onSelect={() => void run('artboard.duplicate', { index: active })} testId="vector-artboards-menu-duplicate" />
-              <MenuItem label={title('artboard.delete')} disabled={!can('artboard.delete') || count < 2} onSelect={() => void run('artboard.delete', { index: active })} testId="vector-artboards-menu-delete" />
+              <MenuItem label={title('artboard.duplicate')} disabled={!can('artboard.duplicate')} onSelect={() => void run('artboard.duplicate', { id: activeId })} testId="vector-artboards-menu-duplicate" />
+              <MenuItem label={title('artboard.delete')} disabled={!can('artboard.delete') || count < 2} onSelect={() => void run('artboard.delete', { id: activeId })} testId="vector-artboards-menu-delete" />
               <MenuItem label={t('layers.rename')} disabled={readOnly} onSelect={() => setRenaming(active)} testId="vector-artboards-menu-rename" />
               <MenuSeparator />
               <MenuItem label={title('artboard.convertToArtboards')} disabled={!can('artboard.convertToArtboards')} onSelect={() => void run('artboard.convertToArtboards', {})} testId="vector-artboards-menu-convert" />
               <MenuItem label={title('artboard.rearrange')} disabled={!can('artboard.rearrange')} onSelect={() => dialogs.invoke('artboard.rearrange')} testId="vector-artboards-menu-rearrange" />
-              <MenuItem label={title('artboard.fitToArt')} disabled={!can('artboard.fitToArt')} onSelect={() => void run('artboard.fitToArt', { index: active })} testId="vector-artboards-menu-fit-art" />
-              <MenuItem label={title('artboard.fitToSelection')} disabled={!can('artboard.fitToSelection')} onSelect={() => void run('artboard.fitToSelection', { index: active })} testId="vector-artboards-menu-fit-selection" />
+              <MenuItem label={title('artboard.fitToArt')} disabled={!can('artboard.fitToArt')} onSelect={() => void run('artboard.fitToArt', { id: activeId })} testId="vector-artboards-menu-fit-art" />
+              <MenuItem label={title('artboard.fitToSelection')} disabled={!can('artboard.fitToSelection')} onSelect={() => void run('artboard.fitToSelection', { id: activeId })} testId="vector-artboards-menu-fit-selection" />
               <MenuSeparator />
               <MenuItem label={phrase('Artboard Options')} disabled={!can('artboard.setProps')} onSelect={() => dialogs.artboardOptions(active)} testId="vector-artboards-menu-options" />
             </MenuButton>

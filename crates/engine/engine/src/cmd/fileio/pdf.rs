@@ -118,7 +118,7 @@ pub fn presets(s: &Session) -> Vec<String> {
 }
 
 /// The built-in preset names, then those of `saved`.
-fn names(saved: &[PdfPreset]) -> Vec<String> {
+pub(crate) fn names(saved: &[PdfPreset]) -> Vec<String> {
     kition_vector_pdf::builtin_presets().into_iter().map(|p| p.name).chain(saved.iter().map(|p| p.name.clone())).collect()
 }
 

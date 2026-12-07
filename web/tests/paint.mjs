@@ -1,6 +1,6 @@
 // Colour, paint and the panels in a real browser, through the development host: node tests/paint.mjs [chromium|webkit]
 // Starts the Vite dev server itself, opens dev.html, and prints PASS or FAIL per step (feature
-// vector.editor.paint): the fill, stroke weight, dashes and opacity each leave one history step and
+// vector.editor.paint): the fill, stroke width, dashes and opacity each leave one history step and
 // the panel reads them back; a label scrubbed and a colour dragged in the Color Picker are one step
 // each, Cancel none; None and gradients show as what they are; a gradient swatch applies, the
 // Gradient panel adds, drags and recolours stops without losing the gradient, and the canvas
@@ -134,7 +134,7 @@ try {
   await page.waitForTimeout(300)
   step('a fill typed as hex is one history step and the field reads it back', (await steps()) === before + 1 && (await kit.getByTestId('vector-fill').inputValue()) === '#e03131', `${await steps()} vs ${before}`)
 
-  // A stroke typed as hex, then stroke weight 6: one step each, the field and the object agree.
+  // A stroke typed as hex, then stroke width 6: one step each, the field and the object agree.
   await kit.getByTestId('vector-stroke').fill('#1a1a1a')
   await until(async () => (await node(ellipse.id)).stroke === '#1a1a1a')
   step('a stroke typed as hex is set', (await node(ellipse.id)).stroke === '#1a1a1a')
@@ -143,7 +143,7 @@ try {
   await kit.getByTestId('vector-stroke-width').press('Enter')
   await until(async () => (await node(ellipse.id)).strokeWidth === 6)
   await page.waitForTimeout(300)
-  step('stroke weight 6 is one step and reads back', (await steps()) === before + 1 && (await kit.getByTestId('vector-stroke-width').inputValue()) === '6', JSON.stringify({ now: await steps(), before, weight: (await node(ellipse.id)).strokeWidth }))
+  step('stroke width 6 is one step and reads back', (await steps()) === before + 1 && (await kit.getByTestId('vector-stroke-width').inputValue()) === '6', JSON.stringify({ now: await steps(), before, strokeWidth: (await node(ellipse.id)).strokeWidth }))
 
   // Dashes: Dashed line on, then the first dash 4: one step each, the pattern reads back.
   before = await steps()
@@ -404,20 +404,20 @@ try {
   await clickOn(ellipse, ['Shift'])
   await until(async () => (await node(rect.id)).fill === ellipseFill)
   const after = await node(rect.id)
-  step('Shift with the eyedropper takes only the colour: the stroke stays', after.fill === ellipseFill && after.stroke === '#ff00ff' && after.strokeWidth === 3, JSON.stringify({ fill: after.fill, ellipseFill, stroke: after.stroke, weight: after.strokeWidth }))
+  step('Shift with the eyedropper takes only the colour: the stroke stays', after.fill === ellipseFill && after.stroke === '#ff00ff' && after.strokeWidth === 3, JSON.stringify({ fill: after.fill, ellipseFill, stroke: after.stroke, strokeWidth: after.strokeWidth }))
   await page.keyboard.press('v')
   await until(() => pressed('selection'), 30)
 
-  // The control bar: the weight set there is one step and the Stroke panel agrees.
+  // The control bar: the stroke width set there is one step and the Stroke panel agrees.
   await selectOnly(star)
   await run('paint.setStroke', { color: '#202020' })
   await until(async () => (await node(star.id)).stroke === '#202020')
   before = await steps()
-  await kit.getByTestId('vector-control-weight').fill('2.5')
-  await kit.getByTestId('vector-control-weight').press('Enter')
+  await kit.getByTestId('vector-control-strokeWidth').fill('2.5')
+  await kit.getByTestId('vector-control-strokeWidth').press('Enter')
   await until(async () => (await node(star.id)).strokeWidth === 2.5)
   await page.waitForTimeout(300)
-  step('the control bar sets the stroke weight, one step, and the panel reads it', (await node(star.id)).strokeWidth === 2.5 && (await steps()) === before + 1 && (await kit.getByTestId('vector-stroke-width').inputValue()) === '2.5' && (await kit.getByTestId('vector-control-fill').count()) === 1 && (await kit.getByTestId('vector-control-align-left').count()) === 1)
+  step('the control bar sets the stroke width, one step, and the panel reads it', (await node(star.id)).strokeWidth === 2.5 && (await steps()) === before + 1 && (await kit.getByTestId('vector-stroke-width').inputValue()) === '2.5' && (await kit.getByTestId('vector-control-fill').count()) === 1 && (await kit.getByTestId('vector-control-align-left').count()) === 1)
   await shot('control-bar')
 
   const colourWarnings = warnings.filter((text) => /does not conform to the required format|#rrggbb/i.test(text))

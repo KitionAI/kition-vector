@@ -35,7 +35,7 @@ fn paint_json(p: &kition_vector_color::Paint) -> Value {
 /// A ratio kept in single precision, as the decimal it was written as (0.4, not 0.4000000059604645),
 /// which writes back to the same value.
 fn ratio_json(r: f32) -> Value {
-    json!(r.to_string().parse::<f64>().unwrap_or(f64::from(r)))
+    json!(kition_vector_color::short_f32::short(r))
 }
 
 /// Only the `kind` tag of a stored kind-tagged value (`{"kind": "rectangle"}` for a live shape).

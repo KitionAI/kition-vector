@@ -125,7 +125,7 @@ fn bug_huge_transform_makes_document_unloadable() {
 fn bug_artboard_huge_props_break_svg() {
     for key in ["x", "y", "width", "height"] {
         let mut s = Fixture::Single.session();
-        let p = json!({"index": 0, "frame": {key: 1e308}});
+        let p = json!({"id": "artboard:1", "frame": {key: 1e308}});
         if s.execute("artboard.setProps", &p).is_ok() {
             kition_vector_testkit::invariants::check_svg_roundtrip(&s.doc().unwrap().doc)
                 .unwrap_or_else(|e| panic!("{p}: {}", &e[..e.len().min(200)]));
@@ -355,12 +355,15 @@ fn structured_junk() {
             json!({"id": 2, "frame": {"width": 1e308, "height": 1e-308, "rotation": 1e308}, "origin": "middle", "measure": "visual"}),
         ),
         ("object.distributeSpacing", json!({"axis": "horizontal", "spacing": -1e308})),
-        ("artboard.setProps", json!({"index": 0, "frame": {"width": -1, "height": 0}})),
-        ("artboard.setProps", json!({"index": 0, "frame": {"width": 1e300, "height": 1e-300}, "scaleArt": true, "strokes": true, "corners": true})),
-        ("artboard.setProps", json!({"index": 0, "frame": {"x": -1e308, "width": 0, "height": 1}, "scaleArt": true, "patterns": true})),
+        ("artboard.setProps", json!({"id": "artboard:1", "frame": {"width": -1, "height": 0}})),
+        (
+            "artboard.setProps",
+            json!({"id": "artboard:1", "frame": {"width": 1e300, "height": 1e-300}, "scaleArt": true, "strokes": true, "corners": true}),
+        ),
+        ("artboard.setProps", json!({"id": "artboard:1", "frame": {"x": -1e308, "width": 0, "height": 1}, "scaleArt": true, "patterns": true})),
         ("artboard.new", json!({"frame": {"width": 0, "height": -1}})),
-        ("artboard.delete", json!({"index": 0})),
-        ("artboard.move", json!({"index": 0, "dx": 1e308, "dy": 0, "moveArt": true})),
+        ("artboard.delete", json!({"id": "artboard:1"})),
+        ("artboard.move", json!({"id": "artboard:1", "dx": 1e308, "dy": 0, "moveArt": true})),
         ("node.move", json!({"id": 1, "parent": 2, "index": 0})),
         ("node.move", json!({"id": 2, "parent": 2, "index": 0})),
         ("node.move", json!({"id": 1, "parent": null, "index": 1000})),

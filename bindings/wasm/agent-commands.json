@@ -238,7 +238,7 @@
   }
  },
  "artboard.delete": {
-  "description": "Deletes the artboard at index; its art stays on the canvas."
+  "description": "Deletes the artboard its id names; its art stays on the canvas."
  },
  "artboard.duplicate": {
   "description": "Duplicates an artboard to the right of the last one, optionally with copies of the art fully inside it."
@@ -253,17 +253,13 @@
   "description": "Moves an artboard by dx, dy with the art fully inside it (or leaves it and moves copies with copy)."
  },
  "artboard.new": {
-  "description": "Adds an artboard with its frame (default: the last one's size, to its right) and an optional name; answers its index and its id.",
+  "description": "Adds an artboard with its frame (default: the last one's size, to its right) and an optional name; answers its id.",
   "output": {
    "additionalProperties": false,
    "properties": {
     "id": {
      "description": "the new artboard's id, \"artboard:<n>\"",
      "type": "string"
-    },
-    "index": {
-     "description": "its place in the artboard list, from 0",
-     "type": "integer"
     }
    },
    "type": "object"

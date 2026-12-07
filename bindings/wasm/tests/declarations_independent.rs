@@ -632,7 +632,7 @@ const HELD_MORE: &[(&str, &str, &str, &str)] = &[
     ("artboard.new", r#"{"frame":{"x":0,"y":900,"width":100,"height":100},"name":"New"}"#, "", r#"artboard:1 held (frame), not read"#),
     (
         "artboard.setProps",
-        r#"{"index":0,"frame":{"x":50},"moveArt":true}"#,
+        r#"{"id":"artboard:1","frame":{"x":50},"moveArt":true}"#,
         "",
         r#"$B1.hidden held, not read; $B1.locked held, not read; $B2.hidden held, not read; $B2.locked held, not read; $C1.hidden held, not read; $C1.locked held, not read; $C2.hidden held, not read; $C2.locked held, not read; $CA.hidden held, not read; $CA.locked held, not read; $CK.hidden held, not read; $CK.locked held, not read; $K1.hidden held, not read; $K1.locked held, not read; $K2.hidden held, not read; $K2.locked held, not read"#,
     ),
@@ -646,7 +646,7 @@ const HELD_MORE: &[(&str, &str, &str, &str)] = &[
     ("layer.hideOthers", r#"{}"#, "", r#"$L1: where it is held, not read"#),
     (
         "artboard.move",
-        r#"{"index":0,"dx":10,"dy":0,"moveArt":true}"#,
+        r#"{"id":"artboard:1","dx":10,"dy":0,"moveArt":true}"#,
         "",
         r#"$B1.hidden held, not read; $B1.locked held, not read; $B2.hidden held, not read; $B2.locked held, not read; $C1.hidden held, not read; $C1.locked held, not read; $C2.hidden held, not read; $C2.locked held, not read; $CA.hidden held, not read; $CA.locked held, not read; $CK.hidden held, not read; $CK.locked held, not read; $K1.hidden held, not read; $K1.locked held, not read; $K2.hidden held, not read; $K2.locked held, not read"#,
     ),
@@ -656,7 +656,7 @@ const HELD_MORE: &[(&str, &str, &str, &str)] = &[
         "",
         r#"$B1.hidden held, not read; $B1.locked held, not read; $B2.hidden held, not read; $B2.locked held, not read; $C1.hidden held, not read; $C1.locked held, not read; $C2.hidden held, not read; $C2.locked held, not read; $CA.hidden held, not read; $CA.locked held, not read; $CK.hidden held, not read; $CK.locked held, not read; $K1.hidden held, not read; $K1.locked held, not read; $K2.hidden held, not read; $K2.locked held, not read"#,
     ),
-    ("artboard.reorder", r#"{"index":1,"to":0}"#, "", r#"artboard:0 held (*), not read"#),
+    ("artboard.reorder", r#"{"id":"artboard:2","to":0}"#, "", r#"artboard:0 held (*), not read"#),
     ("file.setup", r#"{"bleed":3}"#, "", r#"$T held (data,text), not read; $TA held (data,text), not read"#),
     ("file.setup", r#"{"flattenerPreset":"low"}"#, "", r#"$T held (data,text), not read; $TA held (data,text), not read"#),
     ("file.place", r#"{"path":"/tmp/a.png"}"#, "", r#"$L1: where it is held, not read"#),
@@ -2485,7 +2485,7 @@ const ROWS: &[Row] = &[
         "active,mode",
         &[("$L1", "hidden,locked", false), ("drawing", "settings.pasteRemembersLayers", false), ("swatch:Brand", "*", false)],
     ),
-    // stroke.widthPoint.set: `id` (its compound when a member); the top stroke's weight and profile; a width point placed/edited.
+    // stroke.widthPoint.set: `id` (its compound when a member); the top stroke's width and profile; a width point placed/edited.
     // Pinned after review: `mode` from the preferences this command reads on a path the reading's rows do not take (tests/preferences.rs, READERS).
     p("stroke.widthPoint.set", r#"{"id":"$P","t":0.5,"left":4,"right":4}"#, &[], "mode", &[("$P", "appearance", true)]),
     r("stroke.widthPoint.set", r#"{"id":"$K1","t":0.5,"left":4,"right":4}"#, &[], "", &[("$K1", "-", true), ("$CP", "appearance", false)]),
@@ -2917,14 +2917,14 @@ const ROWS: &[Row] = &[
     // artboard.new: rect from params, defaults right of the last artboard with its size; name 'Artboard <count+1>'; id from all artboard ids.
     r("artboard.new", r#"{}"#, &[], "", &[("artboard:1", "frame", true), ("~artboards", "*", false)]),
     r("artboard.new", r#"{"frame":{"x":0,"y":900,"width":100,"height":100},"name":"New"}"#, &[], "", &[("~artboards", "*", false)]),
-    // artboard.delete: removes artboard `index` (positional) and the guides of that artboard.
-    r("artboard.delete", r#"{"index":1}"#, &[], "", &[("artboard:1", "*", true), ("drawing", "guides", false)]),
-    // artboard.setProps: index (default 0); rect from params over the old rect, name; a move takes its artboard guides; moveArt/scaleArt move/scale the art fully inside it (prefs moveLockedWithArtboard, scale strokes...).
-    r("artboard.setProps", r#"{"index":0,"name":"Front"}"#, &[], "", &[("artboard:0", "frame,props", true), ("drawing", "guides", false)]),
+    // artboard.delete: removes the artboard `id` names and the guides of that artboard.
+    r("artboard.delete", r#"{"id":"artboard:2"}"#, &[], "", &[("artboard:1", "*", true), ("drawing", "guides", false)]),
+    // artboard.setProps: the artboard `id` names; rect from params over the old rect, name; a move takes its artboard guides; moveArt/scaleArt move/scale the art fully inside it (prefs moveLockedWithArtboard, scale strokes...).
+    r("artboard.setProps", r#"{"id":"artboard:1","name":"Front"}"#, &[], "", &[("artboard:0", "frame,props", true), ("drawing", "guides", false)]),
     // UNSURE: which fixture objects lie fully inside Artboard 1 is geometry the fixture does not give; assumed: every top-level object of both layers.
     r(
         "artboard.setProps",
-        r#"{"index":0,"frame":{"x":50},"moveArt":true}"#,
+        r#"{"id":"artboard:1","frame":{"x":50},"moveArt":true}"#,
         &[],
         "mode",
         &[
@@ -2960,10 +2960,10 @@ const ROWS: &[Row] = &[
             ("children:$G", "-", false),
         ],
     ),
-    // artboard.fitToArt: bounds of the visible, non-template art (strokes, effects) → artboard.setProps of index (default 0) with that rect.
+    // artboard.fitToArt: bounds of the visible, non-template art (strokes, effects) → artboard.setProps of the artboard `id` names (default the first) with that rect.
     r(
         "artboard.fitToArt",
-        r#"{"index":0}"#,
+        r#"{"id":"artboard:1"}"#,
         &[],
         "",
         &[
@@ -2980,17 +2980,17 @@ const ROWS: &[Row] = &[
             ("drawing", "guides", false),
         ],
     ),
-    // artboard.fitToSelection: visual bounds of the selected objects → artboard.setProps of index (default 0).
+    // artboard.fitToSelection: visual bounds of the selected objects → artboard.setProps of the artboard `id` names (default the first).
     r(
         "artboard.fitToSelection",
-        r#"{"index":0}"#,
+        r#"{"id":"artboard:1"}"#,
         &["$R"],
         "selection",
         &[("artboard:0", "frame", true), ("$R", "data,appearance", false), ("drawing", "guides", false)],
     ),
     r(
         "artboard.fitToSelection",
-        r#"{"index":1}"#,
+        r#"{"id":"artboard:2"}"#,
         &["$G"],
         "selection",
         &[
@@ -3139,11 +3139,11 @@ const ROWS: &[Row] = &[
     r("layer.lockOthers", r#"{}"#, &[], "active,selection", &[("$L1", "-", false), ("$L2", "locked", false)]),
     // layer.unlockAll: unlocks every layer and sublayer.
     r("layer.unlockAll", r#"{}"#, &[], "selection", &[("$L1", "locked", false), ("$L2", "locked", false)]),
-    // artboard.move: artboard index moves by dx,dy with its guides; moveArt moves the art fully inside it (prefs moveLockedWithArtboard, scale strokes); copy adds a copy instead.
-    r("artboard.move", r#"{"index":0,"dx":10,"dy":0}"#, &[], "", &[("artboard:0", "frame", true), ("drawing", "guides", false)]),
+    // artboard.move: the artboard `id` names moves by dx,dy with its guides; moveArt moves the art fully inside it (prefs moveLockedWithArtboard, scale strokes); copy adds a copy instead.
+    r("artboard.move", r#"{"id":"artboard:1","dx":10,"dy":0}"#, &[], "", &[("artboard:0", "frame", true), ("drawing", "guides", false)]),
     r(
         "artboard.move",
-        r#"{"index":0,"dx":10,"dy":0,"copy":true}"#,
+        r#"{"id":"artboard:1","dx":10,"dy":0,"copy":true}"#,
         &[],
         "",
         &[("artboard:0", "*", true), ("~artboards", "*", false), ("drawing", "guides", false)],
@@ -3151,7 +3151,7 @@ const ROWS: &[Row] = &[
     // UNSURE: art fully inside Artboard 1 assumed to be every top-level object (geometry not in the fixture).
     r(
         "artboard.move",
-        r#"{"index":0,"dx":10,"dy":0,"moveArt":true}"#,
+        r#"{"id":"artboard:1","dx":10,"dy":0,"moveArt":true}"#,
         &[],
         "mode",
         &[
@@ -3370,12 +3370,12 @@ const ROWS: &[Row] = &[
     // file.properties: copies title and metadata, applies the fields of `set`, writes both back whole when they differ. No set: query.
     // Pinned after review: fileinfo.rs now writes only the keys given (author: settings.metadata.author).
     p("file.properties", r#"{"set":{"author":"Ann"}}"#, &[], "", &[("drawing", "settings.metadata.author", false)]),
-    // artboard.reorder: removes artboard index (positional) and inserts it at `to` (clamped) in the artboards' list.
-    r("artboard.reorder", r#"{"index":1,"to":0}"#, &[], "", &[("artboard:1", "*", true), ("~artboards", "*", false)]),
-    // artboard.duplicate: index, else the Artboard tool's active artboard (else 0); art, else the tool's moveArt option (default true); a copy right of the rightmost artboard, named '<name>' or '<name> copy…' by the names taken, with copies of its guides and of the art fully inside it (each just above its original).
+    // artboard.reorder: removes the artboard `id` names and inserts it at `to` (clamped) in the artboards' list.
+    r("artboard.reorder", r#"{"id":"artboard:2","to":0}"#, &[], "", &[("artboard:1", "*", true), ("~artboards", "*", false)]),
+    // artboard.duplicate: the artboard `id` names, else the Artboard tool's active artboard (else 0); art, else the tool's moveArt option (default true); a copy right of the rightmost artboard, named '<name>' or '<name> copy…' by the names taken, with copies of its guides and of the art fully inside it (each just above its original).
     r(
         "artboard.duplicate",
-        r#"{"index":0,"art":false}"#,
+        r#"{"id":"artboard:1","art":false}"#,
         &[],
         "",
         &[("artboard:0", "*", true), ("~artboards", "*", false), ("drawing", "guides", false)],
@@ -3420,12 +3420,12 @@ const ROWS: &[Row] = &[
             ("children:$G", "-", false),
         ],
     ),
-    // artboard.copy: index/art as artboard.duplicate; the artboard (whole) and the art fully inside it onto the clipboard; the document is not written.
+    // artboard.copy: id/art as artboard.duplicate; the artboard (whole) and the art fully inside it onto the clipboard; the document is not written.
     // Pinned after review: `mode` from the preferences this command reads on a path the reading's rows do not take (tests/preferences.rs, READERS).
-    p("artboard.copy", r#"{"index":0,"art":false}"#, &[], "mode", &[("artboard:0", "*", true)]),
+    p("artboard.copy", r#"{"id":"artboard:1","art":false}"#, &[], "mode", &[("artboard:0", "*", true)]),
     // artboard.cut: artboard.copy, then deletes the artboard, its guides and that art (not the only artboard).
     // Pinned after review: `mode` from the preferences this command reads on a path the reading's rows do not take (tests/preferences.rs, READERS).
-    p("artboard.cut", r#"{"index":1,"art":false}"#, &[], "mode", &[("artboard:1", "*", true), ("drawing", "guides", false)]),
+    p("artboard.cut", r#"{"id":"artboard:2","art":false}"#, &[], "mode", &[("artboard:1", "*", true), ("drawing", "guides", false)]),
     // file.setup: copies setup and units, applies the given keys, writes both back whole; script size changes restamp text runs using them and character styles.
     // Pinned after review: docsetup.rs:72-74 now writes only the keys given (bleed: settings.setup.bleed).
     p("file.setup", r#"{"bleed":3}"#, &[], "", &[("drawing", "settings.setup.bleed", false)]),

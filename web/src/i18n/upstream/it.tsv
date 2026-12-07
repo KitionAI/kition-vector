@@ -2729,7 +2729,6 @@
 	Character options	Opzioni carattere
 	Stroke options	Opzioni traccia
 	Transform options	Opzioni di trasformazione
-	Stroke Weight	Spessore traccia
 	Stroke:	Traccia:
 	Stroke: click for swatches, Shift-click for the color mixer	Traccia: fai clic per i campioni, Shift+clic per il miscelatore colori
 	Style	Stile
@@ -3770,7 +3769,7 @@ axis	Both	Entrambi
 @msg	the selected stroke's profile is already listed as {_1}	il profilo della traccia selezionata è già elencato come {_1}
 @msg	the selection has no URL (or they differ)	la selezione non ha un URL (oppure gli URL sono diversi)
 @msg	the selection isn't in perspective	la selezione non è in prospettiva
-@msg	the stroke has no weight	la traccia non ha spessore
+@msg	the stroke has no width	la traccia non ha spessore
 @msg	the thumbnail image is malformed	l'immagine miniatura non è formata correttamente
 @msg	the top object must be a path, compound path or text object to use as a clipping mask	l'oggetto superiore deve essere un tracciato, un tracciato composto o un oggetto di testo da usare come maschera di ritaglio
 @msg	the {tool} tool has no options	lo strumento {tool} non ha opzioni

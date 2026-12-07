@@ -1,6 +1,6 @@
 //! The new-art template: what the next object drawn looks like.
 //!
-//! The fill and stroke proxies (`Session::paint`) give new art its paints and stroke weight; the
+//! The fill and stroke proxies (`Session::paint`) give new art its paints and stroke width; the
 //! template ([`PaintDefaults::appearance`]) gives it the rest: the Stroke panel's options (set by
 //! `stroke.set` whatever is selected), a graphic style clicked with nothing selected (more fills
 //! and strokes, effects, opacity and blend mode, and the link to the style) or, with the Appearance
@@ -191,7 +191,7 @@ impl Session {
     }
 
     /// Make `ap` (placed gradients relative to the unit box) and this transparency the template,
-    /// and its top fill, stroke and weight the proxies.
+    /// and its top fill, stroke and stroke width the proxies.
     fn take_new_art(&mut self, ap: Appearance, opacity: f32, blend: BlendMode, style: Option<String>, inherited: bool) {
         let p = &mut self.paint;
         (p.fill, p.stroke) = (unplaced(&ap.fill_paint()), unplaced(&ap.stroke_paint()));
@@ -226,7 +226,7 @@ fn describe(s: &mut Session, _: &Value) -> Result<Value> {
     Ok(json!({
         "basic": s.prefs.new_art_basic,
         "appearance": s.new_art(),
-        "opacity": opacity,
+        "opacity": kition_vector_color::short_f32::short(opacity),
         "blend": blend.word(),
         "graphicStyle": style,
         "inherited": s.paint.inherited,

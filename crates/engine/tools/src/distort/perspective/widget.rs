@@ -44,9 +44,9 @@ impl WidgetCorner {
             Self::BottomRight => "Bottom Right",
         }
     }
-    /// By id or label, any case.
+    /// By id (exactly: `topLeft`, `topRight`, `bottomLeft`, `bottomRight`).
     pub fn parse(s: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|c| c.id().eq_ignore_ascii_case(s.trim()) || c.label().eq_ignore_ascii_case(s.trim()))
+        Self::ALL.into_iter().find(|c| c.id() == s)
     }
 }
 
@@ -150,7 +150,8 @@ mod tests {
         // Headless, the top-left one is in the first artboard's corner, as before.
         let (faces, _) = g.widget(&d, 1.0);
         assert_eq!(faces[0].1[0], Point::new(10.0, 20.0));
-        assert_eq!(WidgetCorner::parse("Bottom Left"), Some(WidgetCorner::BottomLeft));
+        assert_eq!(WidgetCorner::parse("bottomLeft"), Some(WidgetCorner::BottomLeft));
+        assert_eq!(WidgetCorner::parse("Bottom Left"), None, "a label is not a value");
         assert_eq!(WidgetCorner::parse("middle"), None);
     }
 }

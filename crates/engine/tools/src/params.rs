@@ -1,6 +1,7 @@
 //! Command params written by tools and panels: the inverse of the engine's paint parsers, so a
 //! paint read from the document and sent back through a command arrives unchanged.
 
+use kition_vector_color::short_f32::short;
 use kition_vector_color::{Color, Freeform, FreeformPoint, GradientPaint, GradientStop};
 use serde_json::{Value, json};
 
@@ -16,10 +17,11 @@ pub fn stops_json(stops: &[GradientStop]) -> Value {
         stops
             .iter()
             .map(|s| {
-                let mut v = json!({"offset": s.offset, "color": color_json(&s.color), "opacity": s.opacity, "midpoint": s.midpoint});
+                let mut v =
+                    json!({"offset": short(s.offset), "color": color_json(&s.color), "opacity": short(s.opacity), "midpoint": short(s.midpoint)});
                 if let Some(n) = &s.swatch {
                     v["swatch"] = json!(n);
-                    v["tint"] = json!(s.tint);
+                    v["tint"] = json!(short(s.tint));
                 }
                 v
             })
@@ -29,7 +31,7 @@ pub fn stops_json(stops: &[GradientStop]) -> Value {
 
 /// A freeform point as its `paint.freeform.addPoint` / `freeform` param fields.
 pub fn freeform_point_json(p: &FreeformPoint) -> Value {
-    json!({"at": [p.at.x, p.at.y], "color": color_json(&p.color), "opacity": p.opacity, "spread": p.spread})
+    json!({"at": [p.at.x, p.at.y], "color": color_json(&p.color), "opacity": short(p.opacity), "spread": short(p.spread)})
 }
 
 /// A freeform gradient as the `freeform` param of a `gradient` paint: points, lines and Draw mode.

@@ -557,9 +557,9 @@ impl StrokeGradientMode {
             StrokeGradientMode::Across => "across",
         }
     }
-    /// Parse a mode name (any case).
+    /// Parse a mode name, exactly.
     pub fn parse(s: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|m| m.name().eq_ignore_ascii_case(s))
+        Self::ALL.into_iter().find(|m| m.name() == s)
     }
 }
 
@@ -605,7 +605,7 @@ impl StrokeLayer {
             pressure: None,
         }
     }
-    /// Weight of the start (`end == false`) or end arrowhead: stroke weight × its scale, at least
+    /// Weight of the start (`end == false`) or end arrowhead: stroke width × its scale, at least
     /// a quarter point. A head of weight `hw` fits a box about `4·hw` long and wide.
     pub fn arrow_weight(&self, end: bool) -> f64 {
         let pct = if end { self.arrow_scale.1 } else { self.arrow_scale.0 };
@@ -933,7 +933,7 @@ impl Appearance {
     pub fn outset(&self) -> f64 {
         self.painted_strokes().map(StrokeLayer::reach).fold(0.0, f64::max)
     }
-    /// Scale stroke weights, dash lengths and dash offsets (Scale Strokes & Effects).
+    /// Scale stroke widths, dash lengths and dash offsets (Scale Strokes & Effects).
     pub fn scale_strokes(&mut self, s: f64) {
         for i in &mut self.items {
             if let AppearanceItem::Stroke(st) = i {

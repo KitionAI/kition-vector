@@ -95,7 +95,7 @@ the object id it names.
 ## Units
 
 The units of the unified vocabulary (kition-plan `standards/vocabulary.md`, section 3): a
-position, a size, a stroke weight, a dash, a font size, leading, an indent, a spacing, a baseline
+position, a size, a stroke width, a dash, a font size, leading, an indent, a spacing, a baseline
 shift, a guide's position, an inset or an offset is in **pixels** (`px`, SVG user units: 96 per inch,
 so 1 pt is 4/3 px), in the drawing's space, whose y axis points down; a rectangle is a `frame`
 `{x, y, width, height}`; a transform (`xf`) is an affine matrix `[a, b, c, d, e, f]` with `e` and `f`
@@ -116,7 +116,7 @@ take 0.75 pt for each px. The kit's own other units:
 | `rasterEffectsPpi` | pixels per inch |
 | Tracking and kerning | thousandths of an em |
 | A Lab colour's `l`, `a`, `b` | CIE L\*a\*b\* (D50): `l` 0 to 100, `a` and `b` about −128 to 127 |
-| A miter limit, a width profile's `left` and `right`, an inline graphic's `scale` | a multiple of the stroke weight, of half of it, of the type size |
+| A miter limit, a width profile's `left` and `right`, an inline graphic's `scale` | a multiple of the stroke width, of half of it, of the type size |
 | An envelope's `fidelity`, Image Trace's `colorDetail`, `paths`, `corners` | 0 to 100 |
 
 An effect's `params` are as the effect catalogue (`effect.list`) documents each effect, in the
@@ -748,7 +748,7 @@ Character attributes. A run's style holds every attribute without a default; a c
 | `overprintStroke` | boolean |  | `false` |  |
 | `strokeCap` | one of `butt`, `round`, `square` |  | `"butt"` |  |
 | `strokeJoin` | one of `miter`, `round`, `bevel` |  | `"miter"` |  |
-| `strokeMiterLimit` | [`Multiple`](#multiple) |  | `10` | A multiple of the stroke weight. |
+| `strokeMiterLimit` | [`Multiple`](#multiple) |  | `10` | A multiple of the stroke width. |
 | `strokeDash` | [`Dash`](#dash) |  |  |  |
 | `position` | [`CharPosition`](#charposition) |  | `{"kind":"normal"}` |  |
 | `smallCaps` | number | fraction |  | Small caps at this fraction of the size; left out: off. |
@@ -1586,10 +1586,10 @@ A Shaper group's edits over its source paths.
 | Member | Value | Unit | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `paint` | [`Paint`](#paint) |  | required |  |
-| `width` | number | pixels | required | The stroke weight. |
+| `width` | number | pixels | required | The stroke width. |
 | `cap` | one of `butt`, `round`, `square` |  | `"butt"` |  |
 | `join` | one of `miter`, `round`, `bevel` |  | `"miter"` |  |
-| `miterLimit` | [`Multiple`](#multiple) |  | `10` | The miter limit, a multiple of the stroke weight. |
+| `miterLimit` | [`Multiple`](#multiple) |  | `10` | The miter limit, a multiple of the stroke width. |
 | `align` | one of `center`, `inside`, `outside` |  | `"center"` |  |
 | `dash` | [`Dash`](#dash) |  |  |  |
 | `startArrow` | one of `triangle`, `triangleOpen`, `circle`, `circleOpen`, `square`, `squareOpen`, `bar`, `diamond`, `arrow`, `arrowOpen`, `barbed`, `halfArrowLeft` and 28 more |  |  |  |
@@ -1779,8 +1779,8 @@ A variable width profile, in order along the path.
 | Member | Value | Unit | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `at` | number | fraction | required | The position along the path. |
-| `left` | [`Multiple`](#multiple) |  | required | The width on the left, a multiple of half the stroke weight. |
-| `right` | [`Multiple`](#multiple) |  | required | The width on the right, a multiple of half the stroke weight. |
+| `left` | [`Multiple`](#multiple) |  | required | The width on the left, a multiple of half the stroke width. |
+| `right` | [`Multiple`](#multiple) |  | required | The width on the right, a multiple of half the stroke width. |
 
 ### `WrapShape`
 

@@ -2,7 +2,7 @@ format: 1
 id: vector.editor.paint/paint-gestures
 feature: vector.editor.paint
 intent: >-
-  Colour and properties work by hand. A fill typed as hex, a stroke weight, Dashed line and a dash,
+  Colour and properties work by hand. A fill typed as hex, a stroke width, Dashed line and a dash,
   and an opacity each leave one history step and the panel reads them back; Opacity's label scrubbed
   leaves one step; the Color Picker opened from the Fill proxy shows a colour dragged in its square
   on the canvas at once and OK leaves one step, Cancel puts the fill back with no step, None shows
@@ -13,7 +13,7 @@ intent: >-
   reference point measures X from the centre; Shift+X swaps; a swatch paints the stroke when it is
   in front; New Swatch starts from the fill and makes a global swatch; Align to the artboard, a word
   when nothing moved, Distribute; Pathfinder's ten; the eyedropper's click and Shift-click; the
-  control bar's weight; no colour-input warnings.
+  control bar's stroke width; no colour-input warnings.
 layer: gate
 source:
   kind: probe

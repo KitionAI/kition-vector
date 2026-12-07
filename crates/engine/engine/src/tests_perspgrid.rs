@@ -514,7 +514,7 @@ fn extents_cell_size_and_vanishing_points_follow_their_widgets() {
 #[test]
 fn widget_options_and_the_right_extent_are_saved() {
     let mut s = session();
-    run(&mut s, "perspective.widget.options", json!({"position": "Top Right"}));
+    run(&mut s, "perspective.widget.options", json!({"position": "topRight"}));
     let back: Prefs = serde_json::from_value(serde_json::to_value(&s.prefs).unwrap()).unwrap();
     assert_eq!(back.perspective_widget.position, WidgetCorner::TopRight);
     run(&mut s, "perspective.grid.set", json!({"extentRight": 123}));

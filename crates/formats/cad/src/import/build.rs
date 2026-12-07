@@ -21,7 +21,7 @@ use crate::{CAP_HEIGHT, MAX_NEST};
 
 /// Drawing pixels (96 an inch) per millimetre.
 const PX_PER_MM: f64 = 96.0 / 25.4;
-/// The stroke weight of lineweight 0 (CAD apps draw it one device pixel wide): a quarter point, in
+/// The stroke width of lineweight 0 (CAD apps draw it one device pixel wide): a quarter point, in
 /// pixels.
 const THINNEST: f64 = 0.25 / kition_vector_doc::PT_PER_PX;
 /// The most objects an import makes.

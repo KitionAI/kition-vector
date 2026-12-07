@@ -199,7 +199,7 @@ const CORRECTED: &[(&str, &str)] = &[
     ("shapeBuilder.merge", "`fill.gradient.stops[].swatch` names swatches (fill_param → paint_from)"),
     ("livePaint.fill", "`gradient.stops[].swatch` names swatches (paint_from)"),
     ("livePaint.strokeEdge", "`swatch` is a swatch or a pattern; `gradient.stops[].swatch` names swatches (paint_from)"),
-    ("artboard.copy", "declared a place `artboard` the handler never reads (board_and_art reads `index`)"),
+    ("artboard.copy", "declared a place `artboard` the handler never reads (board_and_art reads `index`, since renamed `id`)"),
     ("paint.setFill", "`swatch` is looked up as a swatch or a pattern (paint_from), as paint.setStroke declares"),
     ("swatch.edit", "`paint.swatch` is a swatch or a pattern; `paint.gradient.stops[].swatch` names swatches (paint_from)"),
 ];

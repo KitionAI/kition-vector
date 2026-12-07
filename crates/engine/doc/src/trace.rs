@@ -39,7 +39,7 @@ impl TraceView {
 
     /// The view an id names (any case).
     pub fn from_id(id: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|v| v.id().eq_ignore_ascii_case(id))
+        Self::ALL.into_iter().find(|v| v.id() == id)
     }
 
     /// The view an Image Trace object's `trace` settings ask for (the tracing result when they
@@ -79,7 +79,7 @@ mod tests {
     fn ids_round_trip_and_unknown_views_show_the_result() {
         for v in TraceView::ALL {
             assert_eq!(TraceView::from_id(v.id()), Some(v));
-            assert_eq!(TraceView::from_id(&v.id().to_ascii_uppercase()), Some(v));
+            assert_eq!(TraceView::from_id(&v.id().to_ascii_uppercase()), None, "one spelling");
             assert!(v.shows_result() || v.shows_outlines() || v.shows_source(), "{v:?} shows something");
         }
         let mut g = Node::group(crate::NodeId(1), vec![]);

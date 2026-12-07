@@ -10,9 +10,9 @@ import { useLive } from './useLive'
 
 /**
  * The control bar, in the frame's tool-options row: the fill and stroke
- * (each chip opens the Color Picker), the stroke weight, and with objects selected their opacity
+ * (each chip opens the Color Picker), the stroke width, and with objects selected their opacity
  * and the six Align buttons (one object aligns to its artboard). With nothing selected the fill,
- * stroke and weight are what the next object drawn gets. With type selected or edited, and with a
+ * stroke and stroke width are what the next object drawn gets. With type selected or edited, and with a
  * Type tool chosen, its font family, style and size come first.
  */
 export function ControlBar({ info }: { info: VectorInfo }) {
@@ -25,7 +25,7 @@ export function ControlBar({ info }: { info: VectorInfo }) {
   const count = info.selection.length
   const active = useKitTools()?.active ?? ''
   const typeControls = info.typing.character !== null || (count === 0 && /type/i.test(active))
-  const weight = (value: number) => ({ strokeWidth: Math.round(value * 1000) / 1000 })
+  const strokeWidth = (value: number) => ({ strokeWidth: Math.round(value * 1000) / 1000 })
   // The field shows percent; `transparency.set` takes a ratio (0..1).
   const opacity = (value: number) => ({ opacity: Math.round(value * 100) / 10000 })
   return (
@@ -46,8 +46,8 @@ export function ControlBar({ info }: { info: VectorInfo }) {
         <PaintChip view={paintView(proxies?.stroke, proxies?.strokeMixed === true)} label={t('stroke')} onOpen={() => picker('stroke', proxies?.stroke)} disabled={readOnly} stroke testId="vector-control-stroke" />
       </span>
       <PanelNumber
-        label={t('control.weight')}
-        title={t('strokeWeight')}
+        label={t('control.strokeWidth')}
+        title={t('strokeWidth')}
         value={info.paint.strokeWidth}
         unit="px"
         decimals={3}
@@ -55,10 +55,10 @@ export function ControlBar({ info }: { info: VectorInfo }) {
         max={1000}
         step={0.5}
         lengths
-        onSet={(value) => void run('stroke.set', weight(value))}
-        onScrub={(value, final) => (final ? void live.commit('stroke.set', weight(value)) : live.set('stroke.set', weight(value)))}
+        onSet={(value) => void run('stroke.set', strokeWidth(value))}
+        onScrub={(value, final) => (final ? void live.commit('stroke.set', strokeWidth(value)) : live.set('stroke.set', strokeWidth(value)))}
         onScrubCancel={() => void live.cancel()}
-        testId="vector-control-weight"
+        testId="vector-control-strokeWidth"
       />
       {count ? (
         <>

@@ -103,7 +103,7 @@ fn two_uses_give_one_symbol_and_two_instances() {
 #[test]
 fn uses_the_symbol_cant_stand_for_stay_art() {
     // Inherited paint: the second use shows the symbol in another colour. Scaled: the canvas keeps
-    // stroke weights as they are.
+    // stroke widths as they are.
     let body = r##"<defs><symbol id="Dot"><circle cx="5" cy="5" r="4" stroke="#000" stroke-width="2"/></symbol></defs>
         <use href="#Dot" fill="red"/><use href="#Dot" x="40" fill="blue"/><use href="#Dot" x="80" fill="red"/>
         <use href="#Dot" fill="red" transform="translate(120 0) scale(3)"/>"##;

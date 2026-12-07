@@ -31,7 +31,7 @@ impl MarkStyle {
 
     /// Parse an id, ignoring case.
     pub fn parse(s: &str) -> Option<Self> {
-        [MarkStyle::Roman, MarkStyle::Japanese].into_iter().find(|m| m.id().eq_ignore_ascii_case(s))
+        [MarkStyle::Roman, MarkStyle::Japanese].into_iter().find(|m| m.id() == s)
     }
 }
 
@@ -315,7 +315,8 @@ mod tests {
         });
         assert_eq!((g.children().unwrap().len(), g.id), (24, NodeId(25)));
         assert!(g.children().unwrap()[0].appearance.stroke().unwrap().paint.is_registration());
-        assert_eq!(MarkStyle::parse("Japanese"), Some(MarkStyle::Japanese));
+        assert_eq!(MarkStyle::parse("japanese"), Some(MarkStyle::Japanese));
+        assert_eq!(MarkStyle::parse("Japanese"), None, "one spelling");
     }
 
     fn all(style: MarkStyle) -> PrinterMarks {

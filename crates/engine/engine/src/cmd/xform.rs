@@ -44,7 +44,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Move Artboard",
             [],
             None,
-            "{index, dx, dy, moveArt?: bool, copy?: bool} move an artboard (and the art fully inside it; locked and hidden art only with prefs moveLockedWithArtboard); `copy` (Alt-drag) leaves them and moves copies → {index, moved: the art moved or the copies}",
+            "{id: \"artboard:<n>\" (as file.inspect reads artboards[].id), dx, dy, moveArt?: bool, copy?: bool} move an artboard (and the art fully inside it; locked and hidden art only with prefs moveLockedWithArtboard); `copy` (Alt-drag) leaves them and moves copies → {id: the artboard moved, or the copy, moved: the art moved or the copies}",
             has_doc,
             artboard_move
         ),
@@ -321,9 +321,11 @@ fn merge_flags(dst: &mut Value, src: &Value, path: &str) -> std::result::Result<
             Ok(())
         }
         (Value::Object(d), Value::Bool(_)) => d.values_mut().try_for_each(|v| merge_flags(v, src, path)),
-        (Value::Object(d), Value::Object(s)) => s.iter().try_for_each(|(k, v)| match d.get_mut(k) {
-            Some(dv) => merge_flags(dv, v, &format!("{path}.{k}")),
-            None => Err(format!("unknown option `{path}.{k}`")),
+        (Value::Object(d), Value::Object(s)) => s.iter().try_for_each(|(k, v)| {
+            if !d.contains_key(k) {
+                return Err(format!("unknown option `{path}.{k}`: the options of `{path}` are {}", listed(d.keys())));
+            }
+            d.get_mut(k).map_or(Ok(()), |dv| merge_flags(dv, v, &format!("{path}.{k}")))
         }),
         _ => Err(format!("`{path}` must be a bool or an object of bools")),
     }
@@ -352,7 +354,8 @@ fn sample_color(s: &mut Session, p: &Value) -> Result<Value> {
         None => &["color", "stroke", "ids", "id", "row", "stop", "focus", "keepModel"],
     };
     if let Some(k) = p.as_object().and_then(|o| o.keys().find(|k| !known.contains(&k.as_str()))) {
-        return Err(bad(C, format!("unknown parameter `{k}`{}", if stop.is_some() { " with `stop`" } else { "" })));
+        let with = if stop.is_some() { " with `stop`" } else { "" };
+        return Err(bad(C, format!("unknown parameter `{k}`{with}: {C}{with} takes {}", listed(known))));
     }
     let stroke = p.get("stroke").and_then(Value::as_bool).unwrap_or(!s.fill_active);
     let c = p.get("color").ok_or_else(|| bad(C, "missing color"))?;
@@ -420,7 +423,7 @@ fn sample_color(s: &mut Session, p: &Value) -> Result<Value> {
 // ---------- artboards ----------
 
 fn artboard_move(s: &mut Session, p: &Value) -> Result<Value> {
-    let i = p.get("index").and_then(Value::as_u64).ok_or_else(|| bad("artboard.move", "missing index"))? as usize;
+    let i = super::layer::artboard_index(s, p, "artboard.move", None)?;
     let dv = Vec2::new(f64_or(p, "dx", 0.0), f64_or(p, "dy", 0.0));
     let art = super::panelcmds::artboard_art(s, i, bool_or(p, "moveArt", false))?;
     let scale_strokes = s.prefs.scale_strokes;
@@ -441,5 +444,6 @@ fn artboard_move(s: &mut Session, p: &Value) -> Result<Value> {
         }
         Ok((i, art.clone()))
     })?;
-    Ok(json!({ "index": index, "moved": moved.iter().map(|i| i.0).collect::<Vec<_>>() }))
+    let id = s.doc()?.doc.artboards.get(index).map(super::layer::artboard_tool_id);
+    Ok(json!({ "id": id, "moved": moved.iter().map(|i| i.0).collect::<Vec<_>>() }))
 }

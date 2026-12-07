@@ -141,7 +141,7 @@ Units:
 
 | Value | Unit |
 | --- | --- |
-| A position, a size, a stroke weight, a dash, a font size, leading, an indent, a spacing, a baseline shift, a guide's position, an inset or offset | px (SVG user units, 96 to the inch), in the drawing's space, whose y axis points down |
+| A position, a size, a stroke width, a dash, a font size, leading, an indent, a spacing, a baseline shift, a guide's position, an inset or offset | px (SVG user units, 96 to the inch), in the drawing's space, whose y axis points down |
 | A transform (`xf`) | an affine matrix `[a, b, c, d, e, f]`, `e` and `f` in px |
 | An angle (a gradient's `angle`, a character's `rotation`, `bboxAngle`, a repeat's angles, a live ellipse's `pie`, a brush's angle) | degrees, from x+ toward y+ (clockwise on the y-down page) |
 | Opacity, a tint, a gradient stop's `offset`, `opacity` and `midpoint`, a position along a path (`start`, `end`), a width profile's points, a pen pressure, a layer's `dimImages`, a pattern's `dimCopies`, a graph's `columnWidth` and `clusterWidth`, a character's `hScale` and `vScale`, `smallCaps`, superscript and subscript `size` and `position`, Shrink Text to Fit's `minScale`, a stroke's `arrowScale`, a warp's `bend` and distortions, a brush's proportions | a ratio, 1 being 100% |

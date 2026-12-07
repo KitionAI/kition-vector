@@ -152,3 +152,51 @@ fn linked_stops_round_trip() {
     assert_eq!(old, GradientStop::new(0.5, Color::rgb(1.0, 0.0, 0.0)));
     assert!(!serde_json::to_string(&old).unwrap().contains("tint"));
 }
+
+/// Stored `f32` ratios read out as the shortest decimal that reads back as them (a tint of 0.37
+/// reads `0.37`, not `0.3700000047683716`), and the value read goes back unchanged.
+#[test]
+fn ratios_read_out_as_written_and_write_back_unchanged() {
+    let (mut s, id) = setup();
+    // A stop linked to a spot colour at a tint, with its opacity and midpoint.
+    let stops = json!([{"offset": 0.3, "swatch": "Ink", "tint": 0.37, "opacity": 0.7, "midpoint": 0.35}, {"offset": 1, "color": "#ffffff"}]);
+    run(&mut s, "paint.setFill", json!({"gradient": {"stops": stops}}));
+    let stored = gradient(&s, id);
+    let read = kition_vector_tools::params::stops_json(&stored.gradient.stops);
+    assert_eq!(
+        (&read[0]["offset"], &read[0]["tint"], &read[0]["opacity"], &read[0]["midpoint"]),
+        (&json!(0.3), &json!(0.37), &json!(0.7), &json!(0.35)),
+        "{read}"
+    );
+    run(&mut s, "paint.editGradient", json!({"stops": read}));
+    assert_eq!(gradient(&s, id).gradient.stops, stored.gradient.stops, "the stops read go back unchanged");
+
+    // A tint swatch's tint and a gradient swatch's stops in swatch.list.
+    run(&mut s, "paint.setFill", json!({"swatch": "Ink", "tint": 0.37}));
+    let tint = run(&mut s, "swatch.new", json!({}))["name"].clone();
+    run(&mut s, "paint.setFill", json!({"gradient": {"stops": stops}}));
+    let grad = run(&mut s, "swatch.new", json!({"name": "Ramp"}))["name"].clone();
+    let list = run(&mut s, "swatch.list", json!({}));
+    let swatch = |name: &Value| list["swatches"].as_array().unwrap().iter().find(|w| &w["name"] == name).cloned().unwrap();
+    assert_eq!(swatch(&tint)["tint"], json!(0.37), "{list}");
+    let ramp = swatch(&grad);
+    assert_eq!(
+        (&ramp["stops"][0]["offset"], &ramp["stops"][0]["opacity"], &ramp["stops"][0]["midpoint"]),
+        (&json!(0.3), &json!(0.7), &json!(0.35)),
+        "{ramp}"
+    );
+
+    // An object's opacity in transparency.info, written back through transparency.set.
+    run(&mut s, "transparency.set", json!({"ids": [id.0], "opacity": 0.123457}));
+    let read = run(&mut s, "transparency.info", json!({"ids": [id.0]}))["opacity"].clone();
+    assert_eq!(read, json!(0.123457));
+    let before = doc(&s).node(id).unwrap().opacity;
+    run(&mut s, "transparency.set", json!({"ids": [id.0], "opacity": read}));
+    assert_eq!(doc(&s).node(id).unwrap().opacity.to_bits(), before.to_bits(), "the opacity read goes back unchanged");
+
+    // New art's opacity in appearance.newArt.
+    s.paint.opacity = 0.4;
+    s.paint.inherited = false;
+    let new_art = run(&mut s, "appearance.newArt", json!({}));
+    assert_eq!(new_art["opacity"], json!(0.4), "{new_art}");
+}

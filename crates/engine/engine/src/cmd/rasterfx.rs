@@ -61,13 +61,13 @@ fn settings_json(d: &Document) -> Value {
 
 fn resolution(v: &Value) -> Result<f64> {
     let ppi = match v {
-        Value::String(v) => match v.to_ascii_lowercase().as_str() {
+        Value::String(v) => match v.as_str() {
             "screen" => 72.0,
             "medium" => 150.0,
             "high" => 300.0,
-            other => other.trim_end_matches("ppi").trim().parse::<f64>().map_err(|_| bad(C, format!("unknown resolution `{v}`")))?,
+            _ => return Err(bad(C, format!("unknown resolution `{v}`: a number of ppi, or one of {}", listed(["screen", "medium", "high"])))),
         },
-        v => v.as_f64().ok_or_else(|| bad(C, "resolution must be a number or screen|medium|high"))?,
+        v => v.as_f64().ok_or_else(|| bad(C, format!("resolution must be a number of ppi, or one of {}", listed(["screen", "medium", "high"]))))?,
     };
     if !(1.0..=2400.0).contains(&ppi) {
         return Err(bad(C, "resolution must be between 1 and 2400 ppi"));

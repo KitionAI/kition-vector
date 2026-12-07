@@ -145,8 +145,8 @@ export function toolDialog(name: string, params: unknown, context: ToolDialogCon
       return { kind: 'ask', command: 'paint.sampleColor', title: 'Gradient Stop', fields: [{ key: 'color', kind: 'color', initial: '#000000' }], start: { color: context.stopColor?.(index) ?? '#000000' }, build: (values) => ({ color: values.color, stop: index }), previewing: true }
     }
     case 'artboardOptions': {
-      const index = numberOf(record.index, 0)
-      // The tool sends the artboard's `frame` as artboard.setProps takes it; the fields edit its members.
+      const id = typeof record.id === 'string' ? record.id : undefined
+      // The tool sends the artboard's `id` and `frame` as artboard.setProps takes them; the fields edit the frame's members.
       const frame = record.frame && typeof record.frame === 'object' ? (record.frame as Record<string, unknown>) : {}
       const start = Object.fromEntries([...Object.entries(frame).filter(([key]) => ['x', 'y', 'width', 'height'].includes(key)), ...('name' in record ? [['name', record.name]] : [])])
       return {
@@ -155,7 +155,7 @@ export function toolDialog(name: string, params: unknown, context: ToolDialogCon
         title: 'Artboard Options',
         fields: [{ key: 'name', kind: 'text', initial: '' }, number('x', 0, -100_000), number('y', 0, -100_000), number('width', 100, 1), number('height', 100, 1)],
         start,
-        build: ({ name, x, y, width, height }) => ({ index, name, frame: { x, y, width, height } }),
+        build: ({ name, x, y, width, height }) => ({ id, name, frame: { x, y, width, height } }),
         previewing: true,
       }
     }

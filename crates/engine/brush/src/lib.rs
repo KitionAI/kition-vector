@@ -136,8 +136,8 @@ impl Colorization {
     }
 }
 
-/// Calligraphic brush: an elliptical nib swept along the path. Sizes are at 1 pt stroke weight
-/// (the stroke weight scales the brush).
+/// Calligraphic brush: an elliptical nib swept along the path. Sizes are at 1 pt stroke width
+/// (the stroke width scales the brush).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Calligraphic {

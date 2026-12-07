@@ -247,9 +247,9 @@ impl RasterOptions {
 
 /// The BMP layout by name: `true` for OS/2.
 fn bmp_layout(s: &str) -> Option<bool> {
-    match s.to_ascii_lowercase().as_str() {
+    match s {
         "windows" => Some(false),
-        "os2" | "os/2" => Some(true),
+        "os2" => Some(true),
         _ => None,
     }
 }
@@ -280,14 +280,14 @@ fn ratio_percent(amount: Option<f64>) -> u8 {
     (r * 100.0).round() as u8
 }
 
-/// A raster background: `transparent` (also `none` or null), `white`, `black` or a colour (a
+/// A raster background: `transparent` (or null), `white`, `black` or a colour (a
 /// `kdm.Color` or `"#RRGGBB"`, as [`color_value`] reads it) → opaque RGB, `None` = transparent.
 pub(crate) fn background(v: &Value) -> std::result::Result<Option<[u8; 3]>, String> {
     match v {
         Value::Null => Ok(None),
-        Value::String(s) if s.eq_ignore_ascii_case("transparent") || s.eq_ignore_ascii_case("none") => Ok(None),
-        Value::String(s) if s.eq_ignore_ascii_case("white") => Ok(Some([255; 3])),
-        Value::String(s) if s.eq_ignore_ascii_case("black") => Ok(Some([0; 3])),
+        Value::String(s) if s == "transparent" => Ok(None),
+        Value::String(s) if s == "white" => Ok(Some([255; 3])),
+        Value::String(s) if s == "black" => Ok(Some([0; 3])),
         other => color_value(other)
             .map(|c| {
                 let [r, g, b, _] = c.to_rgba8(1.0);

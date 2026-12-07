@@ -400,7 +400,7 @@ impl<'a> Scene<'a> {
     }
 
     /// The entity style of colour `rgb` at `opacity` (times the containers'), with an optional
-    /// stroke weight (pixels) and linetype.
+    /// stroke width (pixels) and linetype.
     fn style(&mut self, rgb: [u8; 3], opacity: f32, weight: Option<f64>, linetype: Option<String>) -> EntityStyle {
         let v = self.o.version;
         let opacity = (self.opacity * opacity).clamp(0.0, 1.0);
@@ -552,7 +552,7 @@ impl<'a> Scene<'a> {
     }
 
     /// Path `bp` as lines: polylines for straight subpaths (and for curves in R12, flattened),
-    /// cubic splines for curved ones. `width`: the stroke weight, which DXF before 2000 gives
+    /// cubic splines for curved ones. `width`: the stroke width, which DXF before 2000 gives
     /// polylines as a width.
     fn lines(&mut self, bp: &BezPath, style: &EntityStyle, width: f64) {
         let v = self.o.version;

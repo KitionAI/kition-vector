@@ -41,7 +41,7 @@ your draft of the drawing and leave the file as it is; only the person merges or
   the object; written back unchanged it changes nothing. Its `origin` (`"topLeft"`, `"center"`,
   `"bottomRight"`, ... default `"topLeft"`) names the point of the box that `x`, `y` place and that a
   new `width` or `height` grows away from; `measure: "visual"` sizes the box with its strokes.
-  Layers have no `frame`. Every length a command takes or answers (sizes, stroke weights, font sizes, offsets) is in px.
+  Layers have no `frame`. Every length a command takes or answers (sizes, stroke widths, font sizes, offsets) is in px.
 - **Angles** are degrees, positive from `x+` toward `y+`: clockwise on the page.
   **Ratios** (an object's opacity, a tint, scales, gradient positions) run from 0 to 1 (`0.5` is
   50%); a time is integer milliseconds. A live effect's `params` are in the units its entry in
@@ -57,8 +57,8 @@ your draft of the drawing and leave the file as it is; only the person merges or
   [`object.align`](/kits/vector/commands/object.align/), Pathfinder, clipping and compound paths)
   act on **the selection**: give the step `on: [ids]`, which becomes the selection for that step
   only; the person's selection, current layer and new-art paint are put back after the call.
-- Other things have ids too: artboards (`artboard:<n>` in receipts; commands take an artboard's
-  index from 0), slices and export assets (numbers). Swatches, colour groups, graphic styles,
+- Other things have ids too: artboards (`artboard:<n>`, as `vector_inspect` and receipts give it;
+  the `artboard.*` commands take it as `id`, `{"id": "artboard:2"}`), slices and export assets (numbers). Swatches, colour groups, graphic styles,
   character and paragraph styles, symbols and patterns have ids of their own, saved with the file
   and kept when they are renamed (`swatch:3f2a9c01b2d4`, `charStyle:…` in receipts and
   `vector_query`); commands take their names (`{"swatch": "Brand"}`). A name is once in its table
@@ -106,7 +106,8 @@ artboard 12, the other 31 families 153):
   artboard and layer writes that carry guides), the variables (data sets), the colour mode (a colour
   given), document setup (type), the perspective grid, the raster effects resolution, the tables
   a document-wide write rewrites;
-- a write by artboard index: the artboard at that index (another board put there refuses); moving,
+- a write to an artboard by its `id`: that artboard and its place in the list (another board moved
+  before it refuses); moving,
   resizing, duplicating or rearranging an artboard with its art: the art on it;
 - new art: the layer it goes into staying shown and unlocked (an agent's new art or paste into a
   locked or hidden layer is refused: show and unlock it, or make another layer current); a new layer: the current

@@ -193,7 +193,7 @@ mod tests {
         assert_eq!(selected(&s), [a]);
         s.execute("select.magicWand", &json!({"id": c, "mode": "add"})).unwrap();
         assert_eq!(selected(&s), [a, c]);
-        // Stroke weight only (fill off): a and c share 1 pt.
+        // Stroke width only (fill off): a and c share 1 pt.
         s.execute("magicWand.set", &json!({"fillColor": false, "strokeWidth": true, "strokeWidthTolerance": 0.5})).unwrap();
         s.execute("select.magicWand", &json!({"id": a})).unwrap();
         assert_eq!(selected(&s), [a, c]);

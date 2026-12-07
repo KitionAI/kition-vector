@@ -81,9 +81,9 @@ fn new_art_holds_the_layer_it_goes_into() {
 }
 
 #[test]
-fn an_artboard_by_index_is_its_window_in_the_drawing() {
+fn an_artboard_by_id_is_its_window_in_the_drawing() {
     let (doc, ..) = drawing();
-    let under = doc.under("artboard.setProps", &json!({"index":0,"name":"A"})).unwrap().unwrap();
+    let under = doc.under("artboard.setProps", &json!({"id":"artboard:1","name":"A"})).unwrap().unwrap();
     assert_eq!(
         (under.within[0].parent.clone(), under.within[0].field.as_str(), under.within[0].from, under.within[0].to),
         (json!("drawing"), "artboards", 0, 1)

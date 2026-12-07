@@ -313,6 +313,12 @@ pub mod short_f32 {
     pub fn serialize<S: serde::Serializer>(v: &f32, s: S) -> Result<S::Ok, S::Error> {
         if v.is_finite() { s.serialize_f64(super::wide(*v)) } else { s.serialize_f32(*v) }
     }
+
+    /// `v` as the `f64` of its shortest decimal, for a value a command answers with
+    /// (`json!(short(0.4))` is `0.4`, not `0.4000000059604645`); not finite: 0.
+    pub fn short(v: f32) -> f64 {
+        super::wide(v)
+    }
 }
 
 fn wide(v: f32) -> f64 {

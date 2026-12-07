@@ -134,12 +134,12 @@ fn an_artboards_frame_read_goes_back_unchanged() {
     s.execute("artboard.new", &json!({"frame": {"x": 900, "y": 10, "width": 300.5, "height": 200}})).unwrap();
     let boards = |s: &mut Session| s.execute("file.inspect", &json!({})).unwrap()["artboards"].clone();
     for index in 0..2 {
-        let frame = boards(&mut s)[index]["frame"].clone();
-        unchanged(&mut s, "artboard.setProps", json!({"index": index, "frame": frame}), boards);
+        let board = boards(&mut s)[index].clone();
+        unchanged(&mut s, "artboard.setProps", json!({"id": board["id"], "frame": board["frame"]}), boards);
     }
     assert_eq!(boards(&mut s)[1]["frame"], json!({"x": 900.0, "y": 10.0, "width": 300.5, "height": 200.0}));
     // The old spelling is refused with the one to write.
-    let e = s.execute("artboard.setProps", &json!({"index": 0, "width": 10})).unwrap_err().to_string();
+    let e = s.execute("artboard.setProps", &json!({"id": "artboard:1", "width": 10})).unwrap_err().to_string();
     assert!(e.contains("`width` goes inside `frame`"), "{e}");
 }
 
@@ -148,7 +148,7 @@ fn artboard_new_answers_the_new_artboards_id() {
     let mut s = session();
     let r = s.execute("artboard.new", &json!({"name": "Back"})).unwrap();
     let id = s.doc().unwrap().doc.artboards[1].id;
-    assert_eq!(r, json!({"index": 1, "id": format!("artboard:{id}")}));
+    assert_eq!(r, json!({"id": format!("artboard:{id}")}));
 }
 
 #[test]
@@ -267,9 +267,9 @@ fn commands_take_their_objects_from_ids() {
 #[test]
 fn artboard_duplicate_answers_the_new_artboards_id() {
     let mut s = session();
-    let r = s.execute("artboard.duplicate", &json!({"index": 0, "art": false})).unwrap();
+    let r = s.execute("artboard.duplicate", &json!({"id": "artboard:1", "art": false})).unwrap();
     let id = s.doc().unwrap().doc.artboards[1].id;
-    assert_eq!(r, json!({"index": 1, "id": format!("artboard:{id}"), "ids": []}));
+    assert_eq!(r, json!({"id": format!("artboard:{id}"), "ids": []}));
 }
 
 #[test]
@@ -364,7 +364,7 @@ fn every_transform_takes_a_box_point_or_a_page_point_as_origin() {
 fn inspect_reads_each_artboards_id() {
     let mut s = session();
     let id = s.execute("artboard.new", &json!({"name": "Back"})).unwrap()["id"].clone();
-    let copy = s.execute("artboard.duplicate", &json!({"index": 1, "art": false})).unwrap()["id"].clone();
+    let copy = s.execute("artboard.duplicate", &json!({"id": id, "art": false})).unwrap()["id"].clone();
     let boards = s.execute("file.inspect", &json!({})).unwrap()["artboards"].clone();
     assert_eq!((&boards[1]["id"], &boards[2]["id"]), (&id, &copy), "{boards}");
     assert!(boards[0]["id"].as_str().is_some_and(|b| b.starts_with("artboard:")), "{boards}");

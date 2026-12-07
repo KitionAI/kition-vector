@@ -51,12 +51,12 @@ enum DotShape {
 
 impl DotShape {
     fn parse(s: &str) -> Option<Self> {
-        Some(match s.to_ascii_lowercase().as_str() {
-            "circle" | "round" | "dot" => DotShape::Circle,
+        Some(match s {
+            "circle" => DotShape::Circle,
             "ellipse" => DotShape::Ellipse,
             "square" => DotShape::Square,
             "diamond" => DotShape::Diamond,
-            "line" | "lines" => DotShape::Line,
+            "line" => DotShape::Line,
             _ => return None,
         })
     }
@@ -132,7 +132,8 @@ impl Samples {
 fn halftone(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "object.vectorHalftone";
     let shape = match str_param(p, "shape") {
-        Some(v) => DotShape::parse(v).ok_or_else(|| bad(C, format!("unknown shape `{v}` (circle|ellipse|square|diamond|line)")))?,
+        Some(v) => DotShape::parse(v)
+            .ok_or_else(|| bad(C, format!("unknown shape `{v}`: the shapes are {}", listed(["circle", "ellipse", "square", "diamond", "line"]))))?,
         None => DotShape::Circle,
     };
     let frequency = f64_or(p, "frequency", 20.0);

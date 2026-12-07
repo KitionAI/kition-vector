@@ -248,7 +248,7 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
     // The Artboard tool's options: Artboard Options, with its presets and orientation.
     if (name === 'artboardOptions') {
       const record = (params && typeof params === 'object' ? params : {}) as Record<string, unknown>
-      const index = typeof record.index === 'number' ? record.index : 0
+      const index = Math.max(0, info?.artboards.findIndex((board) => board.id === record.id) ?? 0)
       const start = Object.fromEntries(['name', 'x', 'y', 'width', 'height'].filter((key) => key in record).map((key) => [key, record[key]]))
       return dialogs.artboardOptions(index, start)
     }

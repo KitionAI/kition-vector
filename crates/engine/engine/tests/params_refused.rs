@@ -159,7 +159,7 @@ fn a_new_artboards_default_name_is_free() {
     s.execute("artboard.new", &json!({"name": "Artboard 2"})).unwrap();
     // Two artboards: the next number is 3, free.
     s.execute("artboard.new", &json!({})).unwrap();
-    s.execute("artboard.setProps", &json!({"index": 0, "name": "Artboard 4"})).unwrap();
+    s.execute("artboard.setProps", &json!({"id": "artboard:1", "name": "Artboard 4"})).unwrap();
     s.execute("artboard.new", &json!({})).unwrap();
     let names: Vec<String> = doc(&s).artboards.iter().map(|a| a.name.clone()).collect();
     let mut unique = names.clone();

@@ -246,7 +246,7 @@ fn aspect_works_on_type_and_run_strokes_fit_the_inflated_box() {
     let lb = t.local_bounds();
     let geom = run_gradient(&t.runs[0].style.fill).geom.expect("an aspect places the gradient");
     assert!((geom.aspect - 0.5).abs() < 1e-9 && geom.start.distance(lb.center()) < 1e-9, "{geom:?} on {lb:?}");
-    // A stroke gradient fits the layout box grown by half the run's stroke weight.
+    // A stroke gradient fits the layout box grown by half the run's stroke width.
     s.execute("paint.setStroke", &json!({"gradient": {}})).unwrap();
     s.execute("paint.editGradient", &json!({"kind": "radial", "aspect": 2, "stroke": true})).unwrap();
     let t = text_obj(&s, id);

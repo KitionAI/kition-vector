@@ -204,8 +204,12 @@ impl FlattenOptions {
     /// the option keys given at the top level or in `options`.
     pub fn from_params_with(p: &Value, saved: &[FlattenerPreset]) -> std::result::Result<Self, String> {
         let base = match str_param(p, "preset") {
-            Some(name) => Self::find_preset(name, saved)
-                .ok_or_else(|| format!("unknown preset `{name}` (high, medium, low or a saved one: see flattener.presets.list)"))?,
+            Some(name) => Self::find_preset(name, saved).ok_or_else(|| {
+                format!(
+                    "unknown preset `{name}`: the presets are {}",
+                    listed(Self::PRESETS.iter().copied().chain(saved.iter().map(|q| q.name.as_str())))
+                )
+            })?,
             None => Self::default(),
         };
         let mut v = serde_json::to_value(&base).map_err(|e| e.to_string())?;
@@ -368,7 +372,9 @@ fn presets_delete(s: &mut Session, p: &Value) -> Result<Value> {
     if FlattenOptions::preset(name).is_some() {
         return Err(bad(C, format!("`{name}` is a built-in preset and stays")));
     }
-    let i = s.saved_index(name).ok_or_else(|| bad(C, format!("no saved preset named `{name}`")))?;
+    let i = s.saved_index(name).ok_or_else(|| {
+        bad(C, format!("no saved preset named `{name}`: the saved presets are {}", listed(s.prefs.flattener_presets.iter().map(|q| q.name.as_str()))))
+    })?;
     Ok(json!({ "deleted": s.prefs.flattener_presets.remove(i).name }))
 }
 
@@ -378,7 +384,9 @@ fn presets_export(s: &mut Session, p: &Value) -> Result<Value> {
         Some(names) => {
             let find = |n: &Value| {
                 let n = n.as_str().unwrap_or_default();
-                s.flattener_preset(n).ok_or_else(|| bad(C, format!("no preset named `{n}`")))
+                s.flattener_preset(n).ok_or_else(|| {
+                    bad(C, format!("no preset named `{n}`: the presets are {}", listed(s.flattener_presets().iter().map(|q| q.name.as_str()))))
+                })
             };
             names.iter().map(find).collect::<Result<Vec<_>>>()?
         }
@@ -534,10 +542,9 @@ impl Highlight {
         }
     }
 
-    /// A highlight by id or label, any case.
+    /// A highlight by id, exactly.
     pub fn parse(s: &str) -> Option<Self> {
-        let s = s.trim();
-        Self::ALL.into_iter().find(|h| h.id().eq_ignore_ascii_case(s) || h.label().eq_ignore_ascii_case(s))
+        Self::ALL.into_iter().find(|h| h.id() == s)
     }
 }
 
@@ -571,8 +578,9 @@ impl Overprints {
         }
     }
 
+    /// By id, exactly.
     pub fn parse(s: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|o| o.id().eq_ignore_ascii_case(s.trim()) || o.label().eq_ignore_ascii_case(s.trim()))
+        Self::ALL.into_iter().find(|o| o.id() == s)
     }
 }
 

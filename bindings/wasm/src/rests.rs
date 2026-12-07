@@ -18044,7 +18044,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
     ),
     (
         "artboard.duplicate",
-        &["art=false", "index"],
+        &["art=false"],
         Rest {
             id: "artboard.duplicate",
             leaf: Some(&[]),
@@ -18081,7 +18081,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
     ),
     (
         "artboard.fitToSelection",
-        &["@kinds=group", "index"],
+        &["@kinds=group"],
         Rest {
             id: "artboard.fitToSelection",
             leaf: Some(&[]),
@@ -18118,7 +18118,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
     ),
     (
         "artboard.fitToSelection",
-        &["@kinds=leaf", "index"],
+        &["@kinds=leaf"],
         Rest {
             id: "artboard.fitToSelection",
             leaf: Some(&["appearance", "data"]),
@@ -18155,7 +18155,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
     ),
     (
         "artboard.move",
-        &["copy=true", "dx", "dy", "index"],
+        &["copy=true", "dx", "dy"],
         Rest {
             id: "artboard.move",
             leaf: Some(&[]),
@@ -18199,7 +18199,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
     ),
     (
         "artboard.move",
-        &["dx", "dy", "index"],
+        &["dx", "dy"],
         Rest {
             id: "artboard.move",
             leaf: Some(&[]),
@@ -18243,7 +18243,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
     ),
     (
         "artboard.move",
-        &["dx", "dy", "index", "moveArt=true"],
+        &["dx", "dy", "moveArt=true"],
         Rest {
             id: "artboard.move",
             leaf: Some(&[]),
@@ -18331,7 +18331,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
     ),
     (
         "artboard.setProps",
-        &["frame", "index", "moveArt=true"],
+        &["frame", "moveArt=true"],
         Rest {
             id: "artboard.setProps",
             leaf: Some(&[]),
@@ -18375,7 +18375,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
     ),
     (
         "artboard.setProps",
-        &["index", "name=Front"],
+        &["name=Front"],
         Rest {
             id: "artboard.setProps",
             leaf: Some(&[]),

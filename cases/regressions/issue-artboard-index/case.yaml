@@ -1,7 +1,7 @@
 format: 1
 id: regressions/issue-artboard-index
 feature: vector.agent.premises
-intent: artboard.setProps edits the artboard its index names and refuses a missing or non-integer index (it edited artboard 1); Fit to Artwork Bounds and Fit to Selected Art refuse an agent's call without an index and keep artboard 1 as the person's menu default.
+intent: artboard.setProps edits the artboard its id names and refuses a missing id or one that is not an artboard's id (it edited artboard 1), and the old `index` with an error naming `id`; Fit to Artwork Bounds and Fit to Selected Art refuse an agent's call without an id and keep artboard 1 as the person's menu default.
 layer: gate
 dimension: data-safety
 source: {kind: synthetic, from: a review of what the agent tools' writes rest on, license: Apache-2.0}

@@ -94,17 +94,17 @@ appearance.setNewArtBasic | - | - | - | - | - | Mode
 appearance.showAllHidden | ids | id | ids:Node id:Node | - | - | Selection
 appearance.transfer | - | id source | id:Node source:Node | - | - | -
 artboard.convertToArtboards | - | - | - | - | - | Selection
-artboard.copy | - | - | - | index | - | Mode
-artboard.cut | - | - | - | index | - | Mode
-artboard.delete | - | - | - | index | - | -
-artboard.duplicate | - | - | - | index | - | Mode
-artboard.fitToArt | - | - | - | index | - | -
-artboard.fitToSelection | - | - | - | index | - | Selection
-artboard.move | - | - | - | index | - | Mode
+artboard.copy | - | - | - | id | - | Mode
+artboard.cut | - | - | - | id | - | Mode
+artboard.delete | - | - | - | id | - | -
+artboard.duplicate | - | - | - | id | - | Mode
+artboard.fitToArt | - | - | - | id | - | -
+artboard.fitToSelection | - | - | - | id | - | Selection
+artboard.move | - | - | - | id | - | Mode
 artboard.new | - | - | - | - | - | -
 artboard.rearrange | - | - | - | - | - | Mode
-artboard.reorder | - | - | - | index to | - | -
-artboard.setProps | - | - | - | index | - | Mode
+artboard.reorder | - | - | - | id to | - | -
+artboard.setProps | - | - | - | id | - | Mode
 layer.clippingMask.toggle | id | - | id:Node | - | - | Active Selection
 livePaint.expand | ids | id | ids:Node id:Node | - | - | Selection
 livePaint.fill | ids | group id | group:Node ids:Node id:Node swatch:Swatch+Pattern gradient.stops[].swatch:Swatch | - | swatch gradient.stops[].swatch | Mode Selection

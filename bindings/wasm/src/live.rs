@@ -27,7 +27,7 @@ impl VectorDocument {
             .iter()
             .filter_map(|a| {
                 let art = state.doc.art_on_artboard(a.rect, self.session.prefs.move_locked_with_artboard);
-                Some(json!({"id":ids.artboards.object(a.id)?.as_str(), "bounds":rect(a.rect), "art":art}))
+                Some(json!({"id":ids.artboards.object(a.id)?.as_str(), "artboard":format!("artboard:{}", a.id), "bounds":rect(a.rect), "art":art}))
             })
             .collect();
         let threads: Vec<_> = state

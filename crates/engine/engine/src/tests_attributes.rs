@@ -36,7 +36,7 @@ fn each_attribute_sets_reads_back_and_undoes_in_one_step() {
     let changed = run(
         &mut s,
         "attribute.set",
-        json!({"overprintFill": true, "overprintStroke": true, "showCenter": false, "imageMap": "Rectangle", "url": " https://example.com ", "note": "hello"}),
+        json!({"overprintFill": true, "overprintStroke": true, "showCenter": false, "imageMap": "rectangle", "url": " https://example.com ", "note": "hello"}),
     );
     assert_eq!(changed["changed"], 1);
     let i = info(&mut s, json!({}));

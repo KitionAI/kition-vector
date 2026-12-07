@@ -43,7 +43,7 @@ pub fn writes(doc: &mut VectorDocument) -> Vec<Write> {
     run("symbol.new", json!({"name":"Saved symbol","ids":[s]}));
     run("graphicStyle.new", json!({"name":"Saved style","id":a.clone()}));
     // An artboard of its own (a file may have none), the last.
-    let board = run("artboard.new", json!({"frame":{"x":2000,"y":0,"width":100,"height":100},"name":"Setup board"}))["index"].clone();
+    let board = run("artboard.new", json!({"frame":{"x":2000,"y":0,"width":100,"height":100},"name":"Setup board"}))["id"].clone();
     run("edit.deselectAll", json!({}));
     let sel = |ids: &[&Value]| Some(ids.iter().map(|id| (*id).clone()).collect::<Vec<_>>());
     vec![
@@ -101,7 +101,7 @@ pub fn writes(doc: &mut VectorDocument) -> Vec<Write> {
         ("paraStyle.setAttrs", json!({"name":"Saved para","attrs":{"spaceBefore":3.25}}), None),
         ("symbol.place", json!({"name":"Saved symbol","x":50,"y":300}), None),
         ("artboard.new", json!({"frame":{"x":600,"y":0,"width":200,"height":100},"name":"Saved board"}), None),
-        ("artboard.setProps", json!({"index":board,"name":"Renamed board","frame":{"width":333.3}}), None),
+        ("artboard.setProps", json!({"id":board,"name":"Renamed board","frame":{"width":333.3}}), None),
         ("guide.add", json!({"vertical":true,"pos":123.456}), None),
         ("livePaint.make", json!({"ids":[a, c]}), None),
         ("dataset.new", json!({"name":"Saved data"}), None),

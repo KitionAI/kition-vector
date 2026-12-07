@@ -102,7 +102,7 @@ fn options_apply_over_the_preset() {
     assert!(a.len() > b.len(), "content streams left uncompressed");
     assert!(String::from_utf8_lossy(&a).contains(" re") || String::from_utf8_lossy(&a).contains(" l"));
     // `null` (the default file.formats lists) keeps the preset's value, at any depth.
-    let p = json!({"compatibility": null, "compression": null, "security": {"openPassword": null}, "marks": {"weight": null}});
+    let p = json!({"compatibility": null, "compression": null, "security": {"openPassword": null}, "marks": {"strokeWidth": null}});
     let v = s.execute("file.pdfSettings", &p).unwrap();
     assert_eq!(v["changed"], json!([]), "{v}");
     assert!(b64(&export(&mut s, p)).starts_with(b"%PDF-1.7"));

@@ -5,7 +5,7 @@
 //!   winding and to the start points that keep them from twisting, or to the anchors the Blend
 //!   tool clicked.
 //! - **Paint**: colours, gradients (stops resampled to a common set when their counts differ),
-//!   opacity, stroke weight, dashes, miter limit and width profiles interpolate; what can't
+//!   opacity, stroke width, dashes, miter limit and width profiles interpolate; what can't
 //!   (caps, joins, brushes, fonts, symbols, text content) switches halfway.
 //! - **Groups** pair their children in stacking order; the children one group has more of grow
 //!   out of the other group's centre. Compound paths stay compound paths.
@@ -648,7 +648,7 @@ fn compound(path: PathData, rule: FillRule, counts: &[usize], total: usize) -> N
 }
 
 /// Interpolate text `x` → `y` into `o` (a copy of the nearer): the transform by its parts, an
-/// area frame anchor by anchor, and each run's colours, stroke weight and size from the runs at
+/// area frame anchor by anchor, and each run's colours, stroke width and size from the runs at
 /// the same place (by character) of both.
 fn lerp_text(o: &mut TextObject, x: &TextObject, y: &TextObject, t: f64) {
     o.xf = lerp_affine(x.xf, y.xf, t);

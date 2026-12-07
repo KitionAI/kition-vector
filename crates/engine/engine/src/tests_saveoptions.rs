@@ -13,7 +13,7 @@ use crate::tests_links::{Folder, png};
 fn three_boards() -> Session {
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
-    s.execute("artboard.setProps", &json!({"index": 0, "name": "A"})).unwrap();
+    s.execute("artboard.setProps", &json!({"id": "artboard:1", "name": "A"})).unwrap();
     for (i, name) in ["B", "C"].iter().enumerate() {
         let x = 200.0 * (i + 1) as f64;
         s.execute("artboard.new", &json!({"frame": {"x": x, "y": 0, "width": 100, "height": 100}, "name": name})).unwrap();

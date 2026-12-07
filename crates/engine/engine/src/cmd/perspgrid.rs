@@ -189,6 +189,11 @@ impl Session {
     }
 
     /// The index of the saved preset `name` (any case).
+    /// Every perspective grid preset's name: the built-in views, then the saved ones.
+    fn persp_names(&self) -> Vec<String> {
+        BUILTINS.iter().map(|b| b.0.to_string()).chain(self.prefs.perspective_presets.iter().map(|q| q.name.clone())).collect()
+    }
+
     fn persp_saved_index(&self, name: &str) -> Option<usize> {
         self.prefs.perspective_presets.iter().position(|q| q.name.eq_ignore_ascii_case(name.trim()))
     }
@@ -253,7 +258,9 @@ pub(crate) fn grid_preset(s: &mut Session, p: &Value) -> Result<Value> {
     };
     let old = grid_of(&s.doc()?.doc);
     let ab = s.doc()?.doc.artboards.first().map(|a| a.rect).ok_or_else(|| EngineError::Other("no artboard".into()))?;
-    let g = s.perspective_preset_grid(&name, ab).ok_or_else(|| bad(C, format!("no perspective grid preset named `{name}`")))?;
+    let g = s
+        .perspective_preset_grid(&name, ab)
+        .ok_or_else(|| bad(C, format!("no perspective grid preset named `{name}`: the presets are {}", listed(s.persp_names()))))?;
     // The objects stay attached and the view options stay as they were.
     let g = PerspectiveGrid { attached: old.attached, locked: old.locked, lock_station: old.lock_station, snap: old.snap, rulers: old.rulers, ..g };
     s.edit("Perspective Grid Preset", |d, _| {
@@ -290,9 +297,9 @@ fn presets_save(s: &mut Session, p: &Value) -> Result<Value> {
     let saved = at.and_then(|i| s.prefs.perspective_presets.get(i)).cloned();
     // A saved preset changes from its own fields unless `preset` says where to start.
     let base = match (str_param(p, "preset"), &saved) {
-        (Some(b), _) => {
-            s.perspective_preset(b).ok_or_else(|| bad(C, format!("no perspective grid preset named `{b}` (see perspective.presets.list)")))?
-        }
+        (Some(b), _) => s
+            .perspective_preset(b)
+            .ok_or_else(|| bad(C, format!("no perspective grid preset named `{b}`: the presets are {}", listed(s.persp_names()))))?,
         (None, Some(old)) => old.clone(),
         (None, None) => s.active().map(|d| grid_of(&d.doc).definition()).unwrap_or_default(),
     };
@@ -317,7 +324,12 @@ fn presets_delete(s: &mut Session, p: &Value) -> Result<Value> {
     if is_builtin(name) {
         return Err(bad(C, format!("`{name}` is a built-in preset and stays")));
     }
-    let i = s.persp_saved_index(name).ok_or_else(|| bad(C, format!("no saved preset named `{name}`")))?;
+    let i = s.persp_saved_index(name).ok_or_else(|| {
+        bad(
+            C,
+            format!("no saved preset named `{name}`: the saved presets are {}", listed(s.prefs.perspective_presets.iter().map(|q| q.name.as_str()))),
+        )
+    })?;
     Ok(json!({ "deleted": s.prefs.perspective_presets.remove(i).name }))
 }
 
@@ -327,7 +339,8 @@ fn presets_export(s: &mut Session, p: &Value) -> Result<Value> {
         Some(names) => {
             let find = |n: &Value| {
                 let n = n.as_str().unwrap_or_default();
-                s.perspective_preset(n).ok_or_else(|| bad(C, format!("no perspective grid preset named `{n}`")))
+                s.perspective_preset(n)
+                    .ok_or_else(|| bad(C, format!("no perspective grid preset named `{n}`: the presets are {}", listed(s.persp_names()))))
             };
             names.iter().map(find).collect::<Result<Vec<_>>>()?
         }

@@ -307,7 +307,7 @@ fn toggle_new_invert(s: &mut Session, p: &Value) -> Result<Value> {
 pub struct TransparencyInfo {
     /// The targets (the selection, in selection order, by default).
     pub ids: Vec<NodeId>,
-    /// Opacity in percent (0..100), to two decimals.
+    /// Opacity, a ratio (0..1) as the shortest decimal of the stored value.
     pub opacity: Option<f64>,
     pub blend: Option<BlendMode>,
     pub isolate: Option<bool>,
@@ -323,8 +323,10 @@ impl TransparencyInfo {
             nodes[1..].iter().all(|n| f(n) == first).then_some(first)
         }
         Self {
-            // Compared in hundredths of a percent, as shown.
-            opacity: same(&nodes, |n| (n.opacity as f64 * 10_000.0).round() as i64).map(|o| o as f64 / 10_000.0),
+            // Compared in hundredths of a percent, as shown; read as the first target stores it.
+            opacity: same(&nodes, |n| (n.opacity as f64 * 10_000.0).round() as i64)
+                .and_then(|_| nodes.first())
+                .map(|n| kition_vector_color::short_f32::short(n.opacity)),
             blend: same(&nodes, |n| n.blend),
             isolate: same(&nodes, |n| n.isolate),
             knockout: same(&nodes, |n| n.knockout),

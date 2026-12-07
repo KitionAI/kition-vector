@@ -85,12 +85,12 @@ fn appearance_duplicate_and_move() {
 fn artboards_reorder_and_duplicate() {
     let mut s = session();
     s.execute("artboard.new", &json!({"name": "Second"})).unwrap();
-    let r = s.execute("artboard.duplicate", &json!({"index": 0})).unwrap();
-    assert_eq!(r["index"], 2);
+    let r = s.execute("artboard.duplicate", &json!({"id": "artboard:1"})).unwrap();
+    assert_eq!(r["id"], "artboard:3");
     let d = &s.doc().unwrap().doc;
     assert_eq!(d.artboards.len(), 3);
     assert!(d.artboards[2].rect.x0 >= d.artboards[1].rect.x1);
-    s.execute("artboard.reorder", &json!({"index": 1, "to": 0})).unwrap();
+    s.execute("artboard.reorder", &json!({"id": "artboard:2", "to": 0})).unwrap();
     assert_eq!(s.doc().unwrap().doc.artboards[0].name, "Second");
 }
 
@@ -114,8 +114,8 @@ fn ids(v: &serde_json::Value) -> Vec<u64> {
 fn duplicate_artboard_copies_its_art() {
     let mut s = session();
     let r = rect(&mut s);
-    let out = s.execute("artboard.duplicate", &json!({"index": 0})).unwrap();
-    assert_eq!(out["index"], 1);
+    let out = s.execute("artboard.duplicate", &json!({"id": "artboard:1"})).unwrap();
+    assert_eq!(out["id"], "artboard:2");
     let copies = ids(&out["ids"]);
     assert_eq!(copies.len(), 1);
     assert_ne!(copies[0], r.0);
@@ -127,7 +127,7 @@ fn duplicate_artboard_copies_its_art() {
     // Off (the tool's option or the param): the artboard alone.
     s.set_tool_options(Some("artboard"), json!({"moveArt": false}).as_object().unwrap());
     assert_eq!(s.execute("artboard.duplicate", &json!({})).unwrap()["ids"], json!([]));
-    assert_eq!(ids(&s.execute("artboard.duplicate", &json!({"index": 0, "art": true})).unwrap()["ids"]).len(), 1);
+    assert_eq!(ids(&s.execute("artboard.duplicate", &json!({"id": "artboard:1", "art": true})).unwrap()["ids"]).len(), 1);
 }
 
 /// With the Artboard tool, Copy and Paste copy its artboard with the art on it: Paste places

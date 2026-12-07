@@ -381,7 +381,7 @@ fn scale_radii(radii: &mut [f64], a: Affine) -> bool {
 /// and Scale Corners.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Scaling {
-    /// Stroke weights, dash lengths and dash offsets scale.
+    /// Stroke widths, dash lengths and dash offsets scale.
     pub strokes: bool,
     /// With `strokes`: scales an effect's distance parameters (the effects catalogue's).
     pub effects: Option<fn(&mut crate::Effect, f64)>,
@@ -891,7 +891,7 @@ impl Node {
         }
     }
     /// Apply an affine transform to the geometry (and gradients) of this node and its descendants.
-    /// `scaling` says what else scales by the transform's mean scale (a bool: stroke weights
+    /// `scaling` says what else scales by the transform's mean scale (a bool: stroke widths
     /// only, see [`Scaling`]).
     pub fn transform(&mut self, a: Affine, scaling: impl Into<Scaling>) {
         self.transform_scaled(a, &scaling.into());
@@ -1367,9 +1367,18 @@ impl ImageMap {
         }
     }
 
-    /// Parse a label or serialized name, ignoring case.
+    /// The word a command takes and inspect reads (`none`, `rectangle`, `polygon`).
+    pub fn word(self) -> &'static str {
+        match self {
+            ImageMap::None => "none",
+            ImageMap::Rectangle => "rectangle",
+            ImageMap::Polygon => "polygon",
+        }
+    }
+
+    /// Parse the word [`Self::word`] gives (exactly).
     pub fn parse(s: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|m| m.label().eq_ignore_ascii_case(s))
+        Self::ALL.into_iter().find(|m| m.word() == s)
     }
 }
 

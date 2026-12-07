@@ -56,9 +56,13 @@ pub enum FreeformMode {
 }
 
 impl FreeformMode {
-    /// Parse a mode name (`points`, `lines`; any case).
+    /// Parse a mode name (`points`, `lines`), exactly.
     pub fn parse(s: &str) -> Option<Self> {
-        [FreeformMode::Points, FreeformMode::Lines].into_iter().find(|m| m.label().eq_ignore_ascii_case(s))
+        match s {
+            "points" => Some(FreeformMode::Points),
+            "lines" => Some(FreeformMode::Lines),
+            _ => None,
+        }
     }
     pub fn label(self) -> &'static str {
         match self {
@@ -573,6 +577,7 @@ mod tests {
         assert_eq!((f.points[0].opacity, f.points[0].spread, f.mode), (1.0, DEFAULT_SPREAD, FreeformMode::Points));
         let s = serde_json::to_string(&f).unwrap();
         assert!(!s.contains("\"lines\"") && !s.contains("\"mode\""), "{s}");
-        assert_eq!(FreeformMode::parse("LINES"), Some(FreeformMode::Lines));
+        assert_eq!(FreeformMode::parse("lines"), Some(FreeformMode::Lines));
+        assert_eq!(FreeformMode::parse("LINES"), None, "one spelling");
     }
 }

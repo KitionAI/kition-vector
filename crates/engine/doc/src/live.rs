@@ -285,10 +285,10 @@ pub enum MeshAppearance {
 
 impl MeshAppearance {
     pub fn parse(s: &str) -> Option<Self> {
-        match s.to_ascii_lowercase().as_str() {
+        match s {
             "flat" => Some(Self::Flat),
-            "center" | "tocenter" | "to center" => Some(Self::ToCenter),
-            "edge" | "toedge" | "to edge" => Some(Self::ToEdge),
+            "center" => Some(Self::ToCenter),
+            "edge" => Some(Self::ToEdge),
             _ => None,
         }
     }

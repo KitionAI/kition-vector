@@ -122,7 +122,7 @@ fn junk_options_are_rejected() {
 #[test]
 fn several_artboards_write_one_file_each() {
     let mut s = session(3);
-    s.execute("artboard.setProps", &json!({"index": 0, "name": "Cover"})).unwrap();
+    s.execute("artboard.setProps", &json!({"id": "artboard:1", "name": "Cover"})).unwrap();
     let dir = tmp_dir("boards");
     let path = dir.join("art.svg").to_string_lossy().to_string();
     let r = s.execute("file.export", &json!({"format": "svg", "path": path, "pages": "all"})).unwrap();
@@ -161,7 +161,7 @@ fn linked_images_are_written_next_to_the_svg() {
 #[test]
 fn preserve_editing_reopens_the_native_document() {
     let mut s = session(2);
-    s.execute("artboard.setProps", &json!({"index": 1, "name": "Back"})).unwrap();
+    s.execute("artboard.setProps", &json!({"id": "artboard:2", "name": "Back"})).unwrap();
     let text = svg(&mut s, json!({"preserveEditing": true}));
     let r = s.execute("file.open", &json!({"name": "both.svg", "dataBase64": kition_vector_format::base64_encode(text.as_bytes())})).unwrap();
     assert_eq!(r["format"], "svg");

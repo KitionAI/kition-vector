@@ -72,7 +72,7 @@ fn three_instances_give_one_symbol_and_three_uses() {
 
 #[test]
 fn instances_the_def_cant_stand_for_get_their_own_art() {
-    // Rotated: shared (a stroke turns with its path). Scaled: stroke weights don't scale on the
+    // Rotated: shared (a stroke turns with its path). Scaled: stroke widths don't scale on the
     // canvas, so that instance is its own art.
     let rot = Affine::translate((100.0, 60.0)) * Affine::rotate(0.5);
     let scaled = Affine::translate((160.0, 60.0)) * Affine::scale(1.5);

@@ -379,16 +379,19 @@ fn set_text(s: &mut Session, p: &Value) -> Result<Value> {
     Ok(json!({ "ids": ids.iter().map(|i| i.0).collect::<Vec<_>>() }))
 }
 
+/// The words `justify` takes, as a paragraph style stores them.
+const JUSTIFY_WORDS: [&str; 8] = ["auto", "left", "center", "right", "justifyLeft", "justifyCenter", "justifyRight", "justifyAll"];
+
 fn justify_param(v: &str) -> Option<Justify> {
-    Some(match v.to_ascii_lowercase().as_str() {
+    Some(match v {
         "auto" => Justify::Auto,
         "left" => Justify::Left,
         "center" => Justify::Center,
         "right" => Justify::Right,
-        "justifyleft" => Justify::JustifyLeft,
-        "justifycenter" => Justify::JustifyCenter,
-        "justifyright" => Justify::JustifyRight,
-        "justifyall" | "justify" => Justify::JustifyAll,
+        "justifyLeft" => Justify::JustifyLeft,
+        "justifyCenter" => Justify::JustifyCenter,
+        "justifyRight" => Justify::JustifyRight,
+        "justifyAll" => Justify::JustifyAll,
         _ => return None,
     })
 }
@@ -408,7 +411,7 @@ fn set_style(s: &mut Session, p: &Value) -> Result<Value> {
     };
     let tracking = num_param(p, "tracking");
     let justify = match str_param(p, "justify") {
-        Some(j) => Some(justify_param(j).ok_or_else(|| bad(C, "justify must be auto|left|center|right|justifyAll"))?),
+        Some(j) => Some(justify_param(j).ok_or_else(|| bad(C, format!("`justify` must be one of {}, not `{j}`", listed(JUSTIFY_WORDS))))?),
         None => None,
     };
     let fill = match p.get("fill") {

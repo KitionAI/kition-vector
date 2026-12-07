@@ -308,8 +308,8 @@ fn raster_exports_leave_template_layers_out() {
 #[test]
 fn export_for_screens_one_page_per_pdf_unique_names() {
     let mut s = session(100.0, 80.0, 3);
-    s.execute("artboard.setProps", &json!({"index": 0, "name": "Icon"})).unwrap();
-    s.execute("artboard.setProps", &json!({"index": 1, "name": "Icon"})).unwrap();
+    s.execute("artboard.setProps", &json!({"id": "artboard:1", "name": "Icon"})).unwrap();
+    s.execute("artboard.setProps", &json!({"id": "artboard:2", "name": "Icon"})).unwrap();
     let dir = tmp_dir("screens");
     let folder = dir.to_string_lossy().to_string();
     let r = s
@@ -356,8 +356,8 @@ fn template_sublayers_are_left_out_too() {
 #[test]
 fn export_for_screens_vector_rows_drop_scale_suffixes_and_names_ignore_case() {
     let mut s = session(100.0, 80.0, 3);
-    s.execute("artboard.setProps", &json!({"index": 0, "name": "Icon"})).unwrap();
-    s.execute("artboard.setProps", &json!({"index": 1, "name": "icon"})).unwrap();
+    s.execute("artboard.setProps", &json!({"id": "artboard:1", "name": "Icon"})).unwrap();
+    s.execute("artboard.setProps", &json!({"id": "artboard:2", "name": "icon"})).unwrap();
     std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc).artboards[2].name.clear();
     // The dialog's second row starts as PNG @2x; switched to PDF it keeps that suffix text.
     let formats =

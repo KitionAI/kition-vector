@@ -51,10 +51,13 @@ impl GraphKind {
             GraphKind::Radar => "radar",
         }
     }
-    /// Parse an id, also accepting the tool ids (`columnGraph`, `stackedBarGraph`…).
+    /// Parse an id, exactly.
     pub fn parse(s: &str) -> Option<Self> {
-        let s = s.strip_suffix("Graph").unwrap_or(s);
-        Self::ALL.into_iter().find(|k| k.id().eq_ignore_ascii_case(s))
+        Self::ALL.into_iter().find(|k| k.id() == s)
+    }
+    /// The kind a graph tool draws, by the tool's id (`columnGraph`, `stackedBarGraph`…).
+    pub fn of_tool(tool: &str) -> Option<Self> {
+        tool.strip_suffix("Graph").and_then(Self::parse)
     }
     pub fn label(self) -> &'static str {
         match self {
@@ -99,7 +102,7 @@ impl ValueAxisSide {
         }
     }
     pub fn parse(s: &str) -> Option<Self> {
-        [ValueAxisSide::Left, ValueAxisSide::Right, ValueAxisSide::Both].into_iter().find(|k| k.id().eq_ignore_ascii_case(s))
+        [ValueAxisSide::Left, ValueAxisSide::Right, ValueAxisSide::Both].into_iter().find(|k| k.id() == s)
     }
     fn is_left(&self) -> bool {
         *self == ValueAxisSide::Left
@@ -125,7 +128,7 @@ impl TickLength {
         }
     }
     pub fn parse(s: &str) -> Option<Self> {
-        [TickLength::None, TickLength::Short, TickLength::Full].into_iter().find(|k| k.id().eq_ignore_ascii_case(s))
+        [TickLength::None, TickLength::Short, TickLength::Full].into_iter().find(|k| k.id() == s)
     }
     fn is_short(&self) -> bool {
         *self == TickLength::Short
@@ -144,7 +147,7 @@ pub struct SeriesPaint {
     pub fill: Option<kition_vector_color::Paint>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub stroke: Option<kition_vector_color::Paint>,
-    /// Stroke weight in points, kept with [`Self::stroke`].
+    /// Stroke width in points, kept with [`Self::stroke`].
     #[serde(skip_serializing_if = "Option::is_none")]
     pub stroke_width: Option<f64>,
 }

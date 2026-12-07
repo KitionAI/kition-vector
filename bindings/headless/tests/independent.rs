@@ -319,7 +319,7 @@ async fn a_copying_move_rests_on_every_field_of_what_it_copies() {
 async fn aligning_to_the_artboard_rests_on_the_artboards() {
     refused_then_applied(
         "align to the artboard after it was resized",
-        |_| vec![("artboard.setProps", json!({"index": 0, "frame": {"width": 700}}))],
+        |_| vec![("artboard.setProps", json!({"id": "artboard:1", "frame": {"width": 700}}))],
         |n| vec![fill(n["R5"], "#ff0000")],
         |n| json!({"command": "object.align", "on": [n["R2"]], "params": {"horizontal": "right", "to": "artboard"}}),
     )

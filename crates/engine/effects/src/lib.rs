@@ -263,7 +263,7 @@ pub fn effect_catalog() -> Vec<EffectInfo> {
             "path.outlineStroke",
             "Outline Stroke",
             PATH,
-            "{width?: px (defaults to the stroke's weight)} the outline of the stroke the effect is on (on a fill or the object: the top stroke), with its caps, joins, dashes, alignment, width profile and arrowheads",
+            "{width?: px (defaults to the stroke's width)} the outline of the stroke the effect is on (on a fill or the object: the top stroke), with its caps, joins, dashes, alignment, width profile and arrowheads",
             json!({}),
         ),
         g("stylize.roundCorners", "Round Corners…", STYLIZE, "{radius: px (10)}", json!({"radius": 10.0})),

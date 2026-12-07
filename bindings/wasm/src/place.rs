@@ -195,11 +195,16 @@ pub(crate) fn under(editor: &Editor<'_>, command: &str, params: &Value) -> Optio
             Within { parent: parent.map_or(json!("drawing"), |id| json!(id.0)), field: "nodes".into(), from: index, to: index, ..Default::default() },
         );
     }
-    // An artboard named by its index: that place in the drawing's list.
+    // An artboard named by its index, or by its id (`"artboard:<n>"`, how the artboard commands
+    // name it): that place in the drawing's list, where it is now.
+    let board_at = |value: &Value| match value.as_str() {
+        Some(id) => id.strip_prefix("artboard:").and_then(|n| n.parse::<u32>().ok()).and_then(|n| doc.artboards.iter().position(|a| a.id == n)),
+        None => value.as_u64().and_then(|n| usize::try_from(n).ok()),
+    };
     for place in row.places.iter().filter(|place| **place != "index" || command.starts_with("artboard.")) {
         let indexes: Vec<usize> = match params.get(*place) {
-            Some(Value::Array(items)) => items.iter().filter_map(Value::as_u64).filter_map(|n| usize::try_from(n).ok()).collect(),
-            Some(value) => value.as_u64().and_then(|n| usize::try_from(n).ok()).into_iter().collect(),
+            Some(Value::Array(items)) => items.iter().filter_map(board_at).collect(),
+            Some(value) => board_at(value).into_iter().collect(),
             None => Vec::new(),
         };
         for index in indexes {

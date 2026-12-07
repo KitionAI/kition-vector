@@ -1,6 +1,6 @@
 //! The default brush library. All art is original and drawn here in code.
 //!
-//! Art is authored at 1 pt stroke weight, left → right, centred on y = 0.
+//! Art is authored at 1 pt stroke width, left → right, centred on y = 0.
 
 use std::sync::{Arc, OnceLock};
 

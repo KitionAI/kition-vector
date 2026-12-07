@@ -863,7 +863,7 @@ fn image_trace_view_is_stored_kept_and_validated() {
     // Tracing again keeps it, unless another one is asked for; it survives save and open.
     let g = NodeId(s.execute("imageTrace.make", &json!({"id": g.0, "params": {"ignoreWhite": true, "noise": 30}})).unwrap()["id"].as_u64().unwrap());
     assert_eq!(node(&s, g).trace_view(), kition_vector_doc::TraceView::OutlinesWithSource);
-    let g = NodeId(s.execute("imageTrace.make", &json!({"id": g.0, "view": "SourceImage"})).unwrap()["id"].as_u64().unwrap());
+    let g = NodeId(s.execute("imageTrace.make", &json!({"id": g.0, "view": "sourceImage"})).unwrap()["id"].as_u64().unwrap());
     let back = kdm_model::file::load(&kdm_model::file::save(&s.doc().unwrap().doc)).unwrap();
     assert_eq!(back.node(g).unwrap().trace_view(), kition_vector_doc::TraceView::Source);
     // Bad views and other objects are refused.

@@ -250,7 +250,7 @@ impl Variation {
         }
     }
     pub fn parse(s: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|v| v.id().eq_ignore_ascii_case(s))
+        Self::ALL.into_iter().find(|v| v.id() == s)
     }
     /// The ends of the grid: (left, right).
     pub fn sides(self) -> (&'static str, &'static str) {

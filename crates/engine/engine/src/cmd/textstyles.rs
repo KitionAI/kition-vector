@@ -171,7 +171,10 @@ fn with_attrs<T: Serialize + DeserializeOwned>(base: &T, attrs: &Map<String, Val
     for (k, v) in attrs {
         // Not only the keys `base` writes: those at their defaults (Auto leading…) are left out.
         if !m.contains_key(k) && !names.contains(&k.as_str()) {
-            return Err(bad(cmd, format!("unknown attribute `{k}`")));
+            let mut known: Vec<&str> = names.iter().copied().chain(m.keys().map(String::as_str)).collect();
+            known.sort_unstable();
+            known.dedup();
+            return Err(bad(cmd, format!("unknown attribute `{k}`: the attributes are {}", listed(known))));
         }
         m.insert(k.clone(), v.clone());
     }

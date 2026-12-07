@@ -6,7 +6,7 @@ import type { NewPreset, NewPresets } from '../dialogs/NewDocumentDialog'
 import { fromPixels, toPixels, unitAbbreviation, unitDecimals } from '../dialogs/units'
 
 /** An artboard as the dialog starts from it (the drawing's points). */
-export type ArtboardStart = { index: number; name: string; x: number; y: number; width: number; height: number }
+export type ArtboardStart = { id: string; name: string; x: number; y: number; width: number; height: number }
 
 const CUSTOM = 'custom'
 
@@ -37,7 +37,7 @@ export function ArtboardOptionsDialog({ start, presets, units, onClose }: { star
   const unit = unitAbbreviation(units)
   const decimals = unitDecimals(units)
   const valid = width >= 1 && height >= 1 && width <= 16_383 && height <= 16_383 && name.trim().length > 0
-  const params = { index: start.index, name: name.trim() || start.name, frame: { x, y, width, height } }
+  const params = { id: start.id, name: name.trim() || start.name, frame: { x, y, width, height } }
   return (
     <DialogFrame command="artboard.setProps" title={phrase('Artboard Options')} params={params} previewing onClose={onClose} okDisabled={!valid}>
       <div className="vector-dialog-fields" data-command="artboard.setProps">

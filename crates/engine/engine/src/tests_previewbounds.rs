@@ -72,7 +72,7 @@ fn distribute_spacing_measures_preview_bounds() {
     preview(&mut s, true);
     run(&mut s, "select.set", json!({"ids": [a.0, b.0]}));
     run(&mut s, "object.distributeSpacing", json!({"axis": "horizontal", "spacing": 0}));
-    // The strokes touch: the paths are a stroke weight apart.
+    // The strokes touch: the paths are a stroke width apart.
     assert_eq!(geometric(&s, b).x0 - geometric(&s, a).x1, 10.0);
 }
 

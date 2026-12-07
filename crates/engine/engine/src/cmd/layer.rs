@@ -125,17 +125,25 @@ pub fn specs() -> Vec<CommandSpec> {
             "New Artboard",
             ["Window", "Artboards"],
             None,
-            "{frame?: {x?, y?, width?, height?} (px, as file.inspect reads artboards[].frame; default: the last artboard's size, 20 px to its right; a side under 1 px is 1 px), name?} → {index, id: the new artboard's id, \"artboard:<n>\"}",
+            "{frame?: {x?, y?, width?, height?} (px, as file.inspect reads artboards[].frame; default: the last artboard's size, 20 px to its right; a side under 1 px is 1 px), name?} → {id: the new artboard's id, \"artboard:<n>\" (as file.inspect reads artboards[].id)}",
             has_doc,
             artboard_new
         ),
-        cmd!("artboard.delete", "Delete Artboard", ["Window", "Artboards"], None, "{index}", has_doc, artboard_delete),
+        cmd!(
+            "artboard.delete",
+            "Delete Artboard",
+            ["Window", "Artboards"],
+            None,
+            "{id: \"artboard:<n>\" (as file.inspect reads artboards[].id)}",
+            has_doc,
+            artboard_delete
+        ),
         cmd!(
             "artboard.setProps",
             "Artboard Options…",
             ["Window", "Artboards"],
             None,
-            "{index, name?, frame?: {x?, y?, width?, height?} (px, as file.inspect reads artboards[].frame: written back unchanged it changes nothing; a member left out keeps its value; a side under 1 px is 1 px), moveArt?: bool (default false; a position-only change moves the contained art with its artboard), scaleArt?: bool (Scale Artwork with Artboard: resized, the artboard takes the art fully inside it (locked and hidden art only with lockedAndHidden?: bool, default prefs moveLockedWithArtboard) and its guides from its old rectangle onto the new one, each side by its own ratio; strokes/corners/patterns as object.scale)} → null, or with scaleArt {scaled: the art scaled}",
+            "{id: \"artboard:<n>\" (as file.inspect reads artboards[].id), name?, frame?: {x?, y?, width?, height?} (px, as file.inspect reads artboards[].frame: written back unchanged it changes nothing; a member left out keeps its value; a side under 1 px is 1 px), moveArt?: bool (default false; a position-only change moves the contained art with its artboard), scaleArt?: bool (Scale Artwork with Artboard: resized, the artboard takes the art fully inside it (locked and hidden art only with lockedAndHidden?: bool, default prefs moveLockedWithArtboard) and its guides from its old rectangle onto the new one, each side by its own ratio; strokes/corners/patterns as object.scale)} → null, or with scaleArt {scaled: the art scaled}",
             has_doc,
             artboard_set
         ),
@@ -144,7 +152,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Fit to Artwork Bounds",
             ["Object", "Artboards"],
             None,
-            "{index?: (a person's menu: the first artboard; an agent gives it)} the artboard fits the art that shows (with its strokes and effects; hidden objects and layers, guides and template layers don't count)",
+            "{id?: \"artboard:<n>\" (as file.inspect reads artboards[].id; a person's menu: the first artboard; an agent gives it)} the artboard fits the art that shows (with its strokes and effects; hidden objects and layers, guides and template layers don't count)",
             has_doc,
             artboard_fit_art
         ),
@@ -153,7 +161,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Fit to Selected Art",
             ["Object", "Artboards"],
             None,
-            "{index?: (a person's menu: the first artboard; an agent gives it)}",
+            "{id?: \"artboard:<n>\" (as file.inspect reads artboards[].id; a person's menu: the first artboard; an agent gives it)}",
             has_selection,
             artboard_fit_sel
         ),
@@ -781,17 +789,17 @@ fn artboard_new(s: &mut Session, p: &Value) -> Result<Value> {
     let last = d0.artboards.last().map(|a| a.rect).unwrap_or(Rect::new(0.0, 0.0, 612.0, 792.0));
     let def = Rect::new(last.x1 + 20.0, last.y0, last.x1 + 20.0 + last.width(), last.y1);
     let r = artboard_frame(p, "artboard.new", def)?;
-    let (index, id) = s.edit("New Artboard", |d, _| {
+    let id = s.edit("New Artboard", |d, _| {
         let id = d.next_artboard_id();
         let name = str_param(p, "name").map(str::to_string).unwrap_or_else(|| free_artboard_name(d));
         d.artboards.push(Artboard { id, name, rect: r, show_center_mark: false, show_cross_hairs: false });
-        Ok((d.artboards.len() - 1, id))
+        Ok(id)
     })?;
-    Ok(json!({ "index": index, "id": format!("artboard:{id}") }))
+    Ok(json!({ "id": format!("artboard:{id}") }))
 }
 
 fn artboard_delete(s: &mut Session, p: &Value) -> Result<Value> {
-    let i = p.get("index").and_then(Value::as_u64).ok_or_else(|| bad("artboard.delete", "missing index"))? as usize;
+    let i = artboard_index(s, p, "artboard.delete", None)?;
     s.edit("Delete Artboard", |d, sel| {
         if d.artboards.len() <= 1 {
             return Err(EngineError::Other("a document needs at least one artboard".into()));
@@ -807,26 +815,49 @@ fn artboard_delete(s: &mut Session, p: &Value) -> Result<Value> {
     ok()
 }
 
-/// The artboard `index` names (from 0): an error when it is missing (unless `default` stands in
-/// for it) or no whole number, so no other artboard is edited instead.
-fn artboard_index(p: &Value, cmd: &str, default: Option<usize>) -> Result<usize> {
-    match p.get("index").filter(|v| !v.is_null()) {
-        Some(v) => v
-            .as_u64()
-            .and_then(|i| usize::try_from(i).ok())
-            .ok_or_else(|| bad(cmd, format!("`index` must be an artboard's index (a whole number from 0), not {v}"))),
-        None => default.ok_or_else(|| bad(cmd, "missing `index`: the artboard's index (from 0)")),
-    }
+/// How an artboard command's `id` is written, for its errors.
+const ARTBOARD_ID: &str = "the artboard's id, \"artboard:<n>\" as file.inspect reads artboards[].id";
+
+/// The tool id of artboard `a`: `artboard:<n>`, as file.inspect reads it.
+pub(crate) fn artboard_tool_id(a: &Artboard) -> String {
+    format!("artboard:{}", a.id)
 }
 
-/// The artboard Fit to Artwork Bounds and Fit to Selected Art fit: `index`; from a person's menu
+/// Where in the drawing's artboard list the artboard `id` names is (`"artboard:<n>"`, as
+/// file.inspect reads `artboards[].id`): an error when it is missing (unless `default`, a place in
+/// the list, stands in for it), written another way or names no artboard, so no other artboard is
+/// edited instead. An artboard is named by `id` only: `index` is refused with how to write it.
+pub(crate) fn artboard_index(s: &Session, p: &Value, cmd: &str, default: Option<usize>) -> Result<usize> {
+    if let Some(v) = p.get("index").filter(|v| !v.is_null()) {
+        return Err(bad(cmd, format!("`index` is not a parameter of {cmd} (got {v}): name the artboard by `id`, {ARTBOARD_ID}")));
+    }
+    let Some(v) = p.get("id").filter(|v| !v.is_null()) else {
+        return default.ok_or_else(|| bad(cmd, format!("missing `id`: {ARTBOARD_ID}")));
+    };
+    let d = &s.doc()?.doc;
+    let n = v.as_str().and_then(|t| t.strip_prefix("artboard:")).and_then(|n| n.parse::<u32>().ok());
+    let Some(n) = n else {
+        return Err(bad(cmd, format!("`id` must be {ARTBOARD_ID}, not {v}")));
+    };
+    d.artboards.iter().position(|a| a.id == n).ok_or_else(|| {
+        let ids: Vec<String> = d.artboards.iter().map(artboard_tool_id).collect();
+        bad(cmd, format!("no artboard {v}: the drawing's artboards are {}", ids.join(", ")))
+    })
+}
+
+/// The artboard Fit to Artwork Bounds and Fit to Selected Art fit: `id`; from a person's menu
 /// without one, the first (the engine keeps no active artboard); an agent names it.
 fn fit_index(s: &Session, p: &Value, cmd: &str) -> Result<usize> {
-    artboard_index(p, cmd, (!s.for_agent()).then_some(0))
+    artboard_index(s, p, cmd, (!s.for_agent()).then_some(0))
+}
+
+/// The `id` param naming the artboard at place `i` of the list (null when there is none).
+fn id_at(s: &Session, i: usize) -> Result<Value> {
+    Ok(s.doc()?.doc.artboards.get(i).map_or(Value::Null, |a| json!(artboard_tool_id(a))))
 }
 
 fn artboard_set(s: &mut Session, p: &Value) -> Result<Value> {
-    let i = artboard_index(p, "artboard.setProps", None)?;
+    let i = artboard_index(s, p, "artboard.setProps", None)?;
     let was = s.doc()?.doc.artboards.get(i).map(|a| a.rect).ok_or_else(|| EngineError::Other("no such artboard".into()))?;
     let now = artboard_frame(p, "artboard.setProps", was)?;
     let resized = (now.width() - was.width()).abs() > 1e-6 || (now.height() - was.height()).abs() > 1e-6;
@@ -895,12 +926,12 @@ fn rect_map(from: Rect, to: Rect) -> Option<Affine> {
 fn artboard_fit_art(s: &mut Session, p: &Value) -> Result<Value> {
     let i = fit_index(s, p, "artboard.fitToArt")?;
     let b = kition_vector_render::encode::art_bounds(&s.doc()?.doc).ok_or_else(|| EngineError::Other("no artwork".into()))?;
-    s.execute("artboard.setProps", &json!({"index": i, "frame": {"x": b.x0, "y": b.y0, "width": b.width(), "height": b.height()}}))
+    s.execute("artboard.setProps", &json!({"id": id_at(s, i)?, "frame": {"x": b.x0, "y": b.y0, "width": b.width(), "height": b.height()}}))
 }
 
 fn artboard_fit_sel(s: &mut Session, p: &Value) -> Result<Value> {
     let i = fit_index(s, p, "artboard.fitToSelection")?;
     let st = s.doc()?;
     let b = st.doc.bounds_of(&st.selection.objects, true).ok_or_else(|| EngineError::Other("no selection bounds".into()))?;
-    s.execute("artboard.setProps", &json!({"index": i, "frame": {"x": b.x0, "y": b.y0, "width": b.width(), "height": b.height()}}))
+    s.execute("artboard.setProps", &json!({"id": id_at(s, i)?, "frame": {"x": b.x0, "y": b.y0, "width": b.width(), "height": b.height()}}))
 }

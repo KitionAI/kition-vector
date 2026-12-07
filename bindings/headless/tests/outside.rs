@@ -368,8 +368,8 @@ async fn s9_an_artboard_by_index_after_a_reorder_is_refused() {
     let f = Fixture::new();
     f.colleague(&[("artboard.new", json!({"frame":{"x":900,"y":0,"width":100,"height":100}}))]);
     let (_, basis) = f.inspect().await;
-    f.colleague(&[("artboard.reorder", json!({"index":1,"to":0}))]);
-    let answer = f.call("run", json!({"basis": basis, "steps": [{"command":"artboard.setProps","params":{"index":0,"name":"Mine"}}]})).await;
+    f.colleague(&[("artboard.reorder", json!({"id":"artboard:2","to":0}))]);
+    let answer = f.call("run", json!({"basis": basis, "steps": [{"command":"artboard.setProps","params":{"id":"artboard:1","name":"Mine"}}]})).await;
     match &answer {
         Err(refused) => {
             assert_eq!(refused["error"]["code"], "conflict", "{refused}");
@@ -838,8 +838,8 @@ async fn s11_the_mixed_table() {
                 Change::SwatchAdded => ("swatch.new", json!({"name":"Other","color":"#abcdef"})),
                 Change::SwatchSwapped => ("swatch.edit", json!({"name":"Brand","newName":"Old Brand"})),
                 Change::ArtboardAdded => ("artboard.new", json!({"frame":{"x":1100,"y":0,"width":100,"height":100}})),
-                Change::ArtboardReordered => ("artboard.reorder", json!({"index":1,"to":0})),
-                Change::ArtboardRenamed => ("artboard.setProps", json!({"index":0,"name":"Theirs"})),
+                Change::ArtboardReordered => ("artboard.reorder", json!({"id":"artboard:2","to":0})),
+                Change::ArtboardRenamed => ("artboard.setProps", json!({"id":"artboard:1","name":"Theirs"})),
             };
             let mut steps = vec![step];
             if change == Change::SwatchSwapped {
@@ -854,7 +854,7 @@ async fn s11_the_mixed_table() {
             let write = match form {
                 "id" => rename(r7, "Mine"),
                 "name" => json!({"command":"paint.setFill","params":{"ids":[r7],"swatch":"Brand"}}),
-                "index" => json!({"command":"artboard.setProps","params":{"index":0,"name":"Mine"}}),
+                "index" => json!({"command":"artboard.setProps","params":{"id":"artboard:1","name":"Mine"}}),
                 "structure" => json!({"command":"arrange.group","on":[r7, r8]}),
                 _ => json!({"command":"object.pathfinder.unite","on":[r7, r8]}),
             };

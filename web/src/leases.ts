@@ -6,7 +6,8 @@ export type Box = [number, number, number, number]
 type Row = { local: number; id: string; parent: string; container: boolean; layer: boolean; text: boolean; bounds: Box | null }
 export type Scene = {
   nodes: Row[]
-  boards: { id: string; bounds: Box; art: number[] }[]
+  /** Each artboard: its replica id, its `artboard:<n>` id (how the artboard commands name it), bounds and art. */
+  boards: { id: string; artboard: string; bounds: Box; art: number[] }[]
   threads: { id: string; frames: number[] }[]
   artboard: { active: number; moveArt: boolean; scaleArt: boolean }
   subjects: number[]
@@ -81,7 +82,7 @@ function commandScopes(scene: Scene, command: string, params: Params, agent?: Ag
     return params.commands.flatMap((s: { command: string; params?: Params }) => commandScopes(scene, s.command, s.params ?? {}, agent))
   }
   if (command.startsWith('artboard.') || (scene.tool === 'artboard' && ['edit.cut', 'edit.delete'].includes(command))) {
-    const board = scene.boards[Number(params.index ?? scene.artboard.active ?? 0)]
+    const board = typeof params.id === 'string' ? scene.boards.find(b => b.artboard === params.id) : scene.boards[Number(scene.artboard.active ?? 0)]
     const structural = params.copy === true || /\.(new|duplicate|rearrange|reorder|convertToArtboards|cut|delete)$/.test(command)
     const scopes: Scope[] = structural ? [page(boardList)] : []
     if (board && command !== 'artboard.new') scopes.push(object(boardList, board.id))
@@ -328,7 +329,7 @@ export function useDrawingLeases(host: HostConnection, doc: KitEngine | null) {
           const scene = await sceneOf(doc)
           if (typeTool.test(scene.tool)) return call()
           const scopes = scene.tool === 'artboard'
-            ? commandScopes(scene, args[0] === 'Delete' || args[0] === 'Backspace' ? 'artboard.delete' : 'artboard.move', { index: scene.artboard.active, moveArt: scene.artboard.moveArt })
+            ? commandScopes(scene, args[0] === 'Delete' || args[0] === 'Backspace' ? 'artboard.delete' : 'artboard.move', { id: scene.boards[scene.artboard.active]?.artboard, moveArt: scene.artboard.moveArt })
             : nodeScopes(scene, scene.nodes.filter(n => scene.presence.selection.includes(n.id)), false)
           return guarded(host, scopes, call, scene.tool)
         }
@@ -353,7 +354,7 @@ export function useDrawingLeases(host: HostConnection, doc: KitEngine | null) {
           : target && !selected.some(n => n.id === target.id) ? [target] : selected
         const board = scene.boards[hit.artboard]
         const scopes = scene.tool === 'artboard'
-          ? commandScopes(scene, board ? 'artboard.move' : 'artboard.new', { index: hit.artboard, copy: p.mods?.alt, moveArt: scene.artboard.moveArt || scene.artboard.scaleArt })
+          ? commandScopes(scene, board ? 'artboard.move' : 'artboard.new', { id: board?.artboard, copy: p.mods?.alt, moveArt: scene.artboard.moveArt || scene.artboard.scaleArt })
           : nodeScopes(scene, rows, false)
         if (!scopes.length && !stroke) return call()
         try { if (!stroke) drop = await reserveAll(host, scopes, scene.tool) }

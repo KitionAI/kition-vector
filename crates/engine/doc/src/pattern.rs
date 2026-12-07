@@ -84,15 +84,15 @@ impl TileType {
             TileType::HexByRow => "Hex by Row",
         }
     }
-    /// Parse an id (`grid`, `brickByRow`, `brick-row`, …) with an optional brick offset.
+    /// Parse an id ([`Self::IDS`], exactly) with an optional brick offset.
     pub fn parse(s: &str, offset: Option<f64>) -> Option<Self> {
         let o = offset.unwrap_or(0.5);
-        Some(match s.to_ascii_lowercase().replace(['-', '_', ' '], "").as_str() {
+        Some(match s {
             "grid" => TileType::Grid,
-            "brickbyrow" | "brickrow" | "brick" => TileType::BrickByRow { offset: o },
-            "brickbycolumn" | "brickcolumn" | "brickcol" => TileType::BrickByColumn { offset: o },
-            "hexbycolumn" | "hexcolumn" | "hexcol" | "hex" => TileType::HexByColumn,
-            "hexbyrow" | "hexrow" => TileType::HexByRow,
+            "brickByRow" => TileType::BrickByRow { offset: o },
+            "brickByColumn" => TileType::BrickByColumn { offset: o },
+            "hexByColumn" => TileType::HexByColumn,
+            "hexByRow" => TileType::HexByRow,
             _ => return None,
         })
     }
@@ -637,7 +637,8 @@ mod tests {
     #[test]
     fn tile_type_parse() {
         assert_eq!(TileType::parse("brickByRow", Some(0.25)), Some(TileType::BrickByRow { offset: 0.25 }));
-        assert_eq!(TileType::parse("hex-by-row", None), Some(TileType::HexByRow));
+        assert_eq!(TileType::parse("hexByRow", None), Some(TileType::HexByRow));
+        assert_eq!(TileType::parse("hex-by-row", None), None, "one spelling");
         assert_eq!(TileType::parse("nope", None), None);
         for id in TileType::IDS {
             assert_eq!(TileType::parse(id, None).unwrap().id(), id);

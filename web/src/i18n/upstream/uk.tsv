@@ -2722,7 +2722,6 @@
 	Character options	Параметри символу
 	Stroke options	Параметри обведення
 	Transform options	Параметри трансформування
-	Stroke Weight	Товщина обведення
 	Stroke:	Обведення:
 	Stroke: click for swatches, Shift-click for the color mixer	Обведення: клацніть для зразків, Shift+клацання — для змішувача кольорів
 	Style	Стиль
@@ -3754,7 +3753,7 @@ axis	Both	Обидві
 @msg	the selected stroke's profile is already listed as {_1}	профіль обраного обведення вже вказаний як {_1}
 @msg	the selection has no URL (or they differ)	виділення немає URL (або вони різняться)
 @msg	the selection isn't in perspective	виділення не в перспективі
-@msg	the stroke has no weight	у обведення немає товщини
+@msg	the stroke has no width	у обведення немає товщини
 @msg	the thumbnail image is malformed	зображення мініатюри пошкоджено
 @msg	the top object must be a path, compound path or text object to use as a clipping mask	верхній об’єкт повинен бути контуром, складеним контуром або текстовим об’єктом, щоб використовувати його як відсічну маску
 @msg	the {tool} tool has no options	інструмент {tool} не має параметрів

@@ -58,8 +58,8 @@ fn use_artboards_writes_one_file_per_artboard_in_the_range() {
 #[test]
 fn per_artboard_names_keep_the_folder_and_extension() {
     let mut s = session(20.0, 20.0, 3);
-    s.execute("artboard.setProps", &json!({"index": 0, "name": "Hero / Wide"})).unwrap();
-    s.execute("artboard.setProps", &json!({"index": 1, "name": "hero---wide"})).unwrap();
+    s.execute("artboard.setProps", &json!({"id": "artboard:1", "name": "Hero / Wide"})).unwrap();
+    s.execute("artboard.setProps", &json!({"id": "artboard:2", "name": "hero---wide"})).unwrap();
     let doc = s.doc().unwrap().doc.clone();
     let enc = encode_all(&doc, "jpg", &json!({"useArtboards": true})).unwrap();
     let names: Vec<String> = enc.named(&doc, "C:\\out\\shot.jpeg").into_iter().map(|(n, _)| n).collect();

@@ -764,15 +764,13 @@ impl AreaFit {
             AreaFit::ShrinkText { .. } => "shrinkText",
         }
     }
-    /// The fit an id names (case, spaces, dashes and underscores ignored), with `min_percent`
+    /// The fit an id names (exactly: `none`, `autoHeight`, `shrinkText`), with `min_percent`
     /// for Shrink Text (clamped to 10..100; a non-finite value gives the default).
     pub fn parse(id: &str, min_percent: Option<f64>) -> Option<Self> {
-        match id.to_ascii_lowercase().replace([' ', '-', '_'], "").as_str() {
-            "none" | "off" => Some(AreaFit::None),
-            "autoheight" | "autosize" => Some(AreaFit::AutoHeight),
-            "shrinktext" | "shrinktexttofit" | "shrink" => {
-                Some(AreaFit::ShrinkText { min_percent: Self::clamp_percent(min_percent.unwrap_or(Self::DEFAULT_MIN_PERCENT)) })
-            }
+        match id {
+            "none" => Some(AreaFit::None),
+            "autoHeight" => Some(AreaFit::AutoHeight),
+            "shrinkText" => Some(AreaFit::ShrinkText { min_percent: Self::clamp_percent(min_percent.unwrap_or(Self::DEFAULT_MIN_PERCENT)) }),
             _ => None,
         }
     }

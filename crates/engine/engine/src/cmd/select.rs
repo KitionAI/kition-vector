@@ -95,7 +95,7 @@ pub fn specs() -> Vec<CommandSpec> {
                 same(s, "select.same.strokeColor", |a, b| same_paint(&a.appearance.stroke_paint(), &b.appearance.stroke_paint(), tint))
             }
         ),
-        cmd!("select.same.strokeWidth", "Stroke Weight", ["Select", "Same"], None, "{}", has_selection, |s, _| same(
+        cmd!("select.same.strokeWidth", "Stroke Width", ["Select", "Same"], None, "{}", has_selection, |s, _| same(
             s,
             "select.same.strokeWidth",
             |a, b| (a.appearance.stroke_width() - b.appearance.stroke_width()).abs() < 1e-9

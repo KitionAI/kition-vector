@@ -463,7 +463,7 @@ fn apply_paint(s: &mut Session, p: &Value, paint: Paint, fill: bool) -> Result<V
                 }
                 return Ok(());
             }
-            // A missing top fill or stroke is created first: a new stroke's weight sizes the box its
+            // A missing top fill or stroke is created first: a new stroke's width sizes the box its
             // gradient fits.
             if n.appearance.paint_at(index, fill).is_none() {
                 n.appearance.set_paint_at(index, fill, Paint::None);

@@ -1,7 +1,7 @@
 format: 1
 id: regressions/issue-write-places
 feature: vector.agent.premises
-intent: Each write holds what its handler reads or replaces - a property write the fields it sets, a fill the painted objects' appearance and the groups' membership, a move the geometry of what it moves, new art its layer, a write by artboard index that place.
+intent: Each write holds what its handler reads or replaces - a property write the fields it sets, a fill the painted objects' appearance and the groups' membership, a move the geometry of what it moves, new art its layer, a write to an artboard by its id that artboard and its place.
 layer: gate
 dimension: data-safety
 source: {kind: synthetic, from: a review of what the agent tools' writes rest on, license: Apache-2.0}

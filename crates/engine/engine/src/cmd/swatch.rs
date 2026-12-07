@@ -1,6 +1,6 @@
 //! The Swatches panel: new, delete and duplicate swatches, colour groups and sorting.
 
-use kition_vector_color::{Color, Paint, Swatch, SwatchGroup};
+use kition_vector_color::{Color, Paint, Swatch, SwatchGroup, short_f32};
 use kition_vector_doc::pattern::pattern_paint;
 use kition_vector_doc::swatches::{LinkFn, color_name, node_colors};
 use kition_vector_doc::{Document, NodeId};
@@ -452,8 +452,8 @@ fn convert_to_mode(c: Color, mode: &str, cmd: &str) -> Result<Color> {
     use kition_vector_color::cms::Model;
     let cms = kition_vector_color::cms::active();
     let to = |m: Model| cms.convert(&c, m, cms.settings().intent);
-    Ok(match mode.to_ascii_lowercase().as_str() {
-        "gray" | "grayscale" => to(Model::Gray),
+    Ok(match mode {
+        "gray" => to(Model::Gray),
         "rgb" | "hsb" => to(Model::Rgb),
         "cmyk" => to(Model::Cmyk),
         "lab" => to(Model::Lab),
@@ -462,7 +462,7 @@ fn convert_to_mode(c: Color, mode: &str, cmd: &str) -> Result<Color> {
             let [r, g, b] = to(Model::Rgb).to_rgb_uncalibrated();
             Color::rgb(snap(r), snap(g), snap(b))
         }
-        other => return Err(bad(cmd, format!("unknown mode `{other}` (gray, rgb, hsb, lab, cmyk or web)"))),
+        other => return Err(bad(cmd, format!("unknown mode `{other}`: the modes are {}", listed(["gray", "rgb", "hsb", "lab", "cmyk", "web"])))),
     })
 }
 
@@ -586,7 +586,7 @@ pub(super) fn swatch_json(sw: &Swatch, group: Option<&str>) -> Value {
             v["hex"] = json!(color.to_hex());
             if let Some(base) = swatch {
                 v["tintOf"] = json!(base);
-                v["tint"] = json!((f64::from(*tint) * 1000.0).round() / 1000.0);
+                v["tint"] = json!(short_f32::short(*tint));
             }
         }
         Paint::Gradient(g) => {
@@ -598,7 +598,15 @@ pub(super) fn swatch_json(sw: &Swatch, group: Option<&str>) -> Value {
                 .gradient
                 .stops
                 .iter()
-                .map(|stop| json!({"offset": stop.offset, "color": stop.color, "hex": stop.color.to_hex(), "opacity": stop.opacity, "midpoint": stop.midpoint}))
+                .map(|stop| {
+                    json!({
+                        "offset": short_f32::short(stop.offset),
+                        "color": stop.color,
+                        "hex": stop.color.to_hex(),
+                        "opacity": short_f32::short(stop.opacity),
+                        "midpoint": short_f32::short(stop.midpoint),
+                    })
+                })
                 .collect();
         }
         Paint::Pattern { pattern, .. } => {

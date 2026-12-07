@@ -209,7 +209,7 @@ fn template_puts_the_art_on_a_locked_template_layer_below_the_current_one() {
 fn pdf_pages_and_native_artboards_place_as_clipped_groups() {
     let mut src = Session::new();
     src.execute("file.new", &json!({"width": 100, "height": 50, "artboards": 2})).unwrap();
-    src.execute("artboard.setProps", &json!({"index": 1, "frame": {"width": 40}})).unwrap();
+    src.execute("artboard.setProps", &json!({"id": "artboard:2", "frame": {"width": 40}})).unwrap();
     let b1 = src.doc().unwrap().doc.artboards[1].rect;
     src.execute("shape.rectangle", &json!({"x": b1.x0 + 5.0, "y": 5, "width": 20, "height": 10})).unwrap();
     let pdf = serialize(&mut src, "pdf");

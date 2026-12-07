@@ -126,7 +126,7 @@ pub(crate) fn link_stops(d: &Document, v: &Value) -> Parsed<Value> {
         match swatch {
             Some(n) => {
                 o.insert("swatch".into(), json!(n));
-                o.insert("tint".into(), json!(tint));
+                o.insert("tint".into(), json!(kition_vector_color::short_f32::short(tint)));
             }
             None => {
                 o.remove("swatch");
@@ -406,7 +406,7 @@ pub(crate) fn run_stroke_weight(style: &mut kition_vector_doc::CharStyle) {
 }
 
 /// A type run's fill or stroke paint and the box (text space) an unplaced gradient on it fits:
-/// the layout bounds `lb`, grown by half the run's stroke weight for strokes.
+/// the layout bounds `lb`, grown by half the run's stroke width for strokes.
 pub(crate) fn run_paint_mut(r: &mut kition_vector_doc::TextRun, stroke: bool, lb: Rect) -> (&mut Paint, Rect) {
     if stroke {
         let b = stroke_paint_bounds(lb, r.style.stroke_width);

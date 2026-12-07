@@ -52,7 +52,8 @@ export type VectorInfo = {
   layers: VectorNode[]
   selection: number[]
   selectionBounds: Bounds | null
-  artboards: Array<Bounds & { name: string }>
+  /** Each artboard, in order: its `id` (`artboard:<n>`, how the artboard commands name it), name and frame. */
+  artboards: Array<Bounds & { id: string; name: string }>
   /** Top-level objects in the layers (a group counts once). */
   objects: number
   paint: { fill: string | null; stroke: string | null; strokeWidth: number; fillActive: boolean }
@@ -132,7 +133,7 @@ export function describe(info: KitEngineInfo): VectorInfo {
     layers?: InspectedNode[]
     selection?: number[]
     selectionFrame?: Bounds | null
-    artboards?: Array<{ name: string; frame: Bounds }>
+    artboards?: Array<{ id: string; name: string; frame: Bounds }>
     paint?: { fill?: InspectedPaint | null; stroke?: InspectedPaint | null; strokeWidth?: number; fillActive?: boolean }
     units?: string
     exportText?: string
@@ -164,7 +165,7 @@ export function describe(info: KitEngineInfo): VectorInfo {
     layers,
     selection,
     selectionBounds: inspected.selectionFrame ?? null,
-    artboards: (inspected.artboards ?? []).map((board) => ({ name: board.name, ...board.frame })),
+    artboards: (inspected.artboards ?? []).map((board) => ({ id: board.id, name: board.name, ...board.frame })),
     objects: count(layers),
     paint: selected ? { ...paint, fill: selected.fill, stroke: selected.stroke, strokeWidth: selected.strokeWidth ?? paint.strokeWidth } : paint,
     units: inspected.units ?? 'pixels',

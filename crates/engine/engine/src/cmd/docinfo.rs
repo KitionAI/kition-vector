@@ -27,7 +27,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Make Pixel Perfect",
             ["Object"],
             None,
-            "{ids?} snap each object's edges to the pixel grid (odd stroke weights on half pixels) and round stroke weights",
+            "{ids?} snap each object's edges to the pixel grid (odd stroke widths on half pixels) and round stroke widths",
             has_selection,
             pixel_perfect
         ),
@@ -346,7 +346,7 @@ fn document_summary(d: &Document) -> Value {
     })
 }
 
-/// The affine snapping `b` to whole pixels (`half`: edges on half pixels, for odd stroke weights).
+/// The affine snapping `b` to whole pixels (`half`: edges on half pixels, for odd stroke widths).
 fn snap_xf(b: Rect, half: bool) -> Affine {
     let off = if half { 0.5 } else { 0.0 };
     let snap = |v: f64| (v - off).round() + off;
@@ -364,7 +364,7 @@ fn pixel_perfect(s: &mut Session, p: &Value) -> Result<Value> {
     s.edit("Make Pixel Perfect", |d, _| {
         for id in &ids {
             let Some(node) = d.node_mut(*id) else { continue };
-            // Whole-pixel stroke weights; odd ones centre on half pixels.
+            // Whole-pixel stroke widths; odd ones centre on half pixels.
             let mut odd = false;
             for item in &mut node.appearance.items {
                 if let kition_vector_doc::AppearanceItem::Stroke(st) = item

@@ -10,13 +10,21 @@ use crate::{Clipboard, EngineError};
 
 pub fn specs() -> Vec<CommandSpec> {
     vec![
-        cmd!("artboard.reorder", "Move Artboard Up/Down", [], None, "{index, to} change an artboard's number", has_doc, artboard_reorder),
+        cmd!(
+            "artboard.reorder",
+            "Move Artboard Up/Down",
+            [],
+            None,
+            "{id: \"artboard:<n>\" (as file.inspect reads artboards[].id), to: its new place in the list, from 0} change an artboard's number",
+            has_doc,
+            artboard_reorder
+        ),
         cmd!(
             "artboard.duplicate",
             "Duplicate Artboard",
             ["Window", "Artboards"],
             None,
-            "{index?: n (default: the Artboard tool's artboard), art?: bool (default: the Artboard tool's moveArt option)} copy placed right of the last artboard, with copies of the art fully inside it when `art` (locked and hidden art only with prefs moveLockedWithArtboard) → {index, id: the new artboard's id, \"artboard:<n>\" (as artboard.new answers it), ids: the art's copies}",
+            "{id?: \"artboard:<n>\" (as file.inspect reads artboards[].id) (default: the Artboard tool's artboard), art?: bool (default: the Artboard tool's moveArt option)} copy placed right of the last artboard, with copies of the art fully inside it when `art` (locked and hidden art only with prefs moveLockedWithArtboard) → {id: the new artboard's id, \"artboard:<n>\" (as artboard.new answers it), ids: the art's copies}",
             has_doc,
             artboard_duplicate
         ),
@@ -25,7 +33,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Copy Artboard",
             [],
             None,
-            "{index?, art?} (defaults as artboard.duplicate) put the artboard, and the art fully inside it when `art`, on the clipboard: edit.paste adds a copy right of the last artboard, edit.pasteInPlace/InFront/InBack where it was, in this or another document (one undo step; edit.pasteOnAllArtboards pastes only the art); edit.copy runs this while the Artboard tool is chosen → {copied: objects}",
+            "{id?, art?} (defaults as artboard.duplicate) put the artboard, and the art fully inside it when `art`, on the clipboard: edit.paste adds a copy right of the last artboard, edit.pasteInPlace/InFront/InBack where it was, in this or another document (one undo step; edit.pasteOnAllArtboards pastes only the art); edit.copy runs this while the Artboard tool is chosen → {copied: objects}",
             has_doc,
             |s, p| artboard_copy(s, p, false)
         ),
@@ -34,7 +42,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Cut Artboard",
             [],
             None,
-            "{index?, art?} artboard.copy, then delete the artboard and that art in one undo step (not the only artboard); edit.cut runs this while the Artboard tool is chosen → {copied: objects}",
+            "{id?, art?} artboard.copy, then delete the artboard and that art in one undo step (not the only artboard); edit.cut runs this while the Artboard tool is chosen → {copied: objects}",
             has_doc,
             |s, p| artboard_copy(s, p, true)
         ),
@@ -54,8 +62,10 @@ pub fn specs() -> Vec<CommandSpec> {
 
 fn artboard_reorder(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "artboard.reorder";
-    let i = p.get("index").and_then(Value::as_u64).ok_or_else(|| bad(C, "missing index"))? as usize;
-    let to = p.get("to").and_then(Value::as_u64).ok_or_else(|| bad(C, "missing to"))? as usize;
+    let i = super::layer::artboard_index(s, p, C, None)?;
+    let to =
+        p.get("to").and_then(Value::as_u64).ok_or_else(|| bad(C, "missing `to`: the artboard's new place in the list (a whole number from 0)"))?
+            as usize;
     s.edit("Reorder Artboards", |d, _| {
         if i >= d.artboards.len() {
             return Err(EngineError::Other("no such artboard".into()));
@@ -68,12 +78,12 @@ fn artboard_reorder(s: &mut Session, p: &Value) -> Result<Value> {
     ok()
 }
 
-/// The artboard (`index`) and whether its art comes along (`art`) for the artboard copy
+/// The artboard (`id`) and whether its art comes along (`art`) for the artboard copy
 /// commands: by default the Artboard tool's artboard and its Move/Copy Artwork with Artboard option.
-fn board_and_art(s: &Session, p: &Value) -> (usize, bool) {
+fn board_and_art(s: &Session, p: &Value, cmd: &str) -> Result<(usize, bool)> {
     let t = s.tool_options_of("artboard");
-    let i = p.get("index").and_then(Value::as_u64).or_else(|| t["active"].as_u64()).unwrap_or(0) as usize;
-    (i, bool_or(p, "art", t["moveArt"].as_bool().unwrap_or(true)))
+    let i = super::layer::artboard_index(s, p, cmd, Some(t["active"].as_u64().unwrap_or(0) as usize))?;
+    Ok((i, bool_or(p, "art", t["moveArt"].as_bool().unwrap_or(true))))
 }
 
 /// The art that goes with artboard `i` when `art`: the objects fully inside it (locked and hidden
@@ -91,21 +101,21 @@ pub(crate) fn beside_artboards(d: &kition_vector_doc::Document, rect: Rect) -> V
 }
 
 fn artboard_duplicate(s: &mut Session, p: &Value) -> Result<Value> {
-    let (i, art) = board_and_art(s, p);
+    let (i, art) = board_and_art(s, p, "artboard.duplicate")?;
     let art = artboard_art(s, i, art)?;
     let scale_strokes = s.prefs.scale_strokes;
-    let (index, id, ids) = s.edit("Duplicate Artboard", |d, _| {
+    let (id, ids) = s.edit("Duplicate Artboard", |d, _| {
         let dv = d.artboards.get(i).map(|a| beside_artboards(d, a.rect)).unwrap_or_default();
         let (index, ids) = copy_artboard(d, i, dv, &art, scale_strokes)?;
-        Ok((index, d.artboards.get(index).map(|a| a.id), ids))
+        Ok((d.artboards.get(index).map(|a| a.id), ids))
     })?;
-    Ok(json!({"index": index, "id": id.map(|id| format!("artboard:{id}")), "ids": ids.iter().map(|i| i.0).collect::<Vec<_>>()}))
+    Ok(json!({"id": id.map(|id| format!("artboard:{id}")), "ids": ids.iter().map(|i| i.0).collect::<Vec<_>>()}))
 }
 
 /// Artboard Copy / Cut: the artboard and its art onto the clipboard (pasting brings both); a cut
 /// then deletes them.
 pub(crate) fn artboard_copy(s: &mut Session, p: &Value, cut: bool) -> Result<Value> {
-    let (i, art) = board_and_art(s, p);
+    let (i, art) = board_and_art(s, p, if cut { "artboard.cut" } else { "artboard.copy" })?;
     let art = artboard_art(s, i, art)?;
     let st = s.doc()?;
     if cut && st.doc.artboards.len() <= 1 {

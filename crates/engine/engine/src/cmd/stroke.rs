@@ -1,5 +1,5 @@
-//! The Stroke panel: weight, cap, join, alignment, dashes, arrowheads, width profiles and brushes.
-//! With type selected it edits the characters' stroke (weight, cap, join, miter limit, dashes).
+//! The Stroke panel: width, cap, join, alignment, dashes, arrowheads, width profiles and brushes.
+//! With type selected it edits the characters' stroke (width, cap, join, miter limit, dashes).
 
 use kition_vector_color::{Color, Paint};
 use kition_vector_doc::{ArrowAlign, Arrowhead, CharStyle, Dash, LineCap, LineJoin, Node, NodeKind, SavedProfile, StrokeLayer, Unit, WidthProfile};
@@ -252,7 +252,7 @@ fn stroke_set(s: &mut Session, p: &Value) -> Result<Value> {
 }
 
 impl Session {
-    /// Units > Stroke (Preferences): the unit stroke weights and dash lengths show in.
+    /// Units > Stroke (Preferences): the unit stroke widths and dash lengths show in.
     pub fn stroke_unit(&self) -> Unit {
         self.unit(crate::units::Measure::Stroke)
     }

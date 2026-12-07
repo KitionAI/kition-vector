@@ -23,7 +23,7 @@ pub fn create(id: &str) -> Option<Box<dyn Tool>> {
 
 /// Whether `id` is one of the graph tools (`columnGraph`, `pieGraph`…).
 pub fn is_graph_tool(id: &str) -> bool {
-    id.ends_with("Graph") && kition_vector_doc::GraphKind::parse(id).is_some()
+    kition_vector_doc::GraphKind::of_tool(id).is_some()
 }
 
 /// The Flare Tool Options as `shape.flare` takes them: (key, default, least, most). The diameter
@@ -408,7 +408,7 @@ impl GraphTool {
         Self { id, start: None, began: false }
     }
     fn kind(&self) -> &'static str {
-        kition_vector_doc::GraphKind::parse(self.id).unwrap_or_default().id()
+        kition_vector_doc::GraphKind::of_tool(self.id).unwrap_or_default().id()
     }
     fn params(&self, s: Point, p: Point, m: Mods) -> Value {
         let mut d = p - s;

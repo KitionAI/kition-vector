@@ -21,10 +21,10 @@ pub enum MapKind {
 
 impl MapKind {
     pub fn from_id(s: &str) -> Option<Self> {
-        match s.to_ascii_lowercase().as_str() {
+        match s {
             "none" => Some(MapKind::None),
-            "client" | "clientside" | "client-side" => Some(MapKind::Client),
-            "server" | "serverside" | "server-side" => Some(MapKind::Server),
+            "client" => Some(MapKind::Client),
+            "server" => Some(MapKind::Server),
             _ => None,
         }
     }

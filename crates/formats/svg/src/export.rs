@@ -304,7 +304,7 @@ struct SymbolDef {
 }
 
 /// Which instance transforms paint a symbol's art exactly as the def under that transform (the
-/// canvas transforms the art's geometry alone: stroke weights, effects, patterns and unlinked
+/// canvas transforms the art's geometry alone: stroke widths, effects, patterns and unlinked
 /// masks stay put).
 #[derive(Clone, Copy)]
 pub(crate) struct Reuse {
@@ -355,7 +355,7 @@ impl Reuse {
                 && !s.paint.is_none()
                 && s.width > 0.0
             {
-                // Stroke weights don't scale; brushes can orient their art to the page.
+                // Stroke widths don't scale; brushes can orient their art to the page.
                 self.scales = false;
                 self.turns &= s.brush.is_none();
             }

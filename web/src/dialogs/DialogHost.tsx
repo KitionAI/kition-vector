@@ -233,7 +233,7 @@ export function VectorDialogs({ api, info, effects, onEffectApplied }: { api: Re
       artboardOptions: (index, values) => {
         const board = latest.current.info?.artboards[index]
         if (blocked() || !board || !latest.current.editor.enabled('artboard.setProps')) return
-        const start: ArtboardStart = { index, name: board.name, x: board.x, y: board.y, width: board.width, height: board.height, ...values }
+        const start: ArtboardStart = { id: board.id, name: board.name, x: board.x, y: board.y, width: board.width, height: board.height, ...values }
         after(
           () => latest.current.editor.query<NewPresets>('file.newPresets', {}),
           (presets) => show({ kind: 'artboard', start, presets }),

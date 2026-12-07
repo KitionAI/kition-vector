@@ -51,7 +51,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Width Profile",
             [],
             None,
-            "{ids?|id?, points: [[t, left, right]…] (width factors, 1 = the stroke weight) | null = uniform} (a compound path member stands for its compound, which draws its stroke) → {ids: the objects edited}",
+            "{ids?|id?, points: [[t, left, right]…] (width factors, 1 = the stroke width) | null = uniform} (a compound path member stands for its compound, which draws its stroke) → {ids: the objects edited}",
             has_doc,
             width_profile_set
         ),
@@ -215,7 +215,7 @@ fn stroke_mut(d: &mut Document, id: NodeId) -> Result<&mut kition_vector_doc::St
 fn weighted_stroke(d: &mut Document, id: NodeId) -> Result<&mut kition_vector_doc::StrokeLayer> {
     let st = stroke_mut(d, id)?;
     if st.width <= 0.0 {
-        return Err(EngineError::Other("the stroke has no weight".into()));
+        return Err(EngineError::Other("the stroke has no width".into()));
     }
     Ok(st)
 }

@@ -1326,7 +1326,8 @@ fn mesh_create(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "object.mesh.add";
     let (rows, cols) = rows_cols(p, C, (4, 4))?;
     let app = match str_param(p, "appearance") {
-        Some(a) => MeshAppearance::parse(a).ok_or_else(|| bad(C, "appearance must be flat|center|edge"))?,
+        Some(a) => MeshAppearance::parse(a)
+            .ok_or_else(|| bad(C, format!("`appearance` must be one of {}, not `{a}`", listed(["flat", "center", "edge"]))))?,
         None => MeshAppearance::Flat,
     };
     // A ratio (0..1), kept in percent.

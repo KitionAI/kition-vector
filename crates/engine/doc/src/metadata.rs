@@ -31,8 +31,9 @@ impl CopyrightStatus {
             CopyrightStatus::PublicDomain => "Public Domain",
         }
     }
+    /// By id, exactly.
     pub fn parse(s: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|c| c.id().eq_ignore_ascii_case(s) || c.label().eq_ignore_ascii_case(s))
+        Self::ALL.into_iter().find(|c| c.id() == s)
     }
 }
 
@@ -146,8 +147,9 @@ mod tests {
         assert_eq!(iso8601(1_791_208_980), "2026-10-05T14:03:00Z");
         assert_eq!(civil(i64::MIN)[0], 0);
         assert_eq!(civil(i64::MAX)[0], 9999);
-        assert_eq!(CopyrightStatus::parse("Public Domain"), Some(CopyrightStatus::PublicDomain));
-        assert_eq!(CopyrightStatus::parse("publicdomain"), Some(CopyrightStatus::PublicDomain));
+        assert_eq!(CopyrightStatus::parse("publicDomain"), Some(CopyrightStatus::PublicDomain));
+        assert_eq!(CopyrightStatus::parse("Public Domain"), None, "a label is not a value");
+        assert_eq!(CopyrightStatus::parse("publicdomain"), None, "one spelling");
         assert_eq!(CopyrightStatus::parse("maybe"), None);
     }
 

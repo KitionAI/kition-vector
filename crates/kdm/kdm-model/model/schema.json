@@ -122,7 +122,7 @@
             "overprintStroke": { "expand": "after", "kind": "boolean" },
             "strokeCap": { "expand": "after", "values": ["butt", "round", "square"] },
             "strokeJoin": { "expand": "after", "values": ["miter", "round", "bevel"] },
-            "strokeMiterLimit": { "expand": "after", "type": "Multiple", "description": "A multiple of the stroke weight." },
+            "strokeMiterLimit": { "expand": "after", "type": "Multiple", "description": "A multiple of the stroke width." },
             "strokeDash": { "expand": "after", "type": "Dash" },
             "position": { "expand": "after", "type": "CharPosition" },
             "smallCaps": { "expand": "after", "unit": "ratio", "description": "Of the type size." },
@@ -340,7 +340,7 @@
             "overprintStroke": { "expand": "after", "kind": "boolean" },
             "strokeCap": { "expand": "after", "values": ["butt", "round", "square"] },
             "strokeJoin": { "expand": "after", "values": ["miter", "round", "bevel"] },
-            "strokeMiterLimit": { "expand": "after", "type": "Multiple", "description": "A multiple of the stroke weight." },
+            "strokeMiterLimit": { "expand": "after", "type": "Multiple", "description": "A multiple of the stroke width." },
             "strokeDash": { "expand": "after", "type": "Dash" },
             "position": { "expand": "after", "type": "CharPosition" },
             "smallCaps": { "expand": "after", "unit": "ratio", "description": "Of the type size." },
@@ -546,10 +546,10 @@
     "StrokeLayer": {
       "members": {
         "paint": { "type": "Paint" },
-        "width": { "unit": "px", "description": "The stroke weight." },
+        "width": { "unit": "px", "description": "The stroke width." },
         "cap": { "values": ["butt", "round", "square"], "default": "butt" },
         "join": { "values": ["miter", "round", "bevel"], "default": "miter" },
-        "miterLimit": { "type": "Multiple", "description": "The miter limit, a multiple of the stroke weight.", "default": 10 },
+        "miterLimit": { "type": "Multiple", "description": "The miter limit, a multiple of the stroke width.", "default": 10 },
         "align": { "values": ["center", "inside", "outside"], "default": "center" },
         "dash": { "type": "Dash", "optional": true },
         "startArrow": {
@@ -688,8 +688,8 @@
           "items": {
             "members": {
               "at": { "unit": "ratio", "description": "The position along the path." },
-              "left": { "type": "Multiple", "description": "The width on the left, a multiple of half the stroke weight." },
-              "right": { "type": "Multiple", "description": "The width on the right, a multiple of half the stroke weight." }
+              "left": { "type": "Multiple", "description": "The width on the left, a multiple of half the stroke width." },
+              "right": { "type": "Multiple", "description": "The width on the right, a multiple of half the stroke width." }
             }
           }
         }
@@ -732,7 +732,7 @@
         "overprintStroke": { "kind": "boolean", "default": false },
         "strokeCap": { "values": ["butt", "round", "square"], "default": "butt" },
         "strokeJoin": { "values": ["miter", "round", "bevel"], "default": "miter" },
-        "strokeMiterLimit": { "type": "Multiple", "description": "A multiple of the stroke weight.", "default": 10 },
+        "strokeMiterLimit": { "type": "Multiple", "description": "A multiple of the stroke width.", "default": 10 },
         "strokeDash": { "type": "Dash", "optional": true },
         "position": { "type": "CharPosition", "default": { "kind": "normal" } },
         "smallCaps": { "unit": "ratio", "description": "Small caps at this fraction of the size; left out: off.", "optional": true },

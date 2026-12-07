@@ -81,8 +81,14 @@ impl Default for ArtboardTool {
     }
 }
 
-fn rect_json(index: usize, r: Rect) -> Value {
-    json!({ "index": index, "frame": { "x": r.x0, "y": r.y0, "width": r.width(), "height": r.height() } })
+/// The `id` param naming the artboard at place `index` of `cx`'s drawing: `"artboard:<n>"`, as
+/// file.inspect reads it.
+fn board_id(cx: &ToolContext, index: usize) -> Value {
+    cx.doc.artboards.get(index).map_or(Value::Null, |a| json!(format!("artboard:{}", a.id)))
+}
+
+fn rect_json(cx: &ToolContext, index: usize, r: Rect) -> Value {
+    json!({ "id": board_id(cx, index), "frame": { "x": r.x0, "y": r.y0, "width": r.width(), "height": r.height() } })
 }
 
 impl ArtboardTool {
@@ -226,7 +232,7 @@ impl Tool for ArtboardTool {
                 self.preview = Some(rect + d);
                 out.push(Action::Preview(
                     "artboard.move".into(),
-                    json!({ "index": index, "dx": d.x, "dy": d.y, "moveArt": self.move_art, "copy": m.alt }),
+                    json!({ "id": board_id(cx, index), "dx": d.x, "dy": d.y, "moveArt": self.move_art, "copy": m.alt }),
                 ));
                 out
             }
@@ -244,7 +250,7 @@ impl Tool for ArtboardTool {
                     nr = keep_min_side(nr, if m.alt { rect.center() } else { handle.opposite().pos(rect) });
                 }
                 self.preview = Some(nr);
-                let mut v = rect_json(index, nr);
+                let mut v = rect_json(cx, index, nr);
                 if self.scale_art {
                     v["scaleArt"] = json!(true);
                 }
@@ -287,7 +293,7 @@ impl Tool for ArtboardTool {
                 self.end_drag();
                 match cx.doc.artboards.get(self.active) {
                     Some(a) => {
-                        let mut v = rect_json(self.active, a.rect);
+                        let mut v = rect_json(cx, self.active, a.rect);
                         v["name"] = json!(a.name);
                         vec![Action::Dialog("artboardOptions".into(), v)]
                     }
@@ -315,7 +321,7 @@ impl Tool for ArtboardTool {
                 }
                 let i = self.active;
                 self.active = i.saturating_sub(1);
-                vec![Action::Exec("artboard.delete".into(), json!({ "index": i }))]
+                vec![Action::Exec("artboard.delete".into(), json!({ "id": board_id(cx, i) }))]
             }
             ToolKey::Escape => {
                 let busy = matches!(self.drag, Some(Drag::Move { began: true, .. } | Drag::Resize { began: true, .. }));
@@ -416,6 +422,7 @@ mod tests {
         let mut ab = d.artboards[0].clone();
         ab.rect = Rect::new(600.0, 0.0, 800.0, 200.0);
         ab.name = "Artboard 2".into();
+        ab.id = 2;
         d.artboards.push(ab);
         d
     }
@@ -592,6 +599,7 @@ mod tests {
         let mut ab = d.artboards[0].clone();
         ab.rect = Rect::new(600.0, 0.0, 800.0, 200.0);
         ab.name = "Artboard 2".into();
+        ab.id = 2;
         d.artboards.push(ab);
         let s = Selection::default();
         let p = paint();
@@ -602,7 +610,10 @@ mod tests {
         assert_eq!(t.active, 1);
         let a = t.pointer(&cx, &ev(PointerKind::Drag, 710.0, 120.0));
         assert_eq!(a[0], Action::Begin("Move Artboard".into()));
-        assert_eq!(a[1], Action::Preview("artboard.move".into(), json!({"index": 1, "dx": 10.0, "dy": 20.0, "moveArt": true, "copy": false})));
+        assert_eq!(
+            a[1],
+            Action::Preview("artboard.move".into(), json!({"id": "artboard:2", "dx": 10.0, "dy": 20.0, "moveArt": true, "copy": false}))
+        );
         assert_eq!(t.pointer(&cx, &ev(PointerKind::Up, 710.0, 120.0)), vec![Action::Commit]);
         assert!(t.overlays(&cx).iter().any(|o| matches!(o, Overlay::Label { text, .. } if text == "02 - Artboard 2")));
         // Handle drag resizes.
@@ -610,7 +621,10 @@ mod tests {
         let a = t.pointer(&cx, &ev(PointerKind::Drag, 900.0, 100.0));
         assert_eq!(
             a[1],
-            Action::Preview("artboard.setProps".into(), json!({"index": 1, "frame": {"x": 600.0, "y": 0.0, "width": 300.0, "height": 200.0}}))
+            Action::Preview(
+                "artboard.setProps".into(),
+                json!({"id": "artboard:2", "frame": {"x": 600.0, "y": 0.0, "width": 300.0, "height": 200.0}})
+            )
         );
         t.pointer(&cx, &ev(PointerKind::Up, 900.0, 100.0));
         // Drag on the pasteboard creates one.
@@ -622,7 +636,7 @@ mod tests {
         assert_eq!(a[1], Action::Notify("created".into()));
         // Delete removes the active artboard, ahead of the Clear shortcut.
         assert!(t.claims_key(&cx, ToolKey::Delete) && t.claims_key(&cx, ToolKey::Backspace));
-        assert_eq!(t.key(&cx, ToolKey::Delete, Mods::default()), vec![Action::Exec("artboard.delete".into(), json!({"index": 1}))]);
+        assert_eq!(t.key(&cx, ToolKey::Delete, Mods::default()), vec![Action::Exec("artboard.delete".into(), json!({"id": "artboard:2"}))]);
         assert_eq!(t.key(&cx, ToolKey::Escape, Mods::default()), vec![Action::SwitchTool("selection".into())]);
     }
 
@@ -650,8 +664,9 @@ mod tests {
         let p = paint();
         let cx = cx(&d, &s, &p);
         let alt = Mods { alt: true, ..Mods::default() };
-        let moved =
-            |dx: f64, copy: bool| Action::Preview("artboard.move".into(), json!({"index": 0, "dx": dx, "dy": 0.0, "moveArt": true, "copy": copy}));
+        let moved = |dx: f64, copy: bool| {
+            Action::Preview("artboard.move".into(), json!({"id": "artboard:1", "dx": dx, "dy": 0.0, "moveArt": true, "copy": copy}))
+        };
         let mut t = ArtboardTool::default();
         t.pointer(&cx, &ev(PointerKind::Down, 100.0, 100.0).with_mods(alt));
         let a = t.pointer(&cx, &ev(PointerKind::Drag, 150.0, 100.0).with_mods(alt));

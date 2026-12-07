@@ -106,13 +106,9 @@ impl DxfVersion {
         }
     }
 
-    /// A version by id (`2018`, `R2018`, `r12`) or `$ACADVER` (`AC1032`), any case.
+    /// A version by id (`R12`, `R13`, `R14`, `2000` … `2018`), exactly.
     pub fn from_id(s: &str) -> Option<Self> {
-        let s = s.trim();
-        Self::ALL.into_iter().find(|v| {
-            let id = v.id();
-            s.eq_ignore_ascii_case(id) || s.eq_ignore_ascii_case(v.acadver()) || s.strip_prefix(['R', 'r']).is_some_and(|y| y == id)
-        })
+        Self::ALL.into_iter().find(|v| v.id() == s)
     }
 
     /// Objects carry handles and subclass markers; splines, hatches and images exist.

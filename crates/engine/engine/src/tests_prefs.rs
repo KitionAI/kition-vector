@@ -418,7 +418,7 @@ fn move_locked_and_hidden_artwork_with_artboard() {
         s.execute(cmd, &json!({})).unwrap();
     }
     let moved = |s: &mut Session| {
-        s.execute("artboard.move", &json!({"index": 0, "dx": 30, "dy": 0, "moveArt": true})).unwrap();
+        s.execute("artboard.move", &json!({"id": "artboard:1", "dx": 30, "dy": 0, "moveArt": true})).unwrap();
         let xs = [free, locked, hidden].map(|id| top_left(s, id).0);
         s.execute("edit.undo", &json!({})).unwrap();
         xs

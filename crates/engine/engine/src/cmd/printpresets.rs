@@ -148,7 +148,9 @@ fn save(s: &mut Session, p: &Value) -> Result<Value> {
     let saved = at.and_then(|i| s.prefs.print_presets.get(i)).cloned();
     // A saved preset changes from its own settings unless `preset` says where to start.
     let base = match str_param(p, "preset") {
-        Some(b) => s.print_preset_settings(b).ok_or_else(|| bad(C, format!("no print preset named `{b}` (see print.presets.list)")))?,
+        Some(b) => s.print_preset_settings(b).ok_or_else(|| {
+            bad(C, format!("no print preset named `{b}`: the presets are {}", listed(s.print_presets().iter().map(|q| q.name.as_str()))))
+        })?,
         None => saved.as_ref().map(|old| old.settings.clone()).unwrap_or_default(),
     };
     let base = serde_json::to_value(base).map_err(|e| EngineError::Other(e.to_string()))?;
@@ -173,7 +175,12 @@ fn delete(s: &mut Session, p: &Value) -> Result<Value> {
     if is_default(name) {
         return Err(bad(C, format!("{DEFAULT_PRESET} is protected and stays")));
     }
-    let i = s.print_saved_index(name).ok_or_else(|| bad(C, format!("no saved print preset named `{name}`")))?;
+    let i = s.print_saved_index(name).ok_or_else(|| {
+        bad(
+            C,
+            format!("no saved print preset named `{name}`: the saved presets are {}", listed(s.prefs.print_presets.iter().map(|q| q.name.as_str()))),
+        )
+    })?;
     Ok(json!({ "deleted": s.prefs.print_presets.remove(i).name }))
 }
 
@@ -183,7 +190,9 @@ fn export(s: &mut Session, p: &Value) -> Result<Value> {
         Some(names) => {
             let find = |n: &Value| {
                 let n = n.as_str().unwrap_or_default();
-                let settings = s.print_preset_settings(n).ok_or_else(|| bad(C, format!("no print preset named `{n}`")))?;
+                let settings = s.print_preset_settings(n).ok_or_else(|| {
+                    bad(C, format!("no print preset named `{n}`: the presets are {}", listed(s.print_presets().iter().map(|q| q.name.as_str()))))
+                })?;
                 let name = s.print_saved_index(n).and_then(|i| s.prefs.print_presets.get(i)).map_or(DEFAULT_PRESET.to_string(), |q| q.name.clone());
                 Ok(PrintPreset { name, settings })
             };

@@ -370,7 +370,7 @@ fn pressure_maps_to_size_along_the_stroke() {
     assert!(near(half_width(&out, 0.5, 1.5), 3.0, 0.1), "{}", half_width(&out, 0.5, 1.5));
     assert!(near(half_width(&out, 98.5, 99.5), 7.0, 0.1), "{}", half_width(&out, 98.5, 99.5));
     assert!(near(half_width(&out, 49.5, 50.5), 5.0, 0.1), "{}", half_width(&out, 49.5, 50.5));
-    // The stroke weight scales it.
+    // The stroke width scales it.
     let heavy = StrokeLayer { width: 2.0, ..light_to_heavy };
     let out = stroke_pieces(&b, &line(0.0, 0.0, 100.0, 0.0), &heavy);
     assert!(near(half_width(&out, 98.5, 99.5), 14.0, 0.2));

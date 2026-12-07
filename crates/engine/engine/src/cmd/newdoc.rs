@@ -523,6 +523,18 @@ pub fn category(s: &Session, name: &str) -> Option<Vec<DocSettings>> {
 }
 
 /// A preset by name (any case): a saved one first, then the built-in ones.
+/// Every preset name `find` takes: the saved ones, then the built-in ones of each category (each
+/// name once).
+fn preset_names(s: &Session) -> Vec<String> {
+    let mut names: Vec<String> = s.prefs.new_doc_presets.iter().map(|p| p.name.clone()).collect();
+    for p in CATEGORIES.iter().flat_map(|c| builtin(c, s.default_units())) {
+        if !names.iter().any(|n| n.eq_ignore_ascii_case(&p.name)) {
+            names.push(p.name);
+        }
+    }
+    names
+}
+
 pub fn find(s: &Session, name: &str) -> Option<DocSettings> {
     let name = name.trim();
     s.prefs
@@ -547,7 +559,7 @@ const RECENT: usize = 12;
 pub(crate) fn file_new(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "file.new";
     let base = match str_param(p, "preset") {
-        Some(name) => find(s, name).ok_or_else(|| bad(C, format!("no preset called `{name}` (see file.newPresets)")))?,
+        Some(name) => find(s, name).ok_or_else(|| bad(C, format!("no preset called `{name}`: the presets are {}", listed(preset_names(s)))))?,
         None => s.default_settings(),
     };
     // A preset keeps its name in Recent unless its size changed (turning it doesn't count).
@@ -606,7 +618,7 @@ fn save(s: &mut Session, p: &Value) -> Result<Value> {
         .filter(|n| !n.is_empty() && n.chars().count() <= 64)
         .ok_or_else(|| bad(C, "give the preset a name (1–64 characters)"))?;
     let base = match str_param(p, "preset") {
-        Some(from) => find(s, from).ok_or_else(|| bad(C, format!("no preset called `{from}` (see file.newPresets)")))?,
+        Some(from) => find(s, from).ok_or_else(|| bad(C, format!("no preset called `{from}`: the presets are {}", listed(preset_names(s)))))?,
         None => s.default_settings(),
     };
     let mut preset = base.with_params(p, C)?;
@@ -623,6 +635,9 @@ fn delete(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "file.newPresets.delete";
     let name = str_param(p, "name").unwrap_or("").trim();
     let saved = &mut s.prefs.new_doc_presets;
-    let i = saved.iter().position(|q| q.name.eq_ignore_ascii_case(name)).ok_or_else(|| bad(C, format!("no saved preset called `{name}`")))?;
+    let i = saved
+        .iter()
+        .position(|q| q.name.eq_ignore_ascii_case(name))
+        .ok_or_else(|| bad(C, format!("no saved preset called `{name}`: the saved presets are {}", listed(saved.iter().map(|q| q.name.as_str())))))?;
     Ok(json!({ "deleted": saved.remove(i).name }))
 }
