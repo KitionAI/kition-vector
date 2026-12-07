@@ -19,7 +19,7 @@ pub fn specs() -> Vec<CommandSpec> {
         "Document Setup",
         [],
         None,
-        "{units?: \"points\"|\"inches\"|\"millimeters\"|… (the display units, as file.setUnits), bleed?: px (all sides)|[top, bottom, left, right]|{top?, bottom?, left?, right?} (0–96 px), outlineImages?: bool (show images in Outline mode), highlightSubstitutedFonts?: bool, highlightSubstitutedGlyphs?: bool, gridSize?: \"small\"|\"medium\"|\"large\", gridColors?: \"light\"|\"medium\"|\"dark\"|\"red\"|\"orange\"|\"green\"|\"blue\"|\"purple\"|[kdm.Color, kdm.Color] (transparency grid: a preset or two colours of its own; the first is also the paper colour), simulatePaper?: bool, flattenerPreset?: \"High Resolution\"|\"Medium Resolution\"|\"Low Resolution\"|a saved preset (flattener.presets.list), discardWhiteOverprint?: bool, language?: \"English: USA\"|\"German\"|\"French\"|… (also picks its quotes), quotes?: {double?: \"“”\", single?: \"‘’\"} (beside a language: only if they differ from the current ones), typographersQuotes?: bool (typed straight quotes become the document's quotes), superscript?: {size?: ratio, position?: ratio}, subscript?: {size?: ratio, position?: ratio}, smallCapsSize?: ratio (of the type size), exportText?: \"editable\"|\"appearance\" (SVG text as text or as outlines), backgroundContents?: \"transparent\"|\"white\" (white: raster exports are white behind the art)} change the document setup in one undo step; no params → the current setup",
+        "{units?: \"points\"|\"inches\"|\"millimeters\"|… (the display units, as file.setUnits), bleed?: px (all sides)|[top, bottom, left, right]|{top?, bottom?, left?, right?} (0–96 px), outlineImages?: bool (show images in Outline mode), highlightSubstitutedFonts?: bool, highlightSubstitutedGlyphs?: bool, gridSize?: \"small\"|\"medium\"|\"large\", gridColors?: \"light\"|\"medium\"|\"dark\"|\"red\"|\"orange\"|\"green\"|\"blue\"|\"purple\"|[kdm.Color, kdm.Color] (transparency grid: a preset or two colours of its own; the first is also the paper colour), simulatePaper?: bool, flattenerPreset?: \"high\"|\"medium\"|\"low\"|a saved preset (flattener.presets.list), discardWhiteOverprint?: bool, language?: a BCP 47 tag \"en-US\"|\"en-GB\"|\"de-DE\"|\"de-CH\"|\"fr-FR\"|\"ja-JP\"|… (also picks its quotes), quotes?: {double?: \"“”\", single?: \"‘’\"} (beside a language: only if they differ from the current ones), typographersQuotes?: bool (typed straight quotes become the document's quotes), superscript?: {size?: ratio, position?: ratio}, subscript?: {size?: ratio, position?: ratio}, smallCapsSize?: ratio (of the type size), exportText?: \"editable\"|\"appearance\" (SVG text as text or as outlines), backgroundContents?: \"transparent\"|\"white\" (white: raster exports are white behind the art)} change the document setup in one undo step; no params → the current setup",
         has_doc,
         setup
     )]
@@ -126,7 +126,7 @@ fn apply(s: &mut DocSetup, units: &mut kition_vector_doc::Unit, k: &str, v: &Val
         "discardWhiteOverprint" => s.discard_white_overprint = flag(k, v)?,
         "language" => {
             let l = v.as_str().unwrap_or("");
-            let (name, quotes) = LANGUAGES.iter().find(|(n, _)| n.eq_ignore_ascii_case(l)).ok_or_else(|| {
+            let (name, quotes) = LANGUAGES.iter().find(|(n, _)| *n == l).ok_or_else(|| {
                 bad(C, format!("unknown language `{l}` (one of {})", LANGUAGES.iter().map(|(n, _)| *n).collect::<Vec<_>>().join(", ")))
             })?;
             s.language = name.to_string();
@@ -144,23 +144,14 @@ fn apply(s: &mut DocSetup, units: &mut kition_vector_doc::Unit, k: &str, v: &Val
     Ok(())
 }
 
-/// A built-in flattener preset (by name or id) or a saved one, stored by its display name (None:
-/// the default preset).
+/// A built-in flattener preset (by id, exactly) or a saved one (by name, any case), stored by its id
+/// or saved name (None: the default preset).
 fn flattener_preset(v: &Value, saved: &[FlattenerPreset]) -> Result<Option<String>> {
     let name = v.as_str().unwrap_or("").trim();
-    let builtin = FlattenOptions::PRESETS
-        .into_iter()
-        .filter_map(|id| Some((id, FlattenOptions::preset_label(id)?)))
-        .find(|(id, label)| id.eq_ignore_ascii_case(name) || label.eq_ignore_ascii_case(name))
-        .map(|(_, label)| label);
-    let found = builtin.or_else(|| saved.iter().map(|p| p.name.as_str()).find(|n| n.eq_ignore_ascii_case(name))).ok_or_else(|| {
-        bad(
-            C,
-            format!(
-                "unknown flattenerPreset `{name}` (High Resolution, Medium Resolution, Low Resolution or a saved one: see flattener.presets.list)"
-            ),
-        )
-    })?;
+    let builtin = FlattenOptions::PRESETS.into_iter().find(|id| *id == name);
+    let found = builtin
+        .or_else(|| saved.iter().map(|p| p.name.as_str()).find(|n| n.eq_ignore_ascii_case(name)))
+        .ok_or_else(|| bad(C, format!("unknown flattenerPreset `{name}` (high, medium, low or a saved one: see flattener.presets.list)")))?;
     Ok((found != DEFAULT_FLATTENER).then(|| found.to_string()))
 }
 

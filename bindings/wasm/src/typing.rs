@@ -10,7 +10,7 @@ use serde_json::{Map, Value, json};
 
 /// A key the page gives the Type tool that is a request, not a key: `Type:` and a JSON object
 /// (`{"preedit": {text, from?, to?}}`, `{"resetClicks": true}`, `{"copy": true}`,
-/// `{"newType": {font?, style?, size?}}`).
+/// `{"newType": {fontFamily?, fontStyle?, fontSize?}}`).
 pub const REQUEST: &str = "Type:";
 
 /// The Type tools (the tool the options of new type live in is `type`; the others share them).
@@ -24,7 +24,7 @@ pub struct Editing {
     pub object: Option<(NodeId, usize, usize, bool)>,
     /// The caret line, or the start of the clause an input method converts (points).
     pub caret: Option<(Point, Point)>,
-    /// What new type is set in: `{font, style, size}`, each null for the engine's default.
+    /// What new type is set in: `{fontFamily, fontStyle, fontSize}`, each null for the engine's default.
     pub new_type: Value,
 }
 
@@ -36,7 +36,7 @@ pub fn editing(session: &mut Session, view: kition_vector_engine::ViewInfo) -> E
     let object = id.map(|id| (id, offset("start"), offset("end"), options.get("composing").and_then(Value::as_bool).unwrap_or(false)));
     let caret = if object.is_some() { session.tool_ime_caret(view) } else { None };
     let new_options = if options.get("newFont").is_some() { options } else { session.tool_options_of(TYPE_TOOL) };
-    let new_type = json!({ "font": new_options["newFont"], "style": new_options["newStyle"], "size": new_options["newSize"] });
+    let new_type = json!({ "fontFamily": new_options["newFont"], "fontStyle": new_options["newStyle"], "fontSize": new_options["newSize"] });
     Editing { object, caret, new_type }
 }
 
@@ -143,21 +143,22 @@ fn common(rows: impl Iterator<Item = Map<String, Value>>) -> Value {
     Value::Object(all)
 }
 
-/// A character style as the Character panel names its fields (`text.setRangeStyle`'s parameters);
-/// its fill and stroke are the stored paints.
+/// A character style as `text.setRangeStyle` names and takes its fields, which are also the stored
+/// ones: the scales are ratios, the rotation is degrees from x+ toward y+, fill and stroke are the
+/// stored paints.
 fn character(style: &CharStyle) -> Map<String, Value> {
     let auto = |value: Option<f64>| value.map_or(json!("auto"), |v| json!(v));
     let json = json!({
-        "font": style.font_family,
-        "style": style.font_style,
-        "size": style.size,
+        "fontFamily": style.font_family,
+        "fontStyle": style.font_style,
+        "fontSize": style.size,
         "leading": auto(style.leading),
         "tracking": style.tracking,
         "kerning": auto(style.kerning),
         "baselineShift": style.baseline_shift,
-        "hScale": style.h_scale,
-        "vScale": style.v_scale,
-        "rotation": style.rotation,
+        "hScale": style.h_scale / 100.0,
+        "vScale": style.v_scale / 100.0,
+        "rotation": 0.0 - style.rotation,
         "fill": style.fill,
         "stroke": style.stroke,
         "strokeWidth": style.stroke_width,
@@ -222,7 +223,7 @@ pub fn request(session: &mut Session, body: &str, view: kition_vector_engine::Vi
     }
     if let Some(new_type) = request.get("newType").and_then(Value::as_object) {
         let mut values = Map::new();
-        for (key, option) in [("font", "newFont"), ("style", "newStyle"), ("size", "newSize")] {
+        for (key, option) in [("fontFamily", "newFont"), ("fontStyle", "newStyle"), ("fontSize", "newSize")] {
             if let Some(value) = new_type.get(key) {
                 values.insert(option.into(), value.clone());
             }

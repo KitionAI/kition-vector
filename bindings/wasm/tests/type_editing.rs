@@ -55,21 +55,21 @@ fn inspect_reports_the_type_edited_and_its_attributes() {
     let shown = typing(&doc);
     assert_eq!(shown["editing"], Value::Null);
     assert_eq!(shown["caret"], Value::Null);
-    assert_eq!(shown["character"]["size"], json!(24.0));
+    assert_eq!(shown["character"]["fontSize"], json!(24.0));
     assert_eq!(shown["paragraph"]["justify"], "auto");
     // "world" at 36: the object's sizes differ (null, named in `mixed`).
     run(&mut doc, "text.setRangeStyle", json!({ "id": id, "start": 6, "end": 11, "fontSize": 36 }));
     let shown = typing(&doc);
-    assert_eq!(shown["character"]["size"], Value::Null, "{shown}");
-    assert!(shown["character"]["mixed"].as_array().unwrap().contains(&json!("size")), "{shown}");
+    assert_eq!(shown["character"]["fontSize"], Value::Null, "{shown}");
+    assert!(shown["character"]["mixed"].as_array().unwrap().contains(&json!("fontSize")), "{shown}");
     // Nothing selected: no attributes, and new type's defaults are the engine's (null).
     run(&mut doc, "edit.deselectAll", json!({}));
     let shown = typing(&doc);
     assert_eq!(shown["character"], Value::Null);
-    assert_eq!(shown["newType"], json!({ "font": null, "style": null, "size": null }));
+    assert_eq!(shown["newType"], json!({ "fontFamily": null, "fontStyle": null, "fontSize": null }));
     // New type's size, set with nothing selected, whichever tool is chosen.
-    request(&mut doc, json!({ "newType": { "size": 30 } }));
-    assert_eq!(typing(&doc)["newType"]["size"], json!(30.0));
+    request(&mut doc, json!({ "newType": { "fontSize": 30 } }));
+    assert_eq!(typing(&doc)["newType"]["fontSize"], json!(30.0));
 }
 
 #[test]

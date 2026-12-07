@@ -141,7 +141,7 @@ fn document_open_takes_the_dxf_options() {
     assert_eq!(layer_names(&s), ["Layer 1"]);
     let board = s.doc().unwrap().doc.artboards[0].rect;
     assert_eq!((board.width(), board.height()), (1056.0, 816.0), "fitted to a landscape letter page");
-    open(&mut s, &plan(), json!({"dxf": {"unit": "cm", "scale": 1}})).unwrap();
+    open(&mut s, &plan(), json!({"dxf": {"unit": "centimeters", "scale": 1}})).unwrap();
     let board = s.doc().unwrap().doc.artboards[0].rect;
     assert!((board.width() - 200.0 * MM * 10.0).abs() < 1e-6, "1 cm = 1 unit: {board:?}");
     open(&mut s, &plan(), json!({"dxf": {"layout": "Layout1"}})).unwrap();
@@ -220,7 +220,7 @@ fn file_place_puts_a_drawing_in_as_one_group() {
     let (_, b) = placed(&mut s, json!({"fit": true}));
     assert!((b.width() - 600.0).abs() < 1.0 && (b.center().y - 200.0).abs() < 0.5, "{b:?}");
     // Not centred: the drawing's origin on the artboard's bottom-left corner.
-    let (_, b) = placed(&mut s, json!({"center": false, "unit": "pt", "scale": 1}));
+    let (_, b) = placed(&mut s, json!({"center": false, "unit": "points", "scale": 1}));
     assert!((b.x0 - 0.0).abs() < 0.5 && (b.y1 - 400.0).abs() < 0.5, "{b:?}");
 }
 
@@ -230,9 +230,9 @@ fn a_drawing_export_writes_opens_again() {
     s.execute("paint.setFill", &json!({"none": true})).unwrap();
     s.execute("shape.rectangle", &json!({"x": 100, "y": 100, "width": 200, "height": 100})).unwrap();
     s.execute("shape.ellipse", &json!({"x": 350, "y": 100, "width": 100, "height": 100})).unwrap();
-    let r = s.execute("file.export", &json!({"format": "dxf", "unit": "pt"})).unwrap();
+    let r = s.execute("file.export", &json!({"format": "dxf", "unit": "points"})).unwrap();
     let bytes = kition_vector_format::base64_decode(r["dataBase64"].as_str().unwrap()).unwrap();
-    let r = open(&mut s, &bytes, json!({"dxf": {"unit": "pt", "scale": 1, "center": false}})).unwrap();
+    let r = open(&mut s, &bytes, json!({"dxf": {"unit": "points", "scale": 1, "center": false}})).unwrap();
     assert_eq!(r["format"], "dxf");
     let all: Vec<Rect> = leaves(&s).iter().filter_map(|n| n.geometric_bounds()).collect();
     assert_eq!(all.len(), 2, "{all:?}");

@@ -36,7 +36,7 @@ impl GridSize {
         }
     }
     pub fn parse(s: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|g| g.id().eq_ignore_ascii_case(s))
+        Self::ALL.into_iter().find(|g| g.id() == s)
     }
     /// Edge of one grid cell in screen points (the grid does not scale with the zoom).
     pub fn cell(self) -> f32 {
@@ -154,7 +154,7 @@ impl ExportText {
         }
     }
     pub fn parse(s: &str) -> Option<Self> {
-        [ExportText::Editable, ExportText::Appearance].into_iter().find(|e| e.id().eq_ignore_ascii_case(s))
+        [ExportText::Editable, ExportText::Appearance].into_iter().find(|e| e.id() == s)
     }
 }
 
@@ -207,36 +207,36 @@ impl Quotes {
     }
 }
 
-/// Document languages and the quote characters each uses (choosing a language in Document Setup
-/// also picks its quotes).
+/// Document languages, as BCP 47 tags (`en-US`, `de-CH`), and the quote characters each uses
+/// (choosing a language in Document Setup also picks its quotes).
 pub const LANGUAGES: &[(&str, Quotes)] = &[
-    ("English: USA", Quotes::ENGLISH),
-    ("English: UK", Quotes { double: ['“', '”'], single: ['‘', '’'] }),
-    ("German", Quotes { double: ['„', '“'], single: ['‚', '‘'] }),
-    ("German: Swiss", Quotes { double: ['«', '»'], single: ['‹', '›'] }),
-    ("French", Quotes { double: ['«', '»'], single: ['‹', '›'] }),
-    ("Italian", Quotes { double: ['«', '»'], single: ['‘', '’'] }),
-    ("Spanish", Quotes { double: ['«', '»'], single: ['‘', '’'] }),
-    ("Portuguese", Quotes { double: ['«', '»'], single: ['‘', '’'] }),
-    ("Dutch", Quotes { double: ['“', '”'], single: ['‘', '’'] }),
-    ("Danish", Quotes { double: ['»', '«'], single: ['›', '‹'] }),
-    ("Swedish", Quotes { double: ['”', '”'], single: ['’', '’'] }),
-    ("Finnish", Quotes { double: ['”', '”'], single: ['’', '’'] }),
-    ("Norwegian", Quotes { double: ['«', '»'], single: ['‘', '’'] }),
-    ("Polish", Quotes { double: ['„', '”'], single: ['‚', '’'] }),
-    ("Czech", Quotes { double: ['„', '“'], single: ['‚', '‘'] }),
-    ("Russian", Quotes { double: ['«', '»'], single: ['„', '“'] }),
-    ("Japanese", Quotes { double: ['「', '」'], single: ['『', '』'] }),
-    ("Chinese", Quotes { double: ['“', '”'], single: ['‘', '’'] }),
+    ("en-US", Quotes::ENGLISH),
+    ("en-GB", Quotes { double: ['“', '”'], single: ['‘', '’'] }),
+    ("de-DE", Quotes { double: ['„', '“'], single: ['‚', '‘'] }),
+    ("de-CH", Quotes { double: ['«', '»'], single: ['‹', '›'] }),
+    ("fr-FR", Quotes { double: ['«', '»'], single: ['‹', '›'] }),
+    ("it-IT", Quotes { double: ['«', '»'], single: ['‘', '’'] }),
+    ("es-ES", Quotes { double: ['«', '»'], single: ['‘', '’'] }),
+    ("pt-PT", Quotes { double: ['«', '»'], single: ['‘', '’'] }),
+    ("nl-NL", Quotes { double: ['“', '”'], single: ['‘', '’'] }),
+    ("da-DK", Quotes { double: ['»', '«'], single: ['›', '‹'] }),
+    ("sv-SE", Quotes { double: ['”', '”'], single: ['’', '’'] }),
+    ("fi-FI", Quotes { double: ['”', '”'], single: ['’', '’'] }),
+    ("nb-NO", Quotes { double: ['«', '»'], single: ['‘', '’'] }),
+    ("pl-PL", Quotes { double: ['„', '”'], single: ['‚', '’'] }),
+    ("cs-CZ", Quotes { double: ['„', '“'], single: ['‚', '‘'] }),
+    ("ru-RU", Quotes { double: ['«', '»'], single: ['„', '“'] }),
+    ("ja-JP", Quotes { double: ['「', '」'], single: ['『', '』'] }),
+    ("zh-CN", Quotes { double: ['“', '”'], single: ['‘', '’'] }),
 ];
 
-/// The quotes of a [`LANGUAGES`] entry (case-insensitive).
+/// The quotes of the [`LANGUAGES`] entry tagged `language` (exactly, `de-DE`).
 pub fn language_quotes(language: &str) -> Option<Quotes> {
-    LANGUAGES.iter().find(|(l, _)| l.eq_ignore_ascii_case(language)).map(|(_, q)| *q)
+    LANGUAGES.iter().find(|(l, _)| *l == language).map(|(_, q)| *q)
 }
 
 /// The transparency flattener preset Document Setup uses unless another is chosen.
-pub const DEFAULT_FLATTENER: &str = "Medium Resolution";
+pub const DEFAULT_FLATTENER: &str = "medium";
 
 /// Background Contents (New Document): what shows behind the art on the artboards, and what
 /// raster exports put there.
@@ -258,7 +258,7 @@ impl Background {
         }
     }
     pub fn parse(s: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|b| b.id().eq_ignore_ascii_case(s))
+        Self::ALL.into_iter().find(|b| b.id() == s)
     }
 }
 
@@ -289,7 +289,7 @@ pub struct DocSetup {
     pub flattener_preset: Option<String>,
     /// Discard White Overprint in Output.
     pub discard_white_overprint: bool,
-    /// Document language (one of [`LANGUAGES`]).
+    /// Document language, a BCP 47 tag (one of [`LANGUAGES`]).
     pub language: String,
     pub quotes: Quotes,
     /// Use Typographer's Quotes: typed straight quotes become [`DocSetup::quotes`].
@@ -354,7 +354,7 @@ mod tests {
     fn quotes_open_and_close_by_context() {
         let mut prev = None;
         assert_eq!(Quotes::ENGLISH.apply("\"Hi,\" it's 'x'", &mut prev), "“Hi,” it’s ‘x’");
-        let german = language_quotes("german").unwrap();
+        let german = language_quotes("de-DE").unwrap();
         let mut prev = Some('(');
         assert_eq!(german.apply("\"a\"", &mut prev), "„a“");
         assert_eq!(prev, Some('“'));
@@ -376,9 +376,11 @@ mod tests {
     fn presets_and_defaults() {
         let d = DocSetup::default();
         assert_eq!(d.grid_colors, GridColors::Preset(GridColorPreset::Light));
-        assert_eq!(d.flattener(), "Medium Resolution");
-        assert_eq!(Background::parse("WHITE"), Some(Background::White));
-        assert_eq!(GridSize::parse("LARGE"), Some(GridSize::Large));
+        assert_eq!(d.flattener(), "medium");
+        assert_eq!(Background::parse("white"), Some(Background::White));
+        assert_eq!(GridSize::parse("large"), Some(GridSize::Large));
+        // Only the exact words.
+        assert_eq!((Background::parse("WHITE"), GridSize::parse("LARGE"), ExportText::parse("Appearance")), (None, None, None));
         assert_eq!(ExportText::parse("appearance"), Some(ExportText::Appearance));
         // A partial setup fills in the rest.
         let s: DocSetup = serde_json::from_str(r#"{"bleed":[1,2,3,4]}"#).unwrap();

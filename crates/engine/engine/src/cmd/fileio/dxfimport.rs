@@ -16,7 +16,7 @@ pub fn specs() -> Vec<CommandSpec> {
         "DXF Info",
         [],
         None,
-        "{path} or {name?, dataBase64} what a DXF drawing holds → {version (2018, R12…), units (its drawing unit: Millimeters, Inches, Unitless…), layouts: [\"Model\", paper layouts…], layers: [name…], unit, scale (the default ratio: 1 unit = scale drawing units, the drawing at 1:1)}; a binary DXF or a DWG answers an error saying to save it as ASCII DXF",
+        "{path} or {name?, dataBase64} what a DXF drawing holds → {version (2018, R12…), units (its drawing unit: millimeters, inches, unitless…), layouts: [\"Model\", paper layouts…], layers: [name…], unit, scale (the default ratio: 1 unit = scale drawing units, the drawing at 1:1)}; a binary DXF or a DWG answers an error saying to save it as ASCII DXF",
         always,
         dxf_info
     )]
@@ -46,7 +46,9 @@ pub(super) fn options(cmd: &str, p: Option<&Value>) -> Result<ImportOptions> {
     let q = Params::deserialize(p).map_err(|e| bad(cmd, format!("dxf: {e}")))?;
     let unit = match q.unit.as_deref() {
         None => None,
-        Some(u) => Some(Unit::named(u).ok_or_else(|| bad(cmd, format!("dxf unit `{u}`: a unit such as mm, cm, in or pt")))?),
+        Some(u) => Some(
+            Unit::from_key(u).ok_or_else(|| bad(cmd, format!("dxf unit `{u}`: a unit key such as millimeters, centimeters, inches or points")))?,
+        ),
     };
     if let Some(s) = q.scale
         && !(s.is_finite() && kition_vector_cad::SCALE_RANGE.contains(&s))

@@ -527,8 +527,8 @@ struct Meta {
     path: Option<String>,
     /// The format Save writes for it ([`SAVE_FORMATS`]).
     format: String,
-    /// When the copy was written (Unix seconds; none without a clock).
-    saved: Option<i64>,
+    /// When the copy was written, an ISO 8601 UTC date (none without a clock).
+    saved: Option<String>,
     /// The file it was read from when that import left things out of the document, and what
     /// (see [`crate::DocState::import_losses`]): a restored copy still refuses to replace it.
     imported_from: Option<String>,
@@ -638,7 +638,7 @@ pub fn jobs(s: &mut Session, store: &Arc<dyn RecoveryStore>) -> Result<(Vec<Reco
         copies_in(&store.list().map_err(EngineError::Other)?).into_iter().filter(|(a, _)| *a == area).map(|(_, f)| f).collect();
     taken.extend(s.documents().iter().filter_map(|d| d.recovery.as_ref()).map(|c| c.file.clone()));
     let native = fileio::format("kvector").ok_or_else(|| EngineError::Other("no native format".into()))?;
-    let saved = store.now();
+    let saved = store.now().map(kition_vector_doc::metadata::iso8601);
     let mut out = vec![];
     for st in s.documents().iter().filter(|st| skip_reason(s, st).is_none()) {
         let title = st.title();
@@ -665,7 +665,7 @@ pub fn jobs(s: &mut Session, store: &Arc<dyn RecoveryStore>) -> Result<(Vec<Reco
             title: title.clone(),
             path: st.path.clone(),
             format: st.format.to_string(),
-            saved,
+            saved: saved.clone(),
             imported_from: st.imported_from.clone(),
             import_losses: st.import_losses.clone(),
         };
@@ -916,7 +916,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Recovery Data",
             [],
             None,
-            "{} the recovery copies in the store → {copies: [{file (\"<area>/<name>\"), title, path (the document's file, if it had one), format, saved (Unix seconds or null), open (the copy of a document open here), running (kept by another Kition Vector that is running)}], location}; copies neither open nor running were left behind by a crash",
+            "{} the recovery copies in the store → {copies: [{file (\"<area>/<name>\"), title, path (the document's file, if it had one), format, saved (an ISO 8601 UTC date such as \"2026-10-05T14:03:00Z\", or null), open (the copy of a document open here), running (kept by another Kition Vector that is running)}], location}; copies neither open nor running were left behind by a crash",
             has_store,
             list
         ),

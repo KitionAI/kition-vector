@@ -115,7 +115,7 @@ fn width_tool_gesture_is_one_undo_step() {
 // ---------- liquify ----------
 
 fn warp_params() -> serde_json::Value {
-    json!({"tool": "warp", "points": [[300, 150], [340, 150], [380, 150]], "diameter": 100, "intensity": 100})
+    json!({"tool": "warp", "points": [[300, 150], [340, 150], [380, 150]], "diameter": 100, "intensity": 1})
 }
 
 #[test]

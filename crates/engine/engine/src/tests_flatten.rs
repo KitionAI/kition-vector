@@ -249,7 +249,7 @@ fn balance_trades_vector_regions_for_an_image() {
         (s, a, b)
     };
     let (mut s, a, b) = setup();
-    assert_eq!(flatten(&mut s, json!({"ids": [a, b], "balance": 100})).1, 3);
+    assert_eq!(flatten(&mut s, json!({"ids": [a, b], "balance": 1})).1, 3);
     let (mut s, a, b) = setup();
     let before = picture(&s);
     let (ids, vector, rasterized) = flatten(&mut s, json!({"ids": [a, b], "balance": 0, "clipComplexRegions": true, "lineArtPpi": 192}));
@@ -268,7 +268,7 @@ fn balance_trades_vector_regions_for_an_image() {
     assert!(changed(&before, &picture(&s)) < 0.02);
     // In between, a group splitting into more regions than the balance allows is rasterized.
     let (mut s, a, b) = setup();
-    assert_eq!(flatten(&mut s, json!({"ids": [a, b], "balance": 5})).2, 1);
+    assert_eq!(flatten(&mut s, json!({"ids": [a, b], "balance": 0.05})).2, 1);
 }
 
 #[test]
@@ -382,13 +382,13 @@ fn single_paints_keep_their_colour_and_overprint() {
 fn options_come_from_presets_and_params() {
     let _settings = settings_lock();
     use crate::cmd::FlattenOptions;
-    let high = FlattenOptions::preset("High Resolution").unwrap();
-    assert_eq!((high.balance, high.line_art_ppi, high.clip_complex_regions), (100.0, 1200.0, true));
+    let high = FlattenOptions::preset("high").unwrap();
+    assert_eq!((high.balance, high.line_art_ppi, high.clip_complex_regions), (1.0, 1200.0, true));
     assert_eq!(FlattenOptions::default(), FlattenOptions::preset("medium").unwrap());
     assert_ne!(FlattenOptions::preset("low"), FlattenOptions::preset("medium"));
-    let o = FlattenOptions::from_params(&json!({"preset": "low", "balance": 40, "options": {"antiAlias": false}})).unwrap();
-    assert_eq!((o.balance, o.gradient_ppi, o.anti_alias), (40.0, 150.0, false));
-    for bad in [json!({"preset": "ultra"}), json!({"balance": 120}), json!({"lineArtPpi": 0}), json!({"balance": "lots"})] {
+    let o = FlattenOptions::from_params(&json!({"preset": "low", "balance": 0.4, "options": {"antiAlias": false}})).unwrap();
+    assert_eq!((o.balance, o.gradient_ppi, o.anti_alias), (0.4, 150.0, false));
+    for bad in [json!({"preset": "ultra"}), json!({"balance": 1.2}), json!({"lineArtPpi": 0}), json!({"balance": "lots"})] {
         assert!(FlattenOptions::from_params(&bad).is_err(), "{bad}");
     }
     let mut s = session();

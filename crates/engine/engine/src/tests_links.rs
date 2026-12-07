@@ -272,16 +272,16 @@ fn a_modified_link_follows_the_update_links_preference() {
 }
 
 #[test]
-fn links_from_older_files_load_and_keep_their_pixels() {
+fn links_that_know_only_their_path_load_and_keep_their_pixels() {
     let dir = Folder::new("legacy");
     let pic = dir.file("photo.png");
     let bytes = png(600, 300, RED);
     write(&pic, &bytes);
     let mut s = session();
     s.execute("file.place", &json!({"path": pic, "at": [200, 150], "link": false})).unwrap();
-    // As older versions saved a link: the path alone, the pixels embedded.
+    // A link that knows only its path, the pixels embedded.
     let legacy = kdm_model::file::rewrite(&kdm_model::file::save(&s.doc().unwrap().doc), |v| {
-        v["layers"][0]["kind"]["children"][0]["kind"]["link"] = json!(pic);
+        v["layers"][0]["kind"]["children"][0]["kind"]["link"] = json!({"path": pic});
     })
     .unwrap();
     let doc_path = dir.file("old.kvector");

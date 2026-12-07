@@ -67,7 +67,7 @@ fn export_writes_dxf_of_the_chosen_version() {
     }
     // A number reads as a version too.
     assert_eq!(header(&text(&s.execute("file.export", &json!({"format": "dxf", "version": 2007})).unwrap()), "$ACADVER").as_deref(), Some("AC1021"));
-    let ser = s.execute("file.export", &json!({"format": "dxf", "unit": "in"})).unwrap();
+    let ser = s.execute("file.export", &json!({"format": "dxf", "unit": "inches"})).unwrap();
     assert_eq!(header(&text(&ser), "$INSUNITS").as_deref(), Some("1"));
 }
 
@@ -85,7 +85,7 @@ fn use_artboards_writes_one_drawing_per_artboard() {
     assert!(r.get("files").is_none());
     assert_eq!(entities(&text(&r)), ["LWPOLYLINE", "HATCH"]);
     // Without artboards: the origin at the art's bounds.
-    let r = s.execute("file.export", &json!({"format": "dxf", "useArtboards": false, "unit": "pt"})).unwrap();
+    let r = s.execute("file.export", &json!({"format": "dxf", "useArtboards": false, "unit": "points"})).unwrap();
     let dxf = text(&r);
     assert_eq!(header(&dxf, "$LIMMIN").as_deref(), Some("0"));
     assert!(s.execute("file.export", &json!({"format": "dxf", "pages": "6"})).is_err());

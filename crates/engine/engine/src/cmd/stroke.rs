@@ -18,7 +18,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Stroke Options",
             ["Window", "Stroke"],
             None,
-            "{weight?: px, cap?: butt|round|square, join?: miter|round|bevel, miterLimit?, align?: center|inside|outside, dash?: [d,g,…]|null (a 0 dash with a round or projecting cap draws dots or squares; a new pattern keeps the current offset and alignment), dashOffset? (exact dashes only), alignDashes?: bool (true: dashes fitted to corners and path ends, every run between them holding whole periods with a dash centred on each corner and end; false, the default for a new pattern: exact lengths), startArrow?, endArrow?: arrow|arrowOpen|barbed|concave|doubleArrow|halfArrowLeft|halfArrowRight|chevron|feather|swallowtail|triangle|triangleOpen|triangleReverse|triangleBar|kite|leaf|drop|circle|circleOpen|halfCircle|oval|target|square|squareOpen|tag|tagOpen|diamond|diamondOpen|hexagon|hexagonOpen|star|cross|plus|bar|doubleBar|dotOnBar|slash|doubleSlash|bracket|fork|null (halfArrowLeft/Right: one barb, left or right of the direction the head points), arrowAlign?: \"extend\" (tip past the end point, default)|\"tip\" (tip on the end point; the stroke is shortened), profile?: \"uniform\"|\"lens\"|\"taperStart\"|\"taperEnd\"|\"pinch\"|\"teardrop\"|\"wave\"|a saved profile's name (stroke.widthProfile.list), row?: stroke row index|null (omitted: the Appearance panel's active item if it is a stroke, else the top stroke, created when missing), ids?} Without a stroke item, type takes weight, cap, join, miterLimit and the dash options as its characters' stroke (every run; text.setRangeStyle `strokeOptions` styles a range), and images and symbol instances (also in groups) are left alone. With nothing selected (and no ids) they set up the next object drawn (appearance.newArt; weight always does)",
+            "{weight?: px, cap?: butt|round|square, join?: miter|round|bevel, miterLimit?, align?: center|inside|outside, dash?: [d,g,…]|null (a 0 dash with a round or square cap draws dots or squares; a new pattern keeps the current offset and alignment), dashOffset? (exact dashes only), alignDashes?: bool (true: dashes fitted to corners and path ends, every run between them holding whole periods with a dash centred on each corner and end; false, the default for a new pattern: exact lengths), startArrow?, endArrow?: arrow|arrowOpen|barbed|concave|doubleArrow|halfArrowLeft|halfArrowRight|chevron|feather|swallowtail|triangle|triangleOpen|triangleReverse|triangleBar|kite|leaf|drop|circle|circleOpen|halfCircle|oval|target|square|squareOpen|tag|tagOpen|diamond|diamondOpen|hexagon|hexagonOpen|star|cross|plus|bar|doubleBar|dotOnBar|slash|doubleSlash|bracket|fork|null (halfArrowLeft/Right: one barb, left or right of the direction the head points), arrowAlign?: \"extend\" (tip past the end point, default)|\"tip\" (tip on the end point; the stroke is shortened), profile?: \"uniform\"|\"lens\"|\"taperStart\"|\"taperEnd\"|\"pinch\"|\"teardrop\"|\"wave\"|a saved profile's name (stroke.widthProfile.list), row?: stroke row index|null (omitted: the Appearance panel's active item if it is a stroke, else the top stroke, created when missing), ids?} Without a stroke item, type takes weight, cap, join, miterLimit and the dash options as its characters' stroke (every run; text.setRangeStyle `strokeOptions` styles a range), and images and symbol instances (also in groups) are left alone. With nothing selected (and no ids) they set up the next object drawn (appearance.newArt; weight always does)",
             has_doc,
             stroke_set
         ),
@@ -87,7 +87,6 @@ pub(crate) struct StrokeChange {
 /// The value param `key` names in `table` (see [`crate::inspect::CAPS`]); `None` when absent.
 fn named<T: Copy>(table: &[(T, &str)], p: &Value, key: &str, cmd: &str) -> Result<Option<T>> {
     let Some(s) = str_param(p, key) else { return Ok(None) };
-    let s = if key == "cap" && s == "projecting" { "square" } else { s };
     match table.iter().find(|(_, n)| *n == s) {
         Some((v, _)) => Ok(Some(*v)),
         None => Err(bad(cmd, format!("{key} must be {}, got {s}", table.iter().map(|(_, n)| *n).collect::<Vec<_>>().join("|")))),
@@ -184,7 +183,6 @@ fn stroke_set(s: &mut Session, p: &Value) -> Result<Value> {
         match p.get(k) {
             None => Ok(None),
             Some(Value::Null) => Ok(Some(None)),
-            Some(Value::String(n)) if n == "none" => Ok(Some(None)),
             Some(v) => serde_json::from_value::<Arrowhead>(v.clone()).map(|a| Some(Some(a))).map_err(|_| bad(C, format!("unknown arrowhead {v}"))),
         }
     };

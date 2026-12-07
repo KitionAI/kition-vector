@@ -104,10 +104,10 @@ async fn both_kept(what: &str, theirs: (&str, Value), mine: (&str, Value), query
 async fn document_setup_bleed_beside_their_language() {
     both_kept(
         "file.setup bleed after their language",
-        ("file.setup", json!({"language": "German"})),
+        ("file.setup", json!({"language": "de-DE"})),
         ("file.setup", json!({"bleed": 9})),
         "file.setup",
-        |v| v["language"] == "German" && v["bleed"][0] == 9.0,
+        |v| v["language"] == "de-DE" && v["bleed"][0] == 9.0,
     )
     .await;
 }

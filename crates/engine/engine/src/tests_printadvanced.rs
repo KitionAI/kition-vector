@@ -86,7 +86,7 @@ fn a_flattener_preset_flattens_transparency_before_printing() {
     assert!(transparent(doc(&s)));
     let none = super::cmd::printadvanced::prepare("file.print", doc(&s), &settings(json!({})), &saved).unwrap();
     assert!(none.is_none(), "transparency prints live without a preset");
-    for name in ["High Resolution", "low"] {
+    for name in ["high", "low"] {
         let set = settings(json!({"advanced": {"flattenerPreset": name}}));
         let flat = super::cmd::printadvanced::prepare("file.print", doc(&s), &set, &saved).unwrap().unwrap();
         assert!(!transparent(&flat), "{name}: flattened");

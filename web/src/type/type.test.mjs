@@ -11,7 +11,7 @@ import { caretHidden, BLINK_MS } from './caret.ts'
 import { canvasKey } from '../canvas/keys.ts'
 import { CATALOGS, PHRASES } from '../strings.ts'
 
-const editing = (start, end) => typingOf({ editing: 7, start, end, composing: false, caret: [1, 2, 1, 14], newType: {}, character: { size: 12, leading: 'auto', kerning: 'auto', fill: '#ff0000' }, paragraph: { justify: 'auto' } })
+const editing = (start, end) => typingOf({ editing: 7, start, end, composing: false, caret: [1, 2, 1, 14], newType: {}, character: { fontSize: 12, leading: 'auto', kerning: 'auto', fill: '#ff0000' }, paragraph: { justify: 'auto' } })
 
 test('typing as the engine reports it, and nothing for anything else', () => {
   const t = editing(2, 5)
@@ -35,9 +35,9 @@ test('character attributes go to the selected characters, else the whole type, e
   assert.deepEqual(characterStep(NO_TYPING, true, { font: 'Lora' }), { command: 'text.setStyle', params: { fontFamily: 'Lora' } })
   assert.deepEqual(characterStep(NO_TYPING, true, { underline: true }), { command: 'text.setFormat', params: { underline: true } })
   // Nothing: what new type is set in (family, style and size only).
-  assert.deepEqual(characterStep(NO_TYPING, false, { size: 30, tracking: 100 }), { request: { newType: { size: 30 } } })
+  assert.deepEqual(characterStep(NO_TYPING, false, { size: 30, tracking: 100 }), { request: { newType: { fontSize: 30 } } })
   assert.equal(characterStep(NO_TYPING, false, { tracking: 100 }), null)
-  assert.equal(typeRequest({ newType: { size: 30 } }), 'Type:{"newType":{"size":30}}')
+  assert.equal(typeRequest({ newType: { fontSize: 30 } }), 'Type:{"newType":{"fontSize":30}}')
 })
 
 test('paragraph attributes go to the paragraphs the selection or the caret touches', () => {
@@ -134,8 +134,8 @@ test('an input method\'s marked text and new type\'s size are Type requests', { 
   doc.toolText('中', 1)
   assert.match(text(), /中/)
   assert.doesNotMatch(text(), /zhong/)
-  doc.toolKey(typeRequest({ newType: { size: 30, font: 'Source Serif 4' } }), NO_MODS, 1)
-  assert.deepEqual(inspect().typing.newType, { font: 'Source Serif 4', style: null, size: 30 })
+  doc.toolKey(typeRequest({ newType: { fontSize: 30, fontFamily: 'Source Serif 4' } }), NO_MODS, 1)
+  assert.deepEqual(inspect().typing.newType, { fontFamily: 'Source Serif 4', fontStyle: null, fontSize: 30 })
 })
 
 test('a served family given to the engine joins its families', { skip }, () => {

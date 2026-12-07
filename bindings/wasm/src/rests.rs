@@ -19492,7 +19492,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
     ),
     (
         "file.setup",
-        &["flattenerPreset=Low Resolution"],
+        &["flattenerPreset=low"],
         Rest {
             id: "file.setup",
             leaf: Some(&[]),

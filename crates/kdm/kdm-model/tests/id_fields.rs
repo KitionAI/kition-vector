@@ -51,7 +51,7 @@ const HANDLED: &[&str] = &[
     "selection.rs: objects: Vec<NodeId>",
     "selection.rs: anchors: BTreeMap<NodeId, BTreeSet<AnchorRef>>",
     "selection.rs: key: Option<NodeId>",
-    "selection.rs: target: Option<NodeId>",
+    "selection.rs: target_object: Option<NodeId>",
     "selection.rs: slices: Vec<NodeId>",
     "hit.rs: leaf: NodeId",
     "hit.rs: ancestry: Vec<NodeId>",

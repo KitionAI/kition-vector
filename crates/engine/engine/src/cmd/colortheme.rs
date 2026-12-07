@@ -39,7 +39,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Save Theme",
             ["Window", "Color Themes"],
             None,
-            "{colors: [1–5 colours] | color + rule (a harmony rule id or label, see color.harmony: its 5-colour theme from that base colour, base first), rule?: the rule it was made with, name?: (default \"Theme N\"), replace?: a saved theme's name (overwrite that theme in place, e.g. after editing it; it may be renamed)} save a colour theme to the local theme library (the preferences) → {name, count: themes saved}",
+            "{colors: [1–5 colours] | color + rule (a harmony rule id, see color.harmony: its 5-colour theme from that base colour, base first), rule?: the rule it was made with, name?: (default \"Theme N\"), replace?: a saved theme's name (overwrite that theme in place, e.g. after editing it; it may be renamed)} save a colour theme to the local theme library (the preferences) → {name, count: themes saved}",
             always,
             save
         ),
@@ -98,7 +98,7 @@ fn next_name(s: &Session) -> String {
 fn save(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "colorTheme.save";
     let rule = match str_param(p, "rule") {
-        Some(r) => Some(Harmony::parse(r).ok_or_else(|| bad(C, format!("unknown rule `{r}` (see color.harmony)")))?),
+        Some(r) => Some(Harmony::from_id(r).ok_or_else(|| bad(C, format!("unknown rule `{r}` (see color.harmony)")))?),
         None => None,
     };
     let colors: Vec<Color> = match (p.get("colors"), p.get("color")) {

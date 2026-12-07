@@ -1137,6 +1137,7 @@
     "type": "number"
    },
    "target": {
+    "additionalProperties": false,
     "description": "what to draw: {artboard} (from 1)",
     "properties": {
      "artboard": {
@@ -2240,8 +2241,6 @@
         }
        ]
       },
-      "maxItems": 2,
-      "minItems": 2,
       "type": "array"
      }
     ]
@@ -3244,7 +3243,7 @@
    "created": {
     "oneOf": [
      {
-      "type": "number"
+      "type": "string"
      },
      {
       "type": "null"
@@ -3255,9 +3254,6 @@
     "type": "string"
    },
    "preset": {
-    "type": "string"
-   },
-   "title": {
     "type": "string"
    }
   }
@@ -3319,10 +3315,18 @@
     "type": "object",
     "description": "{x, y, width, height} in px",
     "properties": {
-     "x": {"type": "number"},
-     "y": {"type": "number"},
-     "width": {"type": "number"},
-     "height": {"type": "number"}
+     "x": {
+      "type": "number"
+     },
+     "y": {
+      "type": "number"
+     },
+     "width": {
+      "type": "number"
+     },
+     "height": {
+      "type": "number"
+     }
     },
     "additionalProperties": false
    }
@@ -4996,10 +5000,18 @@
     "type": "object",
     "description": "{x, y, width, height} in px",
     "properties": {
-     "x": {"type": "number"},
-     "y": {"type": "number"},
-     "width": {"type": "number"},
-     "height": {"type": "number"}
+     "x": {
+      "type": "number"
+     },
+     "y": {
+      "type": "number"
+     },
+     "width": {
+      "type": "number"
+     },
+     "height": {
+      "type": "number"
+     }
     },
     "additionalProperties": false
    }
@@ -5488,7 +5500,7 @@
   "description": "Rotates the selection by an angle (or to an absolute angle) about an origin, default its centre, optionally as a copy; answers the ids."
  },
  "object.scale": {
-  "description": "Scales the selection by sx and sy percent about an origin, optionally as a copy and scaling strokes, corners and patterns."
+  "description": "Scales the selection by the ratios sx and sy (1: the same size) about an origin, optionally as a copy and scaling strokes, corners and patterns."
  },
  "object.setBounds": {
   "description": "Sets the selection's position and size as the Transform panel does, about one of nine reference points, optionally keeping proportions and scaling strokes and corners.",
@@ -6261,7 +6273,7 @@
   }
  },
  "path.reverse": {
-  "description": "Reverses the direction of the selected or given paths, or sets every subpath clockwise or counter-clockwise."
+  "description": "Reverses the direction of the selected or given paths, or sets every subpath's direction: positive (from x+ toward y+) or negative."
  },
  "path.setAnchors": {
   "description": "Replaces the whole geometry of path id with the given subpaths of anchors and handles."
@@ -7411,7 +7423,8 @@
        "type": "string"
       },
       "gridColor": {
-       "type": "string"
+       "additionalProperties": true,
+       "type": "object"
       },
       "gridStyle": {
        "type": "string"
@@ -7426,7 +7439,8 @@
        "type": "boolean"
       },
       "guideColor": {
-       "type": "string"
+       "additionalProperties": true,
+       "type": "object"
       },
       "guideStyle": {
        "type": "string"
@@ -7482,9 +7496,6 @@
       "newArtBasic": {
        "type": "boolean"
       },
-      "numbersWithoutUnitsArePoints": {
-       "type": "boolean"
-      },
       "objectHighlighting": {
        "type": "boolean"
       },
@@ -7504,7 +7515,8 @@
        "type": "string"
       },
       "patternTileEdgeColor": {
-       "type": "string"
+       "additionalProperties": true,
+       "type": "object"
       },
       "penRubberBand": {
        "type": "boolean"
@@ -7591,10 +7603,12 @@
        "type": "boolean"
       },
       "sliceLineColor": {
-       "type": "string"
+       "additionalProperties": true,
+       "type": "object"
       },
       "smartGuideColor": {
-       "type": "string"
+       "additionalProperties": true,
+       "type": "object"
       },
       "snapToPointTolerance": {
        "type": "number"
@@ -7862,7 +7876,8 @@
        "type": "string"
       },
       "gridColor": {
-       "type": "string"
+       "additionalProperties": true,
+       "type": "object"
       },
       "gridStyle": {
        "type": "string"
@@ -7877,7 +7892,8 @@
        "type": "boolean"
       },
       "guideColor": {
-       "type": "string"
+       "additionalProperties": true,
+       "type": "object"
       },
       "guideStyle": {
        "type": "string"
@@ -7933,9 +7949,6 @@
       "newArtBasic": {
        "type": "boolean"
       },
-      "numbersWithoutUnitsArePoints": {
-       "type": "boolean"
-      },
       "objectHighlighting": {
        "type": "boolean"
       },
@@ -7955,7 +7968,8 @@
        "type": "string"
       },
       "patternTileEdgeColor": {
-       "type": "string"
+       "additionalProperties": true,
+       "type": "object"
       },
       "penRubberBand": {
        "type": "boolean"
@@ -8042,10 +8056,12 @@
        "type": "boolean"
       },
       "sliceLineColor": {
-       "type": "string"
+       "additionalProperties": true,
+       "type": "object"
       },
       "smartGuideColor": {
-       "type": "string"
+       "additionalProperties": true,
+       "type": "object"
       },
       "snapToPointTolerance": {
        "type": "number"

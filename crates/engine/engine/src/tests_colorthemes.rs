@@ -28,7 +28,7 @@ fn themes_save_list_edit_and_delete() {
     assert_eq!(t["keys"], json!(["rgb 255 0 0", "cmyk 0 100 100 0", "gray 40"]));
     assert!(t.get("rule").is_none());
     // From a base colour and a harmony rule: its five colours, base first.
-    let r = run(&mut s, "colorTheme.save", json!({"color": "#3366cc", "rule": "Triad", "name": " Sea "}));
+    let r = run(&mut s, "colorTheme.save", json!({"color": "#3366cc", "rule": "triad", "name": " Sea "}));
     assert_eq!(r["name"], "Sea");
     let t = &run(&mut s, "colorTheme.list", json!({}))["themes"][1];
     let want: Vec<String> = Harmony::Triad.theme(Color::from_hex("#3366cc").unwrap()).iter().map(Color::to_hex).collect();

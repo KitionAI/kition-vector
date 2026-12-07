@@ -141,7 +141,12 @@ impl Harmony {
         out
     }
 
-    /// A rule from its id or label (case and spaces ignored).
+    /// The rule whose [`Harmony::id`] is `id`, exactly: how commands name a rule.
+    pub fn from_id(id: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|h| h.id() == id)
+    }
+
+    /// A rule from its id or label (case and spaces ignored), as a person types it.
     pub fn parse(s: &str) -> Option<Self> {
         let key = |x: &str| x.chars().filter(|c| !c.is_whitespace()).collect::<String>().to_ascii_lowercase();
         let want = key(s);
@@ -271,13 +276,13 @@ pub struct GuideOptions {
     pub variation: Variation,
     /// Variations on each side of the harmony colour (1..=20).
     pub steps: u32,
-    /// How far the outermost variations go, 0..=100 (Less … More).
+    /// How far the outermost variations go, a ratio 0..=1 (Less … More).
     pub amount: f32,
 }
 
 impl Default for GuideOptions {
     fn default() -> Self {
-        Self { variation: Variation::TintsShades, steps: 4, amount: 50.0 }
+        Self { variation: Variation::TintsShades, steps: 4, amount: 0.5 }
     }
 }
 
@@ -286,11 +291,11 @@ impl GuideOptions {
 
     /// The options with `steps` and `amount` clamped to their ranges.
     pub fn clamped(self) -> Self {
-        Self { steps: self.steps.clamp(1, Self::MAX_STEPS), amount: self.amount.clamp(0.0, 100.0), ..self }
+        Self { steps: self.steps.clamp(1, Self::MAX_STEPS), amount: self.amount.clamp(0.0, 1.0), ..self }
     }
     /// The share of the way to the target that the outermost steps reach (10% … 90%).
     fn reach(&self) -> f32 {
-        0.1 + 0.8 * self.amount.clamp(0.0, 100.0) / 100.0
+        0.1 + 0.8 * self.amount.clamp(0.0, 1.0)
     }
 }
 
@@ -397,7 +402,10 @@ mod tests {
         for h in Harmony::ALL {
             assert_eq!(Harmony::parse(&h.id()), Some(h));
             assert_eq!(Harmony::parse(h.label()), Some(h));
+            assert_eq!(Harmony::from_id(&h.id()), Some(h));
         }
+        // Commands take the id only.
+        assert_eq!((Harmony::from_id("Split Complementary"), Harmony::from_id("triad ")), (None, None));
         assert_eq!(Harmony::SplitComplementary.id(), "splitComplementary");
         assert_eq!(Harmony::HighContrast3.id(), "highContrast3");
         assert_eq!(Harmony::parse("square"), None);
@@ -424,7 +432,7 @@ mod tests {
         let warm = variation(c, &GuideOptions { variation: Variation::WarmCool, ..o }, 2).to_rgb();
         assert!(warm[0] > warm[2]);
         // More variation reaches further.
-        let more = GuideOptions { amount: 100.0, ..o };
+        let more = GuideOptions { amount: 1.0, ..o };
         assert!(variation(c, &more, -4).to_rgb()[0] < variation(c, &o, -4).to_rgb()[0]);
     }
 

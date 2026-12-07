@@ -114,8 +114,8 @@ fn the_flattener_preset_and_options_apply() {
         p
     };
     let (high, _) = export(&mut s, p(json!({})));
-    let (default, _) = export(&mut s, p(json!({"flattenerPreset": "High Resolution"})));
-    assert_eq!(high.len(), default.len(), "the default is High Resolution");
+    let (default, _) = export(&mut s, p(json!({"flattenerPreset": "high"})));
+    assert_eq!(high.len(), default.len(), "the default is high");
     let (low, _) = export(&mut s, p(json!({"flattenerPreset": "low"})));
     assert!(low.len() < high.len(), "lower resolution rasters");
     // All raster: one image a flattened group at most, and still flat.

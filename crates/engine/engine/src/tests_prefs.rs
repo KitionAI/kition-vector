@@ -56,7 +56,7 @@ fn set_normalizes_strings_labels_and_colours() {
     let r = s
         .execute(
             "prefs.set",
-            &json!({"values": {"uiBrightness": "mediumLight", "gridColor": {"rgb": "#ABCDEF"}, "keyboardIncrement": "2.5 pt", "scaleStrokes": "false"}}),
+            &json!({"values": {"uiBrightness": "mediumLight", "gridColor": {"rgb": "#ABCDEF"}, "keyboardIncrement": "2.5 pt", "scaleStrokes": false}}),
         )
         .unwrap();
     assert_eq!(r["uiBrightness"], json!("mediumLight"));
@@ -151,7 +151,7 @@ fn gpu_preference_defaults_to_automatic_and_validates() {
     assert_eq!(old.gpu_preference, "automatic");
     let l = s.execute("prefs.list", &json!({})).unwrap();
     let row = l.as_array().unwrap().iter().find(|e| e["key"] == "gpuPreference").unwrap().clone();
-    assert_eq!(row["category"], "Performance");
+    assert_eq!(row["category"], "performance");
     assert_eq!(row["options"], json!(["automatic", "lowPower", "highPerformance"]));
     s.execute("prefs.set", &json!({"key": "gpuPreference", "value": "highPerformance"})).unwrap();
     s.execute("prefs.reset", &json!({"category": "performance"})).unwrap();

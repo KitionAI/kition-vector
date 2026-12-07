@@ -240,7 +240,7 @@ pub struct PdfSettings {
     pub advanced: AdvancedSettings,
     pub security: SecuritySettings,
     /// The transparency flattener preset PDF 1.3 files (PDF/X-1a and PDF/X-3 ones too) are
-    /// flattened with: a built-in or saved preset's name; empty, High Resolution. The app flattens
+    /// flattened with: a built-in preset's id or a saved preset's name; empty, `high`. The app flattens
     /// the document before writing; the writer doesn't read it.
     pub flattener_preset: String,
 }

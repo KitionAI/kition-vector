@@ -4,7 +4,7 @@ feature: vector.editor.canvas
 intent: >-
   The canvas works by hand. The editor takes the keyboard when the drawing opens and gets it back
   after Enter in a panel field and after a button; X 100 puts the left edge at 100 and W keeps it
-  there, H 0 is refused; the arrows nudge 1 pt and 10 with Shift; an object moved off the artboard
+  there, H 0 is refused; the arrows nudge 1 px and 10 with Shift; an object moved off the artboard
   stays drawn on the pasteboard while the artboard stays put on the screen and the object keeps its
   own coordinates; a click with the Rectangle tool asks its size and draws it there; Alt-click with
   Rotate opens Rotate…; Delete on a selected gradient stop removes the stop and keeps the object;

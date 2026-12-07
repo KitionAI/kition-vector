@@ -147,7 +147,7 @@ async function round(browser, which) {
     await until(() => pressed('type'), 30)
     await kit.getByTestId('vector-control-size').fill('30')
     await kit.getByTestId('vector-control-size').press('Enter')
-    await until(async () => (await typing()).newType.size === 30)
+    await until(async () => (await typing()).newType.fontSize === 30)
     const third = toScreen(board.x + 300, board.y + 380)
     await page.mouse.click(third.x, third.y)
     await until(async () => (await typing()).editing !== null)

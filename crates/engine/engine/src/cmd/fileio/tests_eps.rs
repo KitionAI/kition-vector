@@ -184,7 +184,7 @@ fn bad_eps_options_are_refused_and_formats_list_eps() {
         json!({"level": "4"}),
         json!({"previewFormat": "pict"}),
         json!({"overprints": "simulate"}),
-        json!({"flattener": {"balance": 400}}),
+        json!({"flattener": {"balance": 4}}),
         json!({"thumbnails": "yes"}),
     ] {
         let e = s.execute("file.export", &eps(p.clone())).unwrap_err().to_string();

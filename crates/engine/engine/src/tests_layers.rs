@@ -248,7 +248,7 @@ fn new_layers_go_above_the_current_one_at_its_level() {
     assert_eq!(parent(&s, n), Some(layer), "a sublayer beside the current sublayer");
     assert_eq!(children(&s, layer).iter().position(|c| *c == n), children(&s, layer).iter().position(|c| *c == sub).map(|i| i + 1));
     assert_eq!(s.doc().unwrap().highlighted_rows(), vec![n]);
-    let top = id(&run(&mut s, "layer.new", json!({"top": true, "name": "Top", "color": "green", "locked": true})));
+    let top = id(&run(&mut s, "layer.new", json!({"top": true, "name": "Top", "color": {"rgb": "#4FFF4F"}, "locked": true})));
     let st = s.doc().unwrap();
     assert_eq!(st.doc.layers.last().unwrap().id, top);
     assert!(st.doc.layers.last().unwrap().locked);

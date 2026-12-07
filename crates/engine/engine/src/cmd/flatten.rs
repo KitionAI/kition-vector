@@ -45,7 +45,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Flatten Transparency…",
             ["Object"],
             None,
-            "{preset?: \"high\"|\"medium\"|\"low\" or a saved preset's name (see flattener.presets.list; default medium), balance?: 0..100 (raster/vector balance; 0 rasterizes everything), lineArtPpi?: 1..2400, gradientPpi?: 1..2400 (areas only gradients and meshes reach), textToOutlines?, strokesToOutlines?, clipComplexRegions? (clip images to the region outlines, else rectangles), antiAlias?, preserveAlpha? (composite over nothing instead of white), preserveOverprints? (areas showing one paint keep its colour and overprint; false clears overprints), options?: {the same keys}, ids?} overlapping transparent objects become one group of flat-colour regions (CMYK colours composited ink by ink in CMYK documents), plus an image where gradients, patterns, images, masks or raster effects reach; objects without transparency stay → {ids, rasterized: images made, vector: regions made, options}",
+            "{preset?: \"high\"|\"medium\"|\"low\" or a saved preset's name (see flattener.presets.list; default medium), balance?: ratio 0..1 (raster/vector balance; 0 rasterizes everything), lineArtPpi?: 1..2400, gradientPpi?: 1..2400 (areas only gradients and meshes reach), textToOutlines?, strokesToOutlines?, clipComplexRegions? (clip images to the region outlines, else rectangles), antiAlias?, preserveAlpha? (composite over nothing instead of white), preserveOverprints? (areas showing one paint keep its colour and overprint; false clears overprints), options?: {the same keys}, ids?} overlapping transparent objects become one group of flat-colour regions (CMYK colours composited ink by ink in CMYK documents), plus an image where gradients, patterns, images, masks or raster effects reach; objects without transparency stay → {ids, rasterized: images made, vector: regions made, options}",
             has_doc,
             flatten
         ),
@@ -54,7 +54,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Transparency Flattener Presets",
             [],
             None,
-            "{} → {presets: [{name, builtIn, options}]} the built-in presets (High, Medium and Low Resolution), then the saved ones; any of these names works as `preset` wherever flattener options are taken",
+            "{} → {presets: [{name, builtIn, options}]} the built-in presets (by id: high, medium, low), then the saved ones; any of these names works as `preset` wherever flattener options are taken",
             always,
             presets_list
         ),
@@ -110,8 +110,9 @@ pub fn specs() -> Vec<CommandSpec> {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct FlattenOptions {
-    /// Raster/vector balance, 0–100: 0 rasterizes all flattened art; 100 keeps everything vector
-    /// that can be; in between, groups that split into more regions than it allows are rasterized.
+    /// Raster/vector balance, a ratio 0–1: 0 rasterizes all flattened art; 1 keeps everything
+    /// vector that can be; in between, groups that split into more regions than it allows are
+    /// rasterized.
     pub balance: f64,
     /// Resolution (ppi) of rasterized art.
     pub line_art_ppi: f64,
@@ -148,29 +149,17 @@ impl FlattenOptions {
     /// Preset ids, finest first.
     pub const PRESETS: [&'static str; 3] = ["high", "medium", "low"];
 
-    /// Display name of a preset id.
-    pub fn preset_label(id: &str) -> Option<&'static str> {
-        Some(match id {
-            "high" => "High Resolution",
-            "medium" => "Medium Resolution",
-            "low" => "Low Resolution",
-            _ => return None,
-        })
-    }
-
-    /// A preset by id or display name, any case.
-    pub fn preset(name: &str) -> Option<Self> {
-        let key = name.trim().to_ascii_lowercase();
-        let id = Self::PRESETS.into_iter().find(|id| key == *id || Self::preset_label(id).is_some_and(|l| l.eq_ignore_ascii_case(&key)))?;
-        Some(Self::builtin(id))
+    /// The built-in preset whose id (one of [`Self::PRESETS`]) is `id`, exactly.
+    pub fn preset(id: &str) -> Option<Self> {
+        Self::PRESETS.contains(&id).then(|| Self::builtin(id))
     }
 
     /// The built-in preset `id` (one of [`Self::PRESETS`]; anything else is low).
     fn builtin(id: &str) -> Self {
         let (balance, line_art_ppi, gradient_ppi, clip_complex_regions, anti_alias) = match id {
-            "high" => (100.0, 1200.0, 300.0, true, false),
-            "medium" => (75.0, 300.0, 300.0, false, true),
-            _ => (75.0, 300.0, 150.0, false, true),
+            "high" => (1.0, 1200.0, 300.0, true, false),
+            "medium" => (0.75, 300.0, 300.0, false, true),
+            _ => (0.75, 300.0, 150.0, false, true),
         };
         Self {
             balance,
@@ -186,15 +175,12 @@ impl FlattenOptions {
         }
     }
 
-    /// The built-in presets, finest first.
+    /// The built-in presets, finest first, named by their ids.
     pub fn builtin_presets() -> Vec<FlattenerPreset> {
-        Self::PRESETS
-            .into_iter()
-            .filter_map(|id| Some(FlattenerPreset { name: Self::preset_label(id)?.into(), options: Self::preset(id)? }))
-            .collect()
+        Self::PRESETS.into_iter().map(|id| FlattenerPreset { name: id.into(), options: Self::builtin(id) }).collect()
     }
 
-    /// A built-in preset (by id or display name) or one of `saved` (by name), any case.
+    /// A built-in preset (by id) or one of `saved` (by name, any case).
     pub fn find_preset(name: &str, saved: &[FlattenerPreset]) -> Option<Self> {
         Self::preset(name).or_else(|| saved_preset(saved, name).map(|p| p.options.clone()))
     }
@@ -231,8 +217,8 @@ impl FlattenOptions {
             }
         }
         let o: Self = serde_json::from_value(v).map_err(|e| e.to_string())?;
-        if !(0.0..=100.0).contains(&o.balance) {
-            return Err("balance must be between 0 and 100".into());
+        if !(0.0..=1.0).contains(&o.balance) {
+            return Err("balance must be a ratio between 0 and 1".into());
         }
         if ![o.line_art_ppi, o.gradient_ppi].iter().all(|r| (1.0..=2400.0).contains(r)) {
             return Err("resolutions must be between 1 and 2400 ppi".into());
@@ -247,7 +233,7 @@ impl FlattenOptions {
 
     /// Whether a group that splits into `regions` atomic regions is rasterized whole.
     fn rasterize_all(&self, regions: usize) -> bool {
-        self.balance <= 0.0 || (self.balance < 100.0 && regions as f64 > 10f64.powf(self.balance / 20.0))
+        self.balance <= 0.0 || (self.balance < 1.0 && regions as f64 > 10f64.powf(self.balance * 5.0))
     }
 }
 
@@ -306,11 +292,12 @@ impl Session {
         v
     }
 
-    /// The preset `name` names: a built-in one (by id or display name) or a saved one, any case.
+    /// The preset `name` names: a built-in one (by id, exactly) or a saved one (any case).
     pub fn flattener_preset(&self, name: &str) -> Option<FlattenerPreset> {
-        let key = name.trim();
-        let key = FlattenOptions::preset_label(&key.to_ascii_lowercase()).unwrap_or(key);
-        self.flattener_presets().into_iter().find(|p| p.name.eq_ignore_ascii_case(key))
+        match FlattenOptions::preset(name) {
+            Some(options) => Some(FlattenerPreset { name: name.into(), options }),
+            None => saved_preset(&self.prefs.flattener_presets, name).cloned(),
+        }
     }
 
     /// The flattener options `p` asks for: a `preset` by name, built-in or saved, adjusted by the

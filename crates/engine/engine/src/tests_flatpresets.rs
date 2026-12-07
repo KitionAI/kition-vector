@@ -19,31 +19,31 @@ fn names(s: &mut Session) -> Vec<(String, bool)> {
 #[test]
 fn built_in_presets_are_listed_and_protected() {
     let mut s = Session::new();
-    let builtin = [("High Resolution", true), ("Medium Resolution", true), ("Low Resolution", true)].map(|(n, b)| (n.to_string(), b));
+    let builtin = [("high", true), ("medium", true), ("low", true)].map(|(n, b)| (n.to_string(), b));
     assert_eq!(names(&mut s), builtin);
-    for name in ["High Resolution", "medium", "LOW"] {
-        assert!(s.execute("flattener.presets.save", &json!({"name": name, "balance": 10})).is_err(), "{name} changed");
+    for name in ["high", "medium", "low"] {
+        assert!(s.execute("flattener.presets.save", &json!({"name": name, "balance": 0.1})).is_err(), "{name} changed");
         assert!(s.execute("flattener.presets.delete", &json!({ "name": name })).is_err(), "{name} deleted");
     }
     assert!(s.execute("flattener.presets.delete", &json!({"name": "Nope"})).is_err());
-    assert_eq!(FlattenOptions::preset("high"), FlattenOptions::find_preset("High Resolution", &[]));
+    assert_eq!(FlattenOptions::preset("high"), FlattenOptions::find_preset("high", &[]));
     assert_eq!(names(&mut s), builtin, "nothing changed");
     // A saved preset can't take a built-in name either.
     run(&mut s, "flattener.presets.save", json!({"name": "Mine"}));
-    assert!(s.execute("flattener.presets.save", &json!({"name": "Mine", "newName": "low resolution"})).is_err());
+    assert!(s.execute("flattener.presets.save", &json!({"name": "Mine", "newName": "low"})).is_err());
 }
 
 #[test]
 fn saved_presets_are_made_changed_renamed_and_used() {
     let mut s = Session::new();
-    let r = run(&mut s, "flattener.presets.save", json!({"name": "Press", "preset": "high", "balance": 40}));
+    let r = run(&mut s, "flattener.presets.save", json!({"name": "Press", "preset": "high", "balance": 0.4}));
     assert_eq!((r["name"].as_str(), r["created"].as_bool()), (Some("Press"), Some(true)));
-    assert_eq!((r["options"]["balance"].as_f64(), r["options"]["lineArtPpi"].as_f64()), (Some(40.0), Some(1200.0)));
+    assert_eq!((r["options"]["balance"].as_f64(), r["options"]["lineArtPpi"].as_f64()), (Some(0.4), Some(1200.0)));
     // A change starts from the preset's own options.
     let r = run(&mut s, "flattener.presets.save", json!({"name": "press", "options": {"antiAlias": false}}));
     assert_eq!(
         (r["created"].as_bool(), r["options"]["balance"].as_f64(), r["options"]["antiAlias"].as_bool()),
-        (Some(false), Some(40.0), Some(false))
+        (Some(false), Some(0.4), Some(false))
     );
     assert_eq!(r["name"], "Press", "the saved name keeps its case");
     // Renaming, and names that are taken.
@@ -51,7 +51,7 @@ fn saved_presets_are_made_changed_renamed_and_used() {
     run(&mut s, "flattener.presets.save", json!({"name": "Other"}));
     assert!(s.execute("flattener.presets.save", &json!({"name": "Print", "newName": "other"})).is_err());
     assert!(s.execute("flattener.presets.save", &json!({"name": "  "})).is_err());
-    assert!(s.execute("flattener.presets.save", &json!({"name": "Print", "balance": 101})).is_err(), "options are validated");
+    assert!(s.execute("flattener.presets.save", &json!({"name": "Print", "balance": 1.01})).is_err(), "options are validated");
     // Unnamed presets are numbered.
     assert_eq!(run(&mut s, "flattener.presets.save", json!({}))["name"], "Flattener Preset 1");
     assert_eq!(run(&mut s, "flattener.presets.save", json!({}))["name"], "Flattener Preset 2");
@@ -59,13 +59,13 @@ fn saved_presets_are_made_changed_renamed_and_used() {
     assert_eq!(saved, ["Print", "Other", "Flattener Preset 1", "Flattener Preset 2"]);
     // Anywhere options are taken, a saved preset works by name.
     let o = s.flatten_options(&json!({"preset": "PRINT"})).unwrap();
-    assert_eq!((o.balance, o.line_art_ppi, o.anti_alias), (40.0, 1200.0, false));
+    assert_eq!((o.balance, o.line_art_ppi, o.anti_alias), (0.4, 1200.0, false));
     assert!(s.flatten_options(&json!({"preset": "Gone"})).is_err());
     s.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
     let id = run(&mut s, "shape.rectangle", json!({"x": 10, "y": 10, "width": 50, "height": 50}))["id"].clone();
     run(&mut s, "transparency.set", json!({"ids": [id], "opacity": 0.5}));
     let r = run(&mut s, "object.flattenTransparency", json!({"ids": [id], "preset": "Print"}));
-    assert_eq!(r["options"]["balance"], 40.0);
+    assert_eq!(r["options"]["balance"], 0.4);
     assert_eq!(run(&mut s, "flattener.presets.delete", json!({"name": "print"}))["deleted"], "Print");
     assert!(s.execute("object.flattenTransparency", &json!({"preset": "Print"})).is_err());
 }
@@ -87,19 +87,19 @@ fn presets_round_trip_through_export_and_import() {
     assert_eq!(s.prefs.flattener_presets, saved, "the same presets come back");
     // Names in use get a number, unless the import replaces them.
     assert_eq!(run(&mut s, "flattener.presets.import", json!({ "data": data }))["imported"], json!(["A 2", "B 2"]));
-    run(&mut s, "flattener.presets.save", json!({"name": "A", "balance": 55}));
+    run(&mut s, "flattener.presets.save", json!({"name": "A", "balance": 0.55}));
     run(&mut s, "flattener.presets.import", json!({"data": data, "replace": true}));
     assert_eq!(s.prefs.flattener_presets[0], saved[0]);
     assert_eq!(s.prefs.flattener_presets.len(), 4);
-    // Built-in presets export by id or name, and import as saved copies.
+    // Built-in presets export by id, and import as saved copies.
     let b64 = {
-        let out = run(&mut s, "flattener.presets.export", json!({"names": ["high", "Medium Resolution"]}));
+        let out = run(&mut s, "flattener.presets.export", json!({"names": ["high", "medium"]}));
         assert_eq!(out["count"], 2);
         kition_vector_format::base64_encode(out["data"].as_str().unwrap().as_bytes())
     };
     let r = run(&mut s, "flattener.presets.import", json!({ "dataBase64": b64 }));
-    assert_eq!(r["imported"], json!(["High Resolution 2", "Medium Resolution 2"]));
-    assert_eq!(s.flatten_options(&json!({"preset": "High Resolution 2"})).unwrap(), FlattenOptions::preset("high").unwrap());
+    assert_eq!(r["imported"], json!(["high 2", "medium 2"]));
+    assert_eq!(s.flatten_options(&json!({"preset": "high 2"})).unwrap(), FlattenOptions::preset("high").unwrap());
     // Files on disk, and what isn't a presets file.
     let path = std::env::temp_dir().join(format!("vc-flattener-{}.{}", std::process::id(), crate::cmd::flatten::PRESET_FORMAT));
     let path = path.to_string_lossy().to_string();

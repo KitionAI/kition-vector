@@ -32,9 +32,8 @@ fn harmony_query_returns_the_group_and_its_grid() {
     let first = hexes(&grid[0]);
     let lum = |h: &str| Color::from_hex(h).unwrap().to_rgb().iter().sum::<f32>();
     assert!(lum(&first[0]) < lum(&first[2]) && lum(&first[4]) > lum(&first[2]));
-    // Labels work as rule names, other variations and amounts change the grid.
-    let r2 =
-        s.execute("color.harmony", &json!({"color": "#ff0000", "rule": "Split Complementary", "variation": "vividMuted", "amount": 100})).unwrap();
+    // Other variations and amounts change the grid.
+    let r2 = s.execute("color.harmony", &json!({"color": "#ff0000", "rule": "splitComplementary", "variation": "vividMuted", "amount": 1})).unwrap();
     assert_eq!(r2["rule"], "splitComplementary");
     assert_eq!(r2["grid"][0].as_array().unwrap().len(), 9, "4 steps by default");
     // Every rule answers, base first.

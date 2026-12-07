@@ -890,17 +890,18 @@ impl PointSnap {
 }
 
 /// The Construction Guides angle set new preferences start with.
-pub const DEFAULT_CONSTRUCTION_ANGLES: &str = "90° & 45° Angles";
+pub const DEFAULT_CONSTRUCTION_ANGLES: &str = "angles90And45";
 
-/// The angles (degrees) of the construction guides of a Smart Guides › Angles set: "90°" gives the
-/// horizontal and the vertical, "45°" the diagonals, "60°" and "30°" their multiples between those.
+/// The angles (degrees) of the construction guides of a Smart Guides › Angles set (its preference
+/// key): `angles90` gives the horizontal and the vertical, `angles45` the diagonals, `angles60` and
+/// `angles30` their multiples between those.
 pub fn construction_angles(set: &str) -> &'static [f64] {
     match set {
-        "30° Angles" => &[30.0, 60.0, 120.0, 150.0],
-        "45° Angles" => &[45.0, 135.0],
-        "60° Angles" => &[60.0, 120.0],
-        "90° Angles" => &[0.0, 90.0],
-        "90° & 45° & 30° Angles" => &[0.0, 30.0, 45.0, 60.0, 90.0, 120.0, 135.0, 150.0],
+        "angles30" => &[30.0, 60.0, 120.0, 150.0],
+        "angles45" => &[45.0, 135.0],
+        "angles60" => &[60.0, 120.0],
+        "angles90" => &[0.0, 90.0],
+        "angles90And45And30" => &[0.0, 30.0, 45.0, 60.0, 90.0, 120.0, 135.0, 150.0],
         _ => &[0.0, 45.0, 90.0, 135.0],
     }
 }
@@ -1388,9 +1389,9 @@ mod tests {
     #[test]
     fn construction_angle_sets() {
         assert_eq!(construction_angles(DEFAULT_CONSTRUCTION_ANGLES), [0.0, 45.0, 90.0, 135.0]);
-        assert_eq!(construction_angles("90° Angles"), [0.0, 90.0]);
-        assert_eq!(construction_angles("30° Angles"), [30.0, 60.0, 120.0, 150.0]);
-        assert_eq!(construction_angles("90° & 45° & 30° Angles").len(), 8);
+        assert_eq!(construction_angles("angles90"), [0.0, 90.0]);
+        assert_eq!(construction_angles("angles30"), [30.0, 60.0, 120.0, 150.0]);
+        assert_eq!(construction_angles("angles90And45And30").len(), 8);
         assert_eq!(construction_angles("nonsense"), construction_angles(DEFAULT_CONSTRUCTION_ANGLES));
     }
 

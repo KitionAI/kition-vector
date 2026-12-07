@@ -69,21 +69,33 @@ const bool = (value: unknown) => (typeof value === 'boolean' ? value : null)
 const str = (value: unknown) => (typeof value === 'string' ? value : null)
 const numOrAuto = (value: unknown) => (value === 'auto' ? 'auto' : num(value))
 
+/** A ratio as the panels show it, in percent. */
+const percent = (value: unknown) => {
+  const ratio = num(value)
+  return ratio === null ? null : ratio * 100
+}
+
+/**
+ * The character attributes the engine reports (the stored names and values, as `text.setRangeStyle`
+ * takes them) as the panels hold them: `font`, `style`, `size`, scales in percent and the rotation
+ * counter-clockwise.
+ */
 function characterOf(raw: unknown): CharacterStyle | null {
   if (!raw || typeof raw !== 'object') return null
   const r = raw as Record<string, unknown>
   const position = r.position === 'normal' || r.position === 'superscript' || r.position === 'subscript' ? r.position : null
+  const rotation = num(r.rotation)
   return {
-    font: str(r.font),
-    style: str(r.style),
-    size: num(r.size),
+    font: str(r.fontFamily),
+    style: str(r.fontStyle),
+    size: num(r.fontSize),
     leading: numOrAuto(r.leading),
     tracking: num(r.tracking),
     kerning: numOrAuto(r.kerning),
     baselineShift: num(r.baselineShift),
-    hScale: num(r.hScale),
-    vScale: num(r.vScale),
-    rotation: num(r.rotation),
+    hScale: percent(r.hScale),
+    vScale: percent(r.vScale),
+    rotation: rotation === null ? null : 0 - rotation,
     // The engine reads a paint as the drawing stores it; the panels show its short text.
     fill: paintText(r.fill as InspectedPaint | null),
     stroke: paintText(r.stroke as InspectedPaint | null),
@@ -122,7 +134,7 @@ export function typingOf(raw: unknown): Typing {
     end: num(r.end) ?? 0,
     composing: r.composing === true,
     caret,
-    newType: { font: str(fresh.font), style: str(fresh.style), size: num(fresh.size) },
+    newType: { font: str(fresh.fontFamily), style: str(fresh.fontStyle), size: num(fresh.fontSize) },
     character: characterOf(r.character),
     paragraph: paragraphOf(r.paragraph),
   }
@@ -139,7 +151,7 @@ const ENGINE_NAMES: Readonly<Record<string, string>> = { font: 'fontFamily', sty
 
 /**
  * Character attributes as the panels hold them (`font`, `style`, `size`; scales in percent; the
- * rotation counter-clockwise, as the typing report gives them) as the text commands take them:
+ * rotation counter-clockwise: [`characterOf`]) as the text commands take them:
  * `fontFamily`, `fontStyle`, `fontSize`, scales as ratios and the rotation clockwise.
  */
 export function engineAttributes(values: Record<string, unknown>): Record<string, unknown> {
@@ -173,7 +185,7 @@ export function characterStep(typing: Typing, selectedText: boolean, values: Rec
     return null
   }
   const fresh: Record<string, unknown> = {}
-  for (const key of ['font', 'style', 'size'] as const) if (key in values) fresh[key] = values[key]
+  for (const key of ['font', 'style', 'size'] as const) if (key in values) fresh[ENGINE_NAMES[key]] = values[key]
   return Object.keys(fresh).length ? { request: { newType: fresh } } : null
 }
 

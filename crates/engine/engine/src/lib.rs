@@ -495,15 +495,13 @@ pub struct Prefs {
     pub units_stroke: String,
     pub units_type: String,
     pub units_asian_type: String,
-    /// Numbers Without Units Are Points: a number typed with no unit into a length field in picas
-    /// is read in points (on by default; the option is dimmed unless a unit is Picas).
-    pub numbers_without_units_are_points: bool,
     pub identify_objects_by: String,
     // Guides & Grid
     pub guide_color: kition_vector_color::KdmColor,
     pub guide_style: String,
     pub grid_color: kition_vector_color::KdmColor,
     pub grid_style: String,
+    /// Gridline every (px; 72 px with 8 subdivisions gives a 9 px grid).
     pub gridline_every: f64,
     pub grid_subdivisions: u32,
     pub grids_in_back: bool,
@@ -727,7 +725,6 @@ impl Default for Prefs {
             units_stroke: s("pixels"),
             units_type: s("pixels"),
             units_asian_type: s("pixels"),
-            numbers_without_units_are_points: true,
             identify_objects_by: s("objectName"),
             guide_color: pref_rgb(0x4a, 0xff, 0xff),
             guide_style: s("lines"),
@@ -749,7 +746,7 @@ impl Default for Prefs {
             snapping_tolerance: 4.0,
             show_slice_numbers: true,
             slice_line_color: pref_rgb(0xff, 0x3f, 0x3f),
-            hyphenation_language: s("English: USA"),
+            hyphenation_language: s("en-US"),
             hyphenation_exceptions: String::new(),
             fonts_folder: String::new(),
             plugins_folder: String::new(),

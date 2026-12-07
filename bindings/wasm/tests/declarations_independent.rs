@@ -658,7 +658,7 @@ const HELD_MORE: &[(&str, &str, &str, &str)] = &[
     ),
     ("artboard.reorder", r#"{"index":1,"to":0}"#, "", r#"artboard:0 held (*), not read"#),
     ("file.setup", r#"{"bleed":3}"#, "", r#"$T held (data,text), not read; $TA held (data,text), not read"#),
-    ("file.setup", r#"{"flattenerPreset":"Low Resolution"}"#, "", r#"$T held (data,text), not read; $TA held (data,text), not read"#),
+    ("file.setup", r#"{"flattenerPreset":"low"}"#, "", r#"$T held (data,text), not read; $TA held (data,text), not read"#),
     ("file.place", r#"{"path":"/tmp/a.png"}"#, "", r#"$L1: where it is held, not read"#),
     ("file.place", r#"{"path":"/tmp/a.svg","at":[100,100]}"#, "", r#"$L1: where it is held, not read"#),
     ("transparency.set", r#"{"ids":["$R"],"opacity":0.5}"#, "", r#"drawing held (settings.maskEdit), not read"#),
@@ -3430,7 +3430,7 @@ const ROWS: &[Row] = &[
         &[("drawing", "settings.setup,settings.units", false), ("$T", "data", false), ("$TA", "data", false), ("~charStyles", "*", false)],
     ),
     // Pinned after review: docsetup.rs:72-74 now writes only the keys given (settings.setup.flattenerPreset).
-    p("file.setup", r#"{"flattenerPreset":"Low Resolution"}"#, &[], "mode", &[("drawing", "settings.setup.flattenerPreset", false)]),
+    p("file.setup", r#"{"flattenerPreset":"low"}"#, &[], "mode", &[("drawing", "settings.setup.flattenerPreset", false)]),
     // file.newPresets.save: preset into the preferences (from a preset or default settings); no document.
     r("file.newPresets.save", r#"{"name":"Mine","width":300,"height":300}"#, &[], "mode", &[]),
     // file.newPresets.delete: removes a saved preset from the preferences by name.

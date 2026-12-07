@@ -448,6 +448,7 @@ impl Guide {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GridPrefs {
+    /// Gridline spacing (px).
     pub spacing: f64,
     pub subdivisions: u32,
 }
@@ -1538,8 +1539,8 @@ mod tests {
         d.setup.bleed = [9.0, 9.0, 0.0, 18.0];
         d.setup.grid_size = GridSize::Large;
         d.setup.typographers_quotes = false;
-        d.setup.quotes = setup::language_quotes("German").unwrap();
-        d.setup.flattener_preset = Some("High Resolution".into());
+        d.setup.quotes = setup::language_quotes("de-DE").unwrap();
+        d.setup.flattener_preset = Some("high".into());
         d.setup.background = Background::White;
         d.setup.export_text = ExportText::Appearance;
         let back: Document = serde_json::from_str(&serde_json::to_string(&d).unwrap()).unwrap();

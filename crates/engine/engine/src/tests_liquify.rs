@@ -74,7 +74,7 @@ fn simplify_can_be_turned_off() {
         let mut s = session();
         let a = rect(&mut s, 100.0, 100.0, 200.0, 200.0);
         // Pucker centred on an edge pulls its new anchors along the edge: they stay flat.
-        let p = json!({"tool": "pucker", "points": [[300, 200]], "intensity": 1, "detail": 10, "simplify": 100, "simplifyOn": on});
+        let p = json!({"tool": "pucker", "points": [[300, 200]], "intensity": 1, "detail": 10, "simplify": 1, "simplifyOn": on});
         s.execute("object.liquify", &p).unwrap();
         path(&s, a).anchor_count()
     };

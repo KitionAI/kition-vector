@@ -194,7 +194,6 @@ pub const PREF_SPECS: &[PrefSpec] = &[
     p!("unitsStroke", "units", "", "Stroke", choice(UNITS)),
     p!("unitsType", "units", "", "Type", choice(UNITS)),
     p!("unitsAsianType", "units", "", "East Asian Type", choice(UNITS)),
-    p!("numbersWithoutUnitsArePoints", "units", "", "Numbers Without Units Are Points", bool),
     p!("identifyObjectsBy", "units", "", "Identify Objects By", choice(&[("objectName", "Object Name"), ("xmlId", "XML ID")])),
     // Guides & Grid
     p!("guideColor", "guidesAndGrid", "Guides", "Color", color),
@@ -217,12 +216,12 @@ pub const PREF_SPECS: &[PrefSpec] = &[
         "Display Options",
         "Angles",
         choice(&[
-            ("90° & 45° Angles", "90° & 45° Angles"),
-            ("30° Angles", "30° Angles"),
-            ("45° Angles", "45° Angles"),
-            ("60° Angles", "60° Angles"),
-            ("90° Angles", "90° Angles"),
-            ("90° & 45° & 30° Angles", "90° & 45° & 30° Angles"),
+            ("angles90And45", "90° & 45° Angles"),
+            ("angles30", "30° Angles"),
+            ("angles45", "45° Angles"),
+            ("angles60", "60° Angles"),
+            ("angles90", "90° Angles"),
+            ("angles90And45And30", "90° & 45° & 30° Angles"),
         ])
     ),
     p!("anchorPathLabels", "smartGuides", "Display Options", "Anchor/Path Labels", bool),
@@ -239,14 +238,14 @@ pub const PREF_SPECS: &[PrefSpec] = &[
         "",
         "Default Language",
         choice(&[
-            ("English: USA", "English: USA"),
-            ("English: UK", "English: UK"),
-            ("French", "French"),
-            ("German", "German"),
-            ("Spanish", "Spanish"),
-            ("Italian", "Italian"),
-            ("Dutch", "Dutch"),
-            ("Portuguese", "Portuguese")
+            ("en-US", "English: USA"),
+            ("en-GB", "English: UK"),
+            ("fr-FR", "French"),
+            ("de-DE", "German"),
+            ("es-ES", "Spanish"),
+            ("it-IT", "Italian"),
+            ("nl-NL", "Dutch"),
+            ("pt-PT", "Portuguese")
         ])
     ),
     p!("hyphenationExceptions", "hyphenation", "", "Exceptions (comma separated)", text),
@@ -377,8 +376,8 @@ fn validate_group(key: &str, current: &Value, v: &Value) -> std::result::Result<
     }
 }
 
-/// Validate (and normalize) a value for `key`. Numbers may be given as strings; booleans as
-/// "true"/"false"; choices by value or label (case-insensitive).
+/// Validate (and normalize) a value for `key`. Numbers may be given as strings; a boolean is a
+/// JSON boolean; a choice is one of its values, exactly.
 pub fn validate(key: &str, v: &Value) -> std::result::Result<Value, String> {
     let sp = spec(key).ok_or_else(|| format!("unknown preference `{key}`"))?;
     let num =
@@ -386,7 +385,6 @@ pub fn validate(key: &str, v: &Value) -> std::result::Result<Value, String> {
     match sp.kind {
         PrefKind::Bool => match v {
             Value::Bool(b) => Ok(json!(b)),
-            Value::String(s) if s == "true" || s == "false" => Ok(json!(s == "true")),
             _ => Err(format!("`{key}` must be true or false")),
         },
         PrefKind::Num { min, max, .. } => in_range(key, num(), min, max),

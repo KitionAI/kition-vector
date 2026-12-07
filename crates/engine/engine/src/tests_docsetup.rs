@@ -51,7 +51,7 @@ fn query_reports_the_defaults_and_accepts_them_back() {
     assert_eq!(q["units"], "pixels");
     assert_eq!(q["bleed"], json!([0.0, 0.0, 0.0, 0.0]));
     assert_eq!(q["gridColors"], "light");
-    assert_eq!(q["flattenerPreset"], "Medium Resolution");
+    assert_eq!(q["flattenerPreset"], "medium");
     assert_eq!(q["backgroundContents"], "transparent");
     assert_eq!(q["quotes"], json!({"double": "“”", "single": "‘’"}));
     assert_eq!(q["typographersQuotes"], true);
@@ -83,7 +83,7 @@ fn many_settings_are_one_undo_step() {
     let st = &d.setup;
     assert_eq!(st.bleed, [9.0, 0.0, 0.0, 4.5]);
     assert_eq!((st.grid_size, st.simulate_paper, st.outline_images, st.highlight_substituted_glyphs), (GridSize::Large, true, true, true));
-    assert_eq!((st.flattener(), st.discard_white_overprint, st.export_text), ("High Resolution", false, ExportText::Appearance));
+    assert_eq!((st.flattener(), st.discard_white_overprint, st.export_text), ("high", false, ExportText::Appearance));
     assert_eq!((st.superscript, st.subscript), (ScriptMetrics { size: 60.0, position: 33.3 }, ScriptMetrics { size: 58.3, position: 20.0 }));
     assert_eq!(st.small_caps_size, 75.0);
     let undo: Vec<&str> = s.doc().unwrap().history.undo.iter().map(|e| e.label.as_str()).collect();
@@ -134,10 +134,10 @@ fn set_units_is_an_alias() {
 #[test]
 fn language_picks_its_quotes_unless_quotes_are_given() {
     let mut s = session();
-    s.execute("file.setup", &json!({"language": "german"})).unwrap();
-    assert_eq!(setup(&s).language, "German");
+    s.execute("file.setup", &json!({"language": "de-DE"})).unwrap();
+    assert_eq!(setup(&s).language, "de-DE");
     assert_eq!(setup(&s).quotes.double, ['„', '“']);
-    s.execute("file.setup", &json!({"language": "French", "quotes": {"double": ["“", "”"]}})).unwrap();
+    s.execute("file.setup", &json!({"language": "fr-FR", "quotes": {"double": ["“", "”"]}})).unwrap();
     assert_eq!((setup(&s).quotes.double, setup(&s).quotes.single), (['“', '”'], ['‹', '›']));
 }
 
@@ -147,7 +147,7 @@ fn typographers_quotes_setting_changes_typed_quotes() {
     let id = type_at(&mut s, 50.0, 50.0, &["\"", "H", "i", "\"", " ", "i", "t", "'", "s"]);
     assert_eq!(text(&s, id).plain_text(), "“Hi” it’s");
     // The document's quote style.
-    s.execute("file.setup", &json!({"language": "German"})).unwrap();
+    s.execute("file.setup", &json!({"language": "de-DE"})).unwrap();
     let id = type_at(&mut s, 50.0, 150.0, &["\"", "a", "\""]);
     assert_eq!(text(&s, id).plain_text(), "„a“");
     // Straight quotes with the option off.
@@ -159,7 +159,7 @@ fn typographers_quotes_setting_changes_typed_quotes() {
 #[test]
 fn smart_punctuation_uses_the_document_quotes() {
     let mut s = session();
-    s.execute("file.setup", &json!({"language": "French"})).unwrap();
+    s.execute("file.setup", &json!({"language": "fr-FR"})).unwrap();
     let id = create_text(&mut s, "\"oui\" 'non'");
     s.execute("text.smartPunctuation", &json!({"scope": "document"})).unwrap();
     assert_eq!(text(&s, id).plain_text(), "«oui» ‹non›");
@@ -207,11 +207,8 @@ fn character_styles_follow_the_setup_sizes() {
 #[test]
 fn setup_survives_save_and_load() {
     let mut s = session();
-    s.execute(
-        "file.setup",
-        &json!({"bleed": [9, 9, 18, 18], "gridColors": ["#ff0000", "#00ff00"], "language": "Japanese", "exportText": "appearance"}),
-    )
-    .unwrap();
+    s.execute("file.setup", &json!({"bleed": [9, 9, 18, 18], "gridColors": ["#ff0000", "#00ff00"], "language": "ja-JP", "exportText": "appearance"}))
+        .unwrap();
     let d = &s.doc().unwrap().doc;
     let back = kdm_model::file::load(&kdm_model::file::save(d)).unwrap();
     assert_eq!(back.setup, d.setup);
@@ -264,7 +261,7 @@ fn saved_flattener_presets_and_background_contents() {
     let mut s = session();
     s.execute("flattener.presets.save", &json!({"name": "Proofs", "preset": "high"})).unwrap();
     assert_eq!(s.execute("file.setup", &json!({"flattenerPreset": "proofs"})).unwrap()["flattenerPreset"], "Proofs");
-    assert_eq!(s.execute("file.setup", &json!({"flattenerPreset": "Medium Resolution"})).unwrap()["flattenerPreset"], "Medium Resolution");
+    assert_eq!(s.execute("file.setup", &json!({"flattenerPreset": "medium"})).unwrap()["flattenerPreset"], "medium");
     assert_eq!(setup(&s).flattener_preset, None, "the default is not stored");
     let r = s.execute("file.setup", &json!({"backgroundContents": "white"})).unwrap();
     assert_eq!(r["backgroundContents"], "white");

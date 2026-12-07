@@ -90,7 +90,7 @@ pub(super) const OPTIONS: &[FormatOption] = &[
         name: "flattenerPreset",
         ty: "string",
         default: "\"\"",
-        description: "the flattener preset PDF 1.3 files (PDF/X-1a and PDF/X-3 too) flatten transparency with: empty (High Resolution), high, medium, low or a saved one",
+        description: "the flattener preset PDF 1.3 files (PDF/X-1a and PDF/X-3 too) flatten transparency with: empty (high), high, medium, low or a saved one",
     },
     FormatOption {
         name: "flattener",
@@ -268,10 +268,10 @@ pub(super) fn encode_carrying(cmd: &str, doc: &Document, p: &Value, native: impl
 }
 
 /// The flattener preset of PDF 1.3 files whose `flattenerPreset` is empty.
-pub const DEFAULT_FLATTENER: &str = "High Resolution";
+pub const DEFAULT_FLATTENER: &str = "high";
 
 /// `doc` with its transparency flattened for a PDF 1.3 file (asked for, or PDF/X-1a and PDF/X-3,
-/// whose files have none), with `flattenerPreset` (default High Resolution) and `p`'s `flattener`
+/// whose files have none), with `flattenerPreset` (default high) and `p`'s `flattener`
 /// options over it; images with see-through pixels count as transparency, rasterized areas are
 /// clipped to their regions, and discarded overprints are dropped. `None` when nothing changes (or
 /// the file keeps transparency).

@@ -85,7 +85,7 @@ impl LiquifyKind {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct LiquifyParams {
     pub kind: LiquifyKind,
-    /// Brush width / height in points and rotation in degrees.
+    /// Brush width / height in px and rotation in degrees.
     pub width: f64,
     pub height: f64,
     pub angle: f64,
@@ -95,7 +95,7 @@ pub struct LiquifyParams {
     pub use_pressure: bool,
     /// 1..10: anchor density added where the brush passes.
     pub detail: f64,
-    /// 0..100: removal of redundant flat anchors afterwards (Warp, Twirl, Pucker, Bloat).
+    /// A ratio 0..1: removal of redundant flat anchors afterwards (Warp, Twirl, Pucker, Bloat).
     pub simplify: f64,
     /// The Simplify checkbox.
     pub simplify_on: bool,
@@ -121,7 +121,7 @@ impl LiquifyParams {
             intensity: 0.5,
             use_pressure: false,
             detail: 2.0,
-            simplify: 50.0,
+            simplify: 0.5,
             simplify_on: true,
             rate: 40.0,
             complexity: 1.0,
@@ -133,12 +133,11 @@ impl LiquifyParams {
         }
     }
 
-    /// Parse command parameters (percentages above 1 are accepted for intensity/horizontal/vertical).
+    /// Parse command parameters (intensity, simplify, horizontal and vertical are ratios 0..1).
     pub fn from_json(p: &Value) -> Option<Self> {
         let kind = LiquifyKind::parse(p.get("tool")?.as_str()?)?;
         let mut s = Self::new(kind);
         let f = |k: &str| p.get(k).and_then(Value::as_f64);
-        let pct = |v: f64| if v > 1.0 { v / 100.0 } else { v };
         if let Some(d) = f("diameter") {
             s.width = d;
             s.height = d;
@@ -146,13 +145,13 @@ impl LiquifyParams {
         s.width = f("width").unwrap_or(s.width).clamp(0.5, 10_000.0);
         s.height = f("height").unwrap_or(s.height).clamp(0.5, 10_000.0);
         s.angle = f("angle").unwrap_or(0.0);
-        s.intensity = pct(f("intensity").unwrap_or(0.5)).clamp(0.0, 1.0);
+        s.intensity = f("intensity").unwrap_or(0.5).clamp(0.0, 1.0);
         s.detail = f("detail").unwrap_or(2.0).clamp(1.0, 10.0);
-        s.simplify = f("simplify").unwrap_or(50.0).clamp(0.0, 100.0);
+        s.simplify = f("simplify").unwrap_or(0.5).clamp(0.0, 1.0);
         s.rate = f("rate").unwrap_or(40.0).clamp(-180.0, 180.0);
         s.complexity = f("complexity").unwrap_or(1.0).clamp(0.0, 15.0);
-        s.horizontal = pct(f("horizontal").unwrap_or(0.0)).clamp(0.0, 1.0);
-        s.vertical = pct(f("vertical").unwrap_or(1.0)).clamp(0.0, 1.0);
+        s.horizontal = f("horizontal").unwrap_or(0.0).clamp(0.0, 1.0);
+        s.vertical = f("vertical").unwrap_or(1.0).clamp(0.0, 1.0);
         let b = |k: &str, d: bool| p.get(k).and_then(Value::as_bool).unwrap_or(d);
         s.affect_anchors = b("affectAnchors", true);
         s.affect_in = b("affectIn", true);
@@ -218,7 +217,7 @@ impl LiquifyParams {
 
     /// How far off the chord Simplify removes anchors (0: Simplify is off or not an option).
     fn simplify_tolerance(&self) -> f64 {
-        if self.kind.simplifies() && self.simplify_on { self.simplify / 100.0 * self.detail_spacing() * 0.02 } else { 0.0 }
+        if self.kind.simplifies() && self.simplify_on { self.simplify * self.detail_spacing() * 0.02 } else { 0.0 }
     }
 
     fn radii(&self) -> (f64, f64) {
@@ -905,7 +904,7 @@ mod tests {
         p.width = 60.0;
         let q = LiquifyParams::from_json(&p.to_json()).unwrap();
         assert_eq!(p, q);
-        let r = LiquifyParams::from_json(&json!({"tool": "warp", "diameter": 40, "intensity": 80})).unwrap();
+        let r = LiquifyParams::from_json(&json!({"tool": "warp", "diameter": 40, "intensity": 0.8})).unwrap();
         assert_eq!((r.width, r.height, r.intensity), (40.0, 40.0, 0.8));
     }
 }
