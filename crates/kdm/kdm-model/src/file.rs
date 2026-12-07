@@ -61,27 +61,33 @@ impl Extras<'_> {
     pub const NONE: Extras<'static> = Extras { entries: &[], profiles: None };
 }
 
-/// The asset bytes a drawing of this process holds, by hash, as long as one does.
-fn held() -> &'static Mutex<HashMap<String, Weak<Vec<u8>>>> {
-    static HELD: OnceLock<Mutex<HashMap<String, Weak<Vec<u8>>>>> = OnceLock::new();
+/// The asset bytes drawings of this process hold, by hash, as long as one does: every copy noted,
+/// since copies of the same bytes come and go apart (two drawings, or a drawing and a passing
+/// read of it, each with its own), and the bytes stay found while any copy lives.
+type Held = HashMap<String, Vec<Weak<Vec<u8>>>>;
+
+fn held() -> &'static Mutex<Held> {
+    static HELD: OnceLock<Mutex<Held>> = OnceLock::new();
     HELD.get_or_init(Default::default)
 }
 
 /// Notes that a drawing of this process holds `bytes`, the asset `hash`.
 pub(crate) fn remember(hash: &str, bytes: &Arc<Vec<u8>>) {
     let Ok(mut held) = held().lock() else { return };
-    if held.get(hash).and_then(Weak::upgrade).is_some() {
-        return;
-    }
     if held.len() >= 256 && held.len().is_power_of_two() {
-        held.retain(|_, known| known.strong_count() > 0);
+        held.retain(|_, copies| copies.iter().any(|copy| copy.strong_count() > 0));
     }
-    held.insert(hash.to_owned(), Arc::downgrade(bytes));
+    let copies = held.entry(hash.to_owned()).or_default();
+    copies.retain(|copy| copy.strong_count() > 0);
+    let this = Arc::downgrade(bytes);
+    if !copies.iter().any(|copy| copy.ptr_eq(&this)) {
+        copies.push(this);
+    }
 }
 
 /// The bytes of the asset `hash`, when a drawing of this process still holds them.
 pub fn recall(hash: &str) -> Option<Arc<Vec<u8>>> {
-    held().lock().ok()?.get(hash)?.upgrade()
+    held().lock().ok()?.get(hash)?.iter().find_map(Weak::upgrade)
 }
 
 /// Every asset hash `v` names (`"kition-asset:<sha256>"` strings at any depth).
