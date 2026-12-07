@@ -241,7 +241,7 @@ fn declared_targets_act_on_the_given_objects_not_the_selection() {
 #[test]
 fn selection_only_commands_read_the_selection() {
     let commands = commands();
-    for id in ["object.move", "arrange.group", "object.compoundPath.make", "object.pathfinder.unite", "object.clippingMask.make"] {
+    for id in ["object.move", "arrange.group", "object.compoundPath.release", "object.pathfinder.unite", "object.clippingMask.make"] {
         let command = commands.iter().find(|c| c.id == id).unwrap();
         assert!(command.reads.contains(&kition_kit::EditorState::Selection), "{id}");
         assert_eq!(command.targets, None, "{id}");

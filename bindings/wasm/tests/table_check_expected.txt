@@ -126,7 +126,7 @@ object.blend.removeSpineAnchor | id | - | id:Node | - | - | Selection
 object.clippingMask.editContents | - | - | - | - | - | Selection
 object.clippingMask.editMask | - | - | - | - | - | Selection
 object.clippingMask.make | - | - | - | - | - | Selection
-object.compoundPath.make | - | - | - | - | - | Selection
+object.compoundPath.make | ids | id | ids:Node id:Node | - | - | Selection
 object.compoundPath.release | - | - | - | - | - | Selection
 object.envelope.editContents | - | - | - | - | - | Selection
 object.envelope.expand | - | - | - | - | - | Selection

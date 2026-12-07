@@ -607,6 +607,25 @@ fn set(s: &mut Session, p: &Value) -> Result<Value> {
     if values.is_empty() {
         return Err(bad("prefs.set", "give {key, value} or {values}"));
     }
+    // What prefs.get reads beside the preferences (the saved presets, themes and recent
+    // documents, which their own commands edit) goes back unchanged; a change is refused.
+    let now = s.prefs.to_json();
+    let mut kept = Map::new();
+    for (k, v) in &values {
+        if spec(k).is_none() && !PREF_GROUPS.contains(&k.as_str()) && now.get(k.as_str()).is_some() {
+            if now[k.as_str()] != *v {
+                return Err(bad(
+                    "prefs.set",
+                    format!("`{k}` is not a preference prefs.set changes: its own commands edit it (prefs.list lists the preferences)"),
+                ));
+            }
+            kept.insert(k.clone(), v.clone());
+        }
+    }
+    values.retain(|k, _| !kept.contains_key(k));
+    if values.is_empty() {
+        return Ok(Value::Object(kept));
+    }
     let mut next = s.prefs.clone();
     next.set_values(&values).map_err(|e| bad("prefs.set", e))?;
     if let Some(e) = s.prefs.keep_folders(&mut next).into_iter().next() {

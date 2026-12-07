@@ -32,6 +32,12 @@ fn paint_json(p: &kition_vector_color::Paint) -> Value {
     serde_json::to_value(p).unwrap_or(Value::Null)
 }
 
+/// A ratio kept in single precision, as the decimal it was written as (0.4, not 0.4000000059604645),
+/// which writes back to the same value.
+fn ratio_json(r: f32) -> Value {
+    json!(r.to_string().parse::<f64>().unwrap_or(f64::from(r)))
+}
+
 /// Only the `kind` tag of a stored kind-tagged value (`{"kind": "rectangle"}` for a live shape).
 fn kind_only<T: serde::Serialize>(v: &T) -> Value {
     json!({ "kind": serde_json::to_value(v).ok().and_then(|v| v.get("kind").cloned()).unwrap_or(Value::Null) })
@@ -72,7 +78,7 @@ pub fn node_summary_opts(n: &Node, opts: SummaryOpts) -> Value {
         v["frame"] = frame_json(n.oriented_box());
     }
     if n.opacity < 1.0 {
-        v["opacity"] = json!(n.opacity);
+        v["opacity"] = ratio_json(n.opacity);
     }
     if let NodeKind::Text(t) = &n.kind {
         // Type shows its characters' paint: the first run's, as paint.proxies and the Stroke

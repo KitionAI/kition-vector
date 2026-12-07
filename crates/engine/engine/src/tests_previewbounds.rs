@@ -83,7 +83,7 @@ fn the_w_field_sets_the_visual_width() {
     preview(&mut s, true);
     assert_eq!(s.transform_bounds(&[id]).unwrap().width(), 110.0);
     // Strokes scale: the whole visual box doubles, from its left edge.
-    run(&mut s, "object.setFrame", json!({"id": id.0, "frame": {"width": 220, "height": 220}, "measure": "visual", "strokes": true}));
+    run(&mut s, "object.setFrame", json!({"id": id.0, "frame": {"width": 220, "height": 120}, "measure": "visual", "strokes": true}));
     let v = s.transform_bounds(&[id]).unwrap();
     assert!((v.width() - 220.0).abs() < 1e-9 && (v.x0 - 95.0).abs() < 1e-9, "{v:?}");
     assert!((geometric(&s, id).width() - 200.0).abs() < 1e-9);

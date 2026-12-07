@@ -18331,7 +18331,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
     ),
     (
         "artboard.setProps",
-        &["index", "moveArt=true", "x"],
+        &["frame", "index", "moveArt=true"],
         Rest {
             id: "artboard.setProps",
             leaf: Some(&[]),
@@ -23146,7 +23146,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
     ),
     (
         "object.align",
-        &["bounds=geometric", "vertical=top"],
+        &["measure=geometric", "vertical=top"],
         Rest {
             id: "object.align",
             leaf: Some(&["appearance", "data"]),
