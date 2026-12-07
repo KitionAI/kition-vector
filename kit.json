@@ -74,6 +74,10 @@
   ],
   "exports": [
     {
+      "extension": "svg",
+      "mime": "image/svg+xml"
+    },
+    {
       "extension": "svgz",
       "mime": "image/svg+xml"
     },

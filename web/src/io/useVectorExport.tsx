@@ -1,6 +1,6 @@
 /**
  * File › Export… (KitCommon CM-F): the options the editor frame's shared export dialog takes for
- * this kit. The formats are plain SVG and the manifest's `exports`; the fields are `file.export`'s parameters;
+ * this kit. The formats are the manifest's `exports`; the fields are `file.export`'s parameters;
  * this adds the scopes (every artboard, the current one, a range, the selection; the whole drawing
  * for text and .ai), the labels of the fields a person reads most, a preview of what Export writes
  * (the file itself for a format a browser shows, a picture of the same part otherwise) with its
@@ -40,10 +40,7 @@ const bytesOf = (base64: string) => Uint8Array.from(atob(base64), (char) => char
  */
 export function useVectorExport(editor: KitEditor, info: VectorInfo | null, current: number): ExportOptions {
   const { t, host } = editor
-  // Plain SVG first: an SVG is a file the kit edits in place (`kit.json` `formats`), so the
-  // manifest cannot also list it as an export (KHP K5), and Export still writes one as a new file,
-  // without the editing data.
-  const exports = useMemo(() => ['svg', ...(host.exports ?? []).map((entry) => entry.extension.toLowerCase()).filter((extension) => extension !== 'svg')], [host])
+  const exports = useMemo(() => (host.exports ?? []).map((entry) => entry.extension.toLowerCase()), [host])
   const command = editor.byId.get('file.export')
   const schemaFields = useMemo(() => exportFields(command, { formats: exports, ppi: 72 }), [command, exports])
   const selection = info?.selection ?? []

@@ -393,11 +393,13 @@ export function VectorFileIo({
       try {
         const file = await picker.pick('template', [...TEMPLATE_ACCEPT])
         if (!file) return
-        const engine = await KitEngine.open(engineManifest(), file.name, file.bytes)
+        // A new drawing is an SVG carrying its editing data, as File › New… makes one: an engine
+        // named as the new file opens the template as its new untitled drawing, then saves it.
+        const name = `${t('dialog.untitled')}.svg`
+        const engine = await KitEngine.create(engineManifest(), name, 1, 1)
         try {
-          const answer = JSON.parse(await engine.execute('file.serialize', { format: 'kvector' })) as { dataBase64?: string }
-          if (!answer.dataBase64) throw new Error('the template could not be written as a drawing')
-          const path = await host.exportFile(`${t('dialog.untitled')}.kvector`, fromBase64(answer.dataBase64))
+          await engine.execute('file.newFromTemplate', { name: file.name, dataBase64: toBase64(new Uint8Array(file.bytes)) })
+          const path = await host.exportFile(name, await engine.save())
           announceWritten(host, t, t('dialog.created', { path }), path)
         } finally {
           engine.dispose()

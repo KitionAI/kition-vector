@@ -93,9 +93,9 @@ Opening such an SVG restores the drawing from that data, so it loses nothing a `
 drawing whose own file is such an SVG (made as `.svg`, or opened from one whose data restored it) saves
 as one again (`VectorDocument::save`; the engine's `file.formatOptions` answers `svg` for it). An SVG
 whose markup another app changed since, or one with no editing data, opens as its artwork and saves
-as a `.kvector`, never over that SVG. Because `.svg` is a format the kit edits in place, the manifest
-does not list it among `exports` (KHP K5); the editor's File › Export still writes a plain SVG as a
-new file.
+as a `.kvector`, never over that SVG. `.svg` is also among `exports` (KHP K5 allows an edit format
+there): File › Export and the agent's export write a plain SVG, without the editing data, as a new
+file that is not the open document.
 
 ### Stored values
 
