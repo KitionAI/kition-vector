@@ -438,14 +438,12 @@ impl Interp<'_> {
     fn arc(&mut self, c: Point, r: f64, a1: f64, a2: f64, ccw: bool) -> Res {
         let (a1, mut a2) = (a1.to_radians(), a2.to_radians());
         let tau = std::f64::consts::TAU;
-        if ccw {
-            while a2 < a1 {
-                a2 += tau;
-            }
-        } else {
-            while a2 > a1 {
-                a2 -= tau;
-            }
+        // Whole turns in one step: a loop adding one turn at a time never ends for a huge angle
+        // (adding a turn no longer changes it).
+        if ccw && a2 < a1 {
+            a2 += ((a1 - a2) / tau).ceil() * tau;
+        } else if !ccw && a2 > a1 {
+            a2 -= ((a2 - a1) / tau).ceil() * tau;
         }
         let sweep = (a2 - a1).clamp(-tau * 4.0, tau * 4.0);
         let start = c + Vec2::new(r * a1.cos(), r * a1.sin());
