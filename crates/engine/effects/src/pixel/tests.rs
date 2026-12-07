@@ -563,10 +563,10 @@ fn texture_params_take_defaults_and_stay_in_range() {
         fx("texture.craquelure", json!({"crackSpacing": 1e9, "crackDepth": -1, "crackBrightness": "x"})),
         PixelFx::Craquelure { spacing: 100.0, depth: 0.0, brightness: 9.0 }
     );
-    assert_eq!(fx("texture.grain", json!({})), PixelFx::Grain { intensity: 40.0, contrast: 50.0, kind: Grain::Regular });
+    assert_eq!(fx("texture.grain", json!({})), PixelFx::Grain { intensity: 0.4, contrast: 0.5, kind: Grain::Regular });
     assert_eq!(
         fx("texture.grain", json!({"intensity": 1e300, "contrast": -5, "kind": "speckle"})),
-        PixelFx::Grain { intensity: 100.0, contrast: 0.0, kind: Grain::Speckle }
+        PixelFx::Grain { intensity: 1.0, contrast: 0.0, kind: Grain::Speckle }
     );
     assert_eq!(fx("texture.mosaicTiles", json!({})), PixelFx::MosaicTiles { tile: 12.0, grout: 3.0, lighten: 9.0 });
     assert_eq!(
@@ -678,7 +678,7 @@ fn grain_types_each_add_their_own_noise() {
     assert!(px.iter().any(|p| p[0] != p[1]), "coloured grains");
     // Horizontal grain runs in streaks along the rows.
     let mut d = flat(w, mid);
-    fx("texture.grain", json!({"kind": "horizontal", "intensity": 100})).apply(&mut d, w, w, &space(w, w));
+    fx("texture.grain", json!({"kind": "horizontal", "intensity": 1})).apply(&mut d, w, w, &space(w, w));
     let along = (0..w - 1).map(|x| u32::from(at(&d, w, x, 10)[0].abs_diff(at(&d, w, x + 1, 10)[0]))).sum::<u32>();
     let across = (0..w - 1).map(|y| u32::from(at(&d, w, 10, y)[0].abs_diff(at(&d, w, 10, y + 1)[0]))).sum::<u32>();
     assert!(along * 3 < across, "{along} along, {across} across");
@@ -687,11 +687,11 @@ fn grain_types_each_add_their_own_noise() {
     let mut d = ramp.clone();
     fx("texture.grain", json!({"intensity": 0})).apply(&mut d, w, w, &space(w, w));
     assert_eq!(d, ramp);
-    fx("texture.grain", json!({"intensity": 0, "contrast": 100})).apply(&mut d, w, w, &space(w, w));
+    fx("texture.grain", json!({"intensity": 0, "contrast": 1})).apply(&mut d, w, w, &space(w, w));
     assert!(at(&d, w, 2, 0)[0] < at(&ramp, w, 2, 0)[0] && at(&d, w, 45, 0)[0] > at(&ramp, w, 45, 0)[0]);
     // Sprinkles are the background colour, white.
     let mut d = flat(w, [0, 0, 160, 255]);
-    fx("texture.grain", json!({"kind": "sprinkles", "intensity": 100})).apply(&mut d, w, w, &space(w, w));
+    fx("texture.grain", json!({"kind": "sprinkles", "intensity": 1})).apply(&mut d, w, w, &space(w, w));
     assert!(d.as_chunks::<4>().0.iter().any(|p| p[0] > 200 && p[2] > 240));
 }
 
@@ -1003,10 +1003,10 @@ fn brush_strokes_params_take_defaults_and_stay_in_range() {
         fx("brushStrokes.accentedEdges", json!({"edgeWidth": 99, "edgeBrightness": -1, "smoothness": "x"})),
         PixelFx::AccentedEdges { width: 14.0, brightness: 0.0, smoothness: 5.0 }
     );
-    assert_eq!(fx("brushStrokes.angledStrokes", json!({})), PixelFx::AngledStrokes { balance: 50.0, length: 15.0, sharpness: 3.0 });
+    assert_eq!(fx("brushStrokes.angledStrokes", json!({})), PixelFx::AngledStrokes { balance: 0.5, length: 15.0, sharpness: 3.0 });
     assert_eq!(
         fx("brushStrokes.angledStrokes", json!({"directionBalance": 1e308, "strokeLength": 0, "sharpness": 11})),
-        PixelFx::AngledStrokes { balance: 100.0, length: 3.0, sharpness: 10.0 }
+        PixelFx::AngledStrokes { balance: 1.0, length: 3.0, sharpness: 10.0 }
     );
     assert_eq!(fx("brushStrokes.crosshatch", json!({})), PixelFx::Crosshatch { length: 9.0, sharpness: 6.0, strength: 1 });
     assert_eq!(
@@ -1100,7 +1100,7 @@ fn brush_strokes_each_repaint_the_art_their_own_way() {
     for (id, a, b) in [
         ("brushStrokes.accentedEdges", json!({"edgeWidth": 1}), json!({"edgeWidth": 14})),
         ("brushStrokes.accentedEdges", json!({"smoothness": 1}), json!({"smoothness": 15})),
-        ("brushStrokes.angledStrokes", json!({"directionBalance": 0}), json!({"directionBalance": 100})),
+        ("brushStrokes.angledStrokes", json!({"directionBalance": 0}), json!({"directionBalance": 1})),
         ("brushStrokes.angledStrokes", json!({"strokeLength": 3}), json!({"strokeLength": 50})),
         ("brushStrokes.angledStrokes", json!({"sharpness": 0}), json!({"sharpness": 10})),
         ("brushStrokes.crosshatch", json!({"strokeLength": 3}), json!({"strokeLength": 50})),

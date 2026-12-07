@@ -77,7 +77,7 @@ pub enum PixelFx {
     /// white chalk or black ink as `brightness` (0..50) says; `smoothness` (1..15) softens them.
     AccentedEdges { width: f64, brightness: f64, smoothness: f64 },
     /// Brush Strokes › Angled Strokes: diagonal strokes `length` long, the light areas' and the
-    /// dark areas' going opposite ways, split as `balance` (0..100) says, as crisp as `sharpness`
+    /// dark areas' going opposite ways, split as `balance` (a ratio 0..1) says, as crisp as `sharpness`
     /// (0..10).
     AngledStrokes { balance: f64, length: f64, sharpness: f64 },
     /// Brush Strokes › Crosshatch: pencil hatching `length` long along both diagonals, as crisp
@@ -127,8 +127,8 @@ pub enum PixelFx {
     /// Texture › Craquelure: cracked relief plaster, plates about `spacing` apart, cracks as deep
     /// as `depth` (0..10), lit as brightly as `brightness` (0..10).
     Craquelure { spacing: f64, depth: f64, brightness: f64 },
-    /// Texture › Grain: noise of `kind` as strong as `intensity` (0..100), the image's contrast
-    /// set by `contrast` (0..100, 50 leaves it).
+    /// Texture › Grain: noise of `kind` as strong as `intensity` (a ratio 0..1), the image's contrast
+    /// set by `contrast` (a ratio 0..1, 0.5 leaves it).
     Grain { intensity: f64, contrast: f64, kind: Grain },
     /// Texture › Mosaic Tiles: irregular tiles about `tile` across with sunken grout `grout` / 2
     /// wide (1..15), lightened by `lighten` (0..10).
@@ -208,7 +208,7 @@ pub(crate) fn parse(id: &str, p: &Value) -> Option<PixelFx> {
             smoothness: num(p, "smoothness", 5.0).clamp(1.0, 15.0),
         },
         "brushStrokes.angledStrokes" => PixelFx::AngledStrokes {
-            balance: num(p, "directionBalance", 50.0).clamp(0.0, 100.0),
+            balance: num(p, "directionBalance", 0.5).clamp(0.0, 1.0),
             length: num(p, "strokeLength", 15.0).clamp(3.0, 50.0),
             sharpness: num(p, "sharpness", 3.0).clamp(0.0, 10.0),
         },
@@ -279,8 +279,8 @@ pub(crate) fn parse(id: &str, p: &Value) -> Option<PixelFx> {
             brightness: num(p, "crackBrightness", 9.0).clamp(0.0, 10.0),
         },
         "texture.grain" => PixelFx::Grain {
-            intensity: num(p, "intensity", 40.0).clamp(0.0, 100.0),
-            contrast: num(p, "contrast", 50.0).clamp(0.0, 100.0),
+            intensity: num(p, "intensity", 0.4).clamp(0.0, 1.0),
+            contrast: num(p, "contrast", 0.5).clamp(0.0, 1.0),
             kind: Grain::parse(text(p, "kind", "regular")),
         },
         "texture.mosaicTiles" => PixelFx::MosaicTiles {

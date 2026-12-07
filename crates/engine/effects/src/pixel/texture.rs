@@ -321,12 +321,12 @@ pub(super) fn smooth_noise(salt: u64, q: Point, size: f64) -> f64 {
 }
 
 /// Grain: noise of `kind` over the object in 1-point grains (2 for Enlarged, clumps for Clumped),
-/// as strong as `intensity` (0..100); `contrast` (0..100, 50 leaves it) sets the image's
+/// as strong as `intensity` (a ratio 0..1); `contrast` (a ratio 0..1, 0.5 leaves it) sets the image's
 /// contrast. Sprinkles and Stippled use the background colour, white.
 pub(super) fn grain(px: &mut [[u8; 4]], w: usize, h: usize, space: &PixelSpace, intensity: f64, contrast: f64, kind: Grain) {
     let Some(place) = Place::new(space, w, h) else { return };
-    let a = (intensity / 100.0).clamp(0.0, 1.0);
-    let k = (0.5 + contrast / 100.0).clamp(0.5, 1.5) as f32;
+    let a = intensity.clamp(0.0, 1.0);
+    let k = (0.5 + contrast).clamp(0.5, 1.5) as f32;
     let s = SALT_GRAIN;
     place.each(px, |x, y, p| {
         if p[3] == 0 {

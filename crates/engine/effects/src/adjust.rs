@@ -117,7 +117,7 @@ pub fn color_map(effects: &[Effect]) -> Option<ColorMap> {
 
 /// A parameter in -100..100 as -1..1.
 fn amount(p: &Value, key: &str) -> f32 {
-    (num(p, key, 0.0).clamp(-100.0, 100.0) / 100.0) as f32
+    num(p, key, 0.0).clamp(-1.0, 1.0) as f32
 }
 
 /// A level 0..255 as 0..1.
@@ -445,8 +445,8 @@ mod tests {
     #[test]
     fn adjustments_move_colours_the_expected_way() {
         let grey = [0.5, 0.5, 0.5];
-        assert!(map("adjust.brightnessContrast", json!({"brightness": 50})).apply_rgb(grey)[0] > 0.6);
-        assert!(map("adjust.brightnessContrast", json!({"contrast": 50})).apply_rgb([0.7; 3])[0] > 0.8);
+        assert!(map("adjust.brightnessContrast", json!({"brightness": 0.5})).apply_rgb(grey)[0] > 0.6);
+        assert!(map("adjust.brightnessContrast", json!({"contrast": 0.5})).apply_rgb([0.7; 3])[0] > 0.8);
         assert!(close(map("adjust.levels", json!({"inputBlack": 64, "inputWhite": 192})).apply_rgb([0.25, 0.5, 0.75]), [0.0, 0.5, 1.0]));
         assert!(close(map("adjust.levels", json!({"outputWhite": 128, "channel": "red"})).apply_rgb([1.0; 3]), [0.502, 1.0, 1.0]));
         // An S curve darkens the shadows and lightens the highlights, through its points exactly.
@@ -456,15 +456,15 @@ mod tests {
         let arr = map("adjust.curves", json!({"points": [[0, 255], [255, 0]]}));
         assert!(close(arr.apply_rgb([0.0, 1.0, 0.25]), [1.0, 0.0, 0.75]), "an inverting curve");
         assert!(close(map("adjust.hueSaturation", json!({"hue": 120})).apply_rgb([1.0, 0.0, 0.0]), [0.0, 1.0, 0.0]));
-        assert!(close(map("adjust.hueSaturation", json!({"saturation": -100})).apply_rgb([1.0, 0.0, 0.0]), [0.5; 3]));
-        assert!(close(map("adjust.hueSaturation", json!({"saturation": 100})).apply_rgb(grey), grey), "greys stay grey");
-        assert!(close(map("adjust.hueSaturation", json!({"colorize": true, "hue": 240, "saturation": 100})).apply_rgb(grey), [0.0, 0.0, 1.0]));
+        assert!(close(map("adjust.hueSaturation", json!({"saturation": -1})).apply_rgb([1.0, 0.0, 0.0]), [0.5; 3]));
+        assert!(close(map("adjust.hueSaturation", json!({"saturation": 1})).apply_rgb(grey), grey), "greys stay grey");
+        assert!(close(map("adjust.hueSaturation", json!({"colorize": true, "hue": 240, "saturation": 1})).apply_rgb(grey), [0.0, 0.0, 1.0]));
         let shift = map("adjust.shiftToColor", json!({"color": {"rgb": "#0000FF"}, "amount": 1, "preserveLightness": false}));
         assert!(close(shift.apply_rgb([1.0, 1.0, 0.0]), [0.0, 0.0, 1.0]));
         let warm = map("adjust.temperatureTint", json!({"temperature": 100})).apply_rgb(grey);
         assert!(warm[0] > grey[0] && warm[2] < grey[2]);
         // Effects compose in stack order.
-        let both = map("adjust.levels", json!({"outputWhite": 128})).then(&map("adjust.brightnessContrast", json!({"brightness": 100})));
+        let both = map("adjust.levels", json!({"outputWhite": 128})).then(&map("adjust.brightnessContrast", json!({"brightness": 1})));
         assert!(close(both.apply_rgb([1.0; 3]), [(128.0f32 / 255.0).sqrt(); 3]));
     }
 

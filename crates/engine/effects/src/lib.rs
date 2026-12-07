@@ -322,8 +322,8 @@ pub fn effect_catalog() -> Vec<EffectInfo> {
             "brushStrokes.angledStrokes",
             "Angled Strokes…",
             BRUSH_STROKES,
-            "{directionBalance: 0..100 (50; 0: every stroke a left diagonal, 100: every stroke a right diagonal, between: light areas right, dark areas left), strokeLength: px 3..50 (15), sharpness: 0..10 (3)} repaints the object with diagonal strokes, the light areas' going the opposite way to the dark areas'",
-            json!({"directionBalance": 50.0, "strokeLength": 15.0, "sharpness": 3.0}),
+            "{directionBalance: ratio 0..1 (0.5; 0: every stroke a left diagonal, 1: every stroke a right diagonal, between: light areas right, dark areas left), strokeLength: px 3..50 (15), sharpness: 0..10 (3)} repaints the object with diagonal strokes, the light areas' going the opposite way to the dark areas'",
+            json!({"directionBalance": 0.5, "strokeLength": 15.0, "sharpness": 3.0}),
         ),
         r(
             "brushStrokes.crosshatch",
@@ -441,7 +441,7 @@ pub fn effect_catalog() -> Vec<EffectInfo> {
             "texture.grain",
             "Grain…",
             TEXTURE,
-            "{intensity: 0..100 (40), contrast: 0..100 (50; the image's contrast, 50 leaves it as it is), kind: \"regular\"|\"soft\"|\"sprinkles\"|\"clumped\"|\"contrasty\"|\"enlarged\"|\"stippled\"|\"horizontal\"|\"vertical\"|\"speckle\" (\"regular\")} adds grain in 1 px grains (2 px Enlarged, clumps Clumped, streaks Horizontal and Vertical); Sprinkles and Stippled use the background colour, white",
+            "{intensity: ratio 0..1 (0.4), contrast: ratio 0..1 (0.5; the image's contrast, 0.5 leaves it as it is), kind: \"regular\"|\"soft\"|\"sprinkles\"|\"clumped\"|\"contrasty\"|\"enlarged\"|\"stippled\"|\"horizontal\"|\"vertical\"|\"speckle\" (\"regular\")} adds grain in 1 px grains (2 px Enlarged, clumps Clumped, streaks Horizontal and Vertical); Sprinkles and Stippled use the background colour, white",
             json!({"intensity": 40.0, "contrast": 50.0, "kind": "regular"}),
         ),
         r(
@@ -492,7 +492,7 @@ pub fn effect_catalog() -> Vec<EffectInfo> {
             "adjust.brightnessContrast",
             "Brightness/Contrast…",
             ADJUST,
-            "{brightness: -100..100 (0; bends the tones, black and white stay), contrast: -100..100 (0)} recolours the object's fills, strokes, type, meshes and embedded images (each colour keeps its model)",
+            "{brightness: ratio -1..1 (0; bends the tones, black and white stay), contrast: ratio -1..1 (0)} recolours the object's fills, strokes, type, meshes and embedded images (each colour keeps its model)",
             json!({"brightness": 0.0, "contrast": 0.0}),
         ),
         g(
@@ -506,7 +506,7 @@ pub fn effect_catalog() -> Vec<EffectInfo> {
             "adjust.hueSaturation",
             "Hue/Saturation…",
             ADJUST,
-            "{hue: deg -180..180 (0), saturation: -100..100 (0), lightness: -100..100 (0), colorize: bool (false; true: every colour takes hue `hue` (0..360) at saturation (100 + saturation) / 2 %)} recolours as Brightness/Contrast does",
+            "{hue: deg -180..180 (0), saturation: ratio -1..1 (0), lightness: ratio -1..1 (0), colorize: bool (false; true: every colour takes hue `hue` (0..360) at saturation (1 + saturation) / 2)} recolours as Brightness/Contrast does",
             json!({"hue": 0.0, "saturation": 0.0, "lightness": 0.0, "colorize": false}),
         ),
         g(

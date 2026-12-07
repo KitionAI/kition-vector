@@ -314,7 +314,7 @@ pub(super) fn angled_strokes(px: &mut [[u8; 4]], w: usize, h: usize, space: &Pix
     let Some(place) = Place::new(space, w, h) else { return };
     let smear = Smear::new(px, w, h, &place, len);
     let tones = Tones::new(px, w, h, TONE_SOFTNESS / place.px);
-    let split = 1.07 - 1.14 * (balance / 100.0).clamp(0.0, 1.0);
+    let split = 1.07 - 1.14 * balance.clamp(0.0, 1.0);
     let sharp = sharpness.clamp(0.0, 10.0);
     let (detail, bristle) = ((0.05 * sharp) as f32, 0.03 + 0.012 * sharp);
     let row = (0.2 * smear.len).max(1.0);
