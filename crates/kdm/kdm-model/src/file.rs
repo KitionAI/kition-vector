@@ -140,6 +140,16 @@ fn uuid_of(hash: &str) -> String {
 fn file_part(doc: &Document, profiles: Option<&BTreeMap<String, Vec<u8>>>) -> Document {
     let mut d = shared_part(doc).into_owned();
     d.drop_placed_resources();
+    // A guide on a layer or artboard the drawing lacks goes, as it goes with its layer or
+    // artboard (and as a read drops one): written, it would lose what it is on and show across the
+    // whole canvas.
+    let on_something: Vec<bool> = d
+        .guides
+        .iter()
+        .map(|g| g.layer.is_none_or(|l| d.node(l).is_some()) && g.artboard.is_none_or(|a| d.artboards.iter().any(|b| b.id == a)))
+        .collect();
+    let mut keep = on_something.into_iter();
+    d.guides.retain(|_| keep.next().unwrap_or(true));
     // Only the images something names (image objects, placed documents, wherever they are:
     // layers, symbols, patterns, masks, foreign data) by their `key`: an image a deleted object
     // showed stays in memory for undo, not in the file.
