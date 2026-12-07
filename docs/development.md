@@ -297,7 +297,8 @@ Untrusted input has property tests that must never panic:
   (`.vcswatches`, `.gpl`, `.ase`), graphic style (`.vcstyles`) and flattener preset (`.vcflattener`)
   libraries, loaded and used, then rendered and exported.
 - `crates/engine/engine/tests/command_sweep.rs`: every command with junk parameters.
-- `crates/formats/format/tests/prop_format.rs`: garbage and mutated `.kvector` files.
+- `crates/kdm/kdm-model/tests/file.rs`: garbage and mutated `.kvector` files (one carrying ICC
+  profiles among them), and damaged packages; `crates/formats/format/tests/base64.rs`: base64 text.
 
 The Affinity reader also has `cargo-fuzz` targets outside the workspace, in
 `crates/formats/affinity/fuzz/` (`container` for the whole reader, `stream` for the object stream;

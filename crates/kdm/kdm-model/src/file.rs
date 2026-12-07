@@ -17,7 +17,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 
-use kition_kit::kdm::asset::{asset_hash_of, asset_ref, sha256_hex};
+use kition_kit::kdm::asset::{asset_hash_of, asset_ref, is_asset_hash, sha256_hex};
 use kition_kit::kdm::{ActorId, DocId, KdmError, Origin, Replica};
 use kition_kit::session::{BlobSource, KitError, KitModel, MemoryBlobs};
 use kition_vector_doc::Document;
@@ -161,11 +161,25 @@ fn file_part(doc: &Document, profiles: Option<&BTreeMap<String, Vec<u8>>>) -> Do
 /// The content of `doc` (written into a replica of its own) and the blobs it names; the document
 /// id comes from the content itself.
 fn content_of(doc: &Document) -> Result<(Vec<u8>, String, MemoryBlobs)> {
+    content_with(doc, |_| Vec::new())
+}
+
+/// [`content_of`] with the settings `settings` gives (from the ids the write gave the objects)
+/// set in the drawing's settings map as they are after the write (`null` deletes one).
+fn content_with(doc: &Document, settings: impl FnOnce(&Ids) -> Vec<(String, Value)>) -> Result<(Vec<u8>, String, MemoryBlobs)> {
     let mut blobs = MemoryBlobs::default();
     let mut ids = Ids::default();
     let seed = DocId::parse(SEED).map_err(kit_err)?;
     let (replica, ()) = Replica::create_with(VectorModel::schema(), seed, ActorId::random(), &Origin::system("import"), |tx| {
-        write_document(tx, doc, &mut ids, &mut blobs).map(|_| ())
+        let root = write_document(tx, doc, &mut ids, &mut blobs)?;
+        for (key, value) in settings(&ids) {
+            if value.is_null() {
+                tx.map_delete(&root, "settings", &key)?;
+            } else {
+                tx.map_set(&root, "settings", &key, value)?;
+            }
+        }
+        Ok(())
     })
     .map_err(kit_err)?;
     let content = replica.content_snapshot().map_err(kit_err)?;
@@ -243,8 +257,8 @@ pub struct Opened {
 
 /// Reads a `.kvector` file: the drawing its content holds, with the bytes of the assets it
 /// carries and those a drawing of this process still holds ([`recall`]). Refuses (`damaged`) a
-/// file whose `meta.json` names another document than its content, and (`too-new`) content of a
-/// newer schema.
+/// file whose `meta.json` names another document than its content and a package whose assets are
+/// damaged or missing ([`check_package`]), and (`too-new`) content of a newer schema.
 pub fn decode(bytes: &[u8]) -> Result<Opened> {
     let container = kition_vector_format::read(bytes).map_err(kit_err)?;
     let package = kition_vector_format::is_package(&container.extra);
@@ -262,6 +276,9 @@ pub fn decode(bytes: &[u8]) -> Result<Opened> {
             container.meta.doc_id,
             replica.doc_id()
         ))));
+    }
+    if package {
+        check_package(&container, &blobs)?;
     }
     // A package carries what it means to (a linked image's own bytes may be left out on purpose);
     // a plain file's assets are the host's, or this process's.
@@ -300,6 +317,36 @@ pub fn decode(bytes: &[u8]) -> Result<Opened> {
     Ok(Opened { document, entries, package, profiles })
 }
 
+/// Refuses (`damaged`) what a package's assets lack that the container cannot see: an asset whose
+/// bytes are not the ones its name hashes, and an image whose bytes the package does not carry
+/// with no preview carried in their place (a linked image's own bytes are left out on purpose, its
+/// preview travelling instead: [`Carry::Except`]). `carried` holds the assets that hash right.
+fn check_package(container: &Container, carried: &MemoryBlobs) -> Result<()> {
+    let damaged = |what: String| kit_err(ContainerError::Damaged(what));
+    for (name, bytes) in &container.extra {
+        if let Some(hash) = name.strip_prefix(kition_vector_format::PACKED).filter(|hash| is_asset_hash(hash))
+            && sha256_hex(bytes) != hash
+        {
+            return Err(damaged(format!("the package's asset {hash} is not the bytes its name hashes")));
+        }
+    }
+    let Ok(content) = serde_json::from_slice::<Value>(&container.content) else { return Ok(()) };
+    let Some(objects) = content.get("objects") else { return Ok(()) };
+    let listed = objects.get("drawing").and_then(|d| d.get("images")).and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str);
+    let carries = |image: &Value, field: &str| -> Option<bool> {
+        let hash = asset_hash_of(image.get(field)?.get("asset")?.as_str()?)?;
+        Some(carried.0.contains_key(hash))
+    };
+    for id in listed {
+        let Some(image) = objects.get(id) else { continue };
+        if carries(image, "blob") == Some(false) && carries(image, "proxy") != Some(true) {
+            let key = image.get("key").and_then(Value::as_str).unwrap_or_default();
+            return Err(damaged(format!("the package lacks the bytes of the image `{key}`")));
+        }
+    }
+    Ok(())
+}
+
 /// The drawing a `.kvector` file holds ([`decode`]).
 pub fn load(bytes: &[u8]) -> Result<Document> {
     decode(bytes).map(|opened| opened.document)
@@ -334,6 +381,22 @@ pub fn rewrite(bytes: &[u8], edit: impl FnOnce(&mut Value)) -> Result<Vec<u8>> {
 /// an id `v` holds twice is given to its first holder (a replica holds each once).
 pub fn from_document_json(v: &Value) -> Result<Vec<u8>> {
     of_document(serde_json::from_value(v.clone()).map_err(kit_err)?)
+}
+
+/// A package of `doc` written as it is, the editing person's own state included (an
+/// opacity-mask editing layer stays a layer), with the settings `settings` gives (from the ids the
+/// write gave the objects: [`Ids::node`]) set in the drawing's settings map as they are (`null`
+/// deletes one): what a test uses to make a file an older or another program could have written
+/// and [`encode`] never writes (a mask's editing record and layer, saved selections naming objects
+/// the drawing lacks, a settings group left out).
+pub fn forge(doc: &Document, settings: impl FnOnce(&Ids) -> Vec<(String, Value)>) -> Result<Vec<u8>> {
+    let (content, doc_id, blobs) = content_with(doc, settings)?;
+    let meta = Meta { kdm: KDM, schema_version: VectorModel::schema().schema_version, doc_id, ..Meta::default() };
+    let mut container = Container { meta, content, extra: Vec::new() };
+    let assets: Vec<(String, Vec<u8>)> =
+        named_assets(&container.content).into_iter().filter_map(|hash| blobs.get(&hash).map(|bytes| (hash, bytes.to_vec()))).collect();
+    kition_vector_format::pack(&mut container, assets);
+    kition_vector_format::write(&container).map_err(kit_err)
 }
 
 fn of_document(mut doc: Document) -> Result<Vec<u8>> {

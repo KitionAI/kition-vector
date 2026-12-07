@@ -151,10 +151,19 @@ fn raster_settings_round_trip_and_old_files_load() {
         RasterEffectsSettings { color_model: RasterColorModel::Bitmap, background: Background::White, add_around: 12.0, ..Default::default() };
     let back = kdm_model::file::load(&kdm_model::file::save(&d)).unwrap();
     assert_eq!(back.raster_effects, d.raster_effects);
-    // Saved before the settings existed: only the resolution.
+    // Default settings are written as the defaults: the settings groups are written whole even
+    // when they hold their defaults (kdm-model `write::settings`), so they are no other value.
     let old = Document::new(10.0, 10.0);
     let bytes = kdm_model::file::save(&old);
-    assert!(!String::from_utf8_lossy(&bytes).contains("raster_effects\""), "default settings aren't written");
+    let content: Value = serde_json::from_str(&kdm_model::file::content_text(&bytes)).unwrap();
+    let written: RasterEffectsSettings = serde_json::from_value(content["objects"]["drawing"]["settings"]["rasterEffects"].clone()).unwrap();
+    assert_eq!(written, RasterEffectsSettings::default(), "default settings are written as the defaults");
     let back = kdm_model::file::load(&bytes).unwrap();
+    assert_eq!((back.raster_effects_ppi, back.raster_effects), (72.0, RasterEffectsSettings::default()));
+    // Saved before the settings existed: only the resolution.
+    let older = kdm_model::file::forge(&old, |_| vec![("rasterEffects".into(), Value::Null)]).unwrap();
+    let text = kdm_model::file::content_text(&older);
+    assert!(!text.contains("\"rasterEffects\"") && text.contains("\"rasterEffectsPpi\""), "the file has only the resolution");
+    let back = kdm_model::file::load(&older).unwrap();
     assert_eq!((back.raster_effects_ppi, back.raster_effects), (72.0, RasterEffectsSettings::default()));
 }

@@ -247,16 +247,37 @@ fn placement_options_read_set_and_round_trip() {
     // Saved and opened again.
     let doc_path = dir.file("poster.kvector");
     save(&mut s, &doc_path);
-    let saved = serde_json::to_value(kdm_model::file::load(&std::fs::read(&doc_path).unwrap()).unwrap()).unwrap();
-    assert_eq!(saved["layers"][0]["kind"]["children"][0]["kind"]["placement"], json!({"preserve": "fill", "align": "topRight", "clip": true}));
+    assert_eq!(placements_saved(&doc_path), [json!({"preserve": "fill", "align": "topRight", "clip": true})]);
     open(&mut s, &doc_path);
     let want = PlacementOptions { preserve: kition_vector_doc::links::Preserve::Fill, align: kition_vector_doc::links::Align::TopRight, clip: true };
     assert_eq!(image(&s, id).placement, want);
     run(&mut s, "edit.selectAll", json!({}));
     run(&mut s, "linkedFile.placementOptions", json!({"preserve": "bounds", "align": "center", "clip": false}));
     save(&mut s, &doc_path);
-    let saved = serde_json::to_value(kdm_model::file::load(&std::fs::read(&doc_path).unwrap()).unwrap()).unwrap();
-    assert_eq!(saved["layers"][0]["kind"]["children"][0]["kind"]["placement"], Value::Null, "the default isn't written");
+    assert!(placements_saved(&doc_path).is_empty(), "the default isn't written");
+}
+
+/// Every `placement` member the file at `path` holds (its content, as written).
+fn placements_saved(path: &str) -> Vec<Value> {
+    fn find(v: &Value, out: &mut Vec<Value>) {
+        match v {
+            Value::Object(map) => {
+                for (key, item) in map {
+                    if key == "placement" {
+                        out.push(item.clone());
+                    }
+                    find(item, out);
+                }
+            }
+            Value::Array(items) => items.iter().for_each(|item| find(item, out)),
+            _ => {}
+        }
+    }
+    let content: Value = serde_json::from_str(&kdm_model::file::content_text(&std::fs::read(path).unwrap())).unwrap();
+    assert!(content["objects"].is_object(), "the file holds a drawing");
+    let mut out = Vec::new();
+    find(&content, &mut out);
+    out
 }
 
 #[test]

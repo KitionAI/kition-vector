@@ -386,7 +386,10 @@ fn image_fields(key: &str, img: &ImageBlob, blobs: &mut dyn BlobSink) -> KdmResu
         }
         value(&reference)
     };
-    let blob = if img.bytes.is_empty() { Value::Null } else { put(&img.bytes, &img.mime)? };
+    // A linked image whose file was not read holds its preview as its bytes: they are the
+    // preview's, of the preview's own type.
+    let mime = if img.is_proxy() { preview_mime(&img.bytes) } else { img.mime.as_str() };
+    let blob = if img.bytes.is_empty() { Value::Null } else { put(&img.bytes, mime)? };
     let proxy = match &img.proxy {
         Some(p) if Arc::ptr_eq(p, &img.bytes) && !blob.is_null() => blob.clone(),
         Some(p) if !p.is_empty() => put(p, preview_mime(p))?,

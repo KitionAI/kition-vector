@@ -82,7 +82,7 @@ use kition_kit::kdm::{ActorId, DocId, KdmError, ObjectId, Origin, Replica, Schem
 use kition_kit::session::{BlobSink, BlobSource, Damage, KitError, KitModel};
 use kition_vector_doc::Document;
 
-pub use compare::normalize;
+pub use compare::{file_form, normalize};
 pub use ids::{Ids, Known};
 pub use read::{read_document, read_document_known};
 pub use session::VectorSession;

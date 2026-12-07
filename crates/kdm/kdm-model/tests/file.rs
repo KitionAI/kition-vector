@@ -7,11 +7,15 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use kdm_model::file::{Carry, Extras, decode, encode, encode_with, load, save};
+use kdm_model::file::{Carry, Extras, decode, encode, encode_with, forge, load, save};
+use kdm_model::{file_form, normalize};
 use kition_kit::kdm::asset::sha256_hex;
-use kition_vector_doc::{Document, ImageBlob, ImageObject, LinkInfo, Node, NodeKind, OpacityMask, Symbol};
+use kition_vector_doc::{
+    Appearance, CharStyle, Composer, Document, ExportAsset, Guide, ImageBlob, ImageObject, LinkInfo, Node, NodeId, NodeKind, OpacityMask,
+    SavedSelection, Symbol, TextObject, TextRun,
+};
 use kition_vector_format::{Container, ContainerError, Meta, VECTOR, packed_assets, read, write};
-use kition_vector_geom::Affine;
+use kition_vector_geom::{Affine, Point, Rect, shapes};
 use kition_vector_testkit::fixtures;
 use kition_vector_testkit::invariants::{check_document, check_native_roundtrip, check_native_roundtrip_exact, doc_json, json_approx_eq};
 use kition_vector_testkit::strategies::arb_ops;
@@ -31,6 +35,17 @@ fn image(d: &mut Document, key: &str, link: Option<LinkInfo>) -> Node {
 fn place(d: &mut Document, n: Node) {
     let layer = d.layers[0].id;
     d.insert(Some(layer), 0, n).unwrap();
+}
+
+/// A rectangle path with id `id`.
+fn shape(id: NodeId) -> Node {
+    Node::path(id, shapes::rectangle(Rect::new(0.0, 0.0, 10.0, 10.0)), Appearance::default_art())
+}
+
+/// The `Image` object of the content of `bytes` whose key is `key`.
+fn image_object(bytes: &[u8], key: &str) -> Value {
+    let v: Value = serde_json::from_str(&content(bytes)).unwrap();
+    v["objects"].as_object().unwrap().values().find(|o| o["$type"] == "Image" && o["key"] == key).cloned().unwrap_or_else(|| panic!("no image {key}"))
 }
 
 /// The asset hashes a file carries.
@@ -235,7 +250,7 @@ fn files_that_are_not_a_drawings_are_refused() {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig { cases: 48, failure_persistence: None, ..ProptestConfig::default() })]
+    #![proptest_config(ProptestConfig { cases: 128, failure_persistence: None, ..ProptestConfig::default() })]
 
     /// Arbitrary bytes are refused (or, if they happen to read, give a valid drawing): never a panic.
     #[test]
@@ -257,10 +272,26 @@ proptest! {
         let _ = load(&bytes);
     }
 
-    /// Drawings made by random editing survive save and load (numbers to 1e-12), as the plain
-    /// file and as a package.
+    /// Flipped bytes and cuts in a file carrying ICC profiles (one of them empty) never panic the
+    /// reader; what reads is a valid drawing.
     #[test]
-    fn random_documents_round_trip(ops in arb_ops(5..30)) {
+    fn mutated_files_with_profiles_never_panic(cut in 0usize..3000, flips in prop::collection::vec((0usize..3000, any::<u8>()), 0..8)) {
+        let profiles = BTreeMap::from([("Studio RGB".to_owned(), vec![1u8, 2, 3]), ("Press".to_owned(), Vec::new())]);
+        let mut bytes = encode_with(&Document::new(100.0, 100.0), Carry::Everything, Extras { entries: &[], profiles: Some(&profiles) }).unwrap();
+        for (i, b) in flips {
+            let n = bytes.len();
+            bytes[i % n] = b;
+        }
+        bytes.truncate(cut.min(bytes.len()));
+        if let Ok(opened) = decode(&bytes) {
+            check_document(&opened.document).map_err(TestCaseError::fail)?;
+        }
+    }
+
+    /// Drawings made by random editing survive save and load (numbers to 1e-12, ids and
+    /// references exactly), as the plain file and as a package, which read to the same drawing.
+    #[test]
+    fn random_documents_round_trip(ops in arb_ops(5..40)) {
         let mut s = fixtures::session();
         for op in &ops {
             let _ = op.apply(&mut s);
@@ -269,6 +300,271 @@ proptest! {
         check_native_roundtrip(&d).map_err(TestCaseError::fail)?;
         let a: Value = doc_json(&load(&save(&d)).unwrap());
         let b: Value = doc_json(&load(&encode(&d, Carry::Nothing).unwrap()).unwrap());
-        prop_assert!(json_approx_eq(&a, &b, 1e-12));
+        prop_assert_eq!(a, b);
     }
+
+    /// An image's bytes (none at all included) come back exactly under a key holding quotes,
+    /// backslashes and spaces, from a package and from the plain file.
+    #[test]
+    fn image_bytes_round_trip(data in prop::collection::vec(any::<u8>(), 0..2000), key in "[a-z \"\\\\]{1,8}") {
+        let mut d = Document::new(10.0, 10.0);
+        d.images.insert(key.clone(), ImageBlob::new("image/png", data.clone()));
+        let n = image(&mut d, &key, None);
+        place(&mut d, n);
+        for bytes in [save(&d), encode(&d, Carry::Nothing).unwrap()] {
+            let back = load(&bytes).map_err(|e| TestCaseError::fail(e.to_string()))?;
+            prop_assert_eq!(back.images.get(&key).map(|b| b.bytes.as_ref().clone()), Some(data.clone()));
+            let mut keys = vec![];
+            back.visit_images(|_, im| keys.push(im.key.clone()));
+            prop_assert_eq!(keys, vec![key.clone()]);
+        }
+    }
+}
+
+/// The comparison a round trip uses ([`file_form`]) sees what an id-blind one ([`normalize`])
+/// does not: another id for an object, a reference to another object, a reference dropped.
+#[test]
+fn the_file_form_sees_ids_and_references() {
+    let drawing = |first: u64, second: u64, saved: &[u64]| {
+        let mut d = Document::new(100.0, 100.0);
+        for id in [first, second] {
+            place(&mut d, shape(NodeId(id)));
+        }
+        d.saved_selections.push(SavedSelection { name: "Saved".into(), objects: saved.iter().copied().map(NodeId).collect() });
+        d.fix_next_id();
+        d
+    };
+    let d = drawing(5, 6, &[5]);
+    assert_eq!(file_form(&d), file_form(&d.clone()));
+    let renumbered = drawing(7, 8, &[7]);
+    assert_eq!(normalize(&renumbered), normalize(&d), "the same content to an id-blind comparison");
+    assert_ne!(file_form(&renumbered), file_form(&d), "another id");
+    assert_ne!(file_form(&drawing(5, 6, &[6])), file_form(&d), "a reference to another object");
+    assert_ne!(file_form(&drawing(5, 6, &[])), file_form(&d), "a reference dropped");
+    check_native_roundtrip_exact(&d).unwrap();
+    let back = load(&save(&d)).unwrap();
+    assert_eq!(fixtures::all_ids(&back), fixtures::all_ids(&d), "every object keeps its id");
+    assert_eq!(back.saved_selections[0].objects, [NodeId(5)]);
+}
+
+/// What [`file_form`] puts in the form a read gives it is what a file changes by design: a
+/// symbol's art numbered by the read, graphic styles numbered by position (links following),
+/// references to nothing left out, the id counter the read's, neighbouring runs of one look
+/// merged, whole doubles as integers. Everything else (the objects' own ids) is kept.
+#[test]
+fn a_file_changes_only_what_it_changes_by_design() {
+    let mut d = Document::new(100.0, 100.0);
+    let layer = d.layers[0].id;
+    // A symbol whose art has ids of its own.
+    let art = Node::group(NodeId(50), vec![std::sync::Arc::new(shape(NodeId(51)))]);
+    d.symbols.push(Symbol { uid: Default::default(), name: "S".into(), art: std::sync::Arc::new(art) });
+    // Graphic styles numbered out of order (7, 5, ...), an object linked to the second.
+    assert!(d.graphic_styles.len() >= 2, "a new drawing has graphic styles");
+    assert!(d.graphic_styles.len() <= 6);
+    for (g, id) in d.graphic_styles.iter_mut().zip([7, 5, 12, 13, 14, 15]) {
+        g.id = id;
+    }
+    let linked = d.alloc_id();
+    let mut n = shape(linked);
+    n.graphic_style = Some(5);
+    place(&mut d, n);
+    // A type object of two runs with one look.
+    let text = d.alloc_id();
+    let mut t = TextObject::point(Point::new(10.0, 10.0), "ab", CharStyle::default());
+    t.runs.push(TextRun::new("cd", CharStyle::default()));
+    place(&mut d, Node::new(text, NodeKind::Text(Box::new(t))));
+    // References to an object the drawing lacks.
+    let missing = NodeId(999);
+    d.saved_selections.push(SavedSelection { name: "Saved".into(), objects: vec![linked, missing] });
+    let asset = d.alloc_id().0;
+    d.assets.push(ExportAsset { id: asset, name: "Asset".into(), nodes: vec![linked, missing] });
+    d.guides.push(Guide { vertical: true, pos: 5.0, artboard: None, layer: Some(layer) });
+    d.guides.push(Guide { vertical: true, pos: 7.0, artboard: None, layer: Some(missing) });
+    // A whole double in foreign data, and ids the counter gave nothing.
+    d.unknown.insert("angle".into(), json!(45.0));
+    d.alloc_id();
+    d.alloc_id();
+    let max = fixtures::all_ids(&d).into_iter().map(|NodeId(i)| i).chain([asset]).max().unwrap();
+    assert!(d.peek_next_id() > max + 1);
+
+    let back = load(&save(&d)).unwrap();
+    assert_eq!(file_form(&back), file_form(&d));
+    assert_ne!(doc_json(&back), doc_json(&d), "the read differs from the drawing, as listed below");
+    // Kept: every object's own id.
+    assert_eq!(fixtures::all_ids(&back), fixtures::all_ids(&d));
+    assert_eq!(back.assets[0].id, asset);
+    // The symbol's art is numbered by the read.
+    assert_eq!((back.symbols[0].art.id, back.symbols[0].art.children().unwrap()[0].id), (NodeId(1), NodeId(2)));
+    // Graphic styles by position, the link following.
+    assert_eq!((back.graphic_styles[0].id, back.graphic_styles[1].id), (1, 2));
+    assert_eq!(back.node(linked).unwrap().graphic_style, Some(2));
+    // References to nothing are left out.
+    assert_eq!(back.saved_selections[0].objects, [linked]);
+    assert_eq!(back.assets[0].nodes, [linked]);
+    assert_eq!(back.guides, [Guide { vertical: true, pos: 5.0, artboard: None, layer: Some(layer) }]);
+    // The counter is the one after the ids read.
+    assert_eq!(back.peek_next_id(), max + 1);
+    // One run for the two of one look.
+    let NodeKind::Text(t) = &back.node(text).unwrap().kind else { panic!("type") };
+    assert_eq!(t.runs.iter().map(|r| r.text.as_str()).collect::<Vec<_>>(), ["abcd"]);
+    // A whole double as an integer.
+    assert!(back.unknown["angle"].is_u64() && back.unknown["angle"] == json!(45));
+}
+
+/// Saved selections come from the file: none are written when there are none, and a hostile list
+/// is cut down to what the Select menu can list, with names that fit and ids the drawing has.
+#[test]
+fn saved_selections_from_a_file_are_tidied() {
+    let d = rich_doc();
+    let bytes = save(&d);
+    assert!(!content(&bytes).contains("savedSelections"), "nothing written when there are none");
+    assert!(load(&bytes).unwrap().saved_selections.is_empty());
+    let id = fixtures::all_ids(&d).into_iter().next().unwrap();
+    let file = forge(&d, |ids| {
+        let real = Value::String(ids.node(id).unwrap().as_str().to_owned());
+        let mut list = vec![
+            json!({"name": format!("  {}  ", "x".repeat(1000)), "objects": [real.clone(), "node-missing", real.clone()]}),
+            json!({"name": "   ", "objects": [real.clone()]}),
+            json!({"name": "Dup", "objects": []}),
+            json!({"name": "Dup", "objects": [real.clone()]}),
+        ];
+        list.extend((0..100).map(|i| json!({"name": format!("S{i}"), "objects": [real.clone()]})));
+        vec![("savedSelections".into(), Value::Array(list))]
+    })
+    .unwrap();
+    let back = load(&file).unwrap();
+    let saved = &back.saved_selections;
+    assert_eq!(saved.len(), SavedSelection::MAX);
+    assert_eq!(saved[0].name, "x".repeat(SavedSelection::MAX_NAME));
+    assert_eq!(saved[0].objects, vec![id], "a missing id is dropped, a repeated one kept once");
+    assert_eq!((saved[1].name.as_str(), saved[1].objects.len()), ("Dup", 0), "blank names go, the first of a name stays");
+    assert_eq!(saved[2].name, "S0");
+    // What loads saves and loads again unchanged.
+    assert_eq!(&load(&save(&back)).unwrap().saved_selections, saved);
+    // Junk in the member is refused, not a crash.
+    let junk = forge(&d, |_| vec![("savedSelections".into(), json!([{"name": 5, "objects": "x"}]))]).unwrap();
+    assert!(load(&junk).is_err());
+}
+
+/// Damaged image data is refused (`damaged`): a package whose asset is not the bytes its name
+/// hashes, and a package lacking the bytes of an image its content names. A plain file lacks them
+/// by design (the host keeps them).
+#[test]
+fn damaged_image_data_is_refused() {
+    let mut d = Document::new(10.0, 10.0);
+    let (k, j) = (vec![1u8, 2, 3, 4], vec![5u8, 6]);
+    d.images.insert("k".into(), ImageBlob::new("image/png", k.clone()));
+    d.images.insert("j".into(), ImageBlob::new("image/png", j.clone()));
+    for key in ["k", "j"] {
+        let n = image(&mut d, key, None);
+        place(&mut d, n);
+    }
+    let parts = read(&save(&d)).unwrap();
+    assert_eq!(carried(&write(&parts).unwrap()).len(), 2);
+    let code = |extra: Vec<(String, Vec<u8>)>| decode(&write(&Container { extra, ..parts.clone() }).unwrap()).map(|_| ()).map_err(|e| e.to_string());
+    let entry = |bytes: &[u8], of: &[u8]| (format!("assets/{}", sha256_hex(of)), bytes.to_vec());
+    assert!(code(vec![entry(&j, &j), entry(&k, &k)]).is_ok());
+    let wrong = code(vec![entry(&j, &j), entry(&[9, 9, 9], &k)]).unwrap_err();
+    assert!(wrong.starts_with("damaged"), "wrong bytes: {wrong}");
+    let lacking = code(vec![entry(&j, &j)]).unwrap_err();
+    assert!(lacking.starts_with("damaged") && lacking.contains("`k`"), "a missing image: {lacking}");
+    assert!(code(Vec::new()).is_ok(), "a plain file");
+}
+
+/// Linked images: one only linked images show travels as its preview (of its own type), one an
+/// embedded image shows too or that has no preview as its full bytes; saved again without the
+/// linked file read, the preview stays the preview; Include Linked Files with only the preview
+/// loaded (the file was never found) writes the preview, marked as one.
+#[test]
+fn linked_images_save_their_preview_where_only_links_show_them() {
+    let mut d = Document::new(100.0, 100.0);
+    let blob =
+        |full: &[u8], proxy: Option<&[u8]>| ImageBlob { proxy: proxy.map(|p| Arc::new(p.to_vec())), ..ImageBlob::new("image/jpeg", full.to_vec()) };
+    let (full, preview) = (vec![0xffu8, 0xd8, 1, 2, 3, 4], vec![0x89u8, b'P', b'N', b'G', 9, 9]);
+    let (both, both_preview, small) = (vec![0xffu8, 0xd8, 5, 6, 7], vec![0x89u8, b'P', b'N', b'G', 8], vec![0xffu8, 0xd8, 4, 4]);
+    d.images.insert("linked".into(), blob(&full, Some(preview.as_slice())));
+    d.images.insert("both".into(), blob(&both, Some(both_preview.as_slice())));
+    d.images.insert("small".into(), blob(&small, None));
+    for (key, link) in [
+        ("linked", Some(LinkInfo::new("/work/a.jpg"))),
+        ("both", Some(LinkInfo::new("/work/b.jpg"))),
+        ("both", None),
+        ("small", Some(LinkInfo::new("/work/s.jpg"))),
+    ] {
+        let n = image(&mut d, key, link);
+        place(&mut d, n);
+    }
+    let bytes = save(&d);
+    let has = carried(&bytes);
+    assert!(has.contains(&sha256_hex(&preview)) && !has.contains(&sha256_hex(&full)), "only linked images show it: the preview");
+    assert!(has.contains(&sha256_hex(&both)), "an embedded image shows it too: the full bytes");
+    assert!(has.contains(&sha256_hex(&small)), "no preview: the full bytes");
+    let linked = image_object(&bytes, "linked");
+    assert_eq!((linked["mime"].as_str(), linked["blob"]["mime"].as_str()), (Some("image/jpeg"), Some("image/jpeg")));
+    assert_eq!(linked["proxy"]["mime"].as_str(), Some("image/png"), "the preview is of its own type");
+    let back = load(&bytes).unwrap();
+    let shown = &back.images["linked"];
+    assert_eq!((shown.bytes.as_slice(), shown.is_proxy()), (preview.as_slice(), true), "the preview stands in until the file is read");
+    assert_eq!((back.images["both"].bytes.as_slice(), back.images["both"].is_proxy()), (both.as_slice(), false));
+    assert_eq!(back.images["small"].bytes.as_slice(), small.as_slice());
+    // Saved again without the linked file read: the preview stays the preview, of its own type.
+    let again = save(&back);
+    assert_eq!(carried(&again), has.iter().filter(|h| **h != sha256_hex(&full)).cloned().collect::<BTreeSet<_>>());
+    let linked = image_object(&again, "linked");
+    assert_eq!(linked["proxy"]["asset"], json!(format!("kition-asset:{}", sha256_hex(&preview))));
+    assert_eq!(linked["proxy"]["mime"].as_str(), Some("image/png"), "the preview is of its own type");
+    let reopened = load(&again).unwrap();
+    let shown = &reopened.images["linked"];
+    assert_eq!((shown.bytes.as_slice(), shown.is_proxy()), (preview.as_slice(), true));
+    // Include Linked Files (everything) with only the preview loaded: the preview, marked as one.
+    let mut missing = Document::new(100.0, 100.0);
+    let loaded = Arc::new(preview.clone());
+    missing.images.insert("k".into(), ImageBlob { mime: "image/png".into(), bytes: loaded.clone(), proxy: Some(loaded) });
+    let n = image(&mut missing, "k", Some(LinkInfo::new("/art/photo.png")));
+    place(&mut missing, n);
+    let out = encode(&missing, Carry::Everything).unwrap();
+    assert_eq!(carried(&out), BTreeSet::from([sha256_hex(&preview)]));
+    assert_eq!(image_object(&out, "k")["proxy"]["asset"], json!(format!("kition-asset:{}", sha256_hex(&preview))));
+    let reopened = load(&out).unwrap();
+    let shown = &reopened.images["k"];
+    assert_eq!((shown.bytes.as_slice(), shown.is_proxy()), (preview.as_slice(), true));
+}
+
+/// The paragraph composer: Single-line is written as a mark of its text and reads back; the
+/// default (Every-line) is not written.
+#[test]
+fn the_default_composer_is_not_written() {
+    let d = rich_doc();
+    let composers = |d: &Document| {
+        let mut v = vec![];
+        d.walk(|n| {
+            if let NodeKind::Text(t) = &n.kind {
+                v.push(t.para.composer);
+            }
+        });
+        v
+    };
+    // The point type set to Single-line comes first; the fixture's other type keeps the default.
+    let c = composers(&d);
+    assert!(c.len() > 1 && c[0] == Composer::SingleLine && c[1..].iter().all(|c| *c == Composer::EveryLine), "{c:?}");
+    let bytes = save(&d);
+    let text = content(&bytes);
+    assert!(text.contains("\"paraComposer\":\"singleLine\""));
+    assert!(!text.contains("everyLine"), "the default isn't written");
+    assert_eq!(composers(&load(&bytes).unwrap()), c);
+    let mut every = Document::new(100.0, 100.0);
+    let id = every.alloc_id();
+    place(&mut every, Node::new(id, NodeKind::Text(Box::new(TextObject::point(Point::new(10.0, 10.0), "Hi", CharStyle::default())))));
+    assert!(!content(&save(&every)).contains("paraComposer"), "Every-line text has no composer mark");
+}
+
+/// The comparison of drawings with a tolerance holds for a drawing and itself at none, and tells
+/// two drawings apart.
+#[test]
+fn approx_equal_documents_compare_equal() {
+    let d = rich_doc();
+    assert!(json_approx_eq(&doc_json(&d), &doc_json(&d), 0.0));
+    let mut other = d.clone();
+    other.raster_effects_ppi += 1.0;
+    assert!(!json_approx_eq(&doc_json(&other), &doc_json(&d), 1e-12));
 }

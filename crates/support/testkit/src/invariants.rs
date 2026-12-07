@@ -88,9 +88,10 @@ pub fn check_session(s: &Session) -> Result<(), String> {
     Ok(())
 }
 
-/// `.kvector` save → load → the id-blind JSON of the document's file part (without the editing
-/// person's own state, which a file never holds) and of what loaded, without `images`: the images
-/// in use must come back byte for byte.
+/// `.kvector` save → load → the JSON of the document's file part (without the editing person's
+/// own state, which a file never holds) and of what loaded as a file reads back, ids and
+/// references included ([`kdm_model::file_form`]), without `images`: the images in use must come
+/// back byte for byte.
 fn native_roundtrip(doc: &Document) -> Result<(Value, Value), String> {
     let bytes = kdm_model::file::encode(doc, kdm_model::file::Carry::Everything).map_err(|e| format!("save: {e}"))?;
     let back = kdm_model::file::load(&bytes).map_err(|e| format!("load: {e}"))?;
@@ -121,9 +122,10 @@ fn native_roundtrip(doc: &Document) -> Result<(Value, Value), String> {
         }
         v
     };
-    // Compared as a replica compares content (`kdm_model::normalize`): a file keeps every object's
-    // own id, but a symbol's art and the id counter are a read's.
-    Ok((strip(kdm_model::normalize(doc)), strip(kdm_model::normalize(&back))))
+    // Compared with every object's own id and every reference's own target
+    // (`kdm_model::file_form`): only what the file changes by design (a symbol's art numbered by
+    // the read, graphic style numbers, the id counter, KDM's numbers) is put as a read gives it.
+    Ok((strip(kdm_model::file_form(doc)), strip(kdm_model::file_form(&back))))
 }
 
 /// `.kvector` save → load must reproduce the document (numbers compared to 1e-12 relative —

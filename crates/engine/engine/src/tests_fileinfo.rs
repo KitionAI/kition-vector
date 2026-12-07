@@ -100,12 +100,19 @@ fn file_info_round_trips_and_old_files_load() {
     let back = kdm_model::file::load(&kdm_model::file::save(d)).unwrap();
     assert_eq!(back.metadata, d.metadata);
     assert_eq!(back.metadata.copyright_status, CopyrightStatus::Copyrighted);
-    // A document saved before File Info existed has none.
+    // Default File Info is written as the defaults: the settings groups are written whole even
+    // when they hold their defaults (kdm-model `write::settings`), so it is no other value.
     let mut old = kition_vector_doc::Document::new(10.0, 10.0);
     old.metadata = DocMetadata::default();
     let bytes = kdm_model::file::save(&old);
-    assert!(!String::from_utf8_lossy(&bytes).contains("\"metadata\""), "default File Info isn't written");
+    let content: Value = serde_json::from_str(&kdm_model::file::content_text(&bytes)).unwrap();
+    let written: DocMetadata = serde_json::from_value(content["objects"]["drawing"]["settings"]["metadata"].clone()).unwrap();
+    assert_eq!(written, DocMetadata::default(), "default File Info is written as the defaults");
     assert_eq!(kdm_model::file::load(&bytes).unwrap().metadata, DocMetadata::default());
+    // A document saved before File Info existed has none, and reads as the defaults.
+    let older = kdm_model::file::forge(&old, |_| vec![("metadata".into(), Value::Null)]).unwrap();
+    assert!(!kdm_model::file::content_text(&older).contains("\"metadata\""), "the file has no File Info");
+    assert_eq!(kdm_model::file::load(&older).unwrap().metadata, DocMetadata::default());
 }
 
 #[test]

@@ -1,8 +1,10 @@
 //! [`normalize`]: an id-blind form of a [`Document`], for comparing views. Local ids are minted
-//! by every read (never replicated), so two views of the same content — a round trip, or two
-//! replicas that converged — almost never share them.
+//! by every read (never replicated), so two views of the same content — two replicas that
+//! converged — almost never share them. [`file_form`]: the form a `.kvector` file of a drawing
+//! reads back in, for checking a save and an open: a file keeps every object's own id, so this
+//! one keeps ids and references and changes only what the file changes by design.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use kition_vector_doc::Document;
@@ -26,19 +28,7 @@ pub fn normalize(d: &Document) -> Value {
     let Ok(mut whole) = serde_json::to_value(d) else { return Value::Null };
     whole_numbers(&mut whole, 0);
     text_runs(&mut whole, 0);
-    if let Some(Value::Array(symbols)) = whole.get_mut("symbols") {
-        for symbol in symbols {
-            if let Some(art) = symbol.get_mut("art") {
-                let mut list = Value::Array(vec![std::mem::take(art)]);
-                number_nodes(&mut list, &mut HashMap::new(), &mut 0, 0);
-                if let Value::Array(mut one) = list
-                    && let Some(back) = one.pop()
-                {
-                    *art = back;
-                }
-            }
-        }
-    }
+    number_symbol_art(&mut whole);
     let Value::Object(mut v) = whole else { return Value::Null };
     let mut nodes: HashMap<u64, u64> = HashMap::new();
     let mut next = 0u64;
@@ -69,22 +59,7 @@ pub fn normalize(d: &Document) -> Value {
             }
         }
     }
-    if let Some(layers) = v.get_mut("layers") {
-        restyle(layers, &styles, 0);
-    }
-    if let Some(Value::Array(symbols)) = v.get_mut("symbols") {
-        for symbol in symbols {
-            if let Some(art) = symbol.get_mut("art") {
-                let mut list = Value::Array(vec![std::mem::take(art)]);
-                restyle(&mut list, &styles, 0);
-                if let Value::Array(mut one) = list
-                    && let Some(back) = one.pop()
-                {
-                    *art = back;
-                }
-            }
-        }
-    }
+    restyle_all(&mut v, &styles, false);
     for key in ["slices", "assets"] {
         if let Some(Value::Array(list)) = v.get_mut(key) {
             for item in list {
@@ -112,6 +87,79 @@ pub fn normalize(d: &Document) -> Value {
         }
     }
     v.remove("nextId");
+    v.insert("images".into(), image_digests(d));
+    let mut v = Value::Object(v);
+    safe_ids(&mut v, 0);
+    v
+}
+
+/// The JSON of `d` as a `.kvector` file of it reads back ([`crate::file`]): for checking that a
+/// save and an open keep a drawing. Unlike [`normalize`], every node, artboard, slice and export
+/// asset keeps its own id and every reference its own target, so a writer or a reader that
+/// changes an id, drops a reference or points one elsewhere shows. Only what the file changes by
+/// design is put in the form a read gives it:
+/// - a symbol's art is numbered from 1 in its own tree order: its nodes have no ids in the file
+///   (see [`crate::Ids`]);
+/// - graphic styles are numbered from 1 in list order and each node's link to one follows: a
+///   style's number is a local id (the file names a style by its `key`); a link to a style the
+///   drawing lacks stays as it is;
+/// - a reference to a node or an artboard the drawing lacks is left out (a replica does not hold
+///   one: saved selections, variable bindings, export assets, guides, threads);
+/// - the id counter is left out: a read takes the one after the ids it read;
+/// - each type object's runs are as a read gives them (neighbours with one look merged: the
+///   file's text is a rich text, [`crate::text`]);
+/// - numbers are as KDM keeps them (a whole double is that integer, an id beyond ±2^53 inside
+///   art that is data is brought in range: [`safe_ids`]);
+/// - each image's bytes are a digest.
+pub fn file_form(d: &Document) -> Value {
+    let Ok(mut whole) = serde_json::to_value(d) else { return Value::Null };
+    whole_numbers(&mut whole, 0);
+    text_runs(&mut whole, 0);
+    number_symbol_art(&mut whole);
+    let Value::Object(mut v) = whole else { return Value::Null };
+    let mut nodes: HashSet<u64> = HashSet::new();
+    if let Some(layers) = v.get("layers") {
+        node_ids(layers, &mut nodes, 0);
+    }
+    let artboards: HashSet<u64> = d.artboards.iter().map(|a| u64::from(a.id)).collect();
+    let mut styles: HashMap<u64, u64> = HashMap::new();
+    if let Some(Value::Array(list)) = v.get_mut("graphicStyles") {
+        for (i, g) in list.iter_mut().enumerate() {
+            let new = i as u64 + 1;
+            if let Some(id) = g.get("id").and_then(Value::as_u64).filter(|id| *id != 0) {
+                styles.entry(id).or_insert(new);
+            }
+            if let Some(map) = g.as_object_mut() {
+                map.insert("id".into(), Value::from(new));
+            }
+        }
+    }
+    restyle_all(&mut v, &styles, true);
+    let node = |x: &Value| x.as_u64().filter(|n| nodes.contains(n)).map(Value::from);
+    let artboard = |x: &Value| x.as_u64().filter(|n| artboards.contains(n)).map(Value::from);
+    let m = Mapper { node: &node, artboard: &artboard };
+    if let Some(Value::Array(list)) = v.get_mut("assets") {
+        for asset in list {
+            map_asset_nodes(asset, &node);
+        }
+    }
+    for key in KEYS_WITH_IDS {
+        if let Some(x) = v.get_mut(*key) {
+            map_setting(key, x, &m);
+            if x.is_null() {
+                v.remove(*key);
+            }
+        }
+    }
+    v.remove("nextId");
+    v.insert("images".into(), image_digests(d));
+    let mut v = Value::Object(v);
+    safe_ids(&mut v, 0);
+    v
+}
+
+/// Each image of `d` by key: its type and digests of its bytes and preview.
+fn image_digests(d: &Document) -> Value {
     let mut images = Map::new();
     for (key, img) in &d.images {
         let mut entry = Map::new();
@@ -122,10 +170,63 @@ pub fn normalize(d: &Document) -> Value {
         }
         images.insert(key.clone(), Value::Object(entry));
     }
-    v.insert("images".into(), Value::Object(images));
-    let mut v = Value::Object(v);
-    safe_ids(&mut v, 0);
-    v
+    Value::Object(images)
+}
+
+/// Numbers each symbol's art in the serialized document `whole` from 1 in its own tree order, as
+/// a read numbers it.
+fn number_symbol_art(whole: &mut Value) {
+    if let Some(Value::Array(symbols)) = whole.get_mut("symbols") {
+        for symbol in symbols {
+            if let Some(art) = symbol.get_mut("art") {
+                let mut list = Value::Array(vec![std::mem::take(art)]);
+                number_nodes(&mut list, &mut HashMap::new(), &mut 0, 0);
+                if let Value::Array(mut one) = list
+                    && let Some(back) = one.pop()
+                {
+                    *art = back;
+                }
+            }
+        }
+    }
+}
+
+/// Rewrites the graphic style links of the layers' and the symbols' nodes by `styles`; a link to
+/// no style is kept as it is when `keep_dangling`, else left out.
+fn restyle_all(v: &mut Map<String, Value>, styles: &HashMap<u64, u64>, keep_dangling: bool) {
+    if let Some(layers) = v.get_mut("layers") {
+        restyle(layers, styles, keep_dangling, 0);
+    }
+    if let Some(Value::Array(symbols)) = v.get_mut("symbols") {
+        for symbol in symbols {
+            if let Some(art) = symbol.get_mut("art") {
+                let mut list = Value::Array(vec![std::mem::take(art)]);
+                restyle(&mut list, styles, keep_dangling, 0);
+                if let Value::Array(mut one) = list
+                    && let Some(back) = one.pop()
+                {
+                    *art = back;
+                }
+            }
+        }
+    }
+}
+
+/// The ids of the nodes of a serialized child list and their descendants.
+fn node_ids(list: &Value, out: &mut HashSet<u64>, depth: usize) {
+    let Some(items) = list.as_array() else { return };
+    if depth > crate::MAX_DEPTH {
+        return;
+    }
+    for n in items {
+        if let Some(id) = n.get("id").and_then(Value::as_u64) {
+            out.insert(id);
+        }
+        let children = n.get("kind").and_then(|kind| kind.get(children_key_of(kind.get("kind")?.as_str()?)?));
+        if let Some(children) = children {
+            node_ids(children, out, depth + 1);
+        }
+    }
 }
 
 /// Puts every type object's runs inside `v` in the form a read gives them
@@ -176,8 +277,9 @@ fn children_of(n: &mut Value) -> Option<&mut Value> {
     kind.get_mut(key)
 }
 
-/// Rewrites each node's graphic style link by `styles`, leaving out links to no style.
-fn restyle(list: &mut Value, styles: &HashMap<u64, u64>, depth: usize) {
+/// Rewrites each node's graphic style link by `styles`; a link to no style is kept as it is when
+/// `keep_dangling`, else left out.
+fn restyle(list: &mut Value, styles: &HashMap<u64, u64>, keep_dangling: bool, depth: usize) {
     let Some(items) = list.as_array_mut() else { return };
     if depth > crate::MAX_DEPTH {
         return;
@@ -185,12 +287,19 @@ fn restyle(list: &mut Value, styles: &HashMap<u64, u64>, depth: usize) {
     for n in items {
         if let Some(obj) = n.as_object_mut()
             && let Some(style) = obj.remove("graphicStyle")
-            && let Some(new) = style.as_u64().and_then(|s| styles.get(&s))
         {
-            obj.insert("graphicStyle".into(), Value::from(*new));
+            match style.as_u64().and_then(|s| styles.get(&s)) {
+                Some(new) => {
+                    obj.insert("graphicStyle".into(), Value::from(*new));
+                }
+                None if keep_dangling => {
+                    obj.insert("graphicStyle".into(), style);
+                }
+                None => {}
+            }
         }
         if let Some(children) = children_of(n) {
-            restyle(children, styles, depth + 1);
+            restyle(children, styles, keep_dangling, depth + 1);
         }
     }
 }

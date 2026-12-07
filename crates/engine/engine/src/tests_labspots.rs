@@ -135,7 +135,7 @@ fn spot_options_and_lab_colours_round_trip() {
     let _g = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
     let (mut s, id) = lab_ink();
     let saved = kdm_model::file::save(doc(&s));
-    assert!(!String::from_utf8_lossy(&saved).contains("spotUseLab"), "the default isn't written");
+    assert!(!kdm_model::file::content_text(&saved).contains("spotUseLab"), "the default isn't written");
     run(&mut s, "swatch.spotOptions", json!({"useLab": false}));
     let d = doc(&s).clone();
     let back = kdm_model::file::load(&kdm_model::file::save(&d)).unwrap();
