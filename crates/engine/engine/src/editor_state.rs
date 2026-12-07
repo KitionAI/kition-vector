@@ -168,7 +168,7 @@ impl Session {
         selection.objects.retain(exists);
         selection.anchors.retain(|id, _| exists(id));
         selection.key = keep(selection.key);
-        selection.target = keep(selection.target);
+        selection.target_object = keep(selection.target_object);
         selection.guides.retain(|&guide| guide < state.doc.guides.len());
         state.selection = selection;
         state.active_layer = keep(snapshot.active_layer);
@@ -199,7 +199,7 @@ pub fn unresolved(doc: &kition_vector_doc::Document, saved: &Value) -> Option<St
         if let Some(gone) = selection.key.filter(|id| !exists(*id)) {
             return Some(format!("deleted key object {}", gone.0));
         }
-        if let Some(gone) = selection.target.filter(|id| !exists(*id)) {
+        if let Some(gone) = selection.target_object.filter(|id| !exists(*id)) {
             return Some(format!("deleted active target {}", gone.0));
         }
         if let Some(gone) = selection.slices.iter().find(|id| !exists(**id) && !doc.slices.iter().any(|slice| slice.id == **id)) {

@@ -74,7 +74,7 @@ function commandScopes(scene: Scene, command: string, params: Params, agent?: Ag
   const active = saved?.currentLayer ?? scene.activeLayer
   const highlighted: unknown[] = saved?.layerRows ?? scene.layerRows
   const base = named.length ? named : command.startsWith('layer.') ? highlighted.length ? highlighted : [active] : selection
-  const subjects = agent?.set?.on?.length ? agent.set.on : saved?.selection?.target ? [saved.selection.target] : saved?.selection?.objects ?? scene.subjects
+  const subjects = agent?.set?.on?.length ? agent.set.on : saved?.selection?.targetObject ? [saved.selection.targetObject] : saved?.selection?.objects ?? scene.subjects
   const targets = !named.length && /^(appearance|transparency|effect)\./.test(command) ? subjects : base
   const rows = scene.nodes.filter(n => targets.includes(n.id) || targets.includes(n.local) || targets.includes(String(n.local)))
   if (command === 'command.batch' && Array.isArray(params.commands)) {

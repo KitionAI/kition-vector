@@ -332,7 +332,7 @@ export function LayersPanel({ info }: { info: VectorInfo }) {
                   icon={Circle}
                   size="5xs"
                   className="vector-layer-target"
-                  data-targeted={info.target === node.id || mark === 'self' ? 'true' : undefined}
+                  data-targeted={info.targetObject === node.id || mark === 'self' ? 'true' : undefined}
                   label={t('layers.target')}
                   tabIndex={-1}
                   disabled={readOnly}

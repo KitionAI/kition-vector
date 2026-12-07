@@ -24,7 +24,7 @@ pub struct Selection {
     /// appearance, transparency and opacity-mask commands then act on (a targeted layer has its
     /// art selected). Any other selection change clears it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub target: Option<NodeId>,
+    pub target_object: Option<NodeId>,
     /// Slices selected with the Slice Selection tool: user slice ids and the ids of objects whose
     /// object slice is selected (see [`crate::slices`]). Any change to the object selection
     /// clears them.
@@ -55,7 +55,7 @@ impl Selection {
         self.objects.clear();
         self.anchors.clear();
         self.key = None;
-        self.target = None;
+        self.target_object = None;
         self.slices.clear();
         self.guides.clear();
     }
@@ -66,14 +66,14 @@ impl Selection {
         }
     }
     pub fn add(&mut self, id: NodeId) {
-        self.target = None;
+        self.target_object = None;
         self.slices.clear();
         if !self.objects.contains(&id) {
             self.objects.push(id);
         }
     }
     pub fn remove(&mut self, id: NodeId) {
-        self.target = None;
+        self.target_object = None;
         self.slices.clear();
         self.objects.retain(|x| *x != id);
         self.anchors.remove(&id);
@@ -122,21 +122,21 @@ impl Selection {
         if self.key.is_some_and(|k| doc.node(k).is_none()) {
             self.key = None;
         }
-        if self.target.is_some_and(|t| doc.node(t).is_none()) {
-            self.target = None;
+        if self.target_object.is_some_and(|t| doc.node(t).is_none()) {
+            self.target_object = None;
         }
         self.slices.retain(|id| doc.is_slice(*id));
         // Guides on a hidden or locked layer can't stay selected.
         self.guides.retain(|i| doc.guides.get(*i).is_some_and(|g| doc.guide_editable(g)));
     }
-    /// Target `id` (see [`Selection::target`]): a layer gets its visible, unlocked art selected
+    /// Target `id` (see [`Selection::target_object`]): a layer gets its visible, unlocked art selected
     /// (the art of its sublayers too), anything else is selected itself.
     pub fn set_target(&mut self, doc: &Document, id: NodeId) {
         match doc.node(id) {
             Some(n) if n.is_layer() => self.set(n.layer_art(true)),
             _ => self.set([id]),
         }
-        self.target = Some(id);
+        self.target_object = Some(id);
     }
     /// Shift-clicking `id`'s target circle: it (a layer: its art) joins the selection, or leaves it
     /// when it is all selected already. Several objects are then selected, none targeted.
@@ -150,12 +150,12 @@ impl Selection {
         } else {
             ids.into_iter().for_each(|i| self.add(i));
         }
-        self.target = None;
+        self.target_object = None;
     }
     /// What appearance and transparency edits act on: the targeted object, group or layer, else
     /// the selected objects.
     pub fn subjects(&self) -> &[NodeId] {
-        match &self.target {
+        match &self.target_object {
             Some(t) => std::slice::from_ref(t),
             None => &self.objects,
         }
@@ -242,16 +242,16 @@ mod tests {
     fn selection_changes_clear_the_target() {
         let mut s = Selection::default();
         s.set([NodeId(2), NodeId(3)]);
-        s.target = Some(NodeId(1));
+        s.target_object = Some(NodeId(1));
         assert_eq!(s.subjects(), &[NodeId(1)]);
         s.add(NodeId(4));
-        assert_eq!(s.target, None);
+        assert_eq!(s.target_object, None);
         assert_eq!(s.subjects(), &[NodeId(2), NodeId(3), NodeId(4)]);
-        s.target = Some(NodeId(1));
+        s.target_object = Some(NodeId(1));
         s.remove(NodeId(2));
-        assert_eq!(s.target, None);
-        s.target = Some(NodeId(1));
+        assert_eq!(s.target_object, None);
+        s.target_object = Some(NodeId(1));
         s.set([NodeId(3)]);
-        assert_eq!(s.target, None);
+        assert_eq!(s.target_object, None);
     }
 }

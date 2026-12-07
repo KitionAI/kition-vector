@@ -288,7 +288,7 @@ fn targets_contents(p: &Value) -> Result<bool> {
 /// (`layer.target`), else the selected objects (a selected compound-path member stands for its
 /// compound).
 pub(crate) fn subject_roots(s: &Session) -> Result<Vec<NodeId>> {
-    match s.doc()?.selection.target {
+    match s.doc()?.selection.target_object {
         Some(t) => Ok(vec![t]),
         None => selected_roots(s),
     }

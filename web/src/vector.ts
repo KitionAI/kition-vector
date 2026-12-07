@@ -68,7 +68,7 @@ export type VectorInfo = {
   /** The Layers panel's highlighted rows, in the order they were clicked (what its buttons act on). */
   layerRows: number[]
   /** The layer, group or object targeted through its target circle, or null. */
-  target: number | null
+  targetObject: number | null
   /** The undo steps' names, oldest first, and the redo steps', next first. */
   history: string[]
   redo: string[]
@@ -139,7 +139,7 @@ export function describe(info: KitEngineInfo): VectorInfo {
     toolKeys?: string[]
     selectionRotation?: number
     layerRows?: number[]
-    target?: number | null
+    targetObject?: number | null
     history?: unknown[]
     redo?: unknown[]
     pasteRemembersLayers?: boolean
@@ -174,7 +174,7 @@ export function describe(info: KitEngineInfo): VectorInfo {
     // The engine answers clockwise degrees; the Transform panel shows them counter-clockwise.
     rotation: typeof inspected.selectionRotation === 'number' && Number.isFinite(inspected.selectionRotation) ? 0 - inspected.selectionRotation : 0,
     layerRows: Array.isArray(inspected.layerRows) ? inspected.layerRows.filter((id): id is number => typeof id === 'number') : [],
-    target: typeof inspected.target === 'number' ? inspected.target : null,
+    targetObject: typeof inspected.targetObject === 'number' ? inspected.targetObject : null,
     history: Array.isArray(inspected.history) ? inspected.history.map(String) : [],
     redo: Array.isArray(inspected.redo) ? inspected.redo.map(String) : [],
     pasteRemembersLayers: inspected.pasteRemembersLayers === true,

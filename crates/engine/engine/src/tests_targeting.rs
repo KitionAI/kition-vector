@@ -33,7 +33,7 @@ fn a_targeted_layer_takes_transparency_appearance_and_effects() {
     let layer = s.doc().unwrap().doc.layers[0].id;
     let r = run(&mut s, "layer.target", json!({"id": layer.0}));
     assert_eq!(r["selected"], json!([a.0, b.0]), "the layer's art is selected");
-    assert_eq!(s.doc().unwrap().selection.target, Some(layer));
+    assert_eq!(s.doc().unwrap().selection.target_object, Some(layer));
     run(&mut s, "transparency.set", json!({"opacity": 0.4, "blend": "multiply"}));
     let l = node(&s, layer);
     assert!((l.opacity - 0.4).abs() < 1e-6 && l.blend == BlendMode::Multiply);
@@ -51,7 +51,7 @@ fn a_targeted_layer_takes_transparency_appearance_and_effects() {
     run(&mut s, "edit.undo", json!({}));
     assert!(node(&s, layer).appearance.effects.is_empty());
     run(&mut s, "select.set", json!({"ids": [a.0]}));
-    assert_eq!(s.doc().unwrap().selection.target, None);
+    assert_eq!(s.doc().unwrap().selection.target_object, None);
     assert_eq!(s.appearance_item(), None);
     run(&mut s, "transparency.set", json!({"opacity": 0.5}));
     assert!((node(&s, a).opacity - 0.5).abs() < 1e-6);
@@ -80,7 +80,7 @@ fn a_targeted_layer_gets_an_opacity_mask() {
     assert_eq!(run(&mut s, "transparency.makeOpacityMask", json!({}))["id"], json!(layer.0));
     run(&mut s, "transparency.stopEditingOpacityMask", json!({}));
     assert!(node(&s, layer).mask.is_some());
-    assert_eq!(s.doc().unwrap().selection.target, Some(layer), "the masked layer stays targeted");
+    assert_eq!(s.doc().unwrap().selection.target_object, Some(layer), "the masked layer stays targeted");
 }
 
 #[test]
