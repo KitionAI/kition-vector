@@ -101,10 +101,10 @@ symbol.new	name	a new name the command assigns, not a lookup
 text.add	style	a font name: fonts are no object-model type of the drawing (session, preferences, libraries or fonts)
 text.addInPath	style	a font name: fonts are no object-model type of the drawing (session, preferences, libraries or fonts)
 text.editRange	runs[].style	the inserted run's character attributes, a value
-text.findFontFiles	fonts[].style	a font name: fonts are no object-model type of the drawing (session, preferences, libraries or fonts)
-text.replaceFont	from.style	a font name: fonts are no object-model type of the drawing (session, preferences, libraries or fonts)
-text.replaceFont	style	a font style: fonts are no object of the drawing
-text.replaceFont	to.style	a font name: fonts are no object-model type of the drawing (session, preferences, libraries or fonts)
+text.findFontFiles	fonts[].fontStyle	a font name: fonts are no object-model type of the drawing (session, preferences, libraries or fonts)
+text.replaceFont	from.fontStyle	a font name: fonts are no object-model type of the drawing (session, preferences, libraries or fonts)
+text.replaceFont	fontStyle	a font style: fonts are no object of the drawing
+text.replaceFont	to.fontStyle	a font name: fonts are no object-model type of the drawing (session, preferences, libraries or fonts)
 text.setRangeStyle	style	a font name: fonts are no object-model type of the drawing (session, preferences, libraries or fonts)
 text.setStyle	style	a font name: fonts are no object-model type of the drawing (session, preferences, libraries or fonts)
 variable.define	name	a new name the command assigns, not a lookup

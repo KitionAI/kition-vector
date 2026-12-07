@@ -214,7 +214,7 @@ fn shadows_and_unsupported_art() {
     let mut n = rect(&mut d, (0.0, 0.0, 50.0, 50.0), 0.0);
     n.appearance.effects.push(Effect {
         id: "stylize.dropShadow".into(),
-        params: serde_json::json!({"x": 2, "y": 3, "blur": 4, "opacity": 50}),
+        params: serde_json::json!({"x": 2, "y": 3, "blur": 4, "opacity": 0.5}),
         visible: true,
     });
     let id = add(&mut d, n);

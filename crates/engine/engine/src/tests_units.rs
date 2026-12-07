@@ -69,7 +69,8 @@ fn every_unit_is_a_units_choice() {
     assert_eq!(UNITS, want.as_slice());
     let mut s = session();
     for u in Unit::ALL {
-        s.execute("prefs.set", &json!({"values": {"unitsGeneral": u.label(), "unitsStroke": u.key(), "unitsType": u.key()}})).unwrap();
+        assert!(s.execute("prefs.set", &json!({"values": {"unitsGeneral": u.label()}})).is_err(), "a label is not a unit key");
+        s.execute("prefs.set", &json!({"values": {"unitsGeneral": u.key(), "unitsStroke": u.key(), "unitsType": u.key()}})).unwrap();
         assert_eq!((s.general_unit(), s.type_unit()), (u, u));
         assert_eq!(s.stroke_unit(), u);
     }

@@ -504,7 +504,7 @@ mod tests {
         ] {
             assert!(d.merged(&bad).is_err(), "{bad}");
         }
-        assert_eq!(d.merged(&json!({"units": "mm", "leftColor": "#00ff00"})).unwrap().units, "millimeters");
+        assert_eq!(d.merged(&json!({"units": "millimeters", "leftColor": "#00ff00"})).unwrap().units, "millimeters");
         assert!(d.merged(&json!({"leftColor": "green"})).is_err());
     }
 

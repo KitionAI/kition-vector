@@ -163,8 +163,8 @@ mod tests {
     fn sampled_hex(a: &[Action]) -> String {
         let [Action::Exec(c, p)] = a else { panic!("one action: {a:?}") };
         assert_eq!(c, "paint.sampleColor");
-        let v: Vec<f32> = serde_json::from_value(p["color"].clone()).unwrap();
-        Color::rgb(v[0], v[1], v[2]).to_hex()
+        let c: Color = serde_json::from_value(p["color"].clone()).unwrap();
+        c.to_hex()
     }
 
     #[test]

@@ -92,7 +92,7 @@ appearance.setActiveItem | - | - | - | - | - | Selection
 appearance.setItem | ids | id | ids:Node id:Node swatch:Swatch+Pattern gradient.stops[].swatch:Swatch | - | swatch gradient.stops[].swatch | Mode Selection
 appearance.setNewArtBasic | - | - | - | - | - | Mode
 appearance.showAllHidden | ids | id | ids:Node id:Node | - | - | Selection
-appearance.transfer | - | source target | source:Node target:Node | - | - | -
+appearance.transfer | - | id source | id:Node source:Node | - | - | -
 artboard.convertToArtboards | - | - | - | - | - | Selection
 artboard.copy | - | - | - | index | - | Mode
 artboard.cut | - | - | - | index | - | Mode

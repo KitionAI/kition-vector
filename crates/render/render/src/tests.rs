@@ -291,7 +291,7 @@ fn drop_shadow_profile_and_cache() {
     let mut n = rect_node(&mut d, Rect::new(20.0, 20.0, 60.0, 60.0), Paint::solid(Color::WHITE), Paint::None, 0.0);
     n.appearance.effects.push(kition_vector_doc::Effect {
         id: "stylize.dropShadow".into(),
-        params: serde_json::json!({"x": 10.0, "y": 10.0, "blur": 4.0, "opacity": 75.0}),
+        params: serde_json::json!({"x": 10.0, "y": 10.0, "blur": 4.0, "opacity": 0.75}),
         visible: true,
     });
     let l = d.layers[0].id;

@@ -228,7 +228,7 @@ text.areaOptions	fitMinScale	a value, no object: a ratio
 text.areaOptions	rows	a value, no object: a count of rows
 text.editRange	end	a value, no object: a number to end at
 text.editRange	start	a value, no object: a page or number to start from
-text.findFontFiles	maxSeconds	a value, no object: a time limit
+text.findFontFiles	timeLimit	a value, no object: a time limit (ms)
 text.insertInline	at	a value, no object: read as a number
 text.setFormat	end	a position inside the target object's own geometry or paint, held by the target's premise (textBytes (0-based byte offset, exclusive))
 text.setFormat	start	a position inside the target object's own geometry or paint, held by the target's premise (textBytes (0-based UTF-8 byte offset into the text run)

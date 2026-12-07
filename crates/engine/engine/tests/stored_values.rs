@@ -629,7 +629,7 @@ fn an_f32_is_stored_as_the_shortest_decimal_that_names_it_and_reads_back_the_sam
     let mut doc = Document::new(100.0, 100.0);
     let layer = doc.layers[0].id;
     let id = doc.alloc_id();
-    let tint = Color::rgb(0.8, 0.15, 0.3);
+    let tint = Color::rgb8(0xCC, 0x26, 0x4D);
     let shape = PathData::single(SubPath::new(vec![Anchor::corner(Point::new(0.0, 0.0)), Anchor::corner(Point::new(10.0, 0.0))], false));
     let mut path = Node::path(id, shape, Appearance::basic(Paint::solid(tint), Paint::None, 0.0));
     path.name = Some("Tinted".into());

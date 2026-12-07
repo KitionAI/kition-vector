@@ -32,7 +32,8 @@ fn json_is_camel_case_and_partial_objects_keep_defaults() {
     assert_eq!(serde_json::from_value::<PdfSettings>(v).unwrap(), d, "round-trips");
     let s = settings(json!({"compatibility": "1.5", "marks": {"trim": true}, "compression": {"gray": {"downsample": "bicubic"}}}));
     assert_eq!(s.compatibility, Compatibility::Pdf15);
-    assert!(s.marks.trim && s.marks.weight == 0.25);
+    // The default weight is 0.25 pt, in the drawing's px.
+    assert!(s.marks.trim && s.marks.weight == 0.25 / kition_vector_doc::PT_PER_PX);
     assert_eq!(s.compression.gray.downsample, Downsample::Bicubic);
     assert_eq!(s.compression.gray.ppi, 300.0);
     assert!(s.compression.compress_text);

@@ -1178,7 +1178,7 @@
    "preset": {
     "type": "string"
    },
-   "width": {
+   "pixelWidth": {
     "type": "number"
    }
   },
@@ -3281,26 +3281,6 @@
    },
    "frame": {
     "type": "object",
-    "properties": {
-     "x": {
-      "type": "number"
-     },
-     "y": {
-      "type": "number"
-     },
-     "width": {
-      "type": "number"
-     },
-     "height": {
-      "type": "number"
-     }
-    },
-    "required": [
-     "x",
-     "y",
-     "width",
-     "height"
-    ],
     "description": "{x, y, width, height} in px"
    }
   }
@@ -4971,26 +4951,6 @@
   "params": {
    "frame": {
     "type": "object",
-    "properties": {
-     "x": {
-      "type": "number"
-     },
-     "y": {
-      "type": "number"
-     },
-     "width": {
-      "type": "number"
-     },
-     "height": {
-      "type": "number"
-     }
-    },
-    "required": [
-     "x",
-     "y",
-     "width",
-     "height"
-    ],
     "description": "{x, y, width, height} in px"
    }
   }
@@ -5115,9 +5075,6 @@
   "params": {
    "bend": {
     "type": "number"
-   },
-   "horizontal": {
-    "type": "boolean"
    },
    "orientation": {
     "enum": [
@@ -5976,12 +5933,6 @@
       "type": "string"
      },
      {
-      "items": {
-       "type": "number"
-      },
-      "type": "array"
-     },
-     {
       "additionalProperties": true,
       "type": "object"
      }
@@ -6034,12 +5985,6 @@
     "oneOf": [
      {
       "type": "string"
-     },
-     {
-      "items": {
-       "type": "number"
-      },
-      "type": "array"
      },
      {
       "additionalProperties": true,
@@ -6656,7 +6601,15 @@
     "type": "number"
    },
    "leftColor": {
-    "type": "string"
+    "oneOf": [
+     {
+      "type": "string"
+     },
+     {
+      "additionalProperties": true,
+      "type": "object"
+     }
+    ]
    },
    "name": {
     "type": "string"
@@ -6665,7 +6618,15 @@
     "type": "number"
    },
    "rightColor": {
-    "type": "string"
+    "oneOf": [
+     {
+      "type": "string"
+     },
+     {
+      "additionalProperties": true,
+      "type": "object"
+     }
+    ]
    },
    "thirdVp": {
     "items": {
@@ -6696,16 +6657,23 @@
        "type": "number"
       },
       "groundColor": {
-       "type": "string"
+       "additionalProperties": true,
+       "type": "object"
       },
       "horizonHeight": {
        "type": "number"
       },
       "kind": {
-       "type": "number"
+       "enum": [
+        "onePoint",
+        "twoPoint",
+        "threePoint"
+       ],
+       "type": "string"
       },
       "leftColor": {
-       "type": "string"
+       "additionalProperties": true,
+       "type": "object"
       },
       "name": {
        "type": "string"
@@ -6714,7 +6682,8 @@
        "type": "number"
       },
       "rightColor": {
-       "type": "string"
+       "additionalProperties": true,
+       "type": "object"
       },
       "scale": {
        "items": {
@@ -6753,7 +6722,8 @@
        "type": "number"
       },
       "groundColor": {
-       "type": "string"
+       "additionalProperties": true,
+       "type": "object"
       },
       "height": {
        "type": "number"
@@ -6762,10 +6732,16 @@
        "type": "number"
       },
       "kind": {
-       "type": "number"
+       "enum": [
+        "onePoint",
+        "twoPoint",
+        "threePoint"
+       ],
+       "type": "string"
       },
       "leftColor": {
-       "type": "string"
+       "additionalProperties": true,
+       "type": "object"
       },
       "name": {
        "type": "string"
@@ -6783,7 +6759,8 @@
        "type": "string"
       },
       "rightColor": {
-       "type": "string"
+       "additionalProperties": true,
+       "type": "object"
       },
       "snap": {
        "type": "boolean"
@@ -6836,11 +6813,11 @@
   "params": {
    "kind": {
     "enum": [
-     1,
-     2,
-     3
+     "onePoint",
+     "twoPoint",
+     "threePoint"
     ],
-    "type": "integer"
+    "type": "string"
    }
   }
  },
@@ -6998,16 +6975,23 @@
         "type": "number"
        },
        "groundColor": {
-        "type": "string"
+        "additionalProperties": true,
+        "type": "object"
        },
        "horizonHeight": {
         "type": "number"
        },
        "kind": {
-        "type": "number"
+        "enum": [
+         "onePoint",
+         "twoPoint",
+         "threePoint"
+        ],
+        "type": "string"
        },
        "leftColor": {
-        "type": "string"
+        "additionalProperties": true,
+        "type": "object"
        },
        "name": {
         "type": "string"
@@ -7016,7 +7000,8 @@
         "type": "number"
        },
        "rightColor": {
-        "type": "string"
+        "additionalProperties": true,
+        "type": "object"
        },
        "scale": {
         "type": "array"
@@ -7057,16 +7042,23 @@
        "type": "number"
       },
       "groundColor": {
-       "type": "string"
+       "additionalProperties": true,
+       "type": "object"
       },
       "horizonHeight": {
        "type": "number"
       },
       "kind": {
-       "type": "number"
+       "enum": [
+        "onePoint",
+        "twoPoint",
+        "threePoint"
+       ],
+       "type": "string"
       },
       "leftColor": {
-       "type": "string"
+       "additionalProperties": true,
+       "type": "object"
       },
       "name": {
        "type": "string"
@@ -7075,7 +7067,8 @@
        "type": "number"
       },
       "rightColor": {
-       "type": "string"
+       "additionalProperties": true,
+       "type": "object"
       },
       "scale": {
        "items": {

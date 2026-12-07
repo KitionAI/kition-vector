@@ -103,7 +103,7 @@ fn a_preset_starts_the_document_and_params_change_it() {
     s.execute("prefs.set", &json!({"key": "unitsGeneral", "value": "millimeters"})).unwrap();
     s.execute("file.new", &json!({"preset": "A4"})).unwrap();
     assert_eq!(s.doc().unwrap().doc.units, Unit::Millimeters);
-    assert_eq!(presets(&mut s, "Print")[4]["size"], "210 × 297 mm");
+    assert_eq!(presets(&mut s, "print")[4]["size"], "210 × 297 mm");
     s.execute("file.new", &json!({"width": 100})).unwrap();
     assert_eq!(s.doc().unwrap().doc.units, Unit::Millimeters);
     s.execute("file.new", &json!({"preset": "HDTV 720p"})).unwrap();
@@ -169,21 +169,21 @@ fn categories_list_generated_presets_with_neutral_names() {
 #[test]
 fn recent_remembers_the_last_sizes() {
     let mut s = Session::new();
-    assert!(presets(&mut s, "Recent").is_empty());
+    assert!(presets(&mut s, "recent").is_empty());
     s.execute("file.new", &json!({"preset": "A4"})).unwrap();
     s.execute("file.new", &json!({"width": 300, "height": 200})).unwrap();
     s.execute("file.new", &json!({"preset": "A4", "orientation": "landscape"})).unwrap();
-    let recent = presets(&mut s, "Recent");
+    let recent = presets(&mut s, "recent");
     let names: Vec<&str> = recent.iter().map(|p| p["name"].as_str().unwrap()).collect();
     assert_eq!(names, ["A4", "Custom", "A4"], "newest first; a turned preset keeps its name");
     // The same size again moves to the front instead of repeating.
     s.execute("file.new", &json!({"width": 300, "height": 200})).unwrap();
-    assert_eq!(presets(&mut s, "Recent").len(), 3);
-    assert_eq!(presets(&mut s, "Recent")[0]["size"], "300 × 200 px");
+    assert_eq!(presets(&mut s, "recent").len(), 3);
+    assert_eq!(presets(&mut s, "recent")[0]["size"], "300 × 200 px");
     for i in 0..20 {
         s.execute("file.new", &json!({"width": 100 + i, "height": 100})).unwrap();
     }
-    assert_eq!(presets(&mut s, "Recent").len(), 12);
+    assert_eq!(presets(&mut s, "recent").len(), 12);
 }
 
 #[test]
@@ -197,14 +197,14 @@ fn saved_presets_live_in_the_preferences() {
         )
         .unwrap();
     assert_eq!(r, json!({"name": "Mine", "count": 1}));
-    let saved = presets(&mut s, "Saved");
+    let saved = presets(&mut s, "saved");
     assert_eq!(
         (saved[0]["name"].as_str(), saved[0]["size"].as_str(), saved[0]["artboardLayout"]["columns"].as_u64()),
         (Some("Mine"), Some("400 × 300 px"), Some(2))
     );
     // The same name replaces it.
     s.execute("file.newPresets.save", &json!({"name": "mine", "width": 500, "height": 300})).unwrap();
-    assert_eq!(presets(&mut s, "Saved").len(), 1);
+    assert_eq!(presets(&mut s, "saved").len(), 1);
     s.execute("file.new", &json!({"preset": "Mine"})).unwrap();
     assert_eq!(boards(&s)[0].width(), 500.0);
     // Kept with the preferences, and by a reset.
@@ -213,7 +213,7 @@ fn saved_presets_live_in_the_preferences() {
     s.execute("prefs.reset", &json!({})).unwrap();
     assert_eq!(s.prefs.new_doc_presets.len(), 1);
     assert_eq!(s.execute("file.newPresets.delete", &json!({"name": "MINE"})).unwrap(), json!({"deleted": "mine"}));
-    assert!(presets(&mut s, "Saved").is_empty());
+    assert!(presets(&mut s, "saved").is_empty());
     assert!(s.execute("file.newPresets.save", &json!({"name": " "})).is_err());
 }
 

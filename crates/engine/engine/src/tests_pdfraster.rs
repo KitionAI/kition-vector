@@ -14,7 +14,7 @@ use serde_json::json;
 use super::*;
 
 fn shadow() -> Effect {
-    Effect { id: "stylize.dropShadow".into(), params: json!({"x": 6.0, "y": 6.0, "blur": 3.0, "opacity": 75.0}), visible: true }
+    Effect { id: "stylize.dropShadow".into(), params: json!({"x": 6.0, "y": 6.0, "blur": 3.0, "opacity": 0.75}), visible: true }
 }
 
 fn blur() -> Effect {

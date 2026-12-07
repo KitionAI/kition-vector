@@ -561,14 +561,14 @@ fn every_write_rests_on_what_its_handler_reads() {
 /// (command, parameters, on, the excess). Each is a path the kit's row for the command states
 /// more for than this path reads (see the guide: where the guard refuses a right write).
 const HELD_MORE: &[(&str, &str, &str, &str)] = &[
-    ("object.align", r#"{"horizontal":"left","to":"artboard"}"#, "$R", r#"artboard:1 held (rect), not read"#),
+    ("object.align", r#"{"horizontal":"left","to":"artboard"}"#, "$R", r#"artboard:1 held (frame), not read"#),
     ("object.blend.moveSpineAnchor", r#"{"id":"$B","anchor":0,"x":120,"y":110}"#, "", r#"$B2.appearance held, not read"#),
     ("object.blend.moveSpineAnchor", r#"{"anchor":1,"x":120,"y":110}"#, "$B", r#"$B1.appearance held, not read"#),
     ("object.clippingMask.make", r#"{}"#, "$R,$E", r#"$R.appearance held, not read; $R.data held, not read"#),
     ("object.clippingMask.release", r#"{}"#, "$CG", r#"$CA held (data), not read"#),
     ("object.envelope.makeWithTopObject", r#"{"ids":["$R","$E"]}"#, "", r#"$R: holds every field, reads -"#),
     ("object.hide.above", r#"{}"#, "$E", r#"$CA held (appearance,data), not read; $K1.appearance held, not read; $K2.appearance held, not read"#),
-    ("object.liquify", r#"{"tool":"warp","points":[[50,50],[60,50]],"ids":["$P"]}"#, "", r#"picks held (data,locked,visible), not read"#),
+    ("object.liquify", r#"{"tool":"warp","points":[[50,50],[60,50]],"ids":["$P"]}"#, "", r#"picks held (data,hidden,locked), not read"#),
     (
         "object.liquify",
         r#"{"tool":"bloat","points":[[50,50]]}"#,
@@ -579,15 +579,15 @@ const HELD_MORE: &[(&str, &str, &str, &str)] = &[
         "object.path.cleanUp",
         r#"{}"#,
         "",
-        r#"$B held (appearance,data,locked,visible), not read; $B1 held (appearance,data,locked,visible), not read; $B2 held (appearance,data,locked,visible), not read; $CG held (appearance,data,locked,visible), not read; $CK held (appearance,data,locked,visible), not read; $CP.data held, not read; $G held (appearance,data,locked,visible), not read; $K1.appearance held, not read; $K1.locked held, not read; $K1.visible held, not read; $K2.appearance held, not read; $K2.locked held, not read; $K2.visible held, not read; $S held (appearance,data,locked,visible), not read; $T.appearance held, not read; $TA.appearance held, not read"#,
+        r#"$B held (appearance,data,hidden,locked), not read; $B1 held (appearance,data,hidden,locked), not read; $B2 held (appearance,data,hidden,locked), not read; $CG held (appearance,data,hidden,locked), not read; $CK held (appearance,data,hidden,locked), not read; $CP.data held, not read; $G held (appearance,data,hidden,locked), not read; $K1.appearance held, not read; $K1.hidden held, not read; $K1.locked held, not read; $K2.appearance held, not read; $K2.hidden held, not read; $K2.locked held, not read; $S held (appearance,data,hidden,locked), not read; $T.appearance held, not read; $TA.appearance held, not read"#,
     ),
     (
         "object.path.cleanUp",
         r#"{"unpaintedObjects":false,"emptyTextPaths":false}"#,
         "",
-        r#"$B held (appearance,data,locked,visible), not read; $B1 held (appearance,data,locked,visible), not read; $B2 held (appearance,data,locked,visible), not read; $C1.appearance held, not read; $C2.appearance held, not read; $CA.appearance held, not read; $CG held (appearance,data,locked,visible), not read; $CK held (appearance,data,locked,visible), not read; $CP held (appearance,data,locked,visible), not read; $E.appearance held, not read; $G held (appearance,data,locked,visible), not read; $K1.appearance held, not read; $K1.locked held, not read; $K1.visible held, not read; $K2.appearance held, not read; $K2.locked held, not read; $K2.visible held, not read; $P.appearance held, not read; $PR.appearance held, not read; $R.appearance held, not read; $R2.appearance held, not read; $S held (appearance,data,locked,visible), not read; $T held (appearance,data,locked,text,visible), not read; $TA held (appearance,data,locked,text,visible), not read"#,
+        r#"$B held (appearance,data,hidden,locked), not read; $B1 held (appearance,data,hidden,locked), not read; $B2 held (appearance,data,hidden,locked), not read; $C1.appearance held, not read; $C2.appearance held, not read; $CA.appearance held, not read; $CG held (appearance,data,hidden,locked), not read; $CK held (appearance,data,hidden,locked), not read; $CP held (appearance,data,hidden,locked), not read; $E.appearance held, not read; $G held (appearance,data,hidden,locked), not read; $K1.appearance held, not read; $K1.hidden held, not read; $K1.locked held, not read; $K2.appearance held, not read; $K2.hidden held, not read; $K2.locked held, not read; $P.appearance held, not read; $PR.appearance held, not read; $R.appearance held, not read; $R2.appearance held, not read; $S held (appearance,data,hidden,locked), not read; $T held (appearance,data,hidden,locked,text), not read; $TA held (appearance,data,hidden,locked,text), not read"#,
     ),
-    ("object.path.divideObjectsBelow", r#"{}"#, "$R", r#"$L1 held (locked,visible), not read"#),
+    ("object.path.divideObjectsBelow", r#"{}"#, "$R", r#"$L1 held (hidden,locked), not read"#),
     (
         "object.setLiveShape",
         r#"{"items":[{"id":"$R","corners":[0]}],"radius":5}"#,
@@ -609,32 +609,32 @@ const HELD_MORE: &[(&str, &str, &str, &str)] = &[
         "",
         r#"$P: holds every field, reads appearance,data; $P: where it is held, not read"#,
     ),
-    ("path.knife", r#"{"points":[[0,0],[1000,1000]]}"#, "$R", r#"picks held (data,locked,visible), not read"#),
+    ("path.knife", r#"{"points":[[0,0],[1000,1000]]}"#, "$R", r#"picks held (data,hidden,locked), not read"#),
     (
         "path.knife",
         r#"{"points":[[0,0],[1000,1000]]}"#,
         "",
         r#"$C1 held (*), not read; $C2 held (*), not read; $CA held (*), not read; $E held (*), not read; $PR held (*), not read; $R held (*), not read; $R2 held (*), not read"#,
     ),
-    ("path.eraseRegion", r#"{"points":[[0,0],[1000,1000]],"size":10}"#, "$P", r#"picks held (data,locked,visible), not read"#),
+    ("path.eraseRegion", r#"{"points":[[0,0],[1000,1000]],"size":10}"#, "$P", r#"picks held (data,hidden,locked), not read"#),
     (
         "path.eraseRegion",
         r#"{"points":[[0,0],[1000,1000]],"size":10}"#,
         "",
         r#"$C1 held (*), not read; $C2 held (*), not read; $CA held (*), not read; $E held (*), not read; $P held (*), not read; $PR held (*), not read; $R held (*), not read; $R2 held (*), not read"#,
     ),
-    ("path.blob", r#"{"points":[[5000,5000],[5010,5000]],"merge":false}"#, "", r#"picks held (data,locked,visible), not read"#),
-    ("shaper.scribble", r#"{"ids":["$R","$E"],"points":[[20,20],[60,60]]}"#, "", r#"picks held (data,locked,visible), not read"#),
+    ("path.blob", r#"{"points":[[5000,5000],[5010,5000]],"merge":false}"#, "", r#"picks held (data,hidden,locked), not read"#),
+    ("shaper.scribble", r#"{"ids":["$R","$E"],"points":[[20,20],[60,60]]}"#, "", r#"picks held (data,hidden,locked), not read"#),
     ("shaper.scribble", r#"{"points":[[20,20],[60,60]]}"#, "", r#"$R: where it is held, not read"#),
     ("file.exportForScreens", r#"{"artboards":[1]}"#, "", r#"$AS held (*), not read"#),
     ("layer.new", r#"{"top":true,"name":"Top"}"#, "", r#"$L1: where it is held, not read"#),
     ("layer.move", r#"{"ids":["$R"],"to":"$L2","copy":true}"#, "", r#"$R: where it is held, not read"#),
-    ("artboard.new", r#"{"x":0,"y":900,"width":100,"height":100,"name":"New"}"#, "", r#"artboard:1 held (rect), not read"#),
+    ("artboard.new", r#"{"x":0,"y":900,"width":100,"height":100,"name":"New"}"#, "", r#"artboard:1 held (frame), not read"#),
     (
         "artboard.setProps",
         r#"{"index":0,"x":50,"moveArt":true}"#,
         "",
-        r#"$B1.locked held, not read; $B1.visible held, not read; $B2.locked held, not read; $B2.visible held, not read; $C1.locked held, not read; $C1.visible held, not read; $C2.locked held, not read; $C2.visible held, not read; $CA.locked held, not read; $CA.visible held, not read; $CK.locked held, not read; $CK.visible held, not read; $K1.locked held, not read; $K1.visible held, not read; $K2.locked held, not read; $K2.visible held, not read"#,
+        r#"$B1.hidden held, not read; $B1.locked held, not read; $B2.hidden held, not read; $B2.locked held, not read; $C1.hidden held, not read; $C1.locked held, not read; $C2.hidden held, not read; $C2.locked held, not read; $CA.hidden held, not read; $CA.locked held, not read; $CK.hidden held, not read; $CK.locked held, not read; $K1.hidden held, not read; $K1.locked held, not read; $K2.hidden held, not read; $K2.locked held, not read"#,
     ),
     ("layer.clippingMask.toggle", r#"{"id":"$G"}"#, "", r#"$C1 held (appearance,data), not read"#),
     ("layer.clippingMask.toggle", r#"{}"#, "$G", r#"$C1 held (appearance,data), not read"#),
@@ -648,13 +648,13 @@ const HELD_MORE: &[(&str, &str, &str, &str)] = &[
         "artboard.move",
         r#"{"index":0,"dx":10,"dy":0,"moveArt":true}"#,
         "",
-        r#"$B1.locked held, not read; $B1.visible held, not read; $B2.locked held, not read; $B2.visible held, not read; $C1.locked held, not read; $C1.visible held, not read; $C2.locked held, not read; $C2.visible held, not read; $CA.locked held, not read; $CA.visible held, not read; $CK.locked held, not read; $CK.visible held, not read; $K1.locked held, not read; $K1.visible held, not read; $K2.locked held, not read; $K2.visible held, not read"#,
+        r#"$B1.hidden held, not read; $B1.locked held, not read; $B2.hidden held, not read; $B2.locked held, not read; $C1.hidden held, not read; $C1.locked held, not read; $C2.hidden held, not read; $C2.locked held, not read; $CA.hidden held, not read; $CA.locked held, not read; $CK.hidden held, not read; $CK.locked held, not read; $K1.hidden held, not read; $K1.locked held, not read; $K2.hidden held, not read; $K2.locked held, not read"#,
     ),
     (
         "artboard.rearrange",
         r#"{}"#,
         "",
-        r#"$B1.locked held, not read; $B1.visible held, not read; $B2.locked held, not read; $B2.visible held, not read; $C1.locked held, not read; $C1.visible held, not read; $C2.locked held, not read; $C2.visible held, not read; $CA.locked held, not read; $CA.visible held, not read; $CK.locked held, not read; $CK.visible held, not read; $K1.locked held, not read; $K1.visible held, not read; $K2.locked held, not read; $K2.visible held, not read"#,
+        r#"$B1.hidden held, not read; $B1.locked held, not read; $B2.hidden held, not read; $B2.locked held, not read; $C1.hidden held, not read; $C1.locked held, not read; $C2.hidden held, not read; $C2.locked held, not read; $CA.hidden held, not read; $CA.locked held, not read; $CK.hidden held, not read; $CK.locked held, not read; $K1.hidden held, not read; $K1.locked held, not read; $K2.hidden held, not read; $K2.locked held, not read"#,
     ),
     ("artboard.reorder", r#"{"index":1,"to":0}"#, "", r#"artboard:0 held (*), not read"#),
     ("file.setup", r#"{"bleed":3}"#, "", r#"$T held (data,text), not read; $TA held (data,text), not read"#),
@@ -705,25 +705,25 @@ const HELD_MORE: &[(&str, &str, &str, &str)] = &[
         "",
         r#"$P: holds every field, reads appearance,data; $P: where it is held, not read"#,
     ),
-    ("symbol.place", r#"{}"#, "", r#"artboard:1 held (rect), not read"#),
+    ("symbol.place", r#"{}"#, "", r#"artboard:1 held (frame), not read"#),
     ("symbol.delete", r#"{"name":"Sym","expandInstances":false}"#, "", r#"$S: where it is held, not read"#),
     (
         "symbol.adjust",
         r#"{"tool":"shift","points":[[100,100],[110,100]]}"#,
         "",
-        r#"$L2 held (locked,visible), not read; picks held (data,locked,visible), not read"#,
+        r#"$L2 held (hidden,locked), not read; picks held (data,hidden,locked), not read"#,
     ),
     (
         "symbol.adjust",
         r#"{"tool":"stain","points":[[100,100]]}"#,
         "",
-        r#"$L2 held (locked,visible), not read; picks held (data,locked,visible), not read"#,
+        r#"$L2 held (hidden,locked), not read; picks held (data,hidden,locked), not read"#,
     ),
     (
         "symbol.adjust",
         r#"{"tool":"style","style":"Style 1","points":[[100,100]]}"#,
         "",
-        r#"$L2 held (locked,visible), not read; picks held (data,locked,visible), not read"#,
+        r#"$L2 held (hidden,locked), not read; picks held (data,hidden,locked), not read"#,
     ),
     ("library.use", r#"{"kind":"fillColor","item":"Red"}"#, "$R", r#"swatch:Red held (*), not read"#),
     ("imageTrace.setView", r#"{"id":"$G","view":"outlines"}"#, "", r#"$C2 held (data.kind), not read"#),
@@ -1631,7 +1631,7 @@ const ROWS: &[Row] = &[
     // object.transformEach: selected_roots; each about its own bounds' reference point; random consumes one RNG stream in paint order.
     r(
         "object.transformEach",
-        r#"{"rotation":-30}"#,
+        r#"{"rotation":30}"#,
         &["$R", "$E"],
         "mode,selection",
         &[("$R", "data,appearance,props.bboxAngle", false), ("$E", "data,appearance,props.bboxAngle", false)],
@@ -2316,7 +2316,7 @@ const ROWS: &[Row] = &[
     // appearance.transfer: source and target by id; target takes source's appearance (gradients rebased on both bounds) and transparency; source cleared unless copy.
     r(
         "appearance.transfer",
-        r#"{"source":"$E","target":"$R"}"#,
+        r#"{"source":"$E","id":"$R"}"#,
         &[],
         "",
         &[
@@ -2326,7 +2326,7 @@ const ROWS: &[Row] = &[
     ),
     r(
         "appearance.transfer",
-        r#"{"source":"$E","target":"$R","copy":true}"#,
+        r#"{"source":"$E","id":"$R","copy":true}"#,
         &[],
         "",
         &[
@@ -2913,7 +2913,7 @@ const ROWS: &[Row] = &[
     // artboard.delete: removes artboard `index` (positional) and the guides of that artboard.
     r("artboard.delete", r#"{"index":1}"#, &[], "", &[("artboard:1", "*", true), ("drawing", "guides", false)]),
     // artboard.setProps: index (default 0); rect from params over the old rect, name; a move takes its artboard guides; moveArt/scaleArt move/scale the art fully inside it (prefs moveLockedWithArtboard, scale strokes...).
-    r("artboard.setProps", r#"{"index":0,"name":"Front"}"#, &[], "", &[("artboard:0", "rect,props", true), ("drawing", "guides", false)]),
+    r("artboard.setProps", r#"{"index":0,"name":"Front"}"#, &[], "", &[("artboard:0", "frame,props", true), ("drawing", "guides", false)]),
     // UNSURE: which fixture objects lie fully inside Artboard 1 is geometry the fixture does not give; assumed: every top-level object of both layers.
     r(
         "artboard.setProps",
@@ -4458,8 +4458,8 @@ const ROWS: &[Row] = &[
     r("effect.remove", r#"{"index":0,"ids":["$R"]}"#, &[], "", &[("$R", "appearance", false)]),
     r("effect.remove", r#"{"index":0}"#, &["$R"], "selection", &[("$R", "appearance", false)]),
     // effect.setParams: params merged into the effect at `index` (and visible) on each target.
-    r("effect.setParams", r#"{"index":0,"params":{"opacity":50},"ids":["$R"]}"#, &[], "", &[("$R", "appearance", false)]),
-    r("effect.setParams", r#"{"index":0,"params":{"opacity":50}}"#, &["$R"], "selection", &[("$R", "appearance", false)]),
+    r("effect.setParams", r#"{"index":0,"params":{"opacity":0.5},"ids":["$R"]}"#, &[], "", &[("$R", "appearance", false)]),
+    r("effect.setParams", r#"{"index":0,"params":{"opacity":0.5}}"#, &["$R"], "selection", &[("$R", "appearance", false)]),
     // effect.expandAppearance: each target replaced whole by its expanded art (containers recurse into members; instances read the symbol; brushes from settings.unknown).
     r("effect.expandAppearance", r#"{"ids":["$R"]}"#, &[], "", &[("$R", "*", false), ("drawing", "settings.unknown", false)]),
     r(
