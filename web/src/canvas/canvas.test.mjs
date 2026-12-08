@@ -147,7 +147,7 @@ test('each dialog a tool asks for runs in the engine with its starting values', 
     run('paint.setStroke', { color: '#000000' })
     run('stroke.widthPoint.set', { id: ellipse, t: 0.3, left: 2, right: 3 })
     run('paint.setFill', { gradient: { kind: 'linear' } })
-    const params = { x: 30, y: 40, index: 0, id: name === 'corners' ? 2 : ellipse, origin: [400, 140], corners: [0], name: 'Board', width: 800, height: 600 }
+    const params = { x: 30, y: 40, index: 0, id: name === 'corners' ? 2 : name === 'artboardOptions' ? 'artboard:1' : ellipse, origin: [400, 140], corners: [0], name: 'Board', width: 800, height: 600 }
     const dialog = toolDialog(name, params, { widthPoint: () => ({ t: 0.3, left: 2, right: 3 }), stopColor: () => '#ff0000' })
     if (dialog.kind === 'open') {
       assert.ok(JSON.parse(doc.commands()).some((command) => command.id === dialog.command), `${name}: ${dialog.command} is a command`)

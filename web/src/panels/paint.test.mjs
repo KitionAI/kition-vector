@@ -242,7 +242,7 @@ test('the Gradient panel\'s edits keep the gradient: stops, a stop\'s colour, re
   execute(doc, 'paint.editGradient', { stroke: false, stops: engineStops(reversed(fromPaint(fill))) })
   assert.equal(colorHex(execute(doc, 'paint.proxies').fill.gradient.stops[2].color), colorHex(fill.gradient.stops[0].color))
   // The canvas annotator's stop: the picker's colour recolours that stop and keeps the gradient.
-  execute(doc, 'paint.sampleColor', { color: { c: 0, m: 0, y: 1, k: 0 }, stop: 0 })
+  execute(doc, 'paint.sampleColor', { color: { cmyk: [0, 0, 1, 0] }, stop: 0 })
   fill = execute(doc, 'paint.proxies').fill
   assert.equal(fill.kind, 'gradient')
   assert.equal(colorHex(fill.gradient.stops[0].color), '#ffff00')
@@ -252,7 +252,7 @@ test('the Stroke, Appearance and Align panels\' parameters run', { skip }, () =>
   const doc = open()
   execute(doc, 'select.set', { ids: [3] })
   execute(doc, 'paint.setStroke', { color: '#000000' })
-  for (const params of [{ strokeWidth: 4 }, { cap: 'round' }, { join: 'bevel' }, { miterLimit: 4 }, { align: 'inside' }, { dash: withDash([12, 12], 0, 4) }, { alignDashes: true }, { startArrow: 'Arrow' }, { endArrow: 'Circle' }, { arrowAlign: 'tip' }, { profile: 'lens' }]) {
+  for (const params of [{ strokeWidth: 4 }, { cap: 'round' }, { join: 'bevel' }, { miterLimit: 4 }, { align: 'inside' }, { dash: withDash([12, 12], 0, 4) }, { alignDashes: true }, { startArrow: 'arrow' }, { endArrow: 'circle' }, { arrowAlign: 'tip' }, { profile: 'lens' }]) {
     execute(doc, 'stroke.set', params)
   }
   for (const [blend] of BLEND_MODES) execute(doc, 'transparency.set', { blend })

@@ -249,6 +249,6 @@ test('the rows that used to fail are greyed with nothing selected, and offered o
   run(doc, 'edit.deselectAll')
   const [, layer1] = inspect(doc).layers
   run(doc, 'object.blend.make', { ids: layer1.children.map((child) => child.id) })
-  assert.ok(inspect(doc).layers[1].children.some((child) => child.kind === 'Blend'))
+  assert.ok(inspect(doc).layers[1].children.some((child) => child.kind === 'blend'))
   doc.free()
 })
