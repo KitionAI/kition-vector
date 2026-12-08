@@ -94,8 +94,7 @@ the object id it names.
 
 ## Units
 
-The units of the unified vocabulary (kition-plan `standards/vocabulary.md`, section 3): a
-position, a size, a stroke width, a dash, a font size, leading, an indent, a spacing, a baseline
+A position, a size, a stroke width, a dash, a font size, leading, an indent, a spacing, a baseline
 shift, a guide's position, an inset or an offset is in **pixels** (`px`, SVG user units: 96 per inch,
 so 1 pt is 4/3 px), in the drawing's space, whose y axis points down; a rectangle is a `frame`
 `{x, y, width, height}`; a transform (`xf`) is an affine matrix `[a, b, c, d, e, f]` with `e` and `f`
