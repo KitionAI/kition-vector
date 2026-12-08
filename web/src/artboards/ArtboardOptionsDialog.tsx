@@ -5,7 +5,7 @@ import { DialogFrame } from '../dialogs/DialogFrame'
 import type { NewPreset, NewPresets } from '../dialogs/NewDocumentDialog'
 import { fromPixels, toPixels, unitAbbreviation, unitDecimals } from '../dialogs/units'
 
-/** An artboard as the dialog starts from it (the drawing's points). */
+/** An artboard as the dialog starts from it (the drawing's px). */
 export type ArtboardStart = { id: string; name: string; x: number; y: number; width: number; height: number }
 
 const CUSTOM = 'custom'
@@ -13,7 +13,7 @@ const CUSTOM = 'custom'
 /** The presets of `file.newPresets` a size can be picked from (each once by name), Print first. */
 export function sizePresets(presets: NewPresets | null): NewPreset[] {
   const seen = new Set<string>()
-  const order = ['Print', 'Web', 'Mobile', 'Film & Video', 'Art & Illustration']
+  const order = ['print', 'web', 'mobile', 'filmAndVideo', 'artAndIllustration']
   const categories = [...(presets?.categories ?? [])].sort((a, b) => (order.indexOf(a.name) + 1 || 99) - (order.indexOf(b.name) + 1 || 99))
   return categories.flatMap((category) => category.presets).filter((preset) => preset.width > 0 && preset.height > 0 && !seen.has(preset.name) && seen.add(preset.name) !== undefined)
 }
