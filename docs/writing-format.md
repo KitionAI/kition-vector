@@ -475,7 +475,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `clipboard.importEmf` (reads): Replaces the kit's clipboard with the paths, images and type of an EMF or WMF picture; unsupported records are skipped with a warning. Run edit.paste afterwards.
   - `center` number[]
   - `dataBase64` string, EMF or WMF bytes
-- `recolor.colors` (reads): Answers the unique colours the selection uses (fills, strokes, gradient stops, text, meshes, pattern tiles) with their keys, hex values and use counts, most used first; feed the keys to recolor.apply. No parameters.
+- `recolor.colors` (reads): Answers the unique colours the selection uses (fills, strokes, gradient stops, text, meshes, pattern tiles) with their keys, colours (kdm.Color) and use counts, most used first; feed the keys to recolor.apply. No parameters.
 - `recolor.reduce` (reads): Groups the selection's colours into a given number of rows of similar colours and answers the proposed map, without changing anything; pass the map to recolor.apply.
   - `colors` integer, rows; default: one per colour, with the tints of a global swatch in its row
   - `group` string, read by the command beside its listed parameters
@@ -699,7 +699,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `text.add` (writes): Creates point or area type at x, y with text, size, font, colour and alignment options; answers its id. Use text.setText to change existing type.
   - `area` object
   - `charAlign` string, one of `romanBaseline` | `emBoxTop` | `emBoxCenter` | `emBoxBottom` | `icfTop` | `icfBottom`, default: emBoxTop and emBoxCenter while the interface is in Japanese, else romanBaseline
-  - `color` json
+  - `color` json, kdm.Color ({rgb: "#RRGGBB"}, {cmyk: [c, m, y, k]}, …; a bare "#RRGGBB" string is refused); {rgb: "#RRGGBB"}, {cmyk: [c, m, y, k]}, …; a bare "#RRGGBB" string is refused
   - `fontFamily` string
   - `fontSize` number, pixels
   - `fontStyle` json
@@ -832,7 +832,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `reset` boolean, read by the command beside its listed parameters
 - `magicWand.options` (reads): Answers the current Magic Wand settings: which attributes it compares and their tolerances. No parameters.
 - `paint.setFill` (writes): Sets the fill of the selection or ids (or the default fill) to a colour, a swatch, a gradient, a pattern or none, or to a paint as file.inspect reads it (which writes back unchanged); a global or spot swatch stays linked.
-  - `color` string or object
+  - `color` object
   - `focus` boolean, default `true`, false keeps the active proxy
   - `gradient` object, {kind?: linear|radial|freeform, stops?: [{offset 0..1, color, opacity? 0..1, midpoint? 0.13..0.87, swatch?: global or spot colour (or tint) swatch the stop links to (its colour comes from the swatch), tint?: 0..1}] (at least 2; default white→black), angle?: deg, start?: [x,y], end?: [x,y] (the vector in document coordinates, both or neither; type objects keep it in text space), aspect?: ratio (radial: height / width; without start/end the gradient is placed on each object's bounds), focal?: [x,y] (radial, with start/end: the focal point, where the first stop sits), swatch?: linked gradient swatch name}; or tint; its colour comes from the swatch; at least 2; default white→black; the vector in document coordinates, both or neither; type objects keep it in text space; radial: height / width; without start/end the gradient is placed on each object's bounds; radial, with start/end: the focal point, where the first stop sits
   - `id` integer, object ID
@@ -845,7 +845,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `swatch` string, a global or spot colour stays linked, so swatch edits recolour it; a tint swatch links to its base at its tint; a gradient swatch is recorded as the gradient's swatch and fits each object, keeping its aspect; the built-in "[Registration]" prints on every plate
   - `tint` number, 0 to 1; of a global or spot `swatch`; default 1, or a tint swatch's own
 - `paint.setStroke` (writes): Sets the stroke paint of the selection or ids (or the default stroke) to a colour, a swatch, a gradient, a pattern or none, or to a paint as file.inspect reads it (which writes back unchanged); use stroke.set for strokeWidth and dashes.
-  - `color` string or object
+  - `color` object
   - `focus` boolean, default `true`, false keeps the active proxy
   - `gradient` object, {kind?: linear|radial|freeform, stops?: [{offset 0..1, color, opacity? 0..1, midpoint? 0.13..0.87, swatch?: global or spot colour (or tint) swatch the stop links to (its colour comes from the swatch), tint?: 0..1}] (at least 2; default white→black), angle?: deg, start?: [x,y], end?: [x,y] (the vector in document coordinates, both or neither; type objects keep it in text space), aspect?: ratio (radial: height / width; without start/end the gradient is placed on each object's bounds), focal?: [x,y] (radial, with start/end: the focal point, where the first stop sits), swatch?: linked gradient swatch name}; or tint; its colour comes from the swatch; at least 2; default white→black; the vector in document coordinates, both or neither; type objects keep it in text space; radial: height / width; without start/end the gradient is placed on each object's bounds; radial, with start/end: the focal point, where the first stop sits
   - `id` integer, object ID
@@ -1090,7 +1090,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `orientation` string, read by the command beside its listed parameters
   - `vertical` number, read by the command beside its listed parameters
 - `paint.sampleColor` (writes): Samples a colour into the active fill or stroke (and the selection), or into one stop of the gradient behind the proxy.
-  - `color` json
+  - `color` json, kdm.Color ({rgb: "#RRGGBB"}, {cmyk: [c, m, y, k]}, …; a bare "#RRGGBB" string is refused); {rgb: "#RRGGBB"}, {cmyk: [c, m, y, k]}, …; a bare "#RRGGBB" string is refused
   - `focus` json
   - `id` integer, object ID
   - `ids` integer[], object IDs
@@ -1167,13 +1167,14 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `alignLast` string, one of `left` | `center` | `right` | `justify`, default; with align "justify": where the last line goes
   - `end` integer, 0 to 255
   - `features` string[]
-  - `fill` string, a colour such as #rrggbb
+  - `fill` json, kdm.Color; one of several alternative parameters
   - `fontFamily` string
   - `fontSize` number, pixels
   - `fontStyle` json
   - `id` integer, object ID
   - `ids` integer[], object IDs
   - `leading` number or string
+  - `none` json, a kdm.Color object such as {rgb: "#RRGGBB"}; a bare "#RRGGBB" string is refused; one of several alternative parameters
   - `row` integer or null, appearance row index (paint order); null: the topmost fill or stroke
   - `scope` string, read by the command beside its listed parameters
   - `start` integer, 0 to 255
@@ -1206,10 +1207,10 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `x` number
   - `y` number
 - `object.mesh.setPointColor` (writes): Sets the colour and opacity of one point of a gradient mesh.
-  - `color` json
+  - `color` json, kdm.Color ({rgb: "#RRGGBB"}, {cmyk: [c, m, y, k]}, …; a bare "#RRGGBB" string is refused); {rgb: "#RRGGBB"}, {cmyk: [c, m, y, k]}, …; a bare "#RRGGBB" string is refused
   - `id` integer, object ID
   - `index` integer, a position counted from 0 (the first is 0)
-  - `opacity` number, 0 to 1
+  - `opacity` number, 0 to 1; at least one of them
 - `object.mesh.movePoint` (writes): Moves a point of a gradient mesh or mesh envelope (with its handles), or one handle end, to x, y.
   - `handle` integer, one of `0` | `1` | `2` | `3`
   - `id` integer, object ID
@@ -1217,7 +1218,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `x` number
   - `y` number
 - `object.mesh.addLine` (writes): Adds a mesh row and column through x, y to a gradient mesh or mesh envelope; answers the new point's index.
-  - `color` json
+  - `color` json, kdm.Color ({rgb: "#RRGGBB"}, {cmyk: [c, m, y, k]}, …; a bare "#RRGGBB" string is refused); {rgb: "#RRGGBB"}, {cmyk: [c, m, y, k]}, …; a bare "#RRGGBB" string is refused
   - `id` integer, object ID
   - `x` number
   - `y` number
@@ -1226,19 +1227,19 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `index` integer, a position counted from 0 (the first is 0)
 - `color.harmony` (reads): Answers a colour harmony (complementary, triad, analogous, shades and more) built from a base colour, optionally snapped to a swatch library; changes nothing.
   - `amount` json, ratio 0..1 (0.5; how far the outermost steps go); 0.5; how far the outermost steps go
-  - `color` json
+  - `color` json, kdm.Color ({rgb: "#RRGGBB"}, {cmyk: [c, m, y, k]}, …; a bare "#RRGGBB" string is refused); {rgb: "#RRGGBB"}, {cmyk: [c, m, y, k]}, …; a bare "#RRGGBB" string is refused
   - `limitTo` string
   - `rule` string, one of `complementary` | `complementary2` | `splitComplementary` | `leftComplement` | `rightComplement` | `analogous` | `analogous2` | `monochromatic` | `shades` | `triad` | `triad2` | `triad3` | `tetrad` | `tetrad2` | `tetrad3` | `compound` | `compound2` | `highContrast` | `highContrast2` | `highContrast3` | `pentagram`
   - `steps` integer, 1 to 20; 4
   - `variation` string, one of `tintsShades` | `warmCool` | `vividMuted`
 - `color.loadProfile` (writes): Registers an ICC colour profile from a file (native app only) so it can be used as a working space; answers its name and kind.
   - `path` file, .icc/.icm file
-- `color.convert` (reads): Converts a colour to RGB, CMYK, grey or Lab through the working spaces and answers its values, hex and whether it is out of gamut.
-  - `color` json
+- `color.convert` (reads): Converts a colour to RGB, CMYK, grey or Lab through the working spaces and answers its values and whether it is out of gamut.
+  - `color` json, kdm.Color ({rgb: "#RRGGBB"}, {cmyk: [c, m, y, k]}, …; a bare "#RRGGBB" string is refused); {rgb: "#RRGGBB"}, {cmyk: [c, m, y, k]}, …; a bare "#RRGGBB" string is refused
   - `intent` string, one of `perceptual` | `relative` | `saturation` | `absolute`
   - `to` string, one of `rgb` | `cmyk` | `grayscale` | `lab`
 - `color.gamutCheck` (reads): Answers the colours of the selection (or document) that can't print in the working CMYK, with how far out and how often used.
-  - `colors` string[]
+  - `colors` json[], [kdm.Color] (a bare "#RRGGBB" string is refused); a bare "#RRGGBB" string is refused
   - `id` integer, object ID
   - `ids` integer[], object IDs
 - `view.separationsPreview` (reads): Shows chosen ink plates in Separations Preview (one plate as greyscale coverage); answers the plates.
@@ -1262,7 +1263,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `charAlign` string, one of `romanBaseline` | `emBoxTop` | `emBoxCenter` | `emBoxBottom` | `icfTop` | `icfBottom`
   - `end` integer, 0 to 255; default: all text
   - `features` string[]
-  - `fill` string, a colour such as #rrggbb
+  - `fill` json, kdm.Color|"none"
   - `fontFamily` string
   - `fontSize` number, pixels
   - `fontStyle` json
@@ -1270,12 +1271,13 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `id` integer, object ID
   - `kerning` number or string
   - `leading` number or string
+  - `none` json, a colour is a kdm.Color object such as {rgb: "#RRGGBB"}; a bare "#RRGGBB" string is refused; one of several alternative parameters
   - `position` string, one of `normal` | `superscript` | `subscript`, sizes from Document Setup
   - `rotation` number, degrees; clockwise: from x+ toward y+
   - `smallCaps` boolean
   - `start` integer, 0 to 255
   - `strikethrough` boolean
-  - `stroke` string, a colour such as #rrggbb
+  - `stroke` json, kdm.Color; one of several alternative parameters
   - `strokeOptions` object, {cap?, join?, miterLimit?, dash?, dashOffset?, alignDashes?} (as stroke.set: the character stroke); as stroke.set: the character stroke
   - `strokeWidth` number, pixels
   - `tracking` number
@@ -1463,7 +1465,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `vScale` number
 - `shapeBuilder.merge` (writes): Merges (or erases) the regions a drag along points passes through, as the Shape Builder does; see shapeBuilder.regions for the regions.
   - `erase` boolean, erase mode, Alt: deletes the regions touched, and the pieces of unfilled open paths and the edges (outline pieces between the points where paths meet; see shapeBuilder.regions) within tolerance; a deleted edge opens its path there, and edges bounding a deleted region go with it
-  - `fill` string or object
+  - `fill` object
   - `id` integer, object ID
   - `ids` integer[], object IDs
   - `points` array, drag path; one point = click
@@ -1590,7 +1592,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `scale` integer, default `1`
 - `symbol.adjust` (writes): Adjusts symbol instances near points with a symbolism tool: shift, scrunch, size, spin, stain, screen or style.
   - `alt` boolean
-  - `color` json
+  - `color` json, kdm.Color ({rgb: "#RRGGBB"}, {cmyk: [c, m, y, k]}, …; a bare "#RRGGBB" string is refused) (stain; default: the current fill colour); {rgb: "#RRGGBB"}, {cmyk: [c, m, y, k]}, …; a bare "#RRGGBB" string is refused; stain; default: the current fill colour
   - `intensity` integer, 1 to 10; 5
   - `points` array
   - `radius` integer, default `40`
@@ -1791,7 +1793,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `library` string
 - `paint.freeform.addPoint` (writes): Adds a colour point to the freeform gradient on the selection's fill or stroke at a position, with colour, opacity and spread.
   - `at` number[], document coordinates
-  - `color` json, default: the gradient's colour there
+  - `color` json, kdm.Color (default: the gradient's colour there; a bare "#RRGGBB" string is refused); default: the gradient's colour there; a bare "#RRGGBB" string is refused
   - `id` integer, object ID
   - `ids` integer[], object IDs
   - `line` boolean, default `true`, join it to the selected point: extends the line ending there, else starts one
@@ -1802,7 +1804,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `stroke` boolean, default: the targeted item's kind, else the active proxy
 - `paint.freeform.setPoint` (writes): Edits a freeform gradient point: position, colour, opacity or spread.
   - `at` number[], document coordinates
-  - `color` json
+  - `color` json, kdm.Color (a bare "#RRGGBB" string is refused); a bare "#RRGGBB" string is refused
   - `id` integer, object ID
   - `ids` integer[], object IDs
   - `index` integer, a position counted from 0 (the first is 0); default: the selected point
@@ -1878,7 +1880,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `library.delete` (writes): Deletes a library and its file; not undoable.
   - `library` string
 - `library.add` (writes): Adds an item from the selection to a library: a graphic, a fill or stroke colour, or a character or paragraph style.
-  - `color` string, read by the command beside its listed parameters
+  - `color` json, kdm.Color (fillColor/strokeColor: this colour instead of the selection's; a bare "#RRGGBB" string is refused); fillColor/strokeColor: this colour instead of the selection's; a bare "#RRGGBB" string is refused
   - `ids` integer[], object IDs
   - `item` string, read by the command beside its listed parameters
   - `kind` string, one of `graphic` | `fillColor` | `strokeColor` | `charStyle` | `paraStyle`
@@ -2255,13 +2257,13 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `angle` number
   - `distance` number
   - `gridline` number
-  - `groundColor` json, kdm.Color or "#RRGGBB"
+  - `groundColor` json, kdm.Color ({rgb: "#RRGGBB"}; a bare "#RRGGBB" string is refused); {rgb: "#RRGGBB"}; a bare "#RRGGBB" string is refused
   - `horizonHeight` number
   - `kind` string, one of `onePoint` | `twoPoint` | `threePoint`
-  - `leftColor` string or object
+  - `leftColor` object
   - `name` string
   - `opacity` number
-  - `rightColor` string or object
+  - `rightColor` object
   - `scale` array, [artboard, real world]
   - `thirdVp` number[]
   - `units` string
@@ -2371,7 +2373,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
 
 - `recolor.apply` (writes): Recolours the selection in one undo step by a map of colour rows (from keys or hex to a new colour), with a tint method, an optional swatch library to snap to and a colour group to rewrite.
   - `group` string
-  - `groupColors` string[], default: the rows' new colours, in order, excluded rows left out
+  - `groupColors` json[], [kdm.Color] (default: the rows' new colours, in order, excluded rows left out); default: the rows' new colours, in order, excluded rows left out
   - `includeImages` boolean, default `true`
   - `includePatterns` boolean, default `true`
   - `limitTo` string
@@ -2593,9 +2595,10 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `angle` number, degrees; 45; CMYK: the black screen's, cyan −30°, magenta +30°, yellow −45° from it
   - `clip` boolean, default `true`, clip the dots to the art's outline
   - `cmyk` json, mono; one of several alternative parameters
-  - `color` string
+  - `color` object
   - `frequency` number
   - `invert` boolean, dots for light tones
+  - `kdm.Color` json, {rgb: "#RRGGBB"}, {cmyk: [c, m, y, k]}, …; a bare "#RRGGBB" string is refused; default black
   - `keepOriginal` boolean, default `false`
   - `mode` string, like mono; one of several alternative parameters
   - `shape` string, one of `circle` | `ellipse` | `square` | `diamond` | `line`, circle
@@ -2905,8 +2908,8 @@ Defaults the engine states in its schemas (other defaults are named in the param
 ### Window > Swatches
 
 - `swatch.new` (writes): Adds swatches from a colour, a list of colours, the current fill, a gradient, a pattern or a tint, optionally global or spot and in a group.
-  - `color` json, one of several alternative parameters
-  - `colors` string[], one swatch each, in one undo step; one of several alternative parameters
+  - `color` json, kdm.Color ({rgb: "#RRGGBB"}, {cmyk: [c, m, y, k]}, …; a bare "#RRGGBB" string is refused); {rgb: "#RRGGBB"}, {cmyk: [c, m, y, k]}, …; a bare "#RRGGBB" string is refused; one of several alternative parameters
+  - `colors` json[], [kdm.Color] (one swatch each, in one undo step); one swatch each, in one undo step; one of several alternative parameters
   - `global` boolean
   - `gradient` json, one of several alternative parameters
   - `group` string
@@ -2924,7 +2927,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `names` json[], [swatch or colour group names] (a group goes with its swatches); a group goes with its swatches; one of several alternative parameters
   - `unlink` boolean, default `true`, art using a deleted global swatch keeps its colour, unlinked; false keeps the stale link
 - `swatch.newGroup` (writes): Creates a colour group from existing swatches, new colours or the selected art's colours.
-  - `colors` string[], added as new swatches
+  - `colors` json[], [kdm.Color] (added as new swatches; a bare "#RRGGBB" string is refused); added as new swatches; a bare "#RRGGBB" string is refused
   - `fromArtwork` boolean, default `false`, add the unique colours of the selected art: fills, strokes, text, gradient stops and mesh points; a colour linked to a global swatch moves that swatch into the group
   - `includeTints` boolean, default `false`, with fromArtwork: tints of global swatches also get swatches of their own
   - `name` string
@@ -2934,7 +2937,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `name` string
 - `swatch.sortByName` (writes): Sorts the swatches by name. No parameters.
 - `swatch.edit` (writes): Changes a swatch: its name, colour or colour mode, global and spot flags, or replaces its paint; linked art updates.
-  - `color` json, kdm.Color, e.g. {lab: [l, a, b]} for a Lab colour
+  - `color` json, kdm.Color, e.g. {lab: [l, a, b]} for a Lab colour; a bare "#RRGGBB" string is refused
   - `global` boolean
   - `ids` array, read by the command beside its listed parameters
   - `mode` string, one of `grayscale` | `rgb` | `hsb` | `lab` | `cmyk` | `web`, convert the colour
@@ -2963,7 +2966,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `on` boolean, read by the command beside its listed parameters
   - `useLab` boolean, omitted: unchanged
 - `swatch.editGroup` (writes): Rewrites a colour group's colours in order (adding or removing swatches as needed) and optionally renames it.
-  - `colors` string[], kdm.Color, "#RRGGBB" or a key; the group's swatches take them in order, extra colours become new swatches, swatches past the end are removed; built-in swatches can't change
+  - `colors` json[], [kdm.Color] (a bare "#RRGGBB" string is refused; the group's swatches take them in order, extra colours become new swatches, swatches past the end are removed; built-in swatches can't change); a bare "#RRGGBB" string is refused; the group's swatches take them in order, extra colours become new swatches, swatches past the end are removed; built-in swatches can't change
   - `group` string
   - `ids` array, read by the command beside its listed parameters
   - `rename` string
@@ -2990,7 +2993,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `reverse` boolean
   - `row` integer or null
   - `scope` string, read by the command beside its listed parameters
-  - `stops` object[], [{offset 0..1, color? (needed without swatch), opacity? 0..1, midpoint? 0.13..0.87, swatch?: colour swatch name (a global or spot colour or tint swatch links the stop, so swatch edits recolour it and a spot stop prints on its plate; a process colour just gives its colour), tint?: 0..1 (of the linked swatch; default 1, or a tint swatch's own)}] (at least 2; a freeform gradient's points are recoloured along them); needed without swatch; a global or spot colour or tint swatch links the stop, so swatch edits recolour it and a spot stop prints on its plate; a process colour just gives its colour; of the linked swatch; default 1, or a tint swatch's own; at least 2; a freeform gradient's points are recoloured along them
+  - `stops` object[], [{offset 0..1, color?: kdm.Color (needed without swatch; a bare "#RRGGBB" string is refused), opacity? 0..1, midpoint? 0.13..0.87, swatch?: colour swatch name (a global or spot colour or tint swatch links the stop, so swatch edits recolour it and a spot stop prints on its plate; a process colour just gives its colour), tint?: 0..1 (of the linked swatch; default 1, or a tint swatch's own)}] (at least 2; a freeform gradient's points are recoloured along them); needed without swatch; a bare "#RRGGBB" string is refused; a global or spot colour or tint swatch links the stop, so swatch edits recolour it and a spot stop prints on its plate; a process colour just gives its colour; of the linked swatch; default 1, or a tint swatch's own; at least 2; a freeform gradient's points are recoloured along them
   - `stroke` boolean, default: the targeted item's kind, else the active proxy
   - `strokeMode` string, one of `within` | `along` | `across`, strokes only: the gradient lies on the page and shows through the stroke, runs from the start of each subpath to its end, or runs from the stroke's left edge to its right all along it; with nothing selected, for the next object drawn; type characters' own strokes always paint within
 
@@ -3651,7 +3654,8 @@ Defaults the engine states in its schemas (other defaults are named in the param
 ### Window > Color Themes
 
 - `colorTheme.save` (writes): Saves a colour theme of 1 to 5 colours (or one made from a colour and a harmony rule), optionally replacing a saved theme.
-  - `colors` string[]
+  - `color` json, kdm.Color + rule (a harmony rule id, see color.harmony: its 5-colour theme from that base colour, base first); a harmony rule id, see color.harmony: its 5-colour theme from that base colour, base first; one of several alternative parameters
+  - `colors` object[]
   - `name` string, default "Theme N"
   - `replace` string
   - `rule` string
@@ -3686,7 +3690,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `object.slice.options` (writes): Sets the selected slices' web options: kind, name, URL, target, message, alt text, cell text, background and alignment.
   - `align` string, one of `default` | `left` | `center` | `right`
   - `alt` string
-  - `background` object
+  - `background` object, an object such as {rgb: "#RRGGBB"}; a bare string is refused
   - `htmlText` string, read by the command beside its listed parameters
   - `kind` string, one of `image` | `noImage` | `htmlText`, object slices of type only
   - `message` string
@@ -3722,7 +3726,7 @@ From [`agent/guide.md`](../agent/guide.md).
 ```json
 vector_run {"path": "Badge.kvector", "steps": [
   {"command": "shape.rectangle", "params": {"x": 10, "y": 10, "width": 180, "height": 80, "radius": 12}},
-  {"command": "text.add", "params": {"x": 100, "y": 58, "text": "Kition", "fontSize": 28, "color": "#ffffff"}}
+  {"command": "text.add", "params": {"x": 100, "y": 58, "text": "Kition", "fontSize": 28, "color": {"rgb": "#ffffff"}}}
 ]}
 ```
 
@@ -3732,7 +3736,7 @@ result: {id: 5}}]`. Use those ids:
 ```json
 vector_run {"path": "Badge.kvector", "steps": [
   {"command": "select.set", "params": {"ids": [4]}},
-  {"command": "paint.setFill", "params": {"color": "#5645d4"}},
+  {"command": "paint.setFill", "params": {"color": {"rgb": "#5645d4"}}},
   {"command": "select.set", "params": {"ids": [5]}},
   {"command": "object.align", "params": {"horizontal": "center", "vertical": "center", "to": "artboard"}}
 ]}
