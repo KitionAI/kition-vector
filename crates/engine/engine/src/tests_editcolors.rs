@@ -202,7 +202,10 @@ fn recolor_writes_a_new_pattern_swatch() {
     let mut s = session();
     let r = pattern_fill(&mut s);
     let colors = s.execute("recolor.colors", &json!({})).unwrap();
-    assert!(colors["colors"].as_array().unwrap().iter().any(|c| c["hex"] == "#ff0000"), "the tile's colours are listed: {colors}");
+    assert!(
+        colors["colors"].as_array().unwrap().iter().any(|c| crate::cmd::color_value(&c["color"]).is_some_and(|c| c.to_hex() == "#ff0000")),
+        "the tile's colours are listed: {colors}"
+    );
     let undo = s.doc().unwrap().history.undo.len();
     s.execute("recolor.apply", &json!({"map": {"#ff0000": {"rgb": "#0000ff"}}})).unwrap();
     assert_eq!(fill_pattern(&s, r), "Dots 2");

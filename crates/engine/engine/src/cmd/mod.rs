@@ -431,7 +431,7 @@ pub(crate) fn color_param(v: &Value, key: &str) -> std::result::Result<Color, St
         Value::String(s) => Err(format!(
             "`{key}` is a kdm.Color object: write {{\"rgb\": \"{s}\"}} (or {{\"cmyk\": [c, m, y, k]}}, {{\"gray\": level}}, {{\"lab\": [l, a, b]}}), not the string \"{s}\""
         )),
-        Value::Object(_) => color_of(v).map_err(|e| format!("`{key}` is not a valid kdm.Color ({e}): write it as {{\"rgb\": \"#RRGGBB\"}}, {{\"cmyk\": [c, m, y, k]}}, {{\"gray\": level}} or {{\"lab\": [l, a, b]}}, not {v}")),
+        Value::Object(_) => color_of(v).map_err(|e| format!("`{key}` is not a valid kdm.Color ({e}): write it as a kdm.Color object such as {{\"rgb\": \"#FF0000\"}}, {{\"cmyk\": [0, 1, 1, 0]}}, {{\"gray\": 0.5}} or {{\"lab\": [l, a, b]}}, not {v}")),
         other => Err(format!("`{key}` is a kdm.Color object such as {{\"rgb\": \"#FF0000\"}} or {{\"cmyk\": [0, 1, 1, 0]}}, not {other}")),
     }
 }

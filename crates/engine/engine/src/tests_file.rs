@@ -141,8 +141,8 @@ fn recolor_maps_fills_strokes_gradients() {
     .unwrap();
     s.execute("edit.selectAll", &json!({})).unwrap();
     let c = s.execute("recolor.colors", &json!({})).unwrap();
-    let hexes: Vec<&str> = c["colors"].as_array().unwrap().iter().map(|v| v["hex"].as_str().unwrap()).collect();
-    assert!(hexes.contains(&"#ff0000") && hexes.contains(&"#0000ff") && hexes.contains(&"#000000"));
+    let hexes: Vec<String> = c["colors"].as_array().unwrap().iter().map(|v| crate::cmd::color_value(&v["color"]).unwrap().to_hex()).collect();
+    assert!(hexes.iter().any(|h| h == "#ff0000") && hexes.iter().any(|h| h == "#0000ff") && hexes.iter().any(|h| h == "#000000"));
     s.execute("recolor.apply", &json!({"map": {"#FF0000": {"rgb": "#00ff00"}}})).unwrap();
     let n = s.doc().unwrap().doc.node(NodeId(a)).unwrap().clone();
     match n.appearance.fill_paint() {

@@ -84,16 +84,13 @@ select.save	name	a new name the command assigns, not a lookup
 stroke.widthProfile.add	name	a new name the command assigns, not a lookup
 stroke.widthProfile.delete	name	a preset name: presets are no object-model type of the drawing (session, preferences, libraries or fonts)
 swatch.edit	newName	a new name the command assigns, not a lookup
-swatch.editGroup	colors	a value, no lookup: 
 swatch.editGroup	rename	a new name the command assigns, not a lookup
 swatch.library.copyToUser	name	a swatch library's name: libraries are no object of the drawing
 swatch.library.list	name	a swatch library's name: libraries are no object of the drawing
 swatch.library.load	name	a value, no lookup: 
 swatch.library.save	format	a library file format, a value
 swatch.library.save	name	a new name the command assigns, not a lookup
-swatch.new	colors	a value, no lookup: 
 swatch.new	name	a new name the command assigns, not a lookup
-swatch.newGroup	colors	a value, no lookup: 
 swatch.newGroup	name	a new name the command assigns, not a lookup
 symbol.duplicate	newName	a new name the command assigns, not a lookup
 symbol.new	name	a new name the command assigns, not a lookup
