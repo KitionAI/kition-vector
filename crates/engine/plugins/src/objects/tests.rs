@@ -49,10 +49,10 @@ fn objects_round_trip_through_the_json_model() {
     d.node_mut(ids[0]).unwrap().appearance.set_stroke(Paint::Gradient(Box::new(g)));
     let input: Value = serde_json::from_slice(&encode_input(&d, &ids)).unwrap();
     let a = &input["objects"][0];
-    assert_eq!((a["type"].as_str(), a["name"].as_str(), a["fillRule"].as_str()), (Some("path"), Some("A"), Some("nonzero")));
+    assert_eq!((a["kind"].as_str(), a["name"].as_str(), a["fillRule"].as_str()), (Some("path"), Some("A"), Some("nonzero")));
     assert_eq!(a["fills"][0]["color"], json!({"rgb": "#FF0000"}));
     assert_eq!(a["strokes"][0]["paint"]["kind"], "gradient");
-    assert_eq!(a["bounds"], json!([0.0, 0.0, 10.0, 10.0]));
+    assert_eq!(a["area"], json!({"x": 0.0, "y": 0.0, "width": 10.0, "height": 10.0}));
     // Echoed back unchanged, nothing changes (swatch links included).
     let before = d.clone();
     let out = decode(&serde_json::to_vec(&input).unwrap()).unwrap();
@@ -98,7 +98,7 @@ fn geometry_type_and_strokes_change() {
     let a = ids[0];
     let two = PathData::new(square(0.0).subpaths.into_iter().chain(square(2.0).subpaths).collect());
     let blue = json!({"kind": "solid", "color": {"rgb": "#0000FF"}});
-    let out = json!({"objects": [{"id": a.0, "type": "compound", "path": two, "fillRule": "evenodd", "strokes": [{"paint": blue, "width": 4000}], "opacity": 0.5, "name": ""}]});
+    let out = json!({"objects": [{"id": a.0, "kind": "compound", "path": two, "fillRule": "evenodd", "strokes": [{"paint": blue, "width": 4000}], "opacity": 0.5, "name": ""}]});
     apply_output(&mut d, &[a], decode_json(out).unwrap(), None).unwrap();
     let n = d.node(a).unwrap();
     let NodeKind::Compound { children, rule } = &n.kind else { panic!("not a compound: {:?}", n.kind) };
@@ -107,7 +107,7 @@ fn geometry_type_and_strokes_change() {
     assert_eq!((n.opacity, n.name.as_deref()), (0.5, None));
     assert_eq!(geometry(n).unwrap().0, two);
     // And back to a single path; strokes removed.
-    let out = json!({"objects": [{"id": a.0, "type": "path", "strokes": []}]});
+    let out = json!({"objects": [{"id": a.0, "kind": "path", "strokes": []}]});
     apply_output(&mut d, &[a], decode_json(out).unwrap(), None).unwrap();
     let n = d.node(a).unwrap();
     assert!(matches!(&n.kind, NodeKind::Path { path, .. } if *path == two));
@@ -145,7 +145,7 @@ fn bad_outputs_are_refused() {
         json!({"objects": [{"name": "no path"}]}),
         json!({"objects": [{"id": a, "path": far}]}),
         json!({"objects": [{"id": a, "path": {"subpaths": []}}]}),
-        json!({"objects": [{"id": a, "type": "text"}]}),
+        json!({"objects": [{"id": a, "kind": "text"}]}),
         json!({"objects": [{"id": a, "fillRule": "odd"}]}),
         json!({"objects": [{"id": a, "fills": [{"kind": "gradient", "gradient": {"kind": "linear", "stops": []}}]}]}),
         json!({"objects": [{"id": a, "fills": [{"kind": "solid"}]}]}),

@@ -33,7 +33,7 @@ pub const MAX_STROKE_WIDTH: f64 = 1000.0;
 pub struct OutObject {
     /// The input object this updates; `None`: a new object.
     pub id: Option<NodeId>,
-    /// `"compound"` (true) or `"path"` (false).
+    /// `kind`: `"compound"` (true) or `"path"` (false).
     pub compound: Option<bool>,
     /// `Some("")` clears the name.
     pub name: Option<String>,
@@ -60,8 +60,10 @@ fn rule_name(r: FillRule) -> &'static str {
     }
 }
 
-fn rect_json(r: Option<Rect>) -> Value {
-    r.map_or(Value::Null, |r| json!([r.x0, r.y0, r.x1, r.y1]))
+/// A read-only rectangle, `{x, y, width, height}` (px): an object's geometric bounds, the run's
+/// reference box or artboard.
+pub fn area_json(r: Option<Rect>) -> Value {
+    r.map_or(Value::Null, |r| json!({"x": r.x0, "y": r.y0, "width": r.width(), "height": r.height()}))
 }
 
 fn paint_json(p: &Paint) -> Value {
@@ -83,8 +85,8 @@ pub fn geometry(n: &Node) -> Option<(PathData, FillRule, bool)> {
     }
 }
 
-/// A path or compound path as plug-ins see it (`None` for other objects): `{id, type, name?, path,
-/// fillRule, fills, strokes, opacity, bounds}`.
+/// A path or compound path as plug-ins see it (`None` for other objects): `{id, kind, name?, path,
+/// fillRule, fills, strokes, opacity, area}` (`area`: its geometric bounds, read only).
 pub fn encode(n: &Node) -> Option<Value> {
     let (path, rule, compound) = geometry(n)?;
     let fills: Vec<Value> =
@@ -96,8 +98,8 @@ pub fn encode(n: &Node) -> Option<Value> {
         .filter_map(|i| if let AppearanceItem::Stroke(s) = i { Some(json!({"paint": paint_json(&s.paint), "width": s.width})) } else { None })
         .collect();
     let mut o = json!({
-        "id": n.id.0, "type": if compound { "compound" } else { "path" }, "path": path, "fillRule": rule_name(rule),
-        "fills": fills, "strokes": strokes, "opacity": kition_vector_color::short_f32::short(n.opacity), "bounds": rect_json(path.bounds()),
+        "id": n.id.0, "kind": if compound { "compound" } else { "path" }, "path": path, "fillRule": rule_name(rule),
+        "fills": fills, "strokes": strokes, "opacity": kition_vector_color::short_f32::short(n.opacity), "area": area_json(path.bounds()),
     });
     if let Some(name) = &n.name {
         o["name"] = json!(name);
@@ -228,11 +230,11 @@ fn decode_object(v: &Value, at: &str, anchors: &mut usize) -> Result<OutObject> 
     if let Some(id) = opt(o, "id") {
         out.id = Some(NodeId(id.as_u64().ok_or_else(|| out_err(at, "`id` must be the id of an input object"))?));
     }
-    if let Some(t) = opt(o, "type") {
+    if let Some(t) = opt(o, "kind") {
         out.compound = Some(match t.as_str() {
             Some("path") => false,
             Some("compound") => true,
-            _ => return Err(out_err(at, "`type` must be \"path\" or \"compound\"")),
+            _ => return Err(out_err(at, format!("`kind` must be \"path\" or \"compound\", not {t}"))),
         });
     }
     if let Some(n) = o.get("name") {

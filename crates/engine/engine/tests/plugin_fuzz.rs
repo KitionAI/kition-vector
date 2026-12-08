@@ -174,7 +174,7 @@ fn arb_object() -> impl Strategy<Value = (Option<usize>, Value)> {
         .prop_map(|(id, t, path, rule, fills, strokes, opacity, name)| {
             let mut o = Map::new();
             for (k, v) in [
-                ("type", t),
+                ("kind", t),
                 ("path", path),
                 ("fillRule", rule),
                 ("fills", fills.map(Value::from)),

@@ -116,13 +116,13 @@ pub fn apply(id: &str, params: &Value, path: &PathData, bounds: Rect, rule: Fill
 }
 
 fn run(plugin: &crate::Plugin, mut params: Value, path: &PathData, bounds: Rect, rule: FillRule) -> Result<PathData> {
-    let b = json!([bounds.x0, bounds.y0, bounds.x1, bounds.y1]);
-    params["_context"] = json!({"mode": "effect", "bounds": b});
+    let b = crate::objects::area_json(Some(bounds));
+    params["_context"] = json!({"mode": "effect", "area": b});
     let rule = match rule {
         FillRule::NonZero => "nonzero",
         FillRule::EvenOdd => "evenodd",
     };
-    let input = json!({"objects": [{"type": "path", "path": path, "fillRule": rule, "bounds": b}]});
+    let input = json!({"objects": [{"kind": "path", "path": path, "fillRule": rule, "area": b}]});
     let (input, params) = (serde_json::to_vec(&input), serde_json::to_vec(&params));
     let (Ok(input), Ok(params)) = (input, params) else { return Err(Error::Params("can't encode the input".into())) };
     let limits = Limits { wall_time_ms: WALL_TIME_MS, ..plugin.limits().clone() };

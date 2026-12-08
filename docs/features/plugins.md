@@ -114,11 +114,11 @@ pointers are offsets into the module's memory.
 order (bottom first): the selected ones and those inside selected groups and layers; hidden, locked, guide and clipping
 paths are left out, and so are other kinds of object (type, images, symbols, live blends…), which a filter never
 touches. With nothing selected the list is empty (a generator then adds its own objects). A live effect gets one
-object, holding only geometry (`type`, `path`, `fillRule`, `bounds`).
+object, holding only geometry (`kind`, `path`, `fillRule`, `area`).
 
 ```json
 {"objects": [
-  {"id": 12, "type": "path", "name": "Leaf",
+  {"id": 12, "kind": "path", "name": "Leaf",
    "path": {"subpaths": [{"closed": true, "anchors": [
      {"p": [10, 10]},
      {"p": [60, 10], "in": [45, 0], "out": [75, 20], "kind": "smooth"},
@@ -130,11 +130,11 @@ object, holding only geometry (`type`, `path`, `fillRule`, `bounds`).
        {"offset": 1, "color": {"cmyk": [0, 0.5, 1, 0]}}]}, "angle": 0},
      "width": 2}],
    "opacity": 1,
-   "bounds": [10, 0, 75, 60]}
+   "area": {"x": 10, "y": 0, "width": 65, "height": 60}}
 ]}
 ```
 
-- `type`: `"path"` or `"compound"` (a compound path: `path` holds its members' subpaths, painted as one).
+- `kind`: `"path"` or `"compound"` (a compound path: `path` holds its members' subpaths, painted as one).
 - `path`: Kition Vector's own path form. Each subpath is a run of anchors; `p` is the anchor, `in` / `out` its handles
   (absent: no handle), `kind` `"smooth"` when the handles stay collinear. Coordinates are px (SVG user units), y down.
 - `fills`, `strokes`: the object's fills and strokes in paint order (bottom first); `null` is no paint. Paints use the
@@ -142,7 +142,7 @@ object, holding only geometry (`type`, `path`, `fillRule`, `bounds`).
   {"kind": "linear"|"radial"|"freeform", "stops": [{offset, color, opacity, midpoint}]}, "geom"?, "angle",
   "freeform"?}`, `{"kind": "pattern", "pattern", "xf"?}`. Colours are the shared `kdm.Color`: `{"rgb": "#RRGGBB"}`,
   `{"cmyk": [c, m, y, k]}` (0–1), `{"gray": level}` (0 black, 1 white) or `{"lab": [l, a, b]}`.
-- `bounds`: `[x0, y0, x1, y1]`, the geometric bounds (read only).
+- `area`: `{x, y, width, height}`, the geometric bounds (read only: an output's `area` is ignored).
 
 ### Parameters
 
@@ -150,12 +150,13 @@ object, holding only geometry (`type`, `path`, `fillRule`, `bounds`).
 
 ```json
 {"amount": 0.5, "mode": "soft",
- "_context": {"mode": "filter", "bounds": [10, 0, 75, 60], "artboard": [0, 0, 612, 792]}}
+ "_context": {"mode": "filter", "area": {"x": 10, "y": 0, "width": 65, "height": 60},
+              "artboard": {"x": 0, "y": 0, "width": 612, "height": 792}}}
 ```
 
-`mode` is `"filter"` or `"effect"`; `bounds` the selection's geometric bounds (a live effect: the reference box of the
+`mode` is `"filter"` or `"effect"`; `area` the selection's geometric bounds (a live effect: the reference box of the
 effect, the object's bounds or those of the previous effect's result); `artboard` (filters) the artboard under the
-selection's centre, else the first.
+selection's centre, else the first (its frame, `{x, y, width, height}`).
 
 ### Output
 
@@ -171,7 +172,7 @@ For an **object filter**, the output is the new state of the input objects:
   before any input object, just below the first one listed after it. New objects take a path's defaults: no fills or
   strokes, full opacity.
 - Input objects missing from the output are deleted. The order of the input objects themselves doesn't change.
-- `type` turns a path into a compound path (one member per subpath) or back; `name: ""` clears the name.
+- `kind` turns a path into a compound path (one member per subpath) or back; `name: ""` clears the name.
 
 The host validates everything before the document changes: coordinates must be finite and within ±4,000,000 px, at
 most 100,000 objects and 4,000,000 anchors, 256 fills, strokes or gradient stops; a colour outside its range is

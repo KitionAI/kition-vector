@@ -48,7 +48,7 @@ fn example_desaturate_loads_and_reports_its_manifest() {
 #[test]
 fn example_desaturate_moves_every_colour_model_to_grey() {
     let p = Plugin::load(DESATURATE, Limits::default()).unwrap();
-    let input = json!({"objects": [{"id": 3, "type": "path", "fills": [
+    let input = json!({"objects": [{"id": 3, "kind": "path", "fills": [
         {"kind": "solid", "color": {"rgb": "#FF0000"}},
         {"kind": "gradient", "gradient": {"kind": "linear", "stops": [
             {"offset": 0.0, "color": {"lab": [50.0, 40.0, -20.0]}},
