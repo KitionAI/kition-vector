@@ -189,7 +189,7 @@ fn exported(s: &mut Session, p: Value) -> Vec<u8> {
 fn psd_exports_open_and_place_again() {
     let mut s = art();
     let png = image::load_from_memory(&exported(&mut s, json!({"format": "png"}))).unwrap().to_rgba8();
-    for (options, what) in [(json!({}), "layered RGB"), (json!({"layers": false}), "flat RGB"), (json!({"colorModel": "gray"}), "grey")] {
+    for (options, what) in [(json!({}), "layered RGB"), (json!({"layers": false}), "flat RGB"), (json!({"colorModel": "grayscale"}), "grey")] {
         let f = exported(&mut s, merge(json!({"format": "psd"}), options));
         let back = decode(&f, 1 << 30, naive).unwrap();
         assert_eq!(back.dimensions(), png.dimensions(), "{what}");

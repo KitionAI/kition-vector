@@ -32,7 +32,7 @@ pub fn specs() -> Vec<CommandSpec> {
         "Document Raster Effects Settings…",
         ["Effect"],
         None,
-        "{resolution?: ppi (1–2400) | \"screen\" (72) | \"medium\" (150) | \"high\" (300), colorModel?: \"rgb\"|\"cmyk\" (the document's mode)|\"grayscale\"|\"bitmap\", background?: \"transparent\"|\"white\", antiAlias?: bool (off: hard edges), clippingMask?: bool (white background only under the art; Rasterize clips to the art), addAround?: px (0–1000, room around the art), preserveSpotColors?: bool (stored)} how raster effects (shadows, glows, blurs, feathers) become images in PDF export and Expand Appearance, and the defaults of object.rasterize; one undo step; always → the settings",
+        "{resolution?: ppi (1–2400) | \"screen\" (72) | \"medium\" (150) | \"high\" (300), colorModel?: \"document\" (the document's colour mode, RGB or CMYK; follows it when it changes)|\"grayscale\"|\"bitmap\", background?: \"transparent\"|\"white\", antiAlias?: bool (off: hard edges), clippingMask?: bool (white background only under the art; Rasterize clips to the art), addAround?: px (0–1000, room around the art), preserveSpotColors?: bool (stored)} how raster effects (shadows, glows, blurs, feathers) become images in PDF export and Expand Appearance, and the defaults of object.rasterize; one undo step; always → the settings",
         has_doc,
         settings
     )]
@@ -43,14 +43,9 @@ const C: &str = "file.rasterEffectsSettings";
 /// What `file.rasterEffectsSettings` reports (and takes back).
 fn settings_json(d: &Document) -> Value {
     let r = &d.raster_effects;
-    let model = match (r.color_model, d.color_mode) {
-        (RasterColorModel::Document, ColorMode::Rgb) => "rgb",
-        (RasterColorModel::Document, ColorMode::Cmyk) => "cmyk",
-        (m, _) => m.id(),
-    };
     json!({
         "resolution": d.raster_effects_ppi,
-        "colorModel": model,
+        "colorModel": r.color_model.id(),
         "background": r.background.id(),
         "antiAlias": r.anti_alias,
         "clippingMask": r.clipping_mask,
@@ -75,18 +70,24 @@ fn resolution(v: &Value) -> Result<f64> {
     Ok(ppi)
 }
 
-/// `colorModel` for a document in `mode`: its own mode's name means the document's model.
+/// `colorModel`: `document` (the document's colour mode, whichever it is), `grayscale` or `bitmap`.
+/// `mode` is the document's mode, named in the error for `rgb` or `cmyk`.
 pub(crate) fn color_model(v: &Value, mode: ColorMode, cmd: &str) -> Result<RasterColorModel> {
-    let s = v.as_str().unwrap_or_default().to_ascii_lowercase();
-    match (s.as_str(), mode) {
-        ("document", _) | ("rgb", ColorMode::Rgb) | ("cmyk", ColorMode::Cmyk) => Ok(RasterColorModel::Document),
-        ("grayscale" | "gray", _) => Ok(RasterColorModel::Grayscale),
-        ("bitmap", _) => Ok(RasterColorModel::Bitmap),
-        _ => {
-            let own = if mode == ColorMode::Rgb { "rgb" } else { "cmyk" };
-            Err(bad(cmd, format!("colorModel must be {own} (the document's mode), grayscale or bitmap")))
-        }
+    let s = v.as_str().unwrap_or_default();
+    if let Some(m) = RasterColorModel::ALL.into_iter().find(|m| m.id() == s) {
+        return Ok(m);
     }
+    let allowed = listed(RasterColorModel::ALL.map(RasterColorModel::id));
+    Err(bad(
+        cmd,
+        match s {
+            "rgb" | "cmyk" => {
+                let own = if mode == ColorMode::Rgb { "rgb" } else { "cmyk" };
+                format!("colorModel `{s}`: write `document` for the document's colour mode (here {own}); the models are {allowed}")
+            }
+            _ => format!("colorModel must be one of {allowed}, not {v}"),
+        },
+    ))
 }
 
 /// `addAround`/`padding` in points.

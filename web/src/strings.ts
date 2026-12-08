@@ -107,7 +107,7 @@ const ROWS: ReadonlyArray<readonly [string, string, string]> = [
   ['dialog.colorMode', 'Color Mode', '颜色模式'],
   ['dialog.colorMode.rgb', 'RGB', 'RGB'],
   ['dialog.colorMode.cmyk', 'CMYK', 'CMYK'],
-  ['dialog.colorMode.gray', 'Grayscale', '灰度'],
+  ['dialog.colorMode.grayscale', 'Grayscale', '灰度'],
   ['dialog.channel.r', 'Red', '红色'],
   ['dialog.channel.g', 'Green', '绿色'],
   ['dialog.channel.b', 'Blue', '蓝色'],

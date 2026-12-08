@@ -142,8 +142,10 @@ fn convert_query_and_intents() {
     let lab = s.execute("color.convert", &json!({"color": "#ff0000", "to": "lab"})).unwrap();
     let l = lab["values"][0].as_f64().unwrap();
     assert!((l - 54.3).abs() < 1.0, "sRGB red L* (D50) ≈ 54.3: {lab}");
-    let g = s.execute("color.convert", &json!({"color": "#808080", "to": "gray"})).unwrap();
+    let g = s.execute("color.convert", &json!({"color": "#808080", "to": "grayscale"})).unwrap();
     assert!((g["values"][0].as_f64().unwrap() - 0.5).abs() < 0.02, "{g}");
+    assert_eq!(g["model"], "grayscale", "{g}");
+    assert!(s.execute("color.convert", &json!({"color": "#808080", "to": "gray"})).is_err(), "one spelling: grayscale");
     assert!(s.execute("color.convert", &json!({"color": "#808080", "to": "hsv"})).is_err());
     assert!(s.execute("color.convert", &json!({"color": "#808080", "intent": "vivid"})).is_err());
 }

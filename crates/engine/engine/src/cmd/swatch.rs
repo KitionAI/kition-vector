@@ -17,7 +17,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "New Swatch",
             ["Window", "Swatches"],
             None,
-            "{name?, color? | colors?: [colour] (one swatch each, in one undo step) | swatch? | gradient? | pattern?: name (default: the current fill), tint?: 0..1 (of the global or spot `swatch`, or of the one the current fill links to), mode?: \"gray\"|\"rgb\"|\"hsb\"|\"lab\"|\"cmyk\"|\"web\" (convert the colour; lab: CIE L*a*b*, how spot colours are usually defined), global?, spot? (a spot colour, always global), group?: colour group name (solid colours only; default: ungrouped)} save a colour, gradient or pattern as a swatch. A tint of a global or spot colour (below 100%, without mode, global or spot) becomes a tint swatch, \"Name 40%\", linked to its base: it follows edits to the base and applies as that tint of it. Names are unique (\"Sky 2\"); a colour's default name is its values (\"C=10 M=20 Y=30 K=0\", \"R=255 G=128 B=0\", \"Gray K=40\", \"L=55 a=60 b=40\") → {name, names: [every new swatch]}",
+            "{name?, color? | colors?: [colour] (one swatch each, in one undo step) | swatch? | gradient? | pattern?: name (default: the current fill), tint?: 0..1 (of the global or spot `swatch`, or of the one the current fill links to), mode?: \"grayscale\"|\"rgb\"|\"hsb\"|\"lab\"|\"cmyk\"|\"web\" (convert the colour; lab: CIE L*a*b*, how spot colours are usually defined), global?, spot? (a spot colour, always global), group?: colour group name (solid colours only; default: ungrouped)} save a colour, gradient or pattern as a swatch. A tint of a global or spot colour (below 100%, without mode, global or spot) becomes a tint swatch, \"Name 40%\", linked to its base: it follows edits to the base and applies as that tint of it. Names are unique (\"Sky 2\"); a colour's default name is its values (\"C=10 M=20 Y=30 K=0\", \"R=255 G=128 B=0\", \"Gray K=40\", \"L=55 a=60 b=40\") → {name, names: [every new swatch]}",
             has_doc,
             swatch_new
         ),
@@ -54,7 +54,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Swatch Options",
             ["Window", "Swatches"],
             None,
-            "{name, newName?, color? (kdm.Color, e.g. {lab: [l, a, b]} for a Lab colour), mode?: \"gray\"|\"rgb\"|\"hsb\"|\"lab\"|\"cmyk\"|\"web\" (convert the colour), global?, spot? (spot colours are always global), paint?: {…paint.setFill params} ({color}, {gradient}, {swatch} or {pattern}, replacing the swatch's colour, gradient or pattern with one of the same kind)} edit a swatch in any colour group, as one undo step. Fills, strokes, text, gradient stops and tint swatches linked to a global swatch take its new colour (at their own tint) and name; turning Global off unlinks them (they keep their colour). Colour, mode and spot apply to solid colours only; a tint swatch only takes a new name (edit its base) → {name, relinked: paints changed}",
+            "{name, newName?, color? (kdm.Color, e.g. {lab: [l, a, b]} for a Lab colour), mode?: \"grayscale\"|\"rgb\"|\"hsb\"|\"lab\"|\"cmyk\"|\"web\" (convert the colour), global?, spot? (spot colours are always global), paint?: {…paint.setFill params} ({color}, {gradient}, {swatch} or {pattern}, replacing the swatch's colour, gradient or pattern with one of the same kind)} edit a swatch in any colour group, as one undo step. Fills, strokes, text, gradient stops and tint swatches linked to a global swatch take its new colour (at their own tint) and name; turning Global off unlinks them (they keep their colour). Colour, mode and spot apply to solid colours only; a tint swatch only takes a new name (edit its base) → {name, relinked: paints changed}",
             has_doc,
             swatch_edit
         ),
@@ -453,7 +453,7 @@ fn convert_to_mode(c: Color, mode: &str, cmd: &str) -> Result<Color> {
     let cms = kition_vector_color::cms::active();
     let to = |m: Model| cms.convert(&c, m, cms.settings().intent);
     Ok(match mode {
-        "gray" => to(Model::Gray),
+        "grayscale" => to(Model::Gray),
         "rgb" | "hsb" => to(Model::Rgb),
         "cmyk" => to(Model::Cmyk),
         "lab" => to(Model::Lab),
@@ -462,7 +462,9 @@ fn convert_to_mode(c: Color, mode: &str, cmd: &str) -> Result<Color> {
             let [r, g, b] = to(Model::Rgb).to_rgb_uncalibrated();
             Color::rgb(snap(r), snap(g), snap(b))
         }
-        other => return Err(bad(cmd, format!("unknown mode `{other}`: the modes are {}", listed(["gray", "rgb", "hsb", "lab", "cmyk", "web"])))),
+        other => {
+            return Err(bad(cmd, format!("unknown mode `{other}`: the modes are {}", listed(["grayscale", "rgb", "hsb", "lab", "cmyk", "web"]))));
+        }
     })
 }
 

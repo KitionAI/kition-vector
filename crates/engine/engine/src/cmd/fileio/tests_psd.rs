@@ -54,7 +54,7 @@ fn psd_writes_layers_groups_and_text_named_after_it() {
 
     let (mode, count, names) = layers(&export(&mut s, json!({"layers": false, "colorModel": "cmyk"})));
     assert_eq!((mode, count, names.len()), (4, 0, 0), "flat CMYK");
-    assert_eq!(layers(&export(&mut s, json!({"colorModel": "gray"}))).0, 1);
+    assert_eq!(layers(&export(&mut s, json!({"colorModel": "grayscale"}))).0, 1);
 
     // A white background is a Background layer under the others.
     let (_, count, names) = layers(&export(&mut s, json!({"background": "white"})));

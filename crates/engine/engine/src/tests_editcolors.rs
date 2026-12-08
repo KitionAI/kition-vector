@@ -43,7 +43,7 @@ fn adjust_balance_modes() {
     assert!(matches!(fill_of(&s, a), Color::Rgb { .. }), "converted to RGB");
     // Gray with Convert makes a grey of the colour darkened by the shift.
     let b = rect(&mut s, json!("#808080"));
-    s.execute("edit.colors.adjustBalance", &json!({"mode": "gray", "gray": 0.2, "convert": true})).unwrap();
+    s.execute("edit.colors.adjustBalance", &json!({"mode": "grayscale", "gray": 0.2, "convert": true})).unwrap();
     let Color::Gray { k } = fill_of(&s, b) else { panic!("converted to grey") };
     assert!((k - 0.698).abs() < 0.01, "{k}");
     // Mode follows the channels given when it is left out.

@@ -126,14 +126,10 @@ impl Raster {
 #[serde(rename_all = "camelCase")]
 pub enum Mode {
     #[default]
-    #[serde(alias = "bw", alias = "blackWhite", alias = "Black and White")]
     BlackAndWhite,
-    #[serde(alias = "gray", alias = "Grayscale")]
     Grayscale,
-    #[serde(alias = "Color")]
     Color,
     /// Flat-colour logos: sub-pixel edges, sharp corners restored, true lines and circles.
-    #[serde(alias = "Logo", alias = "flat", alias = "flatLogo")]
     Logo,
 }
 

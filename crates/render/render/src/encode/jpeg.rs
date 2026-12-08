@@ -28,7 +28,7 @@ impl ColorModel {
         match self {
             ColorModel::Rgb => "rgb",
             ColorModel::Cmyk => "cmyk",
-            ColorModel::Gray => "gray",
+            ColorModel::Gray => "grayscale",
         }
     }
 
@@ -40,10 +40,9 @@ impl ColorModel {
         }
     }
 
-    /// By id or label, ignoring case (`grey` and `grayscale` are grey too).
+    /// By id, ignoring case (`rgb`, `cmyk`, `grayscale`).
     pub fn from_id(s: &str) -> Option<Self> {
-        let s = s.to_ascii_lowercase();
-        Self::ALL.into_iter().find(|m| m.id() == s || m.label().eq_ignore_ascii_case(&s)).or_else(|| (s == "grey").then_some(ColorModel::Gray))
+        Self::ALL.into_iter().find(|m| m.id().eq_ignore_ascii_case(s))
     }
 
     /// Bytes per pixel of the pixels [`encode`] takes.

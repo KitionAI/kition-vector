@@ -283,7 +283,7 @@ fn info_reports_size_resolution_colour_mode_and_link() {
     let mut p = file("scan.png", &gray);
     p["thumbnail"] = json!(16);
     let info = s.execute("file.place.info", &p).unwrap();
-    assert_eq!((info["colorMode"].as_str(), info["pixelWidth"].as_u64()), (Some("gray"), Some(300)));
+    assert_eq!((info["colorMode"].as_str(), info["pixelWidth"].as_u64()), (Some("grayscale"), Some(300)));
     assert_eq!(info["ppi"], json!([300.0, 300.0]));
     assert!(close(info["width"].as_f64().unwrap(), 96.0));
     let thumb = image::load_from_memory(&kition_vector_format::base64_decode(info["thumbnailBase64"].as_str().unwrap()).unwrap()).unwrap();
@@ -296,7 +296,7 @@ fn info_reports_size_resolution_colour_mode_and_link() {
     let r = s.execute("file.place", &json!({"path": path})).unwrap();
     assert_eq!(r["linked"], true);
     let im = s.execute("image.info", &json!({})).unwrap();
-    assert_eq!((im["linked"].as_bool(), im["link"].as_str(), im["colorMode"].as_str()), (Some(true), Some(path.as_str()), Some("gray")));
+    assert_eq!((im["linked"].as_bool(), im["link"].as_str(), im["colorMode"].as_str()), (Some(true), Some(path.as_str()), Some("grayscale")));
     assert!(close(im["ppi"][0].as_f64().unwrap(), 300.0), "{im}");
     let r = s.execute("file.place", &json!({"path": path, "link": false})).unwrap();
     assert_eq!(r["linked"], false);

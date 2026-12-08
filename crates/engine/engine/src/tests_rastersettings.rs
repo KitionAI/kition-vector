@@ -41,7 +41,7 @@ fn settings_report_change_in_one_step_and_reject_junk() {
     let r = s.execute(C, &json!({})).unwrap();
     assert_eq!(
         r,
-        json!({"resolution": 96.0, "colorModel": "rgb", "background": "transparent", "antiAlias": true, "clippingMask": false, "addAround": 0.0, "preserveSpotColors": true})
+        json!({"resolution": 96.0, "colorModel": "document", "background": "transparent", "antiAlias": true, "clippingMask": false, "addAround": 0.0, "preserveSpotColors": true})
     );
     let r = s
         .execute(C, &json!({"resolution": "high", "colorModel": "grayscale", "background": "white", "antiAlias": false, "clippingMask": true, "addAround": 36}))
@@ -53,6 +53,8 @@ fn settings_report_change_in_one_step_and_reject_junk() {
     assert_eq!(s.doc().unwrap().history.undo.len(), 1);
     for bad in [
         json!({"colorModel": "cmyk"}),
+        json!({"colorModel": "rgb"}),
+        json!({"colorModel": "gray"}),
         json!({"colorModel": "lab"}),
         json!({"background": "pink"}),
         json!({"antiAlias": "yes"}),
@@ -66,10 +68,33 @@ fn settings_report_change_in_one_step_and_reject_junk() {
     s.execute("edit.undo", &json!({})).unwrap();
     let d = &s.doc().unwrap().doc;
     assert_eq!((d.raster_effects_ppi, &d.raster_effects), (96.0, &RasterEffectsSettings::default()));
-    // A CMYK document names its own mode.
+    // A CMYK document's raster effects are in its own mode too: `document`, not `cmyk`.
     let mut s = Session::new();
     s.execute("file.new", &json!({"colorMode": "cmyk"})).unwrap();
-    assert_eq!(s.execute(C, &json!({"colorModel": "cmyk"})).unwrap()["colorModel"], "cmyk");
+    assert_eq!(s.execute(C, &json!({"colorModel": "document"})).unwrap()["colorModel"], "document");
+    let e = s.execute(C, &json!({"colorModel": "cmyk"})).unwrap_err().to_string();
+    assert!(e.contains("colorModel") && e.contains("`document`") && e.contains("`grayscale`") && e.contains("`bitmap`"), "{e}");
+}
+
+#[test]
+fn settings_read_write_back_unchanged() {
+    for mode in ["rgb", "cmyk"] {
+        let mut s = Session::new();
+        s.execute("file.new", &json!({"colorMode": mode})).unwrap();
+        for change in [json!({}), json!({"colorModel": "grayscale", "background": "white", "addAround": 12}), json!({"colorModel": "bitmap"})] {
+            s.execute(C, &change).unwrap();
+            let read = s.execute(C, &json!({})).unwrap();
+            let (undo, doc) = (s.doc().unwrap().history.undo.len(), s.doc().unwrap().doc.clone());
+            // What the command reads is what the file stores, and written back it changes nothing.
+            let bytes = kdm_model::file::save(&doc);
+            let content: Value = serde_json::from_str(&kdm_model::file::content_text(&bytes)).unwrap();
+            assert_eq!(content["objects"]["drawing"]["settings"]["rasterEffects"]["colorModel"], read["colorModel"], "{mode} {change}");
+            assert_eq!(s.execute(C, &read).unwrap(), read, "{mode} {change}");
+            assert_eq!(s.doc().unwrap().history.undo.len(), undo, "{mode} {change}: no undo step");
+            assert_eq!(s.doc().unwrap().doc.raster_effects, doc.raster_effects);
+            assert_eq!(kdm_model::file::load(&bytes).unwrap().raster_effects, doc.raster_effects);
+        }
+    }
 }
 
 #[test]
@@ -108,7 +133,7 @@ fn the_color_model_and_anti_alias_reach_the_pixels() {
     // Anti-alias off: Rasterize leaves no partly covered pixel on a circle's edge.
     let e = id(&s.execute("shape.ellipse", &json!({"x": 180, "y": 180, "width": 50, "height": 50})).unwrap());
     s.execute("select.set", &json!({"ids": [e.0]})).unwrap();
-    let out = s.execute("object.rasterize", &json!({"colorModel": "rgb"})).unwrap();
+    let out = s.execute("object.rasterize", &json!({"colorModel": "document"})).unwrap();
     let d = &s.doc().unwrap().doc;
     let NodeKind::Image(im) = &d.node(id(&out)).unwrap().kind else { panic!("an image") };
     let img = image::load_from_memory(&d.images[&im.key].bytes).unwrap().to_rgba8();

@@ -76,7 +76,7 @@ fn tiff_options_reach_the_file() {
     let px = |x: usize, y: usize| &cmyk[first + (y * 60 + x) * 4..][..4];
     assert_eq!((px(40, 0), px(5, 0)), (&[0, 0, 0, 255][..], &[0, 0, 0, 0][..]));
 
-    let gray = tiff(&mut s, json!({"colorModel": "gray"}));
+    let gray = tiff(&mut s, json!({"colorModel": "grayscale"}));
     assert_eq!((tags(&gray)[&262].2, tags(&gray)[&277].2), (1, 1), "grey, no alpha");
     assert!(s.execute("file.export", &json!({"format": "tiff", "byteOrder": "middle"})).is_err());
     // The file opens again.
@@ -103,7 +103,7 @@ fn bmp_options_reach_the_file() {
     assert_eq!(i32::from_le_bytes(flipped[22..26].try_into().unwrap()), -40, "top-down rows");
     let os2 = bmp(&mut s, json!({"fileFormat": "os2", "depth": 4}));
     assert_eq!(u32::from_le_bytes(os2[14..18].try_into().unwrap()), 12, "OS/2 core header");
-    let gray = image::load_from_memory_with_format(&bmp(&mut s, json!({"colorModel": "gray", "depth": 8})), image::ImageFormat::Bmp).unwrap();
+    let gray = image::load_from_memory_with_format(&bmp(&mut s, json!({"colorModel": "grayscale", "depth": 8})), image::ImageFormat::Bmp).unwrap();
     assert!(gray.to_rgb8().pixels().all(|p| p[0] == p[1] && p[1] == p[2]));
     for bad in [
         json!({"depth": 2}),
@@ -130,7 +130,7 @@ fn targa_depth_reaches_the_file() {
     }
     let tga = export(&mut s, json!({"format": "tga"}));
     assert_eq!(tga[16], 24, "24 bits by default");
-    for bad in [json!({"depth": 8}), json!({"colorModel": "gray"})] {
+    for bad in [json!({"depth": 8}), json!({"colorModel": "grayscale"})] {
         assert!(s.execute("file.export", &merge(json!({"format": "tga"}), bad.clone())).is_err(), "{bad}");
     }
 }

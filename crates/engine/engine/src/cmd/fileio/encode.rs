@@ -187,7 +187,7 @@ impl RasterOptions {
             return Err(bad(C, format!("ppi must be a positive number, not {ppi}")));
         }
         let ppi = self.ppi.unwrap_or(kition_vector_doc::PX_PER_IN * self.scale.unwrap_or(1.0));
-        let color_model = parse(self.color_model.as_deref(), jpeg::ColorModel::from_id, "colorModel", "rgb, cmyk or gray")?;
+        let color_model = parse(self.color_model.as_deref(), jpeg::ColorModel::from_id, "colorModel", "rgb, cmyk or grayscale")?;
         let embed_icc = self.embed_icc.unwrap_or(true);
         Ok(RasterExportOptions {
             ppi: (ppi / kition_vector_doc::PX_PER_IN).clamp(0.01, 64.0) * kition_vector_doc::PX_PER_IN,
@@ -210,7 +210,7 @@ impl RasterOptions {
                     self.reduction.as_deref(),
                     Reduction::from_id,
                     "reduction",
-                    "perceptual, selective, adaptive, web, blackWhite or gray",
+                    "perceptual, selective, adaptive, web, blackWhite or grayscale",
                 )?,
                 dither: parse(self.dither.as_deref(), Dither::from_id, "dither", "none, diffusion, pattern or noise")?,
                 dither_amount: ratio_percent(self.dither_amount),
@@ -259,7 +259,7 @@ fn bmp_layout(s: &str) -> Option<bool> {
 fn check_options(format: RasterFormat, o: &RasterExportOptions) -> Result<()> {
     let model = o.jpeg.color_model;
     let r = match format {
-        RasterFormat::Bmp if model == jpeg::ColorModel::Cmyk => Err("BMP files are RGB or grayscale: colorModel rgb or gray".to_string()),
+        RasterFormat::Bmp if model == jpeg::ColorModel::Cmyk => Err("BMP files are RGB or grayscale: colorModel rgb or grayscale".to_string()),
         RasterFormat::Tga if model != jpeg::ColorModel::Rgb => Err("Targa files are RGB: colorModel rgb".to_string()),
         RasterFormat::Bmp => o.bmp.check(),
         RasterFormat::Tga => o.tga.check(),

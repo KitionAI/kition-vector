@@ -57,7 +57,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Convert Color",
             [],
             None,
-            "{color, to: \"rgb\"|\"cmyk\"|\"gray\"|\"lab\", intent?} → {color (the converted colour, a kdm.Color a command takes back), model, values, hex, lab: [L,a,b], outOfGamut, deltaE}",
+            "{color, to: \"rgb\"|\"cmyk\"|\"grayscale\"|\"lab\", intent?} → {color (the converted colour, a kdm.Color a command takes back), model, values, hex, lab: [L,a,b], outOfGamut, deltaE}",
             always,
             convert_color
         ),
@@ -349,9 +349,9 @@ fn convert_color(_: &mut Session, p: &Value) -> Result<Value> {
     let (model, converted) = match str_param(p, "to").unwrap_or("rgb") {
         "rgb" => ("rgb", c.convert(&col, Model::Rgb, intent)),
         "cmyk" => ("cmyk", c.convert(&col, Model::Cmyk, intent)),
-        "gray" | "grayscale" => ("gray", c.convert(&col, Model::Gray, intent)),
+        "grayscale" => ("grayscale", c.convert(&col, Model::Gray, intent)),
         "lab" => ("lab", Color::lab(lab.l, lab.a, lab.b)),
-        other => return Err(bad(C, format!("`to` must be rgb, cmyk, gray or lab, not `{other}`"))),
+        other => return Err(bad(C, format!("`to` must be one of {}, not `{other}`", listed(["rgb", "cmyk", "grayscale", "lab"])))),
     };
     let vals = values(&converted);
     let de = c.gamut_error(&col);

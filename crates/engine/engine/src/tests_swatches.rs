@@ -191,7 +191,7 @@ fn grouped_swatches_edit_and_convert_modes() {
     assert_eq!(doc(&s).swatch_group_of("Bright Red").map(|g| doc(&s).swatch_groups[g].name.clone()), Some("Brights".into()));
     run(&mut s, "swatch.edit", json!({"name": "Bright Red", "color": "#123456", "mode": "web"}));
     assert_eq!(doc(&s).swatch("Bright Red").unwrap().paint.color().unwrap().to_hex(), "#003366");
-    run(&mut s, "swatch.edit", json!({"name": "Bright Red", "mode": "gray"}));
+    run(&mut s, "swatch.edit", json!({"name": "Bright Red", "mode": "grayscale"}));
     assert!(matches!(doc(&s).swatch("Bright Red").unwrap().paint.color(), Some(Color::Gray { .. })));
     // Gradients can be renamed but have no colour, mode or spot; None can't be edited.
     assert!(s.execute("swatch.edit", &json!({"name": "Sunset", "color": "#000000"})).is_err());

@@ -35,7 +35,7 @@ impl Reduction {
             Reduction::Adaptive => "adaptive",
             Reduction::Web => "web",
             Reduction::BlackWhite => "blackWhite",
-            Reduction::Gray => "gray",
+            Reduction::Gray => "grayscale",
         }
     }
 

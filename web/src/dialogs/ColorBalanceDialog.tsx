@@ -3,7 +3,7 @@ import { useKitEditor } from '@kition/sdk/editor'
 import { DialogFrame } from './DialogFrame'
 import { CheckRow, ChoiceRow, SliderRow } from './controls'
 
-const MODES = { rgb: ['r', 'g', 'b'], cmyk: ['c', 'm', 'y', 'k'], gray: ['gray'] } as const
+const MODES = { rgb: ['r', 'g', 'b'], cmyk: ['c', 'm', 'y', 'k'], grayscale: ['gray'] } as const
 type Mode = keyof typeof MODES
 
 /** The last OK'd values, for the session. */

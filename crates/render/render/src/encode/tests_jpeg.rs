@@ -105,7 +105,7 @@ fn model_and_method_ids_round_trip() {
         assert_eq!(ColorModel::from_id(m.id()), Some(m));
         assert_eq!(ColorModel::from_id(m.label()), Some(m));
     }
-    assert_eq!(ColorModel::from_id("grey"), Some(ColorModel::Gray));
+    assert_eq!((ColorModel::from_id("grey"), ColorModel::from_id("gray")), (None, None), "one spelling: grayscale");
     for m in Method::ALL {
         assert_eq!(Method::from_id(m.id()), Some(m));
     }

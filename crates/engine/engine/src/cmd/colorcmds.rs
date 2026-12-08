@@ -77,7 +77,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Adjust Color Balance…",
             ["Edit", "Edit Colors"],
             None,
-            "{mode?: \"rgb\"|\"cmyk\"|\"gray\"|\"global\" (default: from the channels given), r?, g?, b? | c?, m?, y?, k? | gray? | tint?: -1.0..1.0 (a ratio added per channel, default 0; `tint` is global mode: it shifts the tints of colours and gradient stops linked to global and spot swatches, which stay linked, and leaves other colours and images alone), convert?: false (true: the results stay in the adjusted model; false: each colour keeps its own), fill?, stroke?, includeImages?, includePatterns?, ids?} reaching what edit.colors.invert does → {changed}",
+            "{mode?: \"rgb\"|\"cmyk\"|\"grayscale\"|\"global\" (default: from the channels given), r?, g?, b? | c?, m?, y?, k? | gray? | tint?: -1.0..1.0 (a ratio added per channel, default 0; `tint` is global mode: it shifts the tints of colours and gradient stops linked to global and spot swatches, which stay linked, and leaves other colours and images alone), convert?: false (true: the results stay in the adjusted model; false: each colour keeps its own), fill?, stroke?, includeImages?, includePatterns?, ids?} reaching what edit.colors.invert does → {changed}",
             has_selection,
             adjust_balance
         ),
@@ -355,9 +355,9 @@ fn adjust_balance(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "edit.colors.adjustBalance";
     let given = |keys: &[&str]| keys.iter().any(|k| p.get(*k).is_some());
     let mode = match str_param(p, "mode") {
-        Some(m) => m.to_ascii_lowercase(),
+        Some(m) => m.to_string(),
         None if given(&["c", "m", "y", "k"]) => "cmyk".into(),
-        None if given(&["gray"]) => "gray".into(),
+        None if given(&["gray"]) => "grayscale".into(),
         None if given(&["r", "g", "b"]) => "rgb".into(),
         None if given(&["tint"]) => "global".into(),
         None => return Err(bad(C, "give a mode or r/g/b, c/m/y/k, gray or tint adjustments")),
@@ -379,7 +379,7 @@ fn adjust_balance(s: &mut Session, p: &Value) -> Result<Value> {
                 Color::cmyk(cl(cc + dc), cl(m + dm), cl(y + dy), cl(k + dk))
             })
         }
-        "gray" => {
+        "grayscale" => {
             let dgray = g("gray");
             Box::new(move |c| Color::gray(cl(gray_level(c) + dgray)))
         }
@@ -399,7 +399,7 @@ fn adjust_balance(s: &mut Session, p: &Value) -> Result<Value> {
             };
             return run_pass(s, p, "Adjust Colors", Recolor::links(Scope::of(p), &shift));
         }
-        other => return Err(bad(C, format!("unknown mode `{other}` (rgb|cmyk|gray|global)"))),
+        other => return Err(bad(C, format!("unknown mode `{other}`: the modes are {}", listed(["rgb", "cmyk", "grayscale", "global"])))),
     };
     let convert = bool_or(p, "convert", false);
     recolor(s, p, "Adjust Colors", &move |c| {
