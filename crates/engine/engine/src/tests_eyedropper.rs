@@ -35,8 +35,8 @@ fn click(s: &mut Session, x: f64, y: f64, mods: Mods) {
 /// target with the default white fill and a 2 pt black stroke.
 fn source_and_target(s: &mut Session) -> (NodeId, NodeId) {
     let src = rect(s, 300.0);
-    s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
-    s.execute("paint.setStroke", &json!({"color": "#0000ff"})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#ff0000"}})).unwrap();
+    s.execute("paint.setStroke", &json!({"color": {"rgb": "#0000ff"}})).unwrap();
     s.execute("stroke.set", &json!({"strokeWidth": 5, "cap": "round"})).unwrap();
     s.execute("transparency.set", &json!({"opacity": 0.5})).unwrap();
     let dst = rect(s, 10.0);
@@ -140,7 +140,7 @@ fn cmyk_stays_cmyk() {
     let dst = rect(&mut s, 10.0);
     click(&mut s, 325.0, 35.0, Mods { shift: true, ..Default::default() });
     assert_eq!(node(&s, dst).appearance.fill_paint().color(), Some(cmyk), "a sampled colour keeps its model");
-    s.execute("paint.setFill", &json!({"color": "#ffffff"})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#ffffff"}})).unwrap();
     click(&mut s, 325.0, 35.0, Mods::default());
     assert_eq!(node(&s, dst).appearance.fill_paint().color(), Some(cmyk));
     let _ = src;

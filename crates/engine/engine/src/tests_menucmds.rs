@@ -38,7 +38,7 @@ fn sel(s: &mut Session, ids: &[NodeId]) {
 }
 
 fn fill(s: &mut Session, id: NodeId, hex: &str) {
-    s.execute("paint.setFill", &json!({"ids": [id.0], "color": hex})).unwrap();
+    s.execute("paint.setFill", &json!({"ids": [id.0], "color": {"rgb": hex}})).unwrap();
 }
 
 fn fill_of(s: &Session, id: NodeId) -> Color {
@@ -408,7 +408,7 @@ fn invert_and_convert_colors() {
 fn saturate_and_adjust_balance() {
     let mut s = session();
     let a = rect(&mut s, 0.0, 0.0, 10.0, 10.0);
-    s.execute("paint.setFill", &json!({"ids": [a.0], "color": "#CC6666"})).unwrap();
+    s.execute("paint.setFill", &json!({"ids": [a.0], "color": {"rgb": "#CC6666"}})).unwrap();
     sel(&mut s, &[a]);
     s.execute("edit.colors.saturate", &json!({"intensity": -1})).unwrap();
     let [_, sat, _] = fill_of(&s, a).to_hsb();

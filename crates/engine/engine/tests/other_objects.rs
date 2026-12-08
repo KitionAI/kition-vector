@@ -400,7 +400,7 @@ fn cut_of_direct_selected_anchors_puts_on_the_clipboard_what_it_deletes() {
 fn fill_on_a_clip_group_leaves_its_clipping_path_unpainted() {
     let mut s = session();
     let (cg, ca, ck) = clip_group(&mut s);
-    s.execute("paint.setFill", &json!({"ids": [cg.0], "color": "#ff0000"})).unwrap();
+    s.execute("paint.setFill", &json!({"ids": [cg.0], "color": {"rgb": "#ff0000"}})).unwrap();
     assert!(node(&s, ck).appearance.fill_paint().is_none(), "the clipping path stays unpainted");
     assert_eq!(node(&s, ca).appearance.fill_paint().color().unwrap().to_hex(), "#ff0000");
 }
@@ -412,8 +412,8 @@ fn a_blend_is_painted_the_same_way_reached_directly_or_inside_a_group() {
     let (c, c1, c2) = blend_of(&mut s);
     let r = rect(&mut s, 600.0, 0.0, 10.0, 10.0);
     let g = group_of(&mut s, &[c, r]);
-    s.execute("paint.setFill", &json!({"ids": [b.0], "color": "#00ff00"})).unwrap();
-    s.execute("paint.setFill", &json!({"ids": [g.0], "color": "#00ff00"})).unwrap();
+    s.execute("paint.setFill", &json!({"ids": [b.0], "color": {"rgb": "#00ff00"}})).unwrap();
+    s.execute("paint.setFill", &json!({"ids": [g.0], "color": {"rgb": "#00ff00"}})).unwrap();
     let painted = |s: &Session, n: NodeId| node(s, n).appearance.fill_paint().color().map(|c| c.to_hex());
     assert_eq!(
         (painted(&s, b), painted(&s, b1), painted(&s, b2)),

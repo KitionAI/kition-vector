@@ -27735,7 +27735,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
     ),
     (
         "paint.sampleColor",
-        &["color=#ff0000", "stop"],
+        &["color", "stop"],
         Rest {
             id: "paint.sampleColor",
             leaf: Some(&["appearance"]),
@@ -27772,7 +27772,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
     ),
     (
         "paint.setFill",
-        &["@kinds=", "color=#ff0000"],
+        &["@kinds=", "color"],
         Rest {
             id: "paint.setFill",
             leaf: Some(&[]),
@@ -27809,7 +27809,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
     ),
     (
         "paint.setFill",
-        &["@kinds=group", "color=#ff0000"],
+        &["@kinds=group", "color"],
         Rest {
             id: "paint.setFill",
             leaf: Some(&[]),
@@ -27846,7 +27846,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
     ),
     (
         "paint.setFill",
-        &["@kinds=leaf", "color=#ff0000"],
+        &["@kinds=leaf", "color"],
         Rest {
             id: "paint.setFill",
             leaf: Some(&["appearance"]),
@@ -27883,7 +27883,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
     ),
     (
         "paint.setFill",
-        &["@kinds=text", "color=#ff0000"],
+        &["@kinds=text", "color"],
         Rest {
             id: "paint.setFill",
             leaf: Some(&[]),
@@ -27994,7 +27994,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
     ),
     (
         "paint.setStroke",
-        &["color=#ff0000"],
+        &["color"],
         Rest {
             id: "paint.setStroke",
             leaf: Some(&["appearance"]),

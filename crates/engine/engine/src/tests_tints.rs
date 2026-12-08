@@ -68,7 +68,7 @@ fn a_swatch_applies_at_a_tint_and_the_tint_follows_swatch_edits() {
     run(&mut s, "paint.setFill", json!({"swatch": "Ink", "tint": 0.25}));
     assert_eq!(run(&mut s, "paint.proxies", json!({}))["fill"]["tint"], json!(0.25));
     assert!(s.execute("paint.setFill", &json!({"swatch": "Black", "tint": 0.5})).unwrap_err().to_string().contains("process"));
-    assert!(s.execute("paint.setFill", &json!({"color": "#ff0000", "tint": 0.5})).is_err(), "a tint needs a swatch");
+    assert!(s.execute("paint.setFill", &json!({"color": {"rgb": "#ff0000"}, "tint": 0.5})).is_err(), "a tint needs a swatch");
 }
 
 #[test]
@@ -132,7 +132,7 @@ fn global_mode_shifts_tints_of_linked_colours_only() {
     let mut s = inks();
     let a = rect(&mut s);
     run(&mut s, "paint.setFill", json!({"swatch": "Ink", "tint": 0.5}));
-    run(&mut s, "paint.setStroke", json!({"color": "#808080"}));
+    run(&mut s, "paint.setStroke", json!({"color": {"rgb": "#808080"}}));
     let b = rect(&mut s);
     run(&mut s, "paint.setFill", json!({"swatch": "Brand"}));
     run(&mut s, "select.set", json!({"ids": [a.0, b.0]}));

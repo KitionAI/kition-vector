@@ -24,8 +24,8 @@ fn css(v: &Value) -> &str {
 fn a_rounded_rectangle_gives_background_border_and_radius() {
     let mut s = session();
     let id = run(&mut s, "shape.rectangle", json!({"x": 10, "y": 20, "width": 120, "height": 60, "radius": 6}))["id"].as_u64().unwrap();
-    run(&mut s, "paint.setFill", json!({"color": "#3366cc"}));
-    run(&mut s, "paint.setStroke", json!({"color": "#000000"}));
+    run(&mut s, "paint.setFill", json!({"color": {"rgb": "#3366cc"}}));
+    run(&mut s, "paint.setStroke", json!({"color": {"rgb": "#000000"}}));
     run(&mut s, "layer.setProps", json!({"id": id, "name": "Button"}));
     let r = run(&mut s, "css.selection", json!({"position": true}));
     let text = css(&r);

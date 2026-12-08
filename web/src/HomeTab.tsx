@@ -73,10 +73,10 @@ export function HomeTab() {
 
       <RibbonGroup label={t('home.paint')} icon={PaintBucket}>
         <RibbonMenu icon={PaintBucket} label={t('fill')} disabled={!enabled('paint.setFill')} testId="vector-home-fill">
-          <ColorGrid onPick={(color) => void run('paint.setFill', { color })} testId="vector-home-fill-colors" />
+          <ColorGrid onPick={(color) => void run('paint.setFill', { color: { rgb: color } })} testId="vector-home-fill-colors" />
         </RibbonMenu>
         <RibbonMenu icon={PenLine} label={t('stroke')} disabled={!enabled('paint.setStroke')} testId="vector-home-stroke">
-          <ColorGrid onPick={(color) => void run('paint.setStroke', { color })} testId="vector-home-stroke-colors" />
+          <ColorGrid onPick={(color) => void run('paint.setStroke', { color: { rgb: color } })} testId="vector-home-stroke-colors" />
         </RibbonMenu>
         <RibbonStack>
           <CommandButton onRun={invoke} command="paint.swap" icon={ArrowLeftRight} />

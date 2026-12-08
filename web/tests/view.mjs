@@ -124,7 +124,7 @@ try {
 
   // A red rectangle on the artboard, nothing selected.
   const rect = (await run('shape.rectangle', { x: board.x + 100, y: board.y + 100, width: 200, height: 150 })).id
-  await run('paint.setFill', { ids: [rect], color: '#ff0000' })
+  await run('paint.setFill', { ids: [rect], color: { rgb: '#ff0000' } })
   await run('edit.deselectAll', {})
   const inside = screen.at(board.x + 200, board.y + 175)
   const red = (rgba) => rgba[0] > 200 && rgba[1] < 60 && rgba[2] < 60

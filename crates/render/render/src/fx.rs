@@ -796,7 +796,7 @@ mod tests {
         let d = doc_with(
             Rect::new(20.0, 20.0, 60.0, 60.0),
             Color::BLACK,
-            vec![("stylize.outerGlow", json!({"color": "#ff0000", "opacity": 1, "blur": 6}))],
+            vec![("stylize.outerGlow", json!({"color": {"rgb": "#ff0000"}, "opacity": 1, "blur": 6}))],
         );
         let id = d.layers[0].children().unwrap()[0].id;
         let t = Renderer::new().render_thumbnail(&d, id, 48).unwrap();
@@ -813,7 +813,8 @@ mod tests {
         if let Some(kition_vector_doc::AppearanceItem::Stroke(s)) =
             n.appearance.items.iter_mut().find(|i| matches!(i, kition_vector_doc::AppearanceItem::Stroke(_)))
         {
-            s.effects = vec![Effect { id: "stylize.outerGlow".into(), params: json!({"color": "#ff0000", "opacity": 1, "blur": 6}), visible: true }];
+            s.effects =
+                vec![Effect { id: "stylize.outerGlow".into(), params: json!({"color": {"rgb": "#ff0000"}, "opacity": 1, "blur": 6}), visible: true }];
         }
         d.remove(id).unwrap();
         d.insert(Some(l), 0, n).unwrap();
@@ -876,12 +877,18 @@ mod tests {
         let blur = render(&doc_with(r, Color::BLACK, vec![("blur.gaussian", json!({"radius": 6}))]));
         let edge = lum(blur.pixel(29, 50));
         assert!(edge > 0 && edge < WHITE, "blur spreads over the edge: {edge}");
-        let glow =
-            render(&doc_with(r, Color::BLACK, vec![("stylize.outerGlow", json!({"color": "#ff0000", "mode": "normal", "opacity": 1, "blur": 4}))]));
+        let glow = render(&doc_with(
+            r,
+            Color::BLACK,
+            vec![("stylize.outerGlow", json!({"color": {"rgb": "#ff0000"}, "mode": "normal", "opacity": 1, "blur": 4}))],
+        ));
         let g = glow.pixel(27, 50);
         assert!(g[0] > g[1] + 20, "outer glow is red: {g:?}");
-        let inner =
-            render(&doc_with(r, Color::BLACK, vec![("stylize.innerGlow", json!({"color": "#ffffff", "mode": "normal", "opacity": 1, "blur": 4}))]));
+        let inner = render(&doc_with(
+            r,
+            Color::BLACK,
+            vec![("stylize.innerGlow", json!({"color": {"rgb": "#ffffff"}, "mode": "normal", "opacity": 1, "blur": 4}))],
+        ));
         assert!(lum(inner.pixel(31, 50)) > 60, "inner glow lightens the edge: {:?}", inner.pixel(31, 50));
         assert!(lum(inner.pixel(50, 50)) < 30, "centre stays dark");
         let feather = render(&doc_with(r, Color::BLACK, vec![("stylize.feather", json!({"radius": 8}))]));
@@ -917,12 +924,12 @@ mod tests {
     fn multithreaded_filters_match_single_threaded() {
         let cases: Vec<(Rect, Vec<(&str, serde_json::Value)>)> = vec![
             (Rect::new(20.0, 20.0, 60.0, 60.0), vec![("stylize.dropShadow", json!({"x": 6, "y": 4, "blur": 5, "opacity": 0.75}))]),
-            (Rect::new(20.0, 20.0, 60.0, 60.0), vec![("stylize.outerGlow", json!({"color": "#ff00aa", "blur": 8, "opacity": 0.9}))]),
+            (Rect::new(20.0, 20.0, 60.0, 60.0), vec![("stylize.outerGlow", json!({"color": {"rgb": "#ff00aa"}, "blur": 8, "opacity": 0.9}))]),
             (
                 Rect::new(20.0, 20.0, 60.0, 60.0),
                 vec![
                     ("stylize.innerGlow", json!({"blur": 6})),
-                    ("stylize.innerGlow", json!({"blur": 4, "source": "center", "mode": "multiply", "color": "#0044ff"})),
+                    ("stylize.innerGlow", json!({"blur": 4, "source": "center", "mode": "multiply", "color": {"rgb": "#0044ff"}})),
                 ],
             ),
             (Rect::new(20.0, 20.0, 60.0, 60.0), vec![("stylize.feather", json!({"radius": 6}))]),

@@ -98,7 +98,7 @@ fn use_artboards_writes_one_drawing_per_artboard() {
 fn selected_only_exports_the_selection_in_its_layers() {
     let mut s = two_boards();
     s.execute("layer.new", &json!({"name": "Top"})).unwrap();
-    s.execute("paint.setStroke", &json!({"color": "#000000"})).unwrap();
+    s.execute("paint.setStroke", &json!({"color": {"rgb": "#000000"}})).unwrap();
     let line = s.execute("shape.line", &json!({"x1": 0, "y1": 90, "x2": 90, "y2": 90})).unwrap()["id"].as_u64().unwrap();
     s.execute("select.set", &json!({"ids": [line]})).unwrap();
     let selected = s.doc().unwrap().selection.objects.iter().map(|id| id.0).collect::<Vec<_>>();

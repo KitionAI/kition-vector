@@ -88,7 +88,7 @@ fn an_image_symbol_and_pattern_rect_pasted_into_a_new_document_render_the_same()
     let mut s = session();
     // Pattern "Dots" painting a rectangle.
     let dot = rect(&mut s, 0.0, 0.0, 10.0, 10.0);
-    s.execute("paint.setFill", &json!({"ids": [dot.0], "color": "#ff0000"})).unwrap();
+    s.execute("paint.setFill", &json!({"ids": [dot.0], "color": {"rgb": "#ff0000"}})).unwrap();
     sel(&mut s, &[dot]);
     s.execute("object.pattern.make", &json!({"name": "Dots", "width": 20, "height": 20})).unwrap();
     s.execute("object.pattern.done", &json!({})).unwrap();
@@ -98,12 +98,12 @@ fn an_image_symbol_and_pattern_rect_pasted_into_a_new_document_render_the_same()
     s.execute("paint.setFill", &json!({"ids": [patterned.0], "swatch": "Dots"})).unwrap();
     // Symbol "Badge" (a green square) placed once.
     let badge = rect(&mut s, 150.0, 20.0, 50.0, 50.0);
-    s.execute("paint.setFill", &json!({"ids": [badge.0], "color": "#00aa44"})).unwrap();
+    s.execute("paint.setFill", &json!({"ids": [badge.0], "color": {"rgb": "#00aa44"}})).unwrap();
     sel(&mut s, &[badge]);
     s.execute("symbol.new", &json!({"name": "Badge"})).unwrap();
     // An embedded image (a rasterized blue ellipse).
     let e = id_of(&s.execute("shape.ellipse", &json!({"x": 240, "y": 40, "width": 90, "height": 60})).unwrap());
-    s.execute("paint.setFill", &json!({"ids": [e.0], "color": "#2040ff"})).unwrap();
+    s.execute("paint.setFill", &json!({"ids": [e.0], "color": {"rgb": "#2040ff"}})).unwrap();
     sel(&mut s, &[e]);
     s.execute("object.rasterize", &json!({"ppi": 72})).unwrap();
     s.execute("edit.selectAll", &json!({})).unwrap();
@@ -291,7 +291,7 @@ fn registration_is_never_copied_as_a_swatch() {
 fn graphic_style_links_follow_the_style_into_the_document() {
     let mut s = session();
     let a = rect(&mut s, 0.0, 0.0, 30.0, 30.0);
-    s.execute("paint.setFill", &json!({"ids": [a.0], "color": "#ffcc00"})).unwrap();
+    s.execute("paint.setFill", &json!({"ids": [a.0], "color": {"rgb": "#ffcc00"}})).unwrap();
     sel(&mut s, &[a]);
     s.execute("graphicStyle.new", &json!({"name": "Sun"})).unwrap();
     let src_id = node(&s, a).graphic_style.unwrap();
@@ -301,7 +301,7 @@ fn graphic_style_links_follow_the_style_into_the_document() {
     // A document with another "Sun" and styles taking up the source id.
     new_doc(&mut s);
     let b = rect(&mut s, 0.0, 0.0, 10.0, 10.0);
-    s.execute("paint.setFill", &json!({"ids": [b.0], "color": "#0000ff"})).unwrap();
+    s.execute("paint.setFill", &json!({"ids": [b.0], "color": {"rgb": "#0000ff"}})).unwrap();
     sel(&mut s, &[b]);
     s.execute("graphicStyle.new", &json!({"name": "Sun"})).unwrap();
     let v = s.execute("edit.paste", &json!({})).unwrap();

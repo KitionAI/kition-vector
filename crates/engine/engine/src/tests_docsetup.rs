@@ -238,7 +238,7 @@ fn discard_white_overprint_keeps_white_overprints_in_overprint_preview() {
     let mut s = session();
     let rect = |s: &mut Session, color: &str| {
         let id = s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 40, "height": 40})).unwrap()["id"].as_u64().unwrap();
-        s.execute("paint.setFill", &json!({"ids": [id], "color": color})).unwrap();
+        s.execute("paint.setFill", &json!({"ids": [id], "color": {"rgb": color}})).unwrap();
         s.execute("paint.setStroke", &json!({"ids": [id], "none": true})).unwrap();
         id
     };

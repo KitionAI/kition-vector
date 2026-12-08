@@ -362,7 +362,7 @@ fn swatches_and_new_art_fit_a_placed_gradient_to_themselves() {
     let b = rect(&mut s, 500.0, 300.0, 100.0, 100.0);
     assert_eq!(fill_gradient(&s, b).geom, None);
     // Applying the swatch fits its gradient to each object, keeping the aspect it was saved with.
-    s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#ff0000"}})).unwrap();
     s.execute("paint.setFill", &json!({"swatch": "Placed"})).unwrap();
     let geom = fill_geom(&s, b);
     assert_eq!(geom.start, Point::new(550.0, 350.0));

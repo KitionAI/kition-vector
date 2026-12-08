@@ -47,7 +47,7 @@ fn libraries_are_made_renamed_and_deleted() {
 fn a_graphic_goes_into_a_library_and_comes_out_in_another_document() {
     let mut s = session();
     let id = run(&mut s, "shape.ellipse", json!({"x": 10, "y": 10, "width": 40, "height": 30}))["id"].clone();
-    run(&mut s, "paint.setFill", json!({"color": "#cc3300", "ids": [id]}));
+    run(&mut s, "paint.setFill", json!({"color": {"rgb": "#cc3300"}, "ids": [id]}));
     run(&mut s, "select.set", json!({"ids": [id]}));
     // With no library yet, adding makes "My Library".
     let added = run(&mut s, "library.add", json!({"kind": "graphic"}));
@@ -84,8 +84,8 @@ fn colours_come_from_the_selection_and_paint_it() {
     let mut s = session();
     let lib = run(&mut s, "library.new", json!({}))["id"].as_str().unwrap().to_string();
     let a = run(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 20, "height": 20}))["id"].clone();
-    run(&mut s, "paint.setFill", json!({"color": "#123456", "ids": [a]}));
-    run(&mut s, "paint.setStroke", json!({"color": "#abcdef", "ids": [a]}));
+    run(&mut s, "paint.setFill", json!({"color": {"rgb": "#123456"}, "ids": [a]}));
+    run(&mut s, "paint.setStroke", json!({"color": {"rgb": "#abcdef"}, "ids": [a]}));
     run(&mut s, "select.set", json!({"ids": [a]}));
     assert_eq!(run(&mut s, "library.add", json!({"library": lib, "kind": "fillColor"}))["name"], "#123456");
     assert_eq!(run(&mut s, "library.add", json!({"library": lib, "kind": "strokeColor"}))["name"], "#abcdef");
@@ -168,7 +168,7 @@ fn brand() -> (Session, String, String, String) {
     let mut s = session();
     run(&mut s, "library.new", json!({"name": "Brand"}));
     let r = run(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 20, "height": 20}))["id"].clone();
-    run(&mut s, "paint.setFill", json!({"color": "#336699", "ids": [r]}));
+    run(&mut s, "paint.setFill", json!({"color": {"rgb": "#336699"}, "ids": [r]}));
     run(&mut s, "select.set", json!({"ids": [r]}));
     let g = run(&mut s, "library.add", json!({"kind": "graphic", "name": "Logo"}))["id"].as_str().unwrap().to_string();
     let c = run(&mut s, "library.add", json!({"kind": "fillColor"}))["name"].as_str().unwrap().to_string();

@@ -30,7 +30,7 @@ fn group(s: &mut Session) -> (NodeId, [NodeId; 2]) {
     let a = id_of(&run(s, "shape.rectangle", json!({"x": 20, "y": 20, "width": 40, "height": 40})));
     let b = id_of(&run(s, "shape.rectangle", json!({"x": 100, "y": 20, "width": 40, "height": 40})));
     run(s, "select.set", json!({"ids": [a.0, b.0]}));
-    run(s, "paint.setFill", json!({"color": "#ff0000"}));
+    run(s, "paint.setFill", json!({"color": {"rgb": "#ff0000"}}));
     (id_of(&run(s, "arrange.group", json!({}))), [a, b])
 }
 
@@ -48,7 +48,7 @@ fn a_group_fill_paints_both_members_and_the_contents_slot_moves() {
     let mut s = session();
     let (g, [a, _]) = group(&mut s);
     run(&mut s, "appearance.addFill", json!({}));
-    run(&mut s, "paint.setFill", json!({"color": "#00ff00", "row": 0}));
+    run(&mut s, "paint.setFill", json!({"color": {"rgb": "#00ff00"}, "row": 0}));
     let n = node(&s, g);
     assert_eq!((n.appearance.items.len(), n.appearance.contents_at()), (1, 0));
     // The members keep their own fill; the group's paints over both of them.

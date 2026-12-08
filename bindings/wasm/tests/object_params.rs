@@ -218,7 +218,7 @@ impl Query for VectorDocument {
 fn declared_targets_act_on_the_given_objects_not_the_selection() {
     let commands = commands();
     for (command, params) in [
-        ("paint.setFill", json!({"color":"#ff0000"})),
+        ("paint.setFill", json!({"color":{"rgb": "#ff0000"}})),
         ("object.setProps", json!({"name":"Given"})),
         ("transparency.set", json!({"opacity":0.4})),
         ("stroke.set", json!({"strokeWidth":7})),

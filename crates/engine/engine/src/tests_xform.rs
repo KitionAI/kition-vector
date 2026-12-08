@@ -181,7 +181,7 @@ fn free_transform_side_handle_scales() {
 fn eyedropper_copies_appearance_to_selection_and_defaults() {
     let mut s = session();
     let src = rect(&mut s, 300.0, 300.0, 50.0, 50.0);
-    s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#ff0000"}})).unwrap();
     s.execute("stroke.set", &json!({"strokeWidth": 4})).unwrap();
     s.execute("object.setProps", &json!({"opacity": 0.5})).unwrap();
     let dst = rect(&mut s, 100.0, 100.0, 50.0, 50.0);
@@ -202,7 +202,7 @@ fn eyedropper_copies_appearance_to_selection_and_defaults() {
 fn eyedropper_shift_samples_color_into_active_proxy() {
     let mut s = session();
     rect(&mut s, 300.0, 300.0, 50.0, 50.0);
-    s.execute("paint.setFill", &json!({"color": "#00ff00"})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#00ff00"}})).unwrap();
     let dst = rect(&mut s, 100.0, 100.0, 50.0, 50.0);
     s.execute("paint.default", &json!({})).unwrap();
     s.execute("select.set", &json!({"ids": [dst.0]})).unwrap();
@@ -474,7 +474,7 @@ fn magic_wand_selects_same_fill() {
     let a = rect(&mut s, 10.0, 10.0, 20.0, 20.0);
     let b = rect(&mut s, 50.0, 10.0, 20.0, 20.0);
     let c = rect(&mut s, 90.0, 10.0, 20.0, 20.0);
-    s.execute("paint.setFill", &json!({"color": "#ff0000", "ids": [c.0]})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#ff0000"}, "ids": [c.0]})).unwrap();
     s.execute("edit.deselectAll", &json!({})).unwrap();
     gesture(&mut s, "magicWand", &[(20.0, 20.0), (20.0, 20.0)], Mods::default());
     assert_eq!(s.doc().unwrap().selection.objects, vec![a, b]);

@@ -120,7 +120,7 @@ fn copy_paste_front_back() {
 fn fill_and_stroke_commands() {
     let mut s = session();
     let a = rect(&mut s, 0.0, 0.0, 10.0, 10.0);
-    s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#ff0000"}})).unwrap();
     s.execute("stroke.set", &json!({"strokeWidth": 4, "cap": "round", "dash": [3, 2]})).unwrap();
     let n = s.doc().unwrap().doc.node(a).unwrap().clone();
     assert_eq!(n.appearance.fill_paint().color().unwrap().to_hex(), "#ff0000");
@@ -173,8 +173,8 @@ fn stroke_rejects_invalid_dash_components_and_preserves_defaults_on_error() {
 fn rejected_paint_edits_leave_new_art_defaults_and_focus_unchanged() {
     let mut s = session();
     let id = rect(&mut s, 0.0, 0.0, 10.0, 10.0);
-    s.execute("paint.setFill", &json!({"color": "#00ff00"})).unwrap();
-    s.execute("paint.setStroke", &json!({"color": "#ff0000"})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#00ff00"}})).unwrap();
+    s.execute("paint.setStroke", &json!({"color": {"rgb": "#ff0000"}})).unwrap();
     let defaults = s.paint.clone();
     let focused = s.fill_active;
     let original_fill = s.doc().unwrap().doc.node(id).unwrap().appearance.fill_paint();
@@ -184,9 +184,9 @@ fn rejected_paint_edits_leave_new_art_defaults_and_focus_unchanged() {
     for (command, params) in [
         ("paint.swap", json!({"ids": "not an array"})),
         ("paint.default", json!({"ids": ["not an object id"]})),
-        ("paint.setFill", json!({"color": "#123456", "ids": [false]})),
-        ("paint.setStroke", json!({"color": "#123456", "ids": "not an array"})),
-        ("paint.setFill", json!({"color": "#123456", "row": "invalid"})),
+        ("paint.setFill", json!({"color": {"rgb": "#123456"}, "ids": [false]})),
+        ("paint.setStroke", json!({"color": {"rgb": "#123456"}, "ids": "not an array"})),
+        ("paint.setFill", json!({"color": {"rgb": "#123456"}, "row": "invalid"})),
     ] {
         assert!(s.execute(command, &params).is_err(), "{command} should reject {params}");
         assert_eq!(s.paint, defaults, "{command} changed new-art defaults on failure");
@@ -206,10 +206,10 @@ fn rejected_paint_edits_leave_new_art_defaults_and_focus_unchanged() {
 fn select_same_fill() {
     let mut s = session();
     let a = rect(&mut s, 0.0, 0.0, 10.0, 10.0);
-    s.execute("paint.setFill", &json!({"color": "#00ff00"})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#00ff00"}})).unwrap();
     let b = rect(&mut s, 20.0, 0.0, 10.0, 10.0);
     let _c = {
-        s.execute("paint.setFill", &json!({"color": "#0000ff"})).unwrap();
+        s.execute("paint.setFill", &json!({"color": {"rgb": "#0000ff"}})).unwrap();
         rect(&mut s, 40.0, 0.0, 10.0, 10.0)
     };
     // Setting a fill also recolours the current selection (b), so b and c are blue, a green.
@@ -588,7 +588,7 @@ fn document_find_searches_names_kinds_and_text() {
 fn inspect_reports_the_paint_of_types_characters() {
     let mut s = session();
     let id = s.execute("text.add", &json!({"x": 50, "y": 60, "text": "HI", "fontSize": 24})).unwrap()["id"].as_u64().unwrap();
-    s.execute("paint.setFill", &json!({"color": "#ff0000", "ids": [id]})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#ff0000"}, "ids": [id]})).unwrap();
     let node = |s: &mut Session| {
         let v = s.execute("file.inspect", &json!({})).unwrap();
         v["layers"][0]["children"].as_array().unwrap().iter().find(|n| n["id"] == id).cloned().unwrap()
@@ -597,20 +597,20 @@ fn inspect_reports_the_paint_of_types_characters() {
     let solid = |hex: &str| json!({"kind": "solid", "color": {"rgb": hex}});
     assert_eq!((&t["fill"], &t["stroke"], t["strokeWidth"].as_f64()), (&solid("#FF0000"), &json!({"kind": "none"}), Some(0.0)), "{t}");
     assert!(t.get("objectFill").is_none(), "no object-level paint: {t}");
-    s.execute("paint.setFill", &json!({"color": "#0000ff", "ids": [id]})).unwrap();
-    s.execute("paint.setStroke", &json!({"color": "#00ff00", "ids": [id]})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#0000ff"}, "ids": [id]})).unwrap();
+    s.execute("paint.setStroke", &json!({"color": {"rgb": "#00ff00"}, "ids": [id]})).unwrap();
     s.execute("stroke.set", &json!({"strokeWidth": 3, "ids": [id]})).unwrap();
     let t = node(&mut s);
     assert_eq!((&t["fill"], &t["stroke"], t["strokeWidth"].as_f64()), (&solid("#0000FF"), &solid("#00FF00"), Some(3.0)), "{t}");
     // An object-level fill on the type stays distinguishable from its characters' paint.
     s.execute("appearance.addFill", &json!({"ids": [id]})).unwrap();
-    s.execute("paint.setFill", &json!({"color": "#ffff00", "row": 0, "ids": [id]})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#ffff00"}, "row": 0, "ids": [id]})).unwrap();
     let t = node(&mut s);
     assert_eq!(t["objectFill"], solid("#FFFF00"), "{t}");
     assert_eq!(t["fill"], solid("#0000FF"), "{t}");
     // A path keeps reporting its own appearance.
     let r = s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 10, "height": 10})).unwrap()["id"].as_u64().unwrap();
-    s.execute("paint.setFill", &json!({"color": "#ff0000", "ids": [r]})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#ff0000"}, "ids": [r]})).unwrap();
     let v = s.execute("file.inspect", &json!({})).unwrap();
     let rect = v["layers"][0]["children"].as_array().unwrap().iter().find(|n| n["id"] == r).cloned().unwrap();
     assert_eq!(rect["fill"], solid("#FF0000"));
@@ -738,10 +738,10 @@ fn stale_current_layer_id_never_targets_a_reused_id() {
 fn object_mosaic_tiles_follow_the_image_colours() {
     let mut s = session();
     let a = rect(&mut s, 0.0, 0.0, 50.0, 50.0);
-    s.execute("paint.setFill", &json!({"color": "#ff0000", "ids": [a.0]})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#ff0000"}, "ids": [a.0]})).unwrap();
     s.execute("paint.setStroke", &json!({"none": true, "ids": [a.0]})).unwrap();
     let b = rect(&mut s, 50.0, 0.0, 50.0, 50.0);
-    s.execute("paint.setFill", &json!({"color": "#0000ff", "ids": [b.0]})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#0000ff"}, "ids": [b.0]})).unwrap();
     s.execute("paint.setStroke", &json!({"none": true, "ids": [b.0]})).unwrap();
     s.execute("select.set", &json!({"ids": [a.0, b.0]})).unwrap();
     s.execute("object.rasterize", &json!({"ppi": 96})).unwrap();

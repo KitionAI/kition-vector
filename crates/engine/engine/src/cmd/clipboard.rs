@@ -259,7 +259,7 @@ mod tests {
     fn copy_exports_svg_that_round_trips_through_paste() {
         let mut s = session();
         let id = s.execute("shape.rectangle", &json!({"x": 10, "y": 20, "width": 30, "height": 40})).unwrap()["id"].as_u64().unwrap();
-        s.execute("paint.setFill", &json!({"color": "#12ab34"})).unwrap();
+        s.execute("paint.setFill", &json!({"color": {"rgb": "#12ab34"}})).unwrap();
         s.execute("select.set", &json!({"ids": [id]})).unwrap();
         assert!(s.execute("clipboard.exportSvg", &json!({})).unwrap()["svg"].is_null() || !s.clipboard.is_empty());
         s.execute("edit.copy", &json!({})).unwrap();

@@ -78,11 +78,9 @@ pub fn blend_mode(s: &str) -> BlendMode {
     BlendMode::ALL.iter().copied().find(|m| format!("{m:?}").to_ascii_lowercase() == key).unwrap_or(BlendMode::Normal)
 }
 
-/// An effect's `color` parameter: a `kdm.Color` (`{"rgb": "#RRGGBB"}`, `{"cmyk": [c, m, y, k]}`, …)
-/// or its shorthand `"#RRGGBB"`.
+/// An effect's `color` parameter: a `kdm.Color` (`{"rgb": "#RRGGBB"}`, `{"cmyk": [c, m, y, k]}`, …).
 pub(crate) fn color_param(p: &Value, default: Color) -> Color {
     match p.get("color") {
-        Some(Value::String(s)) if s.len() == 7 && s.starts_with('#') => Color::from_hex(s).unwrap_or(default),
         Some(v @ Value::Object(_)) => serde_json::from_value(v.clone()).unwrap_or(default),
         _ => default,
     }

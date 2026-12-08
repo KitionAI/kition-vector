@@ -28,7 +28,7 @@ fn gradient_rect(s: &mut Session, r: Rect, gradient: Value, stroke: bool) -> Nod
     let id = run(s, "shape.rectangle", json!({"x": r.x0, "y": r.y0, "width": r.width(), "height": r.height()}))["id"].as_u64().unwrap();
     run(s, "paint.setFill", json!({ "gradient": gradient }));
     if stroke {
-        run(s, "paint.setStroke", json!({"color": "#0000ff"}));
+        run(s, "paint.setStroke", json!({"color": {"rgb": "#0000ff"}}));
         run(s, "stroke.set", json!({"strokeWidth": 4}));
     } else {
         run(s, "paint.setStroke", json!({"none": true}));
@@ -211,7 +211,7 @@ fn create_gradient_mesh_takes_its_colours_from_the_gradient() {
     // A solid fill still gives one colour, the highlight still lightens.
     let mut s = session();
     let id = NodeId(run(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 100, "height": 50}))["id"].as_u64().unwrap());
-    run(&mut s, "paint.setFill", json!({"color": "#ff0000"}));
+    run(&mut s, "paint.setFill", json!({"color": {"rgb": "#ff0000"}}));
     run(&mut s, "object.mesh.add", json!({"rows": 2, "cols": 2, "appearance": "center", "highlight": 1}));
     let NodeKind::Mesh(m) = &node(&s, id).kind else { panic!() };
     assert_eq!(m.points[m.idx(0, 0)].color.to_hex(), "#ff0000");

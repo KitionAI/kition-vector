@@ -38,17 +38,17 @@ fn a_property_write_holds_the_fields_it_sets_and_no_place() {
 #[test]
 fn a_fill_holds_the_painted_objects_appearance_and_the_groups_membership() {
     let (doc, a, b, c, group) = drawing();
-    let under = doc.under("paint.setFill", &json!({"ids":[a],"color":"#ff0000"})).unwrap().unwrap();
+    let under = doc.under("paint.setFill", &json!({"ids":[a],"color":{"rgb": "#ff0000"}})).unwrap().unwrap();
     assert_eq!(fields(premise(&under.premises, a)), ["appearance"]);
     assert!(under.within.is_empty());
-    let under = doc.under("paint.setFill", &json!({"ids":[group],"color":"#ff0000"})).unwrap().unwrap();
+    let under = doc.under("paint.setFill", &json!({"ids":[group],"color":{"rgb": "#ff0000"}})).unwrap().unwrap();
     assert_eq!(fields(premise(&under.premises, group)), Vec::<String>::new(), "the group only has to exist");
     for leaf in [b, c] {
         assert_eq!(fields(premise(&under.premises, leaf)), ["appearance"]);
     }
     assert_eq!((under.within[0].parent.clone(), under.within[0].from, under.within[0].to), (json!(group), 0, 2));
     // Without ids: the selection (the agent's `on`).
-    let under = doc.under("paint.setFill", &json!({"color":"#ff0000"})).unwrap().unwrap();
+    let under = doc.under("paint.setFill", &json!({"color":{"rgb": "#ff0000"}})).unwrap().unwrap();
     assert_eq!(fields(premise(&under.premises, a)), ["appearance"]);
 }
 

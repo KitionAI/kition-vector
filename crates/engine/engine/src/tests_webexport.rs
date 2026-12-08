@@ -24,7 +24,7 @@ fn session(w: f64, h: f64) -> Session {
 
 fn rect(s: &mut Session, [x, y, w, h]: [f64; 4], color: &str) -> u64 {
     let id = run(s, "shape.rectangle", json!({"x": x, "y": y, "width": w, "height": h}))["id"].as_u64().unwrap();
-    run(s, "paint.setFill", json!({"color": color}));
+    run(s, "paint.setFill", json!({"color": {"rgb": color}}));
     id
 }
 

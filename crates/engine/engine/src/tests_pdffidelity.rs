@@ -60,12 +60,12 @@ fn pattern_strokes_are_tiles_clipped_to_the_stroke() {
     run(&mut s, "file.new", json!({"width": 200, "height": 200}));
     let dot = run(&mut s, "shape.ellipse", json!({"x": 0, "y": 0, "width": 6, "height": 6}))["id"].clone();
     run(&mut s, "select.set", json!({"ids": [dot]}));
-    run(&mut s, "paint.setFill", json!({"color": "#d02020"}));
+    run(&mut s, "paint.setFill", json!({"color": {"rgb": "#d02020"}}));
     run(&mut s, "object.pattern.make", json!({"name": "Dots", "width": 8, "height": 8}));
     run(&mut s, "object.pattern.done", json!({}));
     let frame = run(&mut s, "shape.rectangle", json!({"x": 30, "y": 30, "width": 140, "height": 120}))["id"].clone();
     run(&mut s, "select.set", json!({"ids": [frame]}));
-    run(&mut s, "paint.setFill", json!({"color": "#2040c0"}));
+    run(&mut s, "paint.setFill", json!({"color": {"rgb": "#2040c0"}}));
     run(&mut s, "stroke.set", json!({"strokeWidth": 16, "align": "outside", "dash": [30, 10]}));
     run(&mut s, "paint.setStroke", json!({"swatch": "Dots"}));
     // The old way: a mid-grey stroke.

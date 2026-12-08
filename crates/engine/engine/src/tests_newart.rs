@@ -64,9 +64,9 @@ fn stroke_options_set_with_nothing_selected_carry_to_the_next_object() {
 /// A rectangle with two fills, a drop shadow and 50% opacity, selected.
 fn fancy(s: &mut Session) -> NodeId {
     let id = rect(s, 20.0);
-    run(s, "paint.setFill", json!({"color": "#ff0000"}));
+    run(s, "paint.setFill", json!({"color": {"rgb": "#ff0000"}}));
     run(s, "appearance.addFill", json!({}));
-    run(s, "paint.setFill", json!({"color": "#0000ff"}));
+    run(s, "paint.setFill", json!({"color": {"rgb": "#0000ff"}}));
     run(s, "effect.apply", json!({"effect": "stylize.dropShadow"}));
     run(s, "transparency.set", json!({"opacity": 0.5}));
     id

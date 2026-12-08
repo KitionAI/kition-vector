@@ -17,8 +17,8 @@ fn a_compound_path_reports_its_paint() {
     let inner = run(&mut doc, "shape.ellipse", json!({ "x": 125, "y": 125, "width": 150, "height": 150 }))["id"].clone();
     run(&mut doc, "select.set", json!({ "ids": [outer, inner] }));
     run(&mut doc, "object.compoundPath.make", json!({}));
-    run(&mut doc, "paint.setFill", json!({ "color": "#2a9d8f" }));
-    run(&mut doc, "paint.setStroke", json!({ "color": "#264653" }));
+    run(&mut doc, "paint.setFill", json!({ "color": {"rgb": "#2a9d8f"} }));
+    run(&mut doc, "paint.setStroke", json!({ "color": {"rgb": "#264653"} }));
     let inspected = doc.inspect().unwrap();
     let compound = inspected["layers"][0]["children"][0].clone();
     assert_eq!(compound["kind"], json!("compound"), "{compound}");

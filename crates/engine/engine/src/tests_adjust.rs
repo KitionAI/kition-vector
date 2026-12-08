@@ -14,7 +14,7 @@ pub(crate) fn session() -> Session {
 
 pub(crate) fn red_rect(s: &mut Session) -> NodeId {
     let id = NodeId(s.execute("shape.rectangle", &json!({"x": 20, "y": 20, "width": 60, "height": 60})).unwrap()["id"].as_u64().unwrap());
-    s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#ff0000"}})).unwrap();
     s.execute("paint.setStroke", &json!({"none": true})).unwrap();
     id
 }

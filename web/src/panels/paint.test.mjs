@@ -50,7 +50,7 @@ test('a paint shows as what it is: None, a gradient, a pattern, mixed, never bla
 
 test('a picked colour is sent as hex, as its CMYK numbers, or as None', () => {
   assert.deepEqual(pickedParams({ kind: 'none' }), { none: true })
-  assert.deepEqual(pickedParams({ kind: 'color', hex: '#336699' }), { color: '#336699' })
+  assert.deepEqual(pickedParams({ kind: 'color', hex: '#336699' }), { color: { rgb: '#336699' } })
   assert.deepEqual(pickedParams({ kind: 'color', hex: '#336699', cmyk: { c: 50, m: 20, y: 0, k: 40 } }), { color: { cmyk: [0.5, 0.2, 0, 0.4] } })
   assert.deepEqual(pickedOf({ kind: 'solid', color: { cmyk: [0.5, 0, 0, 0] } }), { kind: 'color', hex: '#80ffff', cmyk: { c: 50, m: 0, y: 0, k: 0 } })
   assert.deepEqual(pickedOf({ kind: 'none' }), { kind: 'none' })
@@ -149,12 +149,12 @@ test('a live gesture leaves one step: the last value, or the final one', async (
 test('a cancelled gesture leaves the drawing as it was, and never takes away someone else\'s step', async () => {
   const { steps, engine, foreign } = fakeEngine()
   const live = createLiveEdit(engine)
-  live.set('paint.setFill', { color: '#ff0000' })
-  live.set('paint.setFill', { color: '#00ff00' })
+  live.set('paint.setFill', { color: { rgb: '#ff0000' } })
+  live.set('paint.setFill', { color: { rgb: '#00ff00' } })
   await live.cancel()
   assert.deepEqual(steps, [])
   const other = createLiveEdit(engine)
-  other.set('paint.setFill', { color: '#0000ff' })
+  other.set('paint.setFill', { color: { rgb: '#0000ff' } })
   await new Promise((resolve) => setTimeout(resolve, 10))
   foreign()
   await other.cancel()
@@ -251,7 +251,7 @@ test('the Gradient panel\'s edits keep the gradient: stops, a stop\'s colour, re
 test('the Stroke, Appearance and Align panels\' parameters run', { skip }, () => {
   const doc = open()
   execute(doc, 'select.set', { ids: [3] })
-  execute(doc, 'paint.setStroke', { color: '#000000' })
+  execute(doc, 'paint.setStroke', { color: { rgb: '#000000' } })
   for (const params of [{ strokeWidth: 4 }, { cap: 'round' }, { join: 'bevel' }, { miterLimit: 4 }, { align: 'inside' }, { dash: withDash([12, 12], 0, 4) }, { alignDashes: true }, { startArrow: 'arrow' }, { endArrow: 'circle' }, { arrowAlign: 'tip' }, { profile: 'lens' }]) {
     execute(doc, 'stroke.set', params)
   }

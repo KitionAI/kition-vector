@@ -76,7 +76,7 @@ pub fn writes(doc: &mut VectorDocument) -> Vec<Write> {
         ("edit.duplicate", json!({"dx":5,"dy":5}), sel(&[&a])),
         ("node.move", json!({"id":a,"parent":group,"index":0}), None),
         ("layer.new", json!({"name":"Saved layer"}), None),
-        ("paint.setFill", json!({"ids":[a],"color":"#123456"}), None),
+        ("paint.setFill", json!({"ids":[a],"color":{"rgb": "#123456"}}), None),
         ("paint.setFill", json!({"ids":[a],"swatch":"Saved"}), None),
         ("paint.setStroke", json!({"ids":[a],"color":{"cmyk":[0.1,0.2,0.3,0.4]}}), None),
         ("stroke.set", json!({"ids":[a],"strokeWidth":2.345,"dash":[3,2]}), None),

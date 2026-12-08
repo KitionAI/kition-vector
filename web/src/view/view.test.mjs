@@ -150,7 +150,7 @@ test('view toggles are no edit, and inspect reports them', { skip }, () => {
 test('Outline, the transparency grid and Pixel Preview change the pixels', { skip }, () => {
   const { doc, execute, request, pixel, origin } = drawing()
   const id = execute('shape.rectangle', { x: 20, y: 20, width: 100, height: 80 }).id
-  execute('paint.setFill', { ids: [id], color: '#ff0000' })
+  execute('paint.setFill', { ids: [id], color: { rgb: '#ff0000' } })
   execute('edit.deselectAll')
   assert.deepEqual(pixel(70, 60), [255, 0, 0, 255])
   request({ set: { outline: true } })

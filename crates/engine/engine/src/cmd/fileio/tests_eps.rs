@@ -121,10 +121,10 @@ fn use_artboards_writes_a_file_per_artboard_named_with_an_underscore() {
 #[test]
 fn transparency_is_flattened_with_the_flattener_preset() {
     let mut s = session(200.0, 200.0, 1);
-    s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#ff0000"}})).unwrap();
     s.execute("shape.rectangle", &json!({"x": 20, "y": 20, "width": 100, "height": 100})).unwrap();
     s.execute("edit.deselectAll", &json!({})).unwrap();
-    s.execute("paint.setFill", &json!({"color": "#0000ff"})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#0000ff"}})).unwrap();
     s.execute("shape.rectangle", &json!({"x": 60, "y": 60, "width": 100, "height": 100})).unwrap();
     s.execute("transparency.set", &json!({"opacity": 0.5})).unwrap();
     let opts = json!({"previewFormat": "none", "thumbnails": false, "cmykPostScript": false});

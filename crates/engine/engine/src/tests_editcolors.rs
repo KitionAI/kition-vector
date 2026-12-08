@@ -42,7 +42,7 @@ fn adjust_balance_modes() {
     s.execute("edit.colors.adjustBalance", &json!({"mode": "rgb", "convert": true})).unwrap();
     assert!(matches!(fill_of(&s, a), Color::Rgb { .. }), "converted to RGB");
     // Gray with Convert makes a grey of the colour darkened by the shift.
-    let b = rect(&mut s, json!("#808080"));
+    let b = rect(&mut s, json!({"rgb": "#808080"}));
     s.execute("edit.colors.adjustBalance", &json!({"mode": "grayscale", "gray": 0.2, "convert": true})).unwrap();
     let Color::Gray { k } = fill_of(&s, b) else { panic!("converted to grey") };
     assert!((k - 0.698).abs() < 0.01, "{k}");
@@ -55,7 +55,7 @@ fn adjust_balance_modes() {
 #[test]
 fn balance_previews_and_commits_one_step() {
     let mut s = session();
-    let a = rect(&mut s, json!("#808080"));
+    let a = rect(&mut s, json!({"rgb": "#808080"}));
     let undo = s.doc().unwrap().history.undo.len();
     s.begin_interaction("Adjust Colors").unwrap();
     for r in [10, 30, 20] {
@@ -79,7 +79,7 @@ fn mesh_colors(s: &Session, id: NodeId) -> Vec<Color> {
 
 /// A selected 1×1 gradient mesh: red, with one green corner.
 fn mesh(s: &mut Session) -> NodeId {
-    let a = rect(s, json!("#ff0000"));
+    let a = rect(s, json!({"rgb": "#ff0000"}));
     s.execute("object.mesh.add", &json!({"rows": 1, "cols": 1})).unwrap();
     s.execute("object.mesh.setPointColor", &json!({"id": a.0, "index": 0, "color": "#00ff00"})).unwrap();
     s.execute("select.set", &json!({"ids": [a.0]})).unwrap();
@@ -102,10 +102,10 @@ fn edit_colors_reach_mesh_points() {
 #[test]
 fn blend_moves_a_mesh_to_the_blended_colour() {
     let mut s = session();
-    let left = rect(&mut s, json!("#000000"));
+    let left = rect(&mut s, json!({"rgb": "#000000"}));
     let m = mesh(&mut s);
     s.execute("object.transform", &json!({"ids": [m.0], "matrix": [1, 0, 0, 1, 100, 0]})).unwrap();
-    let right = rect(&mut s, json!("#ffffff"));
+    let right = rect(&mut s, json!({"rgb": "#ffffff"}));
     s.execute("object.transform", &json!({"ids": [right.0], "matrix": [1, 0, 0, 1, 200, 0]})).unwrap();
     s.execute("select.set", &json!({"ids": [left.0, m.0, right.0]})).unwrap();
     let before = mesh_colors(&s, m);
@@ -175,7 +175,7 @@ fn invert_recolours_an_embedded_image() {
 
 /// "Dots": a red square tile; a selected rectangle filled with it.
 fn pattern_fill(s: &mut Session) -> NodeId {
-    rect(s, json!("#ff0000"));
+    rect(s, json!({"rgb": "#ff0000"}));
     s.execute("paint.setStroke", &json!({"none": true})).unwrap();
     s.execute("object.pattern.make", &json!({"name": "Dots", "width": 20, "height": 20})).unwrap();
     s.execute("object.pattern.done", &json!({})).unwrap();

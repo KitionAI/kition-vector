@@ -6237,15 +6237,8 @@
   "description": "Sets the fill of the selection or ids (or the default fill) to a colour, a swatch, a gradient, a pattern or none, or to a paint as file.inspect reads it (which writes back unchanged); a global or spot swatch stays linked.",
   "params": {
    "color": {
-    "oneOf": [
-     {
-      "type": "string"
-     },
-     {
-      "additionalProperties": true,
-      "type": "object"
-     }
-    ]
+    "additionalProperties": true,
+    "type": "object"
    },
    "paint": {
     "additionalProperties": true,
@@ -6296,15 +6289,8 @@
   "description": "Sets the stroke paint of the selection or ids (or the default stroke) to a colour, a swatch, a gradient, a pattern or none, or to a paint as file.inspect reads it (which writes back unchanged); use stroke.set for strokeWidth and dashes.",
   "params": {
    "color": {
-    "oneOf": [
-     {
-      "type": "string"
-     },
-     {
-      "additionalProperties": true,
-      "type": "object"
-     }
-    ]
+    "additionalProperties": true,
+    "type": "object"
    },
    "paint": {
     "additionalProperties": true,

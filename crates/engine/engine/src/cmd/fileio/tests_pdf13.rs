@@ -15,15 +15,15 @@ fn session() -> Session {
     let run = |s: &mut Session, id: &str, p: Value| s.execute(id, &p).unwrap_or_else(|e| panic!("{id} {p}: {e}"));
     run(&mut s, "file.new", json!({"width": 200, "height": 160}));
     run(&mut s, "shape.rectangle", json!({"x": 10, "y": 10, "width": 90, "height": 70}));
-    run(&mut s, "paint.setFill", json!({"color": "#2060e0"}));
+    run(&mut s, "paint.setFill", json!({"color": {"rgb": "#2060e0"}}));
     run(&mut s, "shape.rectangle", json!({"x": 50, "y": 40, "width": 90, "height": 70}));
-    run(&mut s, "paint.setFill", json!({"color": "#f02010"}));
+    run(&mut s, "paint.setFill", json!({"color": {"rgb": "#f02010"}}));
     run(&mut s, "transparency.set", json!({"opacity": 0.5}));
     run(&mut s, "shape.ellipse", json!({"x": 90, "y": 20, "width": 80, "height": 80}));
-    run(&mut s, "paint.setFill", json!({"color": "#20c040"}));
+    run(&mut s, "paint.setFill", json!({"color": {"rgb": "#20c040"}}));
     run(&mut s, "transparency.set", json!({"blend": "multiply"}));
     let shadowed = run(&mut s, "shape.rectangle", json!({"x": 20, "y": 100, "width": 50, "height": 40}))["id"].clone();
-    run(&mut s, "paint.setFill", json!({"color": "#e0c020"}));
+    run(&mut s, "paint.setFill", json!({"color": {"rgb": "#e0c020"}}));
     run(&mut s, "effect.apply", json!({"effect": "stylize.dropShadow", "ids": [shadowed]}));
     let mut png = vec![];
     image::RgbaImage::from_fn(8, 8, |x, _| image::Rgba([0, 120, 255, if x < 4 { 0 } else { 255 }]))

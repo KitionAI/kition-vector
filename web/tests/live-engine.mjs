@@ -13,7 +13,7 @@ const find = (doc, id) => {
   const node = objects(doc).find(node => node.id === id)
   return node && { ...node, fill: paintText(node.fill) }
 }
-const fill = (doc, ids, color) => run(doc, 'paint.setFill', { ids, color })
+const fill = (doc, ids, color) => run(doc, 'paint.setFill', { ids, color: { rgb: color } })
 const insert = (doc, id, insert) => run(doc, 'text.editRange', { id, start: 1, end: 1, insert })
 const checkpoint = doc => [doc.save(name), doc.snapshot(), doc.blobs()]
 
@@ -147,7 +147,7 @@ test('a property preview survives delivery, exports only on commit, and cancels 
   const history = () => JSON.parse(a.inspect()).history
   const original = find(a, ids[0]).fill
   const before = history()
-  const preview = (token, color) => a.propertyPreview(token, 'paint.setFill', JSON.stringify({ ids: [ids[0]], color }))
+  const preview = (token, color) => a.propertyPreview(token, 'paint.setFill', JSON.stringify({ ids: [ids[0]], color: { rgb: color } }))
   preview(1, '#ab4293')
   assert.equal(a.exportLive().length, 0)
   fill(b, [ids[1]], '#fb8151')

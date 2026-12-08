@@ -204,7 +204,7 @@ fn overprint_black_options() {
     let mut s = session();
     let k = rect(&mut s, [0.0, 0.0, 10.0, 10.0], black_ink(), Some(black_ink()), 1.0);
     let rich = rect(&mut s, [20.0, 0.0, 10.0, 10.0], ink(60, 40, 40, 100), Some(ink(0, 0, 0, 80)), 1.0);
-    let rgb = rect(&mut s, [40.0, 0.0, 10.0, 10.0], json!("#000000"), Some(cyan_ink()), 1.0);
+    let rgb = rect(&mut s, [40.0, 0.0, 10.0, 10.0], json!({"rgb": "#000000"}), Some(cyan_ink()), 1.0);
     let ids = json!([k.0, rich.0, rgb.0]);
 
     let r = s.execute("edit.colors.overprintBlack", &json!({"ids": ids, "fill": false})).unwrap();

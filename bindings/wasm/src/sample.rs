@@ -46,15 +46,15 @@ pub fn drawing() -> Result<VectorDocument, String> {
     pin_drawing_dates(&mut doc);
     let mut run = |command: &str, params: Value| doc.execute(command, params).map(drop).map_err(|error| format!("{command}: {error}"));
     run("shape.rectangle", json!({ "x": 80, "y": 120, "width": 260, "height": 180, "radius": 24 }))?;
-    run("paint.setFill", json!({ "color": "#5645d4" }))?;
+    run("paint.setFill", json!({ "color": {"rgb": "#5645d4"} }))?;
     run("paint.toggleActive", json!({}))?;
     run("paint.none", json!({}))?;
     run("paint.toggleActive", json!({}))?;
     run("shape.ellipse", json!({ "x": 400, "y": 140, "width": 180, "height": 180 }))?;
-    run("paint.setFill", json!({ "color": "#f2a93b" }))?;
+    run("paint.setFill", json!({ "color": {"rgb": "#f2a93b"} }))?;
     run("layer.new", json!({ "name": "Details" }))?;
     run("shape.star", json!({ "cx": 640, "cy": 420, "radius1": 70, "radius2": 32 }))?;
-    run("paint.setFill", json!({ "color": "#2e9e6b" }))?;
+    run("paint.setFill", json!({ "color": {"rgb": "#2e9e6b"} }))?;
     run("edit.deselectAll", json!({}))?;
     Ok(doc)
 }

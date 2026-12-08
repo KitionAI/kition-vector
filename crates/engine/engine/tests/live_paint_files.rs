@@ -25,8 +25,8 @@ fn id(v: &Value) -> NodeId {
 fn live(s: &mut Session) -> NodeId {
     let a = id(&s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 100, "height": 100})).unwrap());
     let b = id(&s.execute("shape.rectangle", &json!({"x": 50, "y": 0, "width": 100, "height": 100})).unwrap());
-    s.execute("paint.setFill", &json!({"ids": [a.0], "color": "#ff0000"})).unwrap();
-    s.execute("paint.setFill", &json!({"ids": [b.0], "color": "#0000ff"})).unwrap();
+    s.execute("paint.setFill", &json!({"ids": [a.0], "color": {"rgb": "#ff0000"}})).unwrap();
+    s.execute("paint.setFill", &json!({"ids": [b.0], "color": {"rgb": "#0000ff"}})).unwrap();
     s.execute("select.set", &json!({"ids": [a.0, b.0]})).unwrap();
     id(&s.execute("livePaint.make", &json!({})).unwrap())
 }

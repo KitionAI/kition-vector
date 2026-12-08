@@ -163,7 +163,7 @@ fn a_blend_with_an_edited_spine_takes_more_keys_along_it() {
 fn direct_selection_picks_keys_and_edits_update_the_blend_live() {
     let mut s = session();
     let (a, _, g) = blend(&mut s);
-    s.execute("paint.setFill", &json!({"ids": [a.0], "color": "#000000"})).ok();
+    s.execute("paint.setFill", &json!({"ids": [a.0], "color": {"rgb": "#000000"}})).ok();
     let opt = kition_vector_doc::hit::HitOptions::default();
     let h = kition_vector_doc::hit::hit_test(&s.doc().unwrap().doc, Point::new(3.0, 3.0), opt).unwrap();
     assert_eq!((h.leaf, h.top_object(None)), (a, g), "the key is hit; the Selection tool still takes the blend");
@@ -171,7 +171,7 @@ fn direct_selection_picks_keys_and_edits_update_the_blend_live() {
     assert_eq!(h.leaf, g, "a step hits as the blend");
     let mut r = kition_vector_render::Renderer::new();
     let before = r.render_region(&s.doc().unwrap().doc, Rect::new(0.0, 0.0, 120.0, 20.0), 1.0, true).pixel(55, 5);
-    s.execute("paint.setFill", &json!({"ids": [a.0], "color": "#ff0000"})).unwrap();
+    s.execute("paint.setFill", &json!({"ids": [a.0], "color": {"rgb": "#ff0000"}})).unwrap();
     let after = r.render_region(&s.doc().unwrap().doc, Rect::new(0.0, 0.0, 120.0, 20.0), 1.0, true).pixel(55, 5);
     assert_ne!(before, after, "the step redraws with the key's new colour");
 }

@@ -31,8 +31,8 @@ fn ink(doc: &VectorDocument) -> (Vec<Option<usize>>, [usize; 4]) {
 fn warped(style: &str, bend: f64) -> VectorDocument {
     let mut doc = VectorDocument::create("band.kvector", 800, 600).unwrap();
     run(&mut doc, "shape.rectangle", json!({ "x": 200, "y": 250, "width": 400, "height": 100 }));
-    run(&mut doc, "paint.setFill", json!({ "color": "#1d3557" }));
-    run(&mut doc, "paint.setStroke", json!({ "color": "#1d3557" }));
+    run(&mut doc, "paint.setFill", json!({ "color": {"rgb": "#1d3557"} }));
+    run(&mut doc, "paint.setStroke", json!({ "color": {"rgb": "#1d3557"} }));
     run(&mut doc, "object.envelope.makeWithWarp", json!({ "style": style, "bend": bend }));
     doc
 }

@@ -156,7 +156,7 @@ fn shadows_and_glows_keep_their_blend_modes() {
     // A red Screen glow over grey can't darken it, as Normal would.
     let glow = Effect {
         id: "stylize.outerGlow".into(),
-        params: json!({"mode": "screen", "color": "#ff0000", "opacity": 100.0, "blur": 20.0}),
+        params: json!({"mode": "screen", "color": {"rgb": "#ff0000"}, "opacity": 100.0, "blur": 20.0}),
         visible: true,
     };
     let mut d = Document::new(200.0, 200.0);

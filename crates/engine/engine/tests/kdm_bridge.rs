@@ -140,7 +140,7 @@ fn one_command_one_transaction_reproduces_in_a_peer() {
         }),
         ("recolour", |s| {
             let b = named(doc(s), "B");
-            s.execute("paint.setFill", &json!({"color": "#00ff00", "ids": [b]})).unwrap();
+            s.execute("paint.setFill", &json!({"color": {"rgb": "#00ff00"}, "ids": [b]})).unwrap();
         }),
         ("group", |s| {
             let (a, b) = (named(doc(s), "A"), named(doc(s), "B"));
@@ -219,7 +219,7 @@ fn a_remote_edit_in_the_middle_of_a_drag_keeps_both() {
     a.pointer(&PointerEvent::new(PointerKind::Down, 150.0, 140.0), v).unwrap();
     a.pointer(&PointerEvent::new(PointerKind::Drag, 160.0, 140.0), v).unwrap();
     let bid = named(doc(&b), "B");
-    b.execute("paint.setFill", &json!({"color": "#ff0000", "ids": [bid]})).unwrap();
+    b.execute("paint.setFill", &json!({"color": {"rgb": "#ff0000"}, "ids": [bid]})).unwrap();
     send(&mut b, &mut a);
     assert_eq!(fill_of(doc(&a), "B"), fill_of(doc(&b), "B"), "the remote recolour shows during the drag");
     a.pointer(&PointerEvent::new(PointerKind::Drag, 170.0, 140.0), v).unwrap();
@@ -239,7 +239,7 @@ fn undo_after_a_remote_edit_keeps_it() {
     move_object(&mut a, aid, 50.0, 0.0);
     send(&mut a, &mut b);
     let bid = named(doc(&b), "B");
-    b.execute("paint.setFill", &json!({"color": "#0000ff", "ids": [bid]})).unwrap();
+    b.execute("paint.setFill", &json!({"color": {"rgb": "#0000ff"}, "ids": [bid]})).unwrap();
     sync(&mut a, &mut b);
     let x = x_of(doc(&a), "A");
     a.execute("edit.undo", &json!({})).unwrap();
@@ -693,7 +693,9 @@ fn random_command(s: &mut Session, rng: &mut Rng) -> String {
             let _ = s.execute("select.set", &json!({"ids": pick(rng).into_iter().collect::<Vec<_>>()}));
             ("object.move", json!({"dx": rng.below(30) as i64 - 15, "dy": 3}))
         }
-        4 | 5 => ("paint.setFill", json!({"color": format!("#{:06x}", rng.next() & 0xff_ffff), "ids": pick(rng).into_iter().collect::<Vec<_>>()})),
+        4 | 5 => {
+            ("paint.setFill", json!({"color": {"rgb": format!("#{:06x}", rng.next() & 0xff_ffff)}, "ids": pick(rng).into_iter().collect::<Vec<_>>()}))
+        }
         6 => {
             let ids: Vec<u64> = [pick(rng), pick(rng)].into_iter().flatten().collect();
             let _ = s.execute("select.set", &json!({"ids": ids}));

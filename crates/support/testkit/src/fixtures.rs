@@ -145,7 +145,7 @@ pub fn rich_session() -> Session {
     exec(&mut s, "object.compoundPath.make", json!({}));
     let clip = ellipse(&mut s, 30.0, 150.0, 80.0, 80.0);
     let inner = rect(&mut s, 10.0, 170.0, 140.0, 30.0);
-    exec(&mut s, "paint.setFill", json!({"color": "#22aa44"}));
+    exec(&mut s, "paint.setFill", json!({"color": {"rgb": "#22aa44"}}));
     select(&mut s, &[inner, clip]);
     exec(&mut s, "object.clippingMask.make", json!({}));
     // Type with an inline graphic: a symbol (a small circle, drawn here) set in a line of text.

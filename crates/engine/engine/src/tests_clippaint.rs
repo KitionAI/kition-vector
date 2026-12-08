@@ -10,7 +10,7 @@ use super::*;
 
 fn rect(s: &mut Session, x: f64, w: f64, fill: &str) -> NodeId {
     let id = NodeId(s.execute("shape.rectangle", &json!({"x": x, "y": 50, "width": w, "height": 100})).unwrap()["id"].as_u64().unwrap());
-    s.execute("paint.setFill", &json!({"color": fill, "ids": [id.0]})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": fill}, "ids": [id.0]})).unwrap();
     id
 }
 
@@ -24,8 +24,8 @@ fn painted_clip() -> (Session, NodeId, NodeId) {
     let group = NodeId(s.execute("object.clippingMask.make", &json!({})).unwrap()["id"].as_u64().unwrap());
     let n = s.doc().unwrap().doc.node(clip).unwrap().clone();
     assert!(n.clip_paint().fill.is_none() && n.clip_paint().stroke.is_none(), "Make leaves the clipping path unpainted");
-    s.execute("paint.setFill", &json!({"color": "#0000ff", "ids": [clip.0]})).unwrap();
-    s.execute("paint.setStroke", &json!({"color": "#00ff00", "ids": [clip.0]})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#0000ff"}, "ids": [clip.0]})).unwrap();
+    s.execute("paint.setStroke", &json!({"color": {"rgb": "#00ff00"}, "ids": [clip.0]})).unwrap();
     s.execute("stroke.set", &json!({"strokeWidth": 10, "ids": [clip.0]})).unwrap();
     (s, group, clip)
 }
@@ -94,7 +94,7 @@ fn type_as_a_clipping_path_paints_its_characters() {
     s.execute("object.clippingMask.make", &json!({})).unwrap();
     let paint = |s: &Session| s.doc().unwrap().doc.node(t).unwrap().clip_paint();
     assert!(paint(&s).fill.is_none() && paint(&s).stroke.is_none());
-    s.execute("paint.setFill", &json!({"color": "#0000ff", "ids": [t.0]})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#0000ff"}, "ids": [t.0]})).unwrap();
     let p = paint(&s);
     assert!(p.stroke.is_none());
     let NodeKind::Text(fill) = &p.fill.expect("the characters' fill paints").kind else { panic!("type") };

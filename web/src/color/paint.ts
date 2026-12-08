@@ -65,10 +65,10 @@ export function colorCmyk(color: EngineColor | string | null | undefined): Cmyk 
   return { c: unit(c) * 100, m: unit(m) * 100, y: unit(y) * 100, k: unit(k) * 100 }
 }
 
-/** The colour parameter a picked colour sends (`paint.setFill`'s `color`): CMYK as typed, else `#rrggbb`. */
-export function colorParam(picked: Extract<Picked, { kind: 'color' }>): string | EngineColor {
+/** The colour parameter a picked colour sends (`paint.setFill`'s `color`), a kdm.Color: CMYK as typed, else `{rgb: '#rrggbb'}`. */
+export function colorParam(picked: Extract<Picked, { kind: 'color' }>): EngineColor {
   const cmyk = picked.cmyk
-  return cmyk ? { cmyk: [cmyk.c / 100, cmyk.m / 100, cmyk.y / 100, cmyk.k / 100] } : picked.hex
+  return cmyk ? { cmyk: [cmyk.c / 100, cmyk.m / 100, cmyk.y / 100, cmyk.k / 100] } : { rgb: picked.hex }
 }
 
 /** `paint.setFill` / `paint.setStroke` parameters for a picked colour. */

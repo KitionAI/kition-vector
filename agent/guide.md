@@ -140,7 +140,8 @@ unlocked into it, or the object under it moved out, refuses them; a change elsew
 With nothing selected, a colleague's delete of an object anywhere refuses them too (the kit
 cannot tell whether it lay under the point): give them `on`, or inspect again.
 - A colour is a `kdm.Color`: `{"rgb": "#RRGGBB"}`, `{"cmyk": [c, m, y, k]}`, `{"gray": level}` or
-  `{"lab": [l, a, b]}`; commands also take the shorthand `"#RRGGBB"`. A fill or stroke reads as the
+  `{"lab": [l, a, b]}`. `paint.setFill`, `paint.setStroke` and an effect's `color` take only the
+  object: a bare `"#RRGGBB"` string is refused with how to write it. A fill or stroke reads as the
   stored paint: `{"kind": "solid", "color": {"rgb": "#FF0000"}}`, `{"kind": "none"}`, a gradient or a
   pattern.
 
@@ -175,7 +176,7 @@ result: {id: 5}}]`. Use those ids:
 ```json
 vector_run {"path": "Badge.kvector", "steps": [
   {"command": "select.set", "params": {"ids": [4]}},
-  {"command": "paint.setFill", "params": {"color": "#5645d4"}},
+  {"command": "paint.setFill", "params": {"color": {"rgb": "#5645d4"}}},
   {"command": "select.set", "params": {"ids": [5]}},
   {"command": "object.align", "params": {"horizontal": "center", "vertical": "center", "to": "artboard"}}
 ]}

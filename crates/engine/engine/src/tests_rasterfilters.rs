@@ -58,10 +58,10 @@ fn striped() -> (Session, u64) {
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 200, "height": 200})).unwrap();
     let id = s.execute("shape.rectangle", &json!({"x": 50, "y": 50, "width": 100, "height": 100})).unwrap()["id"].as_u64().unwrap();
-    s.execute("paint.setFill", &json!({"color": "#e03020", "ids": [id]})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#e03020"}, "ids": [id]})).unwrap();
     s.execute("paint.setStroke", &json!({"none": true, "ids": [id]})).unwrap();
     let stripe = s.execute("shape.rectangle", &json!({"x": 90, "y": 50, "width": 20, "height": 100})).unwrap()["id"].as_u64().unwrap();
-    s.execute("paint.setFill", &json!({"color": "#b04848", "ids": [stripe]})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#b04848"}, "ids": [stripe]})).unwrap();
     s.execute("paint.setStroke", &json!({"none": true, "ids": [stripe]})).unwrap();
     s.execute("select.set", &json!({"ids": [id, stripe]})).unwrap();
     let g = s.execute("arrange.group", &json!({})).unwrap()["id"].as_u64().unwrap();
@@ -195,7 +195,7 @@ fn ntsc_colors_draws_saturated_yellow_safer() {
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 200, "height": 200})).unwrap();
     let id = s.execute("shape.rectangle", &json!({"x": 50, "y": 50, "width": 100, "height": 100})).unwrap()["id"].as_u64().unwrap();
-    s.execute("paint.setFill", &json!({"color": "#ffff00", "ids": [id]})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#ffff00"}, "ids": [id]})).unwrap();
     s.execute("paint.setStroke", &json!({"none": true, "ids": [id]})).unwrap();
     let before = render(&s);
     s.execute("effect.apply", &json!({"effect": "video.ntscColors", "ids": [id]})).unwrap();

@@ -52,7 +52,7 @@ fn close(a: Color, b: Color) -> bool {
 fn five_colours_reduce_to_two() {
     let mut s = session();
     for c in ["#ff0000", "#e01010", "#0000ff", "#1010e0", "#ff3030"] {
-        rect(&mut s, json!(c));
+        rect(&mut s, json!({"rgb": c}));
     }
     select_all(&mut s);
     assert_eq!(run(&mut s, "recolor.colors", json!({}))["colors"].as_array().unwrap().len(), 5);
@@ -77,7 +77,7 @@ fn five_colours_reduce_to_two() {
 #[test]
 fn preserve_flags_leave_neutrals_out() {
     let mut s = session();
-    for c in [json!("#ffffff"), json!("#000000"), json!({"gray": 0.5}), json!("#ff0000")] {
+    for c in [json!({"rgb": "#ffffff"}), json!({"rgb": "#000000"}), json!({"gray": 0.5}), json!({"rgb": "#ff0000"})] {
         rect(&mut s, c);
     }
     select_all(&mut s);
@@ -115,7 +115,7 @@ fn cmyk_colours_keep_their_identity_and_model() {
     let cmyk = rect(&mut s, json!({"cmyk": [0, 1, 1, 0]}));
     let shown = Color::cmyk(0.0, 1.0, 1.0, 0.0).to_hex();
     // An RGB colour that looks the same is a different colour.
-    let rgb = rect(&mut s, json!(shown));
+    let rgb = rect(&mut s, json!({"rgb": shown}));
     select_all(&mut s);
     let listed: Vec<String> =
         run(&mut s, "recolor.colors", json!({}))["colors"].as_array().unwrap().iter().map(|c| c["key"].as_str().unwrap().to_string()).collect();
@@ -136,7 +136,7 @@ fn cmyk_colours_keep_their_identity_and_model() {
 fn lab_colours_keep_their_identity_and_model() {
     let mut s = session();
     let lab = rect(&mut s, json!({"lab": [55, 60, 40]}));
-    let rgb = rect(&mut s, json!(Color::lab(55.0, 60.0, 40.0).to_hex()));
+    let rgb = rect(&mut s, json!({"rgb": Color::lab(55.0, 60.0, 40.0).to_hex()}));
     select_all(&mut s);
     let r = run(&mut s, "recolor.reduce", json!({}));
     let rows: Vec<Vec<String>> = r["map"].as_array().unwrap().iter().map(|row| keys(&row["from"])).collect();
@@ -152,9 +152,9 @@ fn tints_of_a_global_swatch_share_its_row() {
     let mut s = session();
     let brand = Color::cmyk(0.0, 0.8, 0.9, 0.0);
     run(&mut s, "swatch.new", json!({"name": "Brand", "color": {"cmyk": [0, 0.8, 0.9, 0]}, "global": true}));
-    let full = rect(&mut s, json!("#00ff00"));
-    let tint = rect(&mut s, json!("#00ff00"));
-    let other = rect(&mut s, json!("#0000ff"));
+    let full = rect(&mut s, json!({"rgb": "#00ff00"}));
+    let tint = rect(&mut s, json!({"rgb": "#00ff00"}));
+    let other = rect(&mut s, json!({"rgb": "#0000ff"}));
     // Both linked to the swatch; the second as a 50% tint.
     run(&mut s, "paint.setFill", json!({"ids": [full.0], "swatch": "Brand"}));
     run(&mut s, "paint.setFill", json!({"ids": [tint.0], "swatch": "Brand", "tint": 0.5}));
@@ -177,8 +177,8 @@ fn tints_of_a_global_swatch_share_its_row() {
 #[test]
 fn limit_to_library_snaps_new_colours() {
     let mut s = session();
-    rect(&mut s, json!("#f01020"));
-    rect(&mut s, json!("#2040e0"));
+    rect(&mut s, json!({"rgb": "#f01020"}));
+    rect(&mut s, json!({"rgb": "#2040e0"}));
     select_all(&mut s);
     let r = run(&mut s, "recolor.reduce", json!({"limitTo": "web-safe-216"}));
     let web = |k: &Value| {
@@ -195,7 +195,7 @@ fn limit_to_library_snaps_new_colours() {
 #[test]
 fn methods_and_bad_params() {
     let mut s = session();
-    rect(&mut s, json!("#ff0000"));
+    rect(&mut s, json!({"rgb": "#ff0000"}));
     select_all(&mut s);
     assert!(s.execute("recolor.apply", &json!({"map": {"#ff0000": "#00ff00"}, "method": "nope"})).is_err());
     assert!(s.execute("recolor.apply", &json!({"map": {"#ff0000": "nonsense"}})).is_err());
@@ -262,13 +262,13 @@ fn edit_group_relinks_art_and_apply_rewrites_the_group_with_the_art() {
     run(&mut s, "swatch.newGroup", json!({"name": "Theme", "colors": ["#ff0000"]}));
     let name = s.doc().unwrap().doc.swatch_groups.iter().find(|g| g.name == "Theme").unwrap().swatches[0].name.clone();
     run(&mut s, "swatch.edit", json!({"name": name, "global": true}));
-    let linked = rect(&mut s, json!("#000000"));
+    let linked = rect(&mut s, json!({"rgb": "#000000"}));
     run(&mut s, "paint.setFill", json!({"ids": [linked.0], "swatch": name}));
     let r = run(&mut s, "swatch.editGroup", json!({"group": "Theme", "colors": ["#00ff00"]}));
     assert_eq!(r["relinked"], 1);
     assert_eq!(fill(&s, linked).to_hex(), "#00ff00", "linked art follows its swatch");
     // Recolor with a group: the art and the group change in one undo step.
-    let plain = rect(&mut s, json!("#0000ff"));
+    let plain = rect(&mut s, json!({"rgb": "#0000ff"}));
     run(&mut s, "select.set", json!({"ids": [plain.0]}));
     let undo = s.doc().unwrap().history.undo.len();
     run(&mut s, "recolor.apply", json!({"map": [{"from": ["#0000ff"], "to": "#ffff00"}], "group": "Theme"}));

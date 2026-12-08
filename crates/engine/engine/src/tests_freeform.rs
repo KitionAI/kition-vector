@@ -56,7 +56,7 @@ fn the_first_application_places_points_inside_the_shape() {
     let mut s = session();
     // An ellipse: the box's corners are outside it.
     let id = shape(&mut s, "shape.ellipse", 100.0, 100.0, 300.0, 100.0);
-    s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#ff0000"}})).unwrap();
     s.execute("paint.editGradient", &json!({"kind": "freeform"})).unwrap();
     let g = fill_gradient(&s, id);
     assert_eq!(g.gradient.kind, GradientKind::Freeform);

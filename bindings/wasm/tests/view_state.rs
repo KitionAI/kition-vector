@@ -89,7 +89,7 @@ fn toggles_are_the_sessions_and_inspect_reports_them() {
 fn outline_pixel_preview_and_the_transparency_grid_change_the_pixels() {
     let mut doc = VectorDocument::create("view.kvector", 400, 300).unwrap();
     let id = run(&mut doc, "shape.rectangle", json!({ "x": 20, "y": 20, "width": 100, "height": 80 }))["id"].clone();
-    run(&mut doc, "paint.setFill", json!({ "ids": [id], "color": "#ff0000" }));
+    run(&mut doc, "paint.setFill", json!({ "ids": [id], "color": {"rgb": "#ff0000"} }));
     run(&mut doc, "edit.deselectAll", json!({}));
     assert_eq!(pixel(&doc, 70.0, 60.0), [255, 0, 0, 255], "the fill, in Preview");
     request(&mut doc, json!({ "set": { "outline": true } }));

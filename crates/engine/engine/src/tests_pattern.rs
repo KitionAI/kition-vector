@@ -37,7 +37,7 @@ fn doc(s: &Session) -> &kition_vector_doc::Document {
 /// A red 10×10 square made into pattern "Dots" (editing finished).
 fn make_dots(s: &mut Session) -> NodeId {
     let r = rect(s, 0.0, 0.0, 10.0, 10.0);
-    s.execute("paint.setFill", &json!({"ids": [r.0], "color": "#ff0000"})).unwrap();
+    s.execute("paint.setFill", &json!({"ids": [r.0], "color": {"rgb": "#ff0000"}})).unwrap();
     s.execute("paint.setStroke", &json!({"ids": [r.0], "none": true})).unwrap();
     sel(s, &[r]);
     s.execute("object.pattern.make", &json!({"name": "Dots", "width": 20, "height": 20})).unwrap();

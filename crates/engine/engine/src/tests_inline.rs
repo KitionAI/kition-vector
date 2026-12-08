@@ -16,7 +16,7 @@ fn session() -> Session {
 /// A symbol `name` made of a circle `d` points across (drawn in code), its instance deleted.
 fn circle_symbol(s: &mut Session, name: &str, d: f64) {
     s.execute("shape.ellipse", &json!({"x": 600, "y": 500, "width": d, "height": d})).unwrap();
-    s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#ff0000"}})).unwrap();
     s.execute("paint.setStroke", &json!({"none": true})).unwrap();
     s.execute("symbol.new", &json!({"name": name})).unwrap();
     s.execute("edit.delete", &json!({})).unwrap();

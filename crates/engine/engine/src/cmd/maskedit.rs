@@ -249,7 +249,7 @@ mod tests {
         s.execute("file.new", &json!({"width": 300, "height": 300})).unwrap();
         let obj = s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 200, "height": 200})).unwrap()["id"].as_u64().unwrap();
         let m = s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 100, "height": 200})).unwrap()["id"].as_u64().unwrap();
-        s.execute("paint.setFill", &json!({"color": "#ffffff", "ids": [m]})).unwrap();
+        s.execute("paint.setFill", &json!({"color": {"rgb": "#ffffff"}, "ids": [m]})).unwrap();
         s.execute("select.set", &json!({"ids": [obj, m]})).unwrap();
         s.execute("transparency.makeOpacityMask", &json!({})).unwrap();
         let layer = s.execute("transparency.editOpacityMask", &json!({})).unwrap()["layer"].as_u64().unwrap();

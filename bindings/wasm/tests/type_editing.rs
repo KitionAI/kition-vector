@@ -161,7 +161,7 @@ fn a_colour_given_to_selected_characters_colours_only_them() {
     }
     let shown = typing(&doc);
     assert_eq!((shown["start"].as_u64(), shown["end"].as_u64()), (Some(5), Some(10)), "{shown}");
-    run(&mut doc, "paint.setFill", json!({ "color": "#e03131" }));
+    run(&mut doc, "paint.setFill", json!({ "color": {"rgb": "#e03131"} }));
     let runs = run(&mut doc, "text.getRange", json!({ "id": id }))["runs"].clone();
     let colours: Vec<(String, String)> =
         runs.as_array().unwrap().iter().map(|r| (r["text"].as_str().unwrap().to_owned(), r["style"]["fill"].to_string())).collect();
@@ -173,7 +173,7 @@ fn a_colour_given_to_selected_characters_colours_only_them() {
     assert_eq!(typing(&doc)["character"]["fill"], json!({"kind": "solid", "color": {"rgb": "#E03131"}}));
     // With the type selected but not edited, the colour is the whole object's again.
     doc.key("Escape", ToolMods::default(), 1.0).unwrap();
-    run(&mut doc, "paint.setFill", json!({ "color": "#2266ff" }));
+    run(&mut doc, "paint.setFill", json!({ "color": {"rgb": "#2266ff"} }));
     let runs = run(&mut doc, "text.getRange", json!({ "id": id }))["runs"].clone();
     let fills: Vec<String> = runs.as_array().unwrap().iter().map(|r| r["style"]["fill"].to_string()).collect();
     assert!(fills.windows(2).all(|pair| pair[0] == pair[1]), "every character takes it: {fills:?}");

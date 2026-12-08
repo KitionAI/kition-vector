@@ -32,17 +32,17 @@ fn sample_color_with_a_stop_recolours_that_stop_in_one_undo_step() {
     let mut s = session();
     let id = rect(&mut s, 10.0, 10.0, 100.0, 100.0);
     // A solid fill: no stop to recolour.
-    let err = s.execute("paint.sampleColor", &json!({"color": "#ff0000", "stop": 0})).unwrap_err();
+    let err = s.execute("paint.sampleColor", &json!({"color": {"rgb": "#ff0000"}, "stop": 0})).unwrap_err();
     assert!(err.to_string().contains("not a gradient"), "{err}");
     s.execute("paint.setFill", &json!({"gradient": {}})).unwrap();
-    s.execute("paint.sampleColor", &json!({"color": "#ff0000", "stop": 1})).unwrap();
+    s.execute("paint.sampleColor", &json!({"color": {"rgb": "#ff0000"}, "stop": 1})).unwrap();
     assert_eq!(stop_hexes(&s, id, false), ["#ffffff", "#ff0000"]);
-    assert!(s.execute("paint.sampleColor", &json!({"color": "#ff0000", "stop": 2})).unwrap_err().to_string().contains("no stop 2"));
+    assert!(s.execute("paint.sampleColor", &json!({"color": {"rgb": "#ff0000"}, "stop": 2})).unwrap_err().to_string().contains("no stop 2"));
     s.execute("edit.undo", &json!({})).unwrap();
     assert_eq!(stop_hexes(&s, id, false), ["#ffffff", "#000000"]);
     // The stroke's gradient through `stroke`, the fill left alone.
     s.execute("paint.setStroke", &json!({"gradient": {}})).unwrap();
-    s.execute("paint.sampleColor", &json!({"color": "#00ff00", "stop": 0, "stroke": true})).unwrap();
+    s.execute("paint.sampleColor", &json!({"color": {"rgb": "#00ff00"}, "stop": 0, "stroke": true})).unwrap();
     assert_eq!(
         (stop_hexes(&s, id, true), stop_hexes(&s, id, false)),
         (vec!["#00ff00".into(), "#000000".into()], vec!["#ffffff".into(), "#000000".into()])
@@ -81,7 +81,7 @@ fn the_eyedropper_places_copied_gradients_on_the_target() {
     assert!(matches!(&s.paint.fill, Paint::Gradient(g) if g.geom.is_none()));
     // The eyedropper tool's click runs the same command.
     s.execute("select.set", &json!({"ids": [dst.0]})).unwrap();
-    s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#ff0000"}})).unwrap();
     s.select_tool("eyedropper", ViewInfo::default()).unwrap();
     let ev = kition_vector_tools::PointerEvent::new(kition_vector_tools::PointerKind::Down, 50.0, 50.0);
     s.pointer(&ev, ViewInfo::default()).unwrap();
@@ -134,10 +134,10 @@ fn graphic_styles_keep_gradients_relative_to_the_bounds() {
 fn eyedropper_options_choose_what_copy_from_takes() {
     let mut s = session();
     let src = rect(&mut s, 10.0, 10.0, 100.0, 100.0);
-    s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#ff0000"}})).unwrap();
     s.execute("transparency.set", &json!({"opacity": 0.4})).unwrap();
     let dst = rect(&mut s, 200.0, 10.0, 100.0, 100.0);
-    s.execute("paint.setFill", &json!({"color": "#ffffff"})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#ffffff"}})).unwrap();
     let o = s.execute("eyedropper.setOptions", &json!({})).unwrap();
     assert_eq!((&o["sampleSize"], &o["pickUp"]["appearance"]["fill"]["color"]), (&json!(1), &json!(true)));
     let o = s.execute("eyedropper.setOptions", &json!({"pickUp": {"appearance": {"fill": false, "stroke": false}}})).unwrap();

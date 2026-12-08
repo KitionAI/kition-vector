@@ -327,7 +327,7 @@ fn effects_chain_in_order_and_skip_hidden_and_raster() {
 #[test]
 fn raster_effects_parse_and_outset() {
     let list = [
-        fx("stylize.dropShadow", json!({"x": 10, "y": -4, "blur": 6, "color": "#ff0000", "opacity": 0.5})),
+        fx("stylize.dropShadow", json!({"x": 10, "y": -4, "blur": 6, "color": {"rgb": "#ff0000"}, "opacity": 0.5})),
         fx("stylize.outerGlow", json!({})),
         fx("stylize.innerGlow", json!({"source": "center"})),
         fx("stylize.feather", json!({})),

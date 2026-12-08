@@ -22,7 +22,7 @@ fn run(s: &mut Session, id: &str, p: Value) -> Value {
 /// A red 40 × 40 pt square, copied.
 fn copy_red_square(s: &mut Session) {
     let id = run(s, "shape.rectangle", json!({"x": 10, "y": 20, "width": 40, "height": 40}))["id"].clone();
-    run(s, "paint.setFill", json!({"color": "#ff0000"}));
+    run(s, "paint.setFill", json!({"color": {"rgb": "#ff0000"}}));
     run(s, "paint.setStroke", json!({"none": true}));
     run(s, "select.set", json!({"ids": [id]}));
     run(s, "edit.copy", json!({}));

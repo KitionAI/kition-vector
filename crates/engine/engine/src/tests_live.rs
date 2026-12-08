@@ -31,7 +31,7 @@ fn sel(s: &mut Session, ids: &[NodeId]) {
 }
 
 fn fill(s: &mut Session, id: NodeId, hex: &str) {
-    s.execute("paint.setFill", &json!({"ids": [id.0], "color": hex})).unwrap();
+    s.execute("paint.setFill", &json!({"ids": [id.0], "color": {"rgb": hex}})).unwrap();
 }
 
 fn close(a: f64, b: f64) -> bool {

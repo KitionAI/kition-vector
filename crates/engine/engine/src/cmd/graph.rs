@@ -1339,7 +1339,7 @@ mod tests {
         for ty in GraphKind::ALL {
             let id = graph(&mut s, ty.id());
             let series_id = group(s.doc().unwrap().doc.node(id).unwrap(), "2024").id;
-            s.execute("paint.setFill", &json!({"ids": [series_id.0], "color": "#ff0000"})).unwrap();
+            s.execute("paint.setFill", &json!({"ids": [series_id.0], "color": {"rgb": "#ff0000"}})).unwrap();
             let spec = s.doc().unwrap().doc.node(id).unwrap().graph.as_deref().unwrap().clone();
             let restored: GraphSpec = serde_json::from_value(serde_json::to_value(&spec).unwrap()).unwrap();
             assert_eq!(spec, restored);
@@ -1362,7 +1362,7 @@ mod tests {
         s.execute("file.new", &json!({})).unwrap();
         let id = graph(&mut s, "column");
         let series_id = group(s.doc().unwrap().doc.node(id).unwrap(), "2024").id;
-        s.execute("paint.setFill", &json!({"ids": [series_id.0], "color": "#e8573f"})).unwrap();
+        s.execute("paint.setFill", &json!({"ids": [series_id.0], "color": {"rgb": "#e8573f"}})).unwrap();
         assert_eq!(
             s.doc().unwrap().doc.node(id).unwrap().graph.as_ref().unwrap().series_paints[0].fill.as_ref().and_then(Paint::color).unwrap().to_hex(),
             "#e8573f"
@@ -1386,7 +1386,7 @@ mod tests {
         s.execute("file.new", &json!({})).unwrap();
         let id = graph(&mut s, "column");
         let bar = group(s.doc().unwrap().doc.node(id).unwrap(), "2024").children().unwrap()[0].id;
-        s.execute("paint.setFill", &json!({"ids": [bar.0], "color": "#12ab34"})).unwrap();
+        s.execute("paint.setFill", &json!({"ids": [bar.0], "color": {"rgb": "#12ab34"}})).unwrap();
         s.execute("graph.setData", &json!({"rows": [[1, 2], [3, 4]]})).unwrap();
         let node = s.doc().unwrap().doc.node(id).unwrap();
         let green = kition_vector_color::Color::rgb(18.0 / 255.0, 171.0 / 255.0, 52.0 / 255.0);
@@ -1408,7 +1408,7 @@ mod tests {
         })
         .unwrap();
         let bar = group(s.doc().unwrap().doc.node(id).unwrap(), "2024").children().unwrap()[0].id;
-        s.execute("paint.setFill", &json!({"ids": [bar.0, series_id.0], "color": "#12ab34"})).unwrap();
+        s.execute("paint.setFill", &json!({"ids": [bar.0, series_id.0], "color": {"rgb": "#12ab34"}})).unwrap();
         let node = s.doc().unwrap().doc.node(id).unwrap();
         assert!(node.graph.as_ref().unwrap().series_paints.is_empty());
         assert_eq!(group(node, "2024").children().unwrap()[0].appearance.fill_paint().color().map(|c| c.to_hex()), Some("#12ab34".into()));
@@ -1420,7 +1420,7 @@ mod tests {
         s.execute("file.new", &json!({})).unwrap();
         let id = graph(&mut s, "line");
         let series_id = group(s.doc().unwrap().doc.node(id).unwrap(), "2024").id;
-        s.execute("paint.setStroke", &json!({"ids": [series_id.0], "color": "#3751c8"})).unwrap();
+        s.execute("paint.setStroke", &json!({"ids": [series_id.0], "color": {"rgb": "#3751c8"}})).unwrap();
         let blue = kition_vector_color::Color::rgb(55.0 / 255.0, 81.0 / 255.0, 200.0 / 255.0);
         assert_eq!(
             s.doc().unwrap().doc.node(id).unwrap().graph.as_ref().unwrap().series_paints[0].stroke.as_ref().and_then(Paint::color),
@@ -1444,8 +1444,8 @@ mod tests {
         let id = graph(&mut s, "column");
         let first = group(s.doc().unwrap().doc.node(id).unwrap(), "2024").id;
         let second = group(s.doc().unwrap().doc.node(id).unwrap(), "2025").id;
-        s.execute("paint.setFill", &json!({"ids": [first.0], "color": "#ff0000"})).unwrap();
-        s.execute("paint.setFill", &json!({"ids": [second.0], "color": "#008080"})).unwrap();
+        s.execute("paint.setFill", &json!({"ids": [first.0], "color": {"rgb": "#ff0000"}})).unwrap();
+        s.execute("paint.setFill", &json!({"ids": [second.0], "color": {"rgb": "#008080"}})).unwrap();
         let dir = kition_vector_testkit::temp_dir("graph-palette");
         let path = dir.join("palette.kvector");
         s.execute("file.save", &json!({"path": path})).unwrap();
@@ -1477,7 +1477,7 @@ mod tests {
         s.execute("file.new", &json!({})).unwrap();
         let id = graph(&mut s, "column");
         let series_id = group(s.doc().unwrap().doc.node(id).unwrap(), "2024").id;
-        s.execute("paint.setStroke", &json!({"ids": [series_id.0], "color": "#0000ff"})).unwrap();
+        s.execute("paint.setStroke", &json!({"ids": [series_id.0], "color": {"rgb": "#0000ff"}})).unwrap();
         s.execute("graph.setData", &json!({"rows": [[1, 2], [3, 4]]})).unwrap();
         let spec = s.doc().unwrap().doc.node(id).unwrap().graph.as_deref().unwrap().clone();
         let blue = Paint::solid(kition_vector_color::Color::rgb(0.0, 0.0, 1.0));
@@ -1489,7 +1489,7 @@ mod tests {
 
         let id = graph(&mut s, "line");
         let marker = group(s.doc().unwrap().doc.node(id).unwrap(), "2024").children().unwrap()[1].id;
-        s.execute("paint.setFill", &json!({"ids": [marker.0], "color": "#ff0000"})).unwrap();
+        s.execute("paint.setFill", &json!({"ids": [marker.0], "color": {"rgb": "#ff0000"}})).unwrap();
         s.execute("graph.setData", &json!({"rows": [[1, 2], [3, 4]]})).unwrap();
         let spec = s.doc().unwrap().doc.node(id).unwrap().graph.as_deref().unwrap().clone();
         assert!(spec.series_paints[0].stroke.is_none());
@@ -1530,7 +1530,7 @@ mod tests {
             assert!(n.children().unwrap().iter().any(|c| c.name.as_deref() == Some("Axes") && c.series_index.is_none()));
             legend.id
         };
-        s.execute("paint.setFill", &json!({"ids": [legend_id.0], "color": "#ff0000"})).unwrap();
+        s.execute("paint.setFill", &json!({"ids": [legend_id.0], "color": {"rgb": "#ff0000"}})).unwrap();
         s.execute("graph.setData", &json!({"csv": csv})).unwrap();
         let n = s.doc().unwrap().doc.node(id).unwrap();
         assert_eq!(n.graph.as_ref().unwrap().series_paints[0].fill.as_ref().and_then(Paint::color).unwrap().to_hex(), "#ff0000");
@@ -1546,7 +1546,7 @@ mod tests {
         assert!(n.children().unwrap().iter().any(|c| c.name.as_deref() == Some("Keep")));
         assert!(n.children().unwrap().iter().all(|c| c.name.as_deref() != Some("Drop")));
         let keep = group(n, "Keep").id;
-        s.execute("paint.setFill", &json!({"ids": [keep.0], "color": "#00ff00"})).unwrap();
+        s.execute("paint.setFill", &json!({"ids": [keep.0], "color": {"rgb": "#00ff00"}})).unwrap();
         s.execute("graph.setData", &json!({"id": id.0, "rows": [[8, 0], [1, 0]]})).unwrap();
         let n = s.doc().unwrap().doc.node(id).unwrap();
         assert_eq!(group(n, "Keep").series_index, Some(0));

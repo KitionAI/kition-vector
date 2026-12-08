@@ -200,7 +200,7 @@ async fn applies_after(
 }
 
 fn fill(id: u64, color: &str) -> (&'static str, Value) {
-    ("paint.setFill", json!({"ids": [id], "color": color}))
+    ("paint.setFill", json!({"ids": [id], "color": {"rgb": color}}))
 }
 
 // ---- Wrong writes: a read that was not held ----
@@ -360,7 +360,7 @@ async fn a_step_on_what_an_earlier_write_selected_rests_on_it() {
         "fill of the group the run made after a member's fill",
         |n| vec![fill(n["R2"], "#00ff00")],
         |n| vec![fill(n["R5"], "#00ff00")],
-        |n| json!([{"command": "arrange.group", "on": [n["R2"], n["R3"]], "params": {}}, {"command": "paint.setFill", "params": {"color": "#ff0000"}}]),
+        |n| json!([{"command": "arrange.group", "on": [n["R2"], n["R3"]], "params": {}}, {"command": "paint.setFill", "params": {"color": {"rgb": "#ff0000"}}}]),
     )
     .await;
 }
@@ -399,7 +399,7 @@ async fn m1_a_restack_does_not_rest_on_its_objects_paint() {
 async fn m5_a_group_rests_on_where_its_objects_are_and_merges_their_edits() {
     for (what, theirs) in [
         ("rename", ("object.setProps", json!({"name": "Theirs"}))),
-        ("fill", ("paint.setFill", json!({"color": "#00aa00"}))),
+        ("fill", ("paint.setFill", json!({"color": {"rgb": "#00aa00"}}))),
         ("move", ("object.move", json!({"dx": 7, "dy": 3}))),
     ] {
         let f = Fixture::new();
@@ -468,7 +468,7 @@ async fn m4_a_fill_does_not_rest_on_the_graphic_style_link() {
     applies_after(
         "fill after another broke the object's style link",
         |n| vec![("graphicStyle.breakLink", json!({"ids": [n["R4"]]}))],
-        |n| json!({"command": "paint.setFill", "params": {"ids": [n["R4"]], "color": "#ff0000"}}),
+        |n| json!({"command": "paint.setFill", "params": {"ids": [n["R4"]], "color": {"rgb": "#ff0000"}}}),
     )
     .await;
 }

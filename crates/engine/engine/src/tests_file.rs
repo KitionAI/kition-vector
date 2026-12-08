@@ -15,7 +15,7 @@ fn batch_is_one_undo_step() {
         .execute(
             "command.batch",
             &json!({"label": "Logo", "commands": [
-                {"command": "paint.setFill", "params": {"color": "#ff0000"}},
+                {"command": "paint.setFill", "params": {"color": {"rgb": "#ff0000"}}},
                 {"command": "shape.rectangle", "params": {"x": 0, "y": 0, "width": 50, "height": 50}},
                 {"command": "shape.ellipse", "params": {"x": 60, "y": 0, "width": 50, "height": 50}},
             ]}),
@@ -132,7 +132,7 @@ fn export_for_screens_writes_every_combination() {
 #[test]
 fn recolor_maps_fills_strokes_gradients() {
     let mut s = session();
-    s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#ff0000"}})).unwrap();
     let a = s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 10, "height": 10})).unwrap()["id"].as_u64().unwrap();
     s.execute(
         "paint.setFill",

@@ -22,7 +22,7 @@ fn rect(s: &mut Session, x: f64, w: f64) -> NodeId {
 fn editing_mask(s: &mut Session) -> NodeId {
     let obj = rect(s, 0.0, 200.0);
     let m = rect(s, 0.0, 100.0);
-    s.execute("paint.setFill", &json!({"color": "#ffffff", "ids": [m.0]})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#ffffff"}, "ids": [m.0]})).unwrap();
     s.execute("select.set", &json!({"ids": [obj.0, m.0]})).unwrap();
     s.execute("transparency.makeOpacityMask", &json!({})).unwrap();
     s.execute("transparency.editOpacityMask", &json!({})).unwrap();
@@ -102,7 +102,7 @@ fn one_object_gets_an_empty_mask_drawn_in_editing_mode() {
         |s: &Session| kition_vector_render::Renderer::new().render(doc(s), 300, 300, kition_vector_geom::Affine::IDENTITY, &Default::default());
     assert_eq!(render(&s).pixel(50, 100)[3], 0);
     let m = s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 100, "height": 200})).unwrap()["id"].as_u64().unwrap();
-    s.execute("paint.setFill", &json!({"color": "#ffffff", "ids": [m]})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#ffffff"}, "ids": [m]})).unwrap();
     let img = render(&s);
     assert!(img.pixel(50, 100)[3] > 200);
     assert_eq!(img.pixel(150, 100)[3], 0);

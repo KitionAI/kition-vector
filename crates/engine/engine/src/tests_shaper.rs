@@ -11,7 +11,7 @@ fn session() -> Session {
     s
 }
 fn rectangle(s: &mut Session, x: f64, fill: &str) -> NodeId {
-    s.execute("paint.setFill", &json!({"color": fill, "ids": []})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": fill}, "ids": []})).unwrap();
     let id = s.execute("shape.rectangle", &json!({"x":x,"y":0,"width":100,"height":100})).unwrap()["id"].as_u64().unwrap();
     NodeId(id)
 }
@@ -108,7 +108,7 @@ fn shaper_exiting_scribble_erases_only_touched_fill_and_boundary_strokes() {
 #[test]
 fn shaper_erases_only_protruding_stroke_pieces_keeps_fill_and_original_line() {
     let mut s = session();
-    s.execute("paint.setFill", &json!({"color":"#ffff00"})).unwrap();
+    s.execute("paint.setFill", &json!({"color":{"rgb": "#ffff00"}})).unwrap();
     let circle = NodeId(s.execute("shape.ellipse", &json!({"x":100,"y":100,"width":100,"height":100})).unwrap()["id"].as_u64().unwrap());
     let line = NodeId(s.execute("shape.line", &json!({"x1":50,"y1":150,"x2":250,"y2":150})).unwrap()["id"].as_u64().unwrap());
     let original_line = node(&s, line).clone();
@@ -155,7 +155,7 @@ fn shaper_face_paint_survives_source_edits_and_expand_discards_only_sources() {
     rectangle(&mut s, 50.0, "#0000ff");
     let g = scribble(&mut s, &[[25.0, 20.0], [75.0, 35.0], [30.0, 50.0], [125.0, 65.0]]);
     s.execute("shaper.select", &json!({"point":[75,50]})).unwrap();
-    s.execute("paint.setFill", &json!({"color":"#00ff00"})).unwrap();
+    s.execute("paint.setFill", &json!({"color":{"rgb": "#00ff00"}})).unwrap();
     s.execute("object.move", &json!({"ids":[a.0],"dx":5,"dy":0})).unwrap();
     assert_eq!(fill(&s, g, 75.0, 50.0).as_deref(), Some("#00ff00"));
     s.execute("shaper.expand", &json!({"id":g.0})).unwrap();
@@ -216,7 +216,7 @@ fn shaper_rejects_oversized_or_invalid_gestures_without_changing_art() {
 fn shaper_tool_trims_both_diagonal_ends_and_only_construction_can_pick_them() {
     use kition_vector_doc::hit::{HitOptions, hit_test};
     let mut s = session();
-    s.execute("paint.setFill", &json!({"color":"#ffff00"})).unwrap();
+    s.execute("paint.setFill", &json!({"color":{"rgb": "#ffff00"}})).unwrap();
     s.execute("shape.ellipse", &json!({"x":100,"y":100,"width":100,"height":100})).unwrap();
     let rotate = |x: f64, y: f64| {
         let (x, y) = (x - 150.0, y - 150.0);
@@ -267,7 +267,7 @@ fn shaper_three_circles_erase_a_visible_fill_and_keep_the_complete_shared_curve(
         let mut s = session();
         let mut originals = vec![];
         for (x, y, fill) in [(100.0, 20.0, "#ff0000"), (20.0, 130.0, "#ffffff"), (170.0, 130.0, "#ffff00")] {
-            s.execute("paint.setFill", &json!({"color":fill,"ids":[]})).unwrap();
+            s.execute("paint.setFill", &json!({"color":{"rgb":fill},"ids":[]})).unwrap();
             let id = NodeId(s.execute("shape.ellipse", &json!({"x":x,"y":y,"width":200,"height":200})).unwrap()["id"].as_u64().unwrap());
             originals.push(node(&s, id).clone());
         }
@@ -311,7 +311,7 @@ fn shaper_three_circles_erase_a_visible_fill_and_keep_the_complete_shared_curve(
 #[test]
 fn shaper_visible_dividing_stroke_keeps_fill_erasure_on_one_side() {
     let mut s = session();
-    s.execute("paint.setFill", &json!({"color":"#ffff00","ids":[]})).unwrap();
+    s.execute("paint.setFill", &json!({"color":{"rgb": "#ffff00"},"ids":[]})).unwrap();
     s.execute("shape.ellipse", &json!({"x":100,"y":100,"width":100,"height":100})).unwrap();
     s.execute("shape.line", &json!({"x1":100,"y1":150,"x2":200,"y2":150})).unwrap();
     let g = scribble(&mut s, &[[140.0, 125.0], [160.0, 135.0], [140.0, 140.0], [160.0, 145.0]]);
@@ -325,7 +325,7 @@ fn shaper_joined_outline_keeps_its_stroke_paint_after_source_edits() {
     let mut s = session();
     let mut ids = vec![];
     for (x, color) in [(0, "#ff0000"), (50, "#ffff00")] {
-        s.execute("paint.setFill", &json!({"color":color,"ids":[]})).unwrap();
+        s.execute("paint.setFill", &json!({"color":{"rgb":color},"ids":[]})).unwrap();
         ids.push(NodeId(s.execute("shape.ellipse", &json!({"x":x,"y":0,"width":100,"height":100})).unwrap()["id"].as_u64().unwrap()));
     }
     let g = scribble(&mut s, &[[20.0, 40.0], [70.0, 45.0], [30.0, 50.0], [125.0, 55.0], [75.0, 60.0], [125.0, 65.0]]);
@@ -334,7 +334,7 @@ fn shaper_joined_outline_keeps_its_stroke_paint_after_source_edits() {
     assert_eq!(outlines.len(), 1);
     assert!(outlines[0].path_data().unwrap().subpaths[0].closed);
     let outline = outlines[0].id;
-    s.execute("paint.setStroke", &json!({"color":"#00ff00","ids":[outline.0]})).unwrap();
+    s.execute("paint.setStroke", &json!({"color":{"rgb": "#00ff00"},"ids":[outline.0]})).unwrap();
     s.execute("object.move", &json!({"ids":[ids[0].0],"dx":10,"dy":0})).unwrap();
     let outlines: Vec<_> =
         node(&s, g).children().unwrap().iter().filter(|n| n.name.as_deref().is_some_and(|s| s.starts_with(STROKE_PREFIX))).collect();

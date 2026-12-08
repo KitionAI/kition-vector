@@ -171,6 +171,7 @@ fn apply_once(s: &mut Session, p: &Value) -> Result<Value> {
     if !params.is_null() && !params.is_object() {
         return Err(bad(C, "`params` must be an object"));
     }
+    effects::check_params(&params).map_err(|e| bad(C, e))?;
     // Crop Marks take their style from the preferences when applied.
     if id == effects::CROP_MARKS && params.get("style").is_none() {
         params["style"] = json!(s.crop_mark_style().id());
@@ -314,6 +315,7 @@ fn set_params(s: &mut Session, p: &Value) -> Result<Value> {
     if !params.is_null() && !params.is_object() {
         return Err(bad(C, "`params` must be an object"));
     }
+    effects::check_params(&params).map_err(|e| bad(C, e))?;
     let visible = p.get("hidden").and_then(Value::as_bool).map(|h| !h);
     let item = item_target(s, p, C)?;
     for id in appearance_targets(s, p)? {
@@ -341,7 +343,6 @@ fn set_params(s: &mut Session, p: &Value) -> Result<Value> {
                     m.insert(k.clone(), v.clone());
                 }
             }
-            effects::store_params(cur);
         }
         if let Some(v) = visible {
             e.visible = v;

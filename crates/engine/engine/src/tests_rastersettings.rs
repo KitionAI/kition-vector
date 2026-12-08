@@ -21,7 +21,7 @@ fn id(v: &Value) -> NodeId {
 /// A red rectangle with a drop shadow.
 fn shadowed(s: &mut Session) -> NodeId {
     let r = id(&s.execute("shape.rectangle", &json!({"x": 50, "y": 50, "width": 100, "height": 100})).unwrap());
-    s.execute("paint.setFill", &json!({"color": "#ff0000", "ids": [r.0]})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#ff0000"}, "ids": [r.0]})).unwrap();
     s.execute("effect.apply", &json!({"effect": "stylize.dropShadow", "ids": [r.0]})).unwrap();
     r
 }
@@ -146,7 +146,7 @@ fn rasterize_takes_the_document_settings_as_defaults() {
     let mut s = session();
     s.execute(C, &json!({"background": "white", "colorMode": "grayscale", "addAround": 10})).unwrap();
     let r = id(&s.execute("shape.rectangle", &json!({"x": 50, "y": 50, "width": 40, "height": 40})).unwrap());
-    s.execute("paint.setFill", &json!({"color": "#ff0000", "ids": [r.0]})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#ff0000"}, "ids": [r.0]})).unwrap();
     s.execute("paint.setStroke", &json!({"none": true, "ids": [r.0]})).unwrap();
     s.execute("select.set", &json!({"ids": [r.0]})).unwrap();
     let out = s.execute("object.rasterize", &json!({"ppi": 96})).unwrap();

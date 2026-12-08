@@ -46,14 +46,14 @@ fn thumbnails_show_the_pages() {
     let second = s.doc().unwrap().doc.artboards[1].rect;
     // A red first page, a green second one.
     s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 200, "height": 100})).unwrap();
-    s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#ff0000"}})).unwrap();
     s.execute("shape.rectangle", &json!({"x": second.x0, "y": second.y0, "width": 200, "height": 100})).unwrap();
-    s.execute("paint.setFill", &json!({"color": "#00ff00"})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#00ff00"}})).unwrap();
     // A non-printing layer covering the first page in blue.
     let notes = s.execute("layer.new", &json!({})).unwrap()["id"].clone();
     s.execute("layer.setProps", &json!({"id": notes, "printable": false})).unwrap();
     s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 100, "height": 100})).unwrap();
-    s.execute("paint.setFill", &json!({"color": "#0000ff"})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#0000ff"}})).unwrap();
 
     let (pdf, warnings) = export(&mut s, json!({"thumbnails": true}));
     assert_eq!(warnings, Vec::<Value>::new());

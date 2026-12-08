@@ -27,8 +27,8 @@ export function AppearanceSection({ info }: { info: VectorInfo }) {
   return (
     <PanelSection title={p('Appearance')} testId="vector-appearance">
       <div className="vector-fields">
-        <PaintField label={t('fill')} view={fill} onPick={() => picker('fill', proxies?.fill)} onHex={(color) => void run('paint.setFill', { color })} testId="vector-fill" />
-        <PaintField label={t('stroke')} view={stroke} onPick={() => picker('stroke', proxies?.stroke)} onHex={(color) => void run('paint.setStroke', { color })} testId="vector-stroke" />
+        <PaintField label={t('fill')} view={fill} onPick={() => picker('fill', proxies?.fill)} onHex={(color) => void run('paint.setFill', { color: { rgb: color } })} testId="vector-fill" />
+        <PaintField label={t('stroke')} view={stroke} onPick={() => picker('stroke', proxies?.stroke)} onHex={(color) => void run('paint.setStroke', { color: { rgb: color } })} testId="vector-stroke" />
         {some ? (
           <>
             <PanelNumber

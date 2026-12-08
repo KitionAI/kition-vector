@@ -139,7 +139,7 @@ fn editing_a_global_swatch_recolours_linked_art_in_one_step() {
     run(&mut s, "swatch.new", json!({"name": "Brand", "color": "#2a6fb0", "global": true}));
     let (a, b) = (rect(&mut s), rect(&mut s));
     run(&mut s, "paint.setFill", json!({"ids": [a.0], "swatch": "Brand"}));
-    run(&mut s, "paint.setFill", json!({"ids": [b.0], "color": "#2a6fb0"}));
+    run(&mut s, "paint.setFill", json!({"ids": [b.0], "color": {"rgb": "#2a6fb0"}}));
     let t = NodeId(run(&mut s, "text.add", json!({"x": 10, "y": 50, "text": "Hi"}))["id"].as_u64().unwrap());
     run(&mut s, "paint.setFill", json!({"ids": [t.0], "swatch": "Brand"}));
     run(&mut s, "select.set", json!({"ids": []}));
@@ -274,8 +274,8 @@ fn new_swatches_go_into_groups_convert_modes_and_can_be_spot() {
 fn art(s: &mut Session) -> (NodeId, NodeId) {
     run(s, "swatch.new", json!({"name": "Brand", "color": "#2a6fb0", "global": true}));
     let (a, b) = (rect(s), rect(s));
-    run(s, "paint.setFill", json!({"ids": [a.0, b.0], "color": "#ff0000"}));
-    run(s, "paint.setStroke", json!({"ids": [a.0], "color": "#00ff00"}));
+    run(s, "paint.setFill", json!({"ids": [a.0, b.0], "color": {"rgb": "#ff0000"}}));
+    run(s, "paint.setStroke", json!({"ids": [a.0], "color": {"rgb": "#00ff00"}}));
     run(s, "paint.setStroke", json!({"ids": [b.0], "swatch": "Brand"}));
     run(s, "select.set", json!({"ids": [a.0, b.0]}));
     (a, b)
@@ -347,7 +347,7 @@ fn group_names_are_never_blank_and_never_shared_with_their_swatches() {
 fn a_group_from_a_mesh_holds_its_point_colours() {
     let mut s = session();
     let a = rect(&mut s);
-    run(&mut s, "paint.setFill", json!({"ids": [a.0], "color": "#ff0000"}));
+    run(&mut s, "paint.setFill", json!({"ids": [a.0], "color": {"rgb": "#ff0000"}}));
     run(&mut s, "select.set", json!({"ids": [a.0]}));
     run(&mut s, "object.mesh.add", json!({"rows": 2, "cols": 2, "appearance": "center", "highlight": 1}));
     let r = run(&mut s, "swatch.newGroup", json!({"fromArtwork": true}));

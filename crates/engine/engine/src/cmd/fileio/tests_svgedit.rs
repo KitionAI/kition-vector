@@ -32,7 +32,7 @@ pub(super) fn rich() -> Session {
         s.execute("symbol.place", &json!({"name": "Mark", "x": x, "y": y})).unwrap();
     }
     let dot = rect(&mut s, 0.0, 150.0);
-    s.execute("paint.setFill", &json!({"ids": [dot], "color": "#ff0000"})).unwrap();
+    s.execute("paint.setFill", &json!({"ids": [dot], "color": {"rgb": "#ff0000"}})).unwrap();
     select(&mut s, &[dot]);
     s.execute("object.pattern.make", &json!({"name": "Dots", "width": 30, "height": 30})).unwrap();
     s.execute("object.pattern.done", &json!({})).unwrap();

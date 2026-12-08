@@ -18,7 +18,7 @@ fn session() -> (Session, [u64; 3]) {
     for (i, (x, color)) in [(10, "#00ffff"), (40, "#ffff00"), (120, "#ff00ff")].into_iter().enumerate() {
         let r = s.execute("shape.rectangle", &json!({"x": x, "y": 10, "width": 50, "height": 50})).unwrap();
         ids[i] = r["id"].as_u64().unwrap();
-        s.execute("paint.setFill", &json!({"ids": [ids[i]], "color": color})).unwrap();
+        s.execute("paint.setFill", &json!({"ids": [ids[i]], "color": {"rgb": color}})).unwrap();
         s.execute("paint.setStroke", &json!({"ids": [ids[i]], "none": true})).unwrap();
     }
     s.execute("object.setOverprint", &json!({"ids": [ids[1]], "fill": true})).unwrap();

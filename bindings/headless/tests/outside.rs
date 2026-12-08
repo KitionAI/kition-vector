@@ -184,7 +184,7 @@ fn rename(id: u64, name: &str) -> Value {
 }
 
 fn fill(id: u64, color: &str) -> Value {
-    json!({"command":"paint.setFill","params":{"ids":[id],"color":color}})
+    json!({"command":"paint.setFill","params":{"ids":[id],"color":{"rgb":color}}})
 }
 
 fn name_on_disk(file: &Path, id: u64) -> Value {
@@ -228,7 +228,7 @@ async fn s2_the_same_field_is_refused_and_another_field_applies() {
     assert_eq!(name_on_disk(&f.file(), mine), "Theirs", "{ran}");
     // The colleague's fill, then the agent's fill with the older basis: refused.
     let (_, basis) = f.inspect().await;
-    f.colleague(&[("paint.setFill", json!({"ids":[mine],"color":"#0000ff"}))]);
+    f.colleague(&[("paint.setFill", json!({"ids":[mine],"color":{"rgb": "#0000ff"}}))]);
     let refused = f.refused("run", json!({"basis": basis, "steps": [fill(mine, "#ff0000")]})).await;
     assert_conflict(&refused, mine, "changed");
     f.shutdown().await;
@@ -587,7 +587,7 @@ async fn s17_a_knife_by_stroke_follows_what_is_under_it() {
             "another moved in" => ("object.move", json!({"dx":-115,"dy":0})),
             "the cut one moved out" => ("object.move", json!({"dx":0,"dy":200})),
             "another moved elsewhere" => ("object.move", json!({"dx":0,"dy":300})),
-            "another recoloured" => ("paint.setFill", json!({"ids":[id],"color":"#00ff00"})),
+            "another recoloured" => ("paint.setFill", json!({"ids":[id],"color":{"rgb": "#00ff00"}})),
             "a new one elsewhere" => ("shape.rectangle", json!({"x":600,"y":500,"width":10,"height":10})),
             _ => ("edit.delete", json!({"ids":[id]})),
         };
@@ -831,7 +831,7 @@ async fn s11_the_mixed_table() {
             let id = names[&on];
             let step: (&str, Value) = match change {
                 Change::Rename => ("object.setProps", json!({"ids":[id],"name":"Theirs"})),
-                Change::Fill => ("paint.setFill", json!({"ids":[id],"color":"#00aa00"})),
+                Change::Fill => ("paint.setFill", json!({"ids":[id],"color":{"rgb": "#00aa00"}})),
                 Change::Move => ("object.setFrame", json!({"ids":[id],"frame":{"x":500,"y":500}})),
                 Change::Delete => ("edit.delete", json!({"ids":[id]})),
                 Change::Create => ("shape.rectangle", json!({"x":600,"y":400,"width":10,"height":10})),

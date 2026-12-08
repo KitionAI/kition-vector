@@ -98,7 +98,7 @@ fn star(s: &mut Session) -> NodeId {
         })
         .collect();
     let id = NodeId(run(s, "path.add", json!({"anchors": anchors, "closed": true}))["id"].as_u64().unwrap());
-    run(s, "paint.setFill", json!({"ids": [id.0], "color": "#ff0000"}));
+    run(s, "paint.setFill", json!({"ids": [id.0], "color": {"rgb": "#ff0000"}}));
     run(s, "paint.setStroke", json!({"ids": [id.0], "none": true}));
     id
 }

@@ -33,7 +33,7 @@ fn the_whole_session_comes_back_after_an_agents_steps() {
     // The agent changes what its later steps read: the current layer, the tool, the new-art paint.
     doc.execute("layer.setCurrent", json!({"id": doc.inspect().unwrap()["layers"][1]["id"]})).unwrap();
     doc.execute("edit.deselectAll", json!({})).unwrap();
-    doc.execute("paint.setFill", json!({"color":"#ff0000"})).unwrap();
+    doc.execute("paint.setFill", json!({"color":{"rgb": "#ff0000"}})).unwrap();
     assert_ne!(doc.editor_state(), saved);
     doc.restore_editor_state(&saved).unwrap();
     assert_eq!(doc.editor_state(), saved);

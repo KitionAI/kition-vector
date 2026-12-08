@@ -19,7 +19,7 @@ fn run(s: &mut Session, id: &str, p: Value) -> Value {
 /// An unstroked rectangle filled with `color`.
 fn rect(s: &mut Session, x: f64, y: f64, w: f64, h: f64, color: &str) -> u64 {
     let id = run(s, "shape.rectangle", json!({"x": x, "y": y, "width": w, "height": h}))["id"].as_u64().unwrap();
-    run(s, "paint.setFill", json!({"color": color, "ids": [id]}));
+    run(s, "paint.setFill", json!({"color": {"rgb": color}, "ids": [id]}));
     run(s, "paint.setStroke", json!({"none": true, "ids": [id]}));
     id
 }
@@ -40,7 +40,7 @@ fn type_under_a_transparent_rectangle_counts_as_affected() {
     run(&mut s, "transparency.set", json!({"ids": [top], "opacity": 0.5}));
     // Apart from them: an opaque stroked square nothing overlaps.
     let alone = rect(&mut s, 220.0, 220.0, 40.0, 40.0, "#20a040");
-    run(&mut s, "paint.setStroke", json!({"color": "#000000", "ids": [alone]}));
+    run(&mut s, "paint.setStroke", json!({"color": {"rgb": "#000000"}, "ids": [alone]}));
     let before = s.doc().unwrap().doc.clone();
     let undo = s.doc().unwrap().history.undo.len();
     let v = preview(&mut s, json!({"highlight": "allAffected"}));

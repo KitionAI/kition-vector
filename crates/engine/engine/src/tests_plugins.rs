@@ -34,7 +34,7 @@ fn session() -> Session {
 /// A 10 × 10 rectangle at `x` filled with `fill` and no stroke.
 fn rect(s: &mut Session, x: f64, fill: &str) -> NodeId {
     let id = NodeId(run(s, "shape.rectangle", json!({"x": x, "y": 10, "width": 10, "height": 10}))["id"].as_u64().unwrap());
-    run(s, "paint.setFill", json!({"ids": [id.0], "color": fill}));
+    run(s, "paint.setFill", json!({"ids": [id.0], "color": {"rgb": fill}}));
     run(s, "paint.setStroke", json!({"ids": [id.0], "none": true}));
     id
 }

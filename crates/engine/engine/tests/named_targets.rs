@@ -112,15 +112,15 @@ fn sample_color_into_a_stop_recolours_each_targets_own_gradient() {
     set_gradient(&mut s, r, &["#ff0000", "#00ff00", "#0000ff"]);
     set_gradient(&mut s, e, &["#000000", "#ffffff"]);
     select(&mut s, &[r]);
-    s.execute("paint.sampleColor", &json!({"color": "#ffff00", "stop": 1, "stroke": false, "ids": [e.0]})).unwrap();
+    s.execute("paint.sampleColor", &json!({"color": {"rgb": "#ffff00"}, "stop": 1, "stroke": false, "ids": [e.0]})).unwrap();
     assert_eq!(stop_colors(&s, e), ["#000000", "#ffff00"], "E keeps its own stops");
     assert_eq!(stop_colors(&s, r), ["#ff0000", "#00ff00", "#0000ff"], "R, selected but not named, is untouched");
     // Two targets with different gradients each keep theirs.
-    s.execute("paint.sampleColor", &json!({"color": "#00ffff", "stop": 0, "stroke": false, "ids": [r.0, e.0]})).unwrap();
+    s.execute("paint.sampleColor", &json!({"color": {"rgb": "#00ffff"}, "stop": 0, "stroke": false, "ids": [r.0, e.0]})).unwrap();
     assert_eq!(stop_colors(&s, r), ["#00ffff", "#00ff00", "#0000ff"]);
     assert_eq!(stop_colors(&s, e), ["#00ffff", "#ffff00"]);
     // A stop a target hasn't fails and changes nothing.
-    assert!(s.execute("paint.sampleColor", &json!({"color": "#123456", "stop": 2, "stroke": false, "ids": [r.0, e.0]})).is_err());
+    assert!(s.execute("paint.sampleColor", &json!({"color": {"rgb": "#123456"}, "stop": 2, "stroke": false, "ids": [r.0, e.0]})).is_err());
     assert_eq!(stop_colors(&s, r), ["#00ffff", "#00ff00", "#0000ff"]);
 }
 
@@ -137,11 +137,11 @@ fn sample_color_uses_id_and_refuses_what_it_does_not_take() {
     let r = rect(&mut s, 0.0, 0.0, 50.0, 50.0);
     let e = rect(&mut s, 100.0, 0.0, 50.0, 50.0);
     select(&mut s, &[r]);
-    s.execute("paint.sampleColor", &json!({"color": "#ff0000", "stroke": false, "id": e.0})).unwrap();
+    s.execute("paint.sampleColor", &json!({"color": {"rgb": "#ff0000"}, "stroke": false, "id": e.0})).unwrap();
     assert_eq!(fill_hex(&s, e), Some("#ff0000".into()), "`id` names E");
     assert_ne!(fill_hex(&s, r), Some("#ff0000".into()), "R is not named");
     // A parameter the command does not take is refused, not dropped.
-    assert!(s.execute("paint.sampleColor", &json!({"color": "#00ff00", "stroke": false, "ids": [e.0], "swatch": "Nope"})).is_err());
+    assert!(s.execute("paint.sampleColor", &json!({"color": {"rgb": "#00ff00"}, "stroke": false, "ids": [e.0], "swatch": "Nope"})).is_err());
     assert_eq!(fill_hex(&s, e), Some("#ff0000".into()));
 }
 

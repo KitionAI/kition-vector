@@ -171,10 +171,10 @@ fn art() -> Session {
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 60, "height": 40})).unwrap();
     s.execute("paint.setStroke", &json!({"none": true})).unwrap();
-    s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#ff0000"}})).unwrap();
     s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 30, "height": 40})).unwrap();
     s.execute("edit.deselectAll", &json!({})).unwrap();
-    s.execute("paint.setFill", &json!({"color": "#0000ff"})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#0000ff"}})).unwrap();
     s.execute("shape.rectangle", &json!({"x": 40, "y": 0, "width": 20, "height": 40})).unwrap();
     s.execute("transparency.set", &json!({"opacity": 0.5})).unwrap();
     s

@@ -89,7 +89,7 @@ fn transfer_moves_or_copies_the_appearance() {
     let a = rect(&mut s, 20.0);
     let b = rect(&mut s, 100.0);
     run(&mut s, "select.set", json!({"ids": [a.0]}));
-    run(&mut s, "paint.setFill", json!({"color": "#ff0000"}));
+    run(&mut s, "paint.setFill", json!({"color": {"rgb": "#ff0000"}}));
     run(&mut s, "appearance.addFill", json!({}));
     run(&mut s, "effect.apply", json!({"effect": "distort.twist"}));
     run(&mut s, "transparency.set", json!({"opacity": 0.3, "blend": "screen"}));

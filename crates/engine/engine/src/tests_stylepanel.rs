@@ -32,8 +32,8 @@ fn names(s: &Session) -> Vec<String> {
 /// with `opacity` and, if given, one effect.
 fn make(s: &mut Session, name: &str, fill: &str, stroke: &str, width: f64, opacity: f64, effect: Option<&str>) {
     let id = id_of(&run(s, "shape.rectangle", json!({"x": 10, "y": 10, "width": 50, "height": 50})));
-    run(s, "paint.setFill", json!({"color": fill, "ids": [id.0]}));
-    run(s, "paint.setStroke", json!({"color": stroke, "ids": [id.0]}));
+    run(s, "paint.setFill", json!({"color": {"rgb": fill}, "ids": [id.0]}));
+    run(s, "paint.setStroke", json!({"color": {"rgb": stroke}, "ids": [id.0]}));
     run(s, "stroke.set", json!({"strokeWidth": width}));
     run(s, "transparency.set", json!({"opacity": opacity / 100.0, "blend": if opacity < 100.0 { "multiply" } else { "normal" }}));
     if let Some(e) = effect {
@@ -114,7 +114,7 @@ fn override_character_color_clears_the_run_fill() {
     // On by default: the characters' own colour gives way to the style's fill and stroke.
     assert_eq!(run(&mut s, "graphicStyle.setOptions", json!({}))["overrideCharColor"], true);
     let a = text(&mut s, 100.0);
-    run(&mut s, "paint.setFill", json!({"color": "#ff0000", "ids": [a.0]}));
+    run(&mut s, "paint.setFill", json!({"color": {"rgb": "#ff0000"}, "ids": [a.0]}));
     assert!(runs(&s, a).iter().all(|(f, _)| *f != Paint::None));
     run(&mut s, "graphicStyle.apply", json!({"name": "Blue", "ids": [a.0]}));
     assert!(runs(&s, a).iter().all(|(f, st)| *f == Paint::None && *st == Paint::None));

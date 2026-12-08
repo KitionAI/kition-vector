@@ -119,7 +119,7 @@ test('the Character panel\'s steps on selected characters style them only (issue
   assert.deepEqual([typing.start, typing.end], [6, 11])
   const step = characterStep(typing, true, { size: 36 })
   execute(step.command, step.params)
-  execute('paint.setFill', { color: '#e03131' })
+  execute('paint.setFill', { color: { rgb: '#e03131' } })
   const runs = execute('text.getRange', { id }).runs
   assert.deepEqual(runs.map((run) => [run.text, run.style.fontSize]), [['Hello ', 24], ['world', 36]])
   assert.notDeepEqual(runs[0].style.fill, runs[1].style.fill)

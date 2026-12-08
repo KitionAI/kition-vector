@@ -318,7 +318,7 @@ impl Op {
                 if i < 2 && multi_parent { c("file.inspect", json!({})) } else { c(ARRANGE[i], json!({})) }
             }
             Op::Pathfinder(i) => c(PATHFINDER[*i as usize % PATHFINDER.len()], json!({})),
-            Op::Fill(i) => c("paint.setFill", json!({"color": COLORS[*i as usize % COLORS.len()]})),
+            Op::Fill(i) => c("paint.setFill", json!({"color": {"rgb": COLORS[*i as usize % COLORS.len()]}})),
             Op::Gradient(a) => c(
                 "paint.setFill",
                 json!({"gradient": {"kind": if *a > 180.0 { "radial" } else { "linear" }, "angle": a, "stops": [{"offset": 0, "color": "#ff0000"}, {"offset": 1, "color": "#0000ff"}]}}),

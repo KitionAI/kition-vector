@@ -104,7 +104,7 @@ fn off_compensates_the_type_stroke_on_scales_it_with_the_type() {
     let mut s = session();
     let id = id_of(&run(&mut s, "text.add", json!({"x": 20, "y": 100, "text": "Scale", "fontSize": 24})));
     run(&mut s, "select.set", json!({ "ids": [id.0] }));
-    run(&mut s, "paint.setStroke", json!({"color": "#ff0000"}));
+    run(&mut s, "paint.setStroke", json!({"color": {"rgb": "#ff0000"}}));
     run(&mut s, "stroke.set", json!({"strokeWidth": 2, "dash": [4, 2], "dashOffset": 1}));
     let style = |s: &Session| match &node(s, id).kind {
         NodeKind::Text(t) => (t.xf.as_coeffs()[0], t.runs[0].style.clone()),

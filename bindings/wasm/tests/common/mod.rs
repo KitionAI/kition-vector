@@ -157,7 +157,7 @@ impl KitAdapter for VectorKit {
             select(&mut doc, &pair)?;
             exec(&mut doc, "arrange.group", json!({}))?;
         }
-        exec(&mut doc, "paint.setFill", json!({ "ids": [loose], "color": "#3366cc" }))?;
+        exec(&mut doc, "paint.setFill", json!({ "ids": [loose], "color": {"rgb": "#3366cc"} }))?;
         exec(&mut doc, "text.add", json!({ "x": 20, "y": 200, "text": "Hello vector" }))?;
         exec(&mut doc, "layer.new", json!({ "name": "Top" }))?;
         exec(&mut doc, "shape.ellipse", json!({ "x": 200, "y": 100, "width": 40, "height": 40 }))?;
@@ -211,7 +211,7 @@ impl KitAdapter for VectorKit {
         let (label, done) = match (rng.below(16), target) {
             (0 | 1, _) => ("rectangle", self.rect(doc, value, value / 7).is_ok()),
             (2, _) => ("ellipse", attempt(doc, "shape.ellipse", json!({ "x": value % 360, "y": value % 260, "width": 20, "height": 20 }))?),
-            (3, Some(id)) => ("fill", attempt(doc, "paint.setFill", json!({ "ids": [id], "color": color(value) }))?),
+            (3, Some(id)) => ("fill", attempt(doc, "paint.setFill", json!({ "ids": [id], "color": { "rgb": color(value) } }))?),
             (4, Some(id)) if leaves.len() > 2 => ("delete", attempt(doc, "edit.delete", json!({ "ids": [id] }))?),
             (5 | 6, Some(id)) => {
                 select(doc, &[id])?;
@@ -271,7 +271,7 @@ impl KitAdapter for VectorKit {
             Script::SetField { value, .. } => {
                 // The probe's paint (its `appearance`).
                 let id = probe(doc)?;
-                exec(doc, "paint.setFill", json!({ "ids": [id], "color": color(u64::from(*value) + 1) }))?;
+                exec(doc, "paint.setFill", json!({ "ids": [id], "color": { "rgb": color(u64::from(*value) + 1) } }))?;
             }
             Script::Create => {
                 self.rect(doc, 300, 200)?;

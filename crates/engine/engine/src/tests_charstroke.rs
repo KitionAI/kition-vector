@@ -22,7 +22,7 @@ fn run(s: &mut Session, id: &str, p: Value) -> Value {
 fn stroked_text(s: &mut Session) -> NodeId {
     let id = NodeId(run(s, "text.add", json!({"x": 20, "y": 100, "text": "Stroke", "fontSize": 48}))["id"].as_u64().unwrap());
     run(s, "select.set", json!({ "ids": [id.0] }));
-    run(s, "paint.setStroke", json!({"color": "#ff0000"}));
+    run(s, "paint.setStroke", json!({"color": {"rgb": "#ff0000"}}));
     id
 }
 

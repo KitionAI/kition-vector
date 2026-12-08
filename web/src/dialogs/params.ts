@@ -32,7 +32,8 @@ export type ParamField =
   | { key: string; kind: 'number'; min: number; max: number; decimals: number; initial: number | null }
   | { key: string; kind: 'choice'; options: readonly string[]; initial: string }
   | { key: string; kind: 'check'; initial: boolean }
-  | { key: string; kind: 'color'; initial: string }
+  /** `kdm`: the value is sent as a kdm.Color (`{rgb: '#rrggbb'}`), as an effect takes its colour. */
+  | { key: string; kind: 'color'; initial: string; kdm?: boolean }
   | { key: string; kind: 'text'; initial: string }
 
 const NUMBER = String.raw`-?\d+(?:\.\d+)?`
@@ -207,15 +208,15 @@ export function effectFields(effect: EffectEntry): ParamField[] {
       return [numberField(key, Number.isInteger(value) && /integer|int\b/.test(note), range, value)]
     }
     if (typeof value === 'string') {
-      if (/^#[0-9a-f]{6}$/i.test(value)) return [{ key, kind: 'color', initial: value }]
+      if (/^#[0-9a-f]{6}$/i.test(value)) return [{ key, kind: 'color', initial: value, kdm: true }]
       if (isBlendKey(key)) return [{ key, kind: 'choice', options: BLEND_MODES, initial: BLEND_MODES.includes(value) ? value : 'normal' }]
       const options = choicesFromNote(note)
       if (options.length >= 2) return [{ key, kind: 'choice', options: options.includes(value) ? options : [value, ...options], initial: value }]
       return [{ key, kind: 'text', initial: value }]
     }
-    // A colour (`kdm.Color`, `{rgb: '#RRGGBB'}`) is a colour field, sent back as `#rrggbb`.
+    // A colour (`kdm.Color`, `{rgb: '#RRGGBB'}`) is a colour field, sent back as a kdm.Color.
     const rgb = rgbOf(value)
-    if (rgb) return [{ key, kind: 'color', initial: rgb }]
+    if (rgb) return [{ key, kind: 'color', initial: rgb, kdm: true }]
     // Lists and objects (Free Distort's corners, a curve's points) need a control of their own.
     return []
   })
@@ -262,14 +263,15 @@ export function fits(field: ParamField, value: unknown): boolean {
   }
 }
 
-/** The command's parameters from the fields' values: an empty text or number leaves its key out (the engine's default). */
+/** The command's parameters from the fields' values: an empty text or number leaves its key out (the engine's default); an effect's colour goes as a kdm.Color. */
 export function paramsOf(fields: readonly ParamField[], values: ParamValues): Record<string, unknown> {
   const out: Record<string, unknown> = {}
   for (const field of fields) {
     const value = values[field.key]
     if (value === null || value === undefined) continue
     if (field.kind === 'text' && value === '') continue
-    out[field.key] = value
+    // An effect's colour is a kdm.Color object; the engine refuses a bare `#rrggbb` there.
+    out[field.key] = field.kind === 'color' && field.kdm ? { rgb: value } : value
   }
   return out
 }

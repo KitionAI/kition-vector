@@ -28,7 +28,7 @@ fn run(s: &mut Session, id: &str, p: Value) -> Value {
 /// An unstroked rectangle filled with `color`.
 fn rect(s: &mut Session, x: f64, y: f64, w: f64, h: f64, color: &str) -> u64 {
     let id = run(s, "shape.rectangle", json!({"x": x, "y": y, "width": w, "height": h}))["id"].as_u64().unwrap();
-    run(s, "paint.setFill", json!({"color": color, "ids": [id]}));
+    run(s, "paint.setFill", json!({"color": {"rgb": color}, "ids": [id]}));
     run(s, "paint.setStroke", json!({"none": true, "ids": [id]}));
     id
 }
@@ -318,7 +318,7 @@ fn objects_without_transparency_stay_unless_outlined() {
     let a = rect(&mut s, 10.0, 10.0, 50.0, 50.0, "#ff0000");
     run(&mut s, "transparency.set", json!({"ids": [a], "opacity": 0.5}));
     let far = rect(&mut s, 120.0, 120.0, 50.0, 50.0, "#00ff00");
-    run(&mut s, "paint.setStroke", json!({"color": "#000000", "ids": [far]}));
+    run(&mut s, "paint.setStroke", json!({"color": {"rgb": "#000000"}, "ids": [far]}));
     let text = run(&mut s, "text.add", json!({"x": 10, "y": 150, "text": "Hi", "fontSize": 24}))["id"].as_u64().unwrap();
     // Nothing transparent: nothing happens.
     let steps = s.doc().unwrap().history.undo.len();
@@ -408,13 +408,13 @@ fn a_mixed_scene_looks_the_same_flattened() {
         let mut s = session();
         rect(&mut s, 0.0, 0.0, 200.0, 200.0, "#ffcc00");
         let r = rect(&mut s, 30.0, 30.0, 80.0, 80.0, "#3355cc");
-        run(&mut s, "paint.setStroke", json!({"color": "#000000", "ids": [r]}));
+        run(&mut s, "paint.setStroke", json!({"color": {"rgb": "#000000"}, "ids": [r]}));
         run(&mut s, "stroke.set", json!({"strokeWidth": 8, "ids": [r]}));
         run(&mut s, "transparency.set", json!({"ids": [r], "opacity": 0.6}));
         let t = run(&mut s, "text.add", json!({"x": 40, "y": 170, "text": "Hi", "fontSize": 48, "color": "#e01010"}))["id"].clone();
         run(&mut s, "transparency.set", json!({"ids": [t], "opacity": 0.7, "blend": "multiply"}));
         let e = run(&mut s, "shape.ellipse", json!({"x": 120, "y": 40, "width": 60, "height": 60}))["id"].clone();
-        run(&mut s, "paint.setFill", json!({"color": "#20a040", "ids": [e]}));
+        run(&mut s, "paint.setFill", json!({"color": {"rgb": "#20a040"}, "ids": [e]}));
         run(&mut s, "effect.apply", json!({"effect": "stylize.dropShadow", "ids": [e]}));
         let m = rect(&mut s, 130.0, 130.0, 40.0, 40.0, "#8040c0");
         run(&mut s, "transparency.set", json!({"ids": [m], "opacity": 0.5}));

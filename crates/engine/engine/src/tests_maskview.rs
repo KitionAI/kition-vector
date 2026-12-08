@@ -9,7 +9,7 @@ use super::*;
 
 fn rect(s: &mut Session, x: f64, w: f64, fill: &str) -> NodeId {
     let id = NodeId(s.execute("shape.rectangle", &json!({"x": x, "y": 0, "width": w, "height": 200})).unwrap()["id"].as_u64().unwrap());
-    s.execute("paint.setFill", &json!({"color": fill, "ids": [id.0]})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": fill}, "ids": [id.0]})).unwrap();
     id
 }
 

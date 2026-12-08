@@ -278,21 +278,21 @@ pub fn effect_catalog() -> Vec<EffectInfo> {
             "stylize.dropShadow",
             "Drop Shadow…",
             STYLIZE,
-            "{mode: blend mode (\"multiply\"), opacity: ratio (0.75), x: px (7), y: px (7), blur: px (5), color: kdm.Color or \"#RRGGBB\" (\"#000000\")}",
+            "{mode: blend mode (\"multiply\"), opacity: ratio (0.75), x: px (7), y: px (7), blur: px (5), color: kdm.Color ({rgb: \"#000000\"})}",
             json!({"mode": "multiply", "opacity": 0.75, "x": 7.0, "y": 7.0, "blur": 5.0, "color": {"rgb": "#000000"}}),
         ),
         r(
             "stylize.innerGlow",
             "Inner Glow…",
             STYLIZE,
-            "{mode: blend mode (\"screen\"), opacity: ratio (0.75), blur: px (5), color: kdm.Color or \"#RRGGBB\" (\"#FFFFFF\"), source: \"center\"|\"edge\" (\"edge\")}",
+            "{mode: blend mode (\"screen\"), opacity: ratio (0.75), blur: px (5), color: kdm.Color ({rgb: \"#FFFFFF\"}), source: \"center\"|\"edge\" (\"edge\")}",
             json!({"mode": "screen", "opacity": 0.75, "blur": 5.0, "color": {"rgb": "#FFFFFF"}, "source": "edge"}),
         ),
         r(
             "stylize.outerGlow",
             "Outer Glow…",
             STYLIZE,
-            "{mode: blend mode (\"screen\"), opacity: ratio (0.75), blur: px (5), color: kdm.Color or \"#RRGGBB\" (\"#FFFF00\")}",
+            "{mode: blend mode (\"screen\"), opacity: ratio (0.75), blur: px (5), color: kdm.Color ({rgb: \"#FFFF00\"})}",
             json!({"mode": "screen", "opacity": 0.75, "blur": 5.0, "color": {"rgb": "#FFFF00"}}),
         ),
         r("stylize.feather", "Feather…", STYLIZE, "{radius: px (5)}", json!({"radius": 5.0})),
@@ -520,7 +520,7 @@ pub fn effect_catalog() -> Vec<EffectInfo> {
             "adjust.shiftToColor",
             "Shift to Color…",
             ADJUST,
-            "{color: kdm.Color or \"#RRGGBB\" (\"#FF8000\"), amount: ratio 0..1 (0.5), preserveLightness: bool (true: colours take the target's hue and saturation and keep their lightness; false: they mix with it)} recolours as Brightness/Contrast does",
+            "{color: kdm.Color ({rgb: \"#FF8000\"}), amount: ratio 0..1 (0.5), preserveLightness: bool (true: colours take the target's hue and saturation and keep their lightness; false: they mix with it)} recolours as Brightness/Contrast does",
             json!({"color": {"rgb": "#FF8000"}, "amount": 0.5, "preserveLightness": true}),
         ),
         g(
@@ -631,18 +631,16 @@ pub fn new_effect(id: &str, params: &Value) -> Option<Effect> {
     if !catalog_index().contains_key(id) {
         kition_vector_plugins::effect::installed(id)?;
     }
-    let mut params = merged_params(id, params);
-    store_params(&mut params);
-    Some(Effect { id: id.to_string(), params, visible: true })
+    Some(Effect { id: id.to_string(), params: merged_params(id, params), visible: true })
 }
 
-/// `params` as an effect stores them: a `color` given as its shorthand `"#RRGGBB"` is the shared
-/// `kdm.Color` `{"rgb": "#RRGGBB"}`.
-pub fn store_params(params: &mut Value) {
-    if let Some(color) = params.get_mut("color")
-        && let Some(hex) = color.as_str().filter(|s| s.len() == 7 && s.starts_with('#') && s.bytes().skip(1).all(|b| b.is_ascii_hexdigit()))
-    {
-        *color = json!({ "rgb": hex.to_ascii_uppercase() });
+/// Refuses effect `params` whose `color` is not a `kdm.Color` object (`{"rgb": "#RRGGBB"}`,
+/// `{"cmyk": [c, m, y, k]}`, …), saying how to write it: a bare `"#RRGGBB"` string is not taken.
+pub fn check_params(params: &Value) -> Result<(), String> {
+    match params.get("color") {
+        None | Some(Value::Object(_)) => Ok(()),
+        Some(Value::String(s)) => Err(format!("`color` is a kdm.Color object: write {{\"rgb\": \"{s}\"}}, not the string \"{s}\"")),
+        Some(other) => Err(format!("`color` is a kdm.Color object such as {{\"rgb\": \"#FF0000\"}} or {{\"cmyk\": [0, 1, 1, 0]}}, not {other}")),
     }
 }
 

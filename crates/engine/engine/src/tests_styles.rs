@@ -37,7 +37,7 @@ fn fill(s: &Session, id: NodeId) -> Paint {
 }
 
 fn set_fill(s: &mut Session, id: NodeId, hex: &str) {
-    run(s, "paint.setFill", json!({"color": hex, "ids": [id.0]}));
+    run(s, "paint.setFill", json!({"color": {"rgb": hex}, "ids": [id.0]}));
 }
 
 fn linked(s: &mut Session, name: &str) -> Vec<u64> {
@@ -85,7 +85,7 @@ fn a_style_from_a_group_or_type_is_not_empty() {
     let a = rect(&mut s, 10.0);
     let b = rect(&mut s, 100.0);
     run(&mut s, "select.set", json!({"ids": [a.0, b.0]}));
-    run(&mut s, "paint.setFill", json!({"color": "#ff0000"}));
+    run(&mut s, "paint.setFill", json!({"color": {"rgb": "#ff0000"}}));
     let g = NodeId(run(&mut s, "arrange.group", json!({}))["id"].as_u64().unwrap());
     assert!(node(&s, g).appearance.items.is_empty());
     run(&mut s, "graphicStyle.new", json!({"name": "Group Look"}));
@@ -118,7 +118,7 @@ fn alt_apply_adds_the_style_on_top() {
     let mut s = session();
     rect(&mut s, 10.0);
     run(&mut s, "appearance.clear", json!({}));
-    run(&mut s, "paint.setFill", json!({"color": "#00ff00"}));
+    run(&mut s, "paint.setFill", json!({"color": {"rgb": "#00ff00"}}));
     run(&mut s, "effect.apply", json!({"effect": "distort.roughen"}));
     run(&mut s, "graphicStyle.new", json!({"name": "Rough"}));
     let rough = style(&s, "Rough");

@@ -40,7 +40,7 @@ fn two_boards() -> Session {
     let mut s = session(100.0, 100.0, 2);
     let second = s.doc().unwrap().doc.artboards[1].rect.x0;
     s.execute("paint.setStroke", &json!({"none": true})).unwrap();
-    s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#ff0000"}})).unwrap();
     s.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 30, "height": 30})).unwrap();
     s.execute("shape.rectangle", &json!({"x": second + 10.0, "y": 10, "width": 30, "height": 30})).unwrap();
     s

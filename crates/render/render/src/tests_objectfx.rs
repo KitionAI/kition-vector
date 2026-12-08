@@ -211,7 +211,9 @@ fn a_strokes_own_glow_paints_around_that_stroke_only() {
         shapes::rectangle(Rect::new(30.0, 30.0, 70.0, 70.0)),
         Appearance::basic(Paint::solid(Color::WHITE), Paint::solid(Color::BLACK), 2.0),
     );
-    n.appearance.items[1].effects_mut().push(fx("stylize.outerGlow", json!({"color": "#00ff00", "mode": "normal", "opacity": 1, "blur": 6})));
+    n.appearance.items[1]
+        .effects_mut()
+        .push(fx("stylize.outerGlow", json!({"color": {"rgb": "#00ff00"}, "mode": "normal", "opacity": 1, "blur": 6})));
     d = doc_with(d, n);
     let img = render(&d);
     let g = img.pixel(27, 50);

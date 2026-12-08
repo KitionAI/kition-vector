@@ -30,8 +30,8 @@ fn hexes(s: &Session) -> Vec<String> {
 fn complement_of_red_on_the_fill_only_gives_cyan() {
     let mut s = session();
     let id = rect(&mut s);
-    s.execute("paint.setStroke", &json!({"color": "#ff0000"})).unwrap();
-    s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
+    s.execute("paint.setStroke", &json!({"color": {"rgb": "#ff0000"}})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#ff0000"}})).unwrap();
     let r = s.execute("paint.complement", &json!({})).unwrap();
     assert_eq!(r["changed"], 1);
     let n = node(&s, id);
@@ -77,7 +77,7 @@ fn last_color_and_gradient_are_reapplied() {
         &json!({"gradient": {"kind": "radial", "stops": [{"offset": 0, "color": "#ff0000"}, {"offset": 1, "color": "#0000ff"}]}}),
     )
     .unwrap();
-    s.execute("paint.setFill", &json!({"color": "#336699"})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#336699"}})).unwrap();
     assert_eq!(node(&s, id).appearance.fill_paint().color().unwrap().to_hex(), "#336699");
     // `.` brings back the gradient after a solid colour, `,` the colour after the gradient.
     s.execute("paint.lastGradient", &json!({})).unwrap();
@@ -101,7 +101,7 @@ fn swap_and_default_work_on_type() {
     let r = s.execute("text.add", &json!({"x": 10, "y": 50, "text": "Hi"})).unwrap();
     let id = NodeId(r["id"].as_u64().unwrap());
     s.execute("select.set", &json!({"ids": [id.0]})).unwrap();
-    s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#ff0000"}})).unwrap();
     s.execute("paint.setStroke", &json!({"none": true})).unwrap();
     let style = |s: &Session| match &node(s, id).kind {
         NodeKind::Text(t) => t.first_style(),
@@ -122,12 +122,12 @@ fn swap_and_default_work_on_type() {
 fn recent_colors_are_fed_by_every_paint_command() {
     let mut s = session();
     let id = rect(&mut s);
-    s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
-    s.execute("paint.setStroke", &json!({"color": "#00ff00"})).unwrap();
-    s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#ff0000"}})).unwrap();
+    s.execute("paint.setStroke", &json!({"color": {"rgb": "#00ff00"}})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#ff0000"}})).unwrap();
     assert_eq!(hexes(&s)[..2], ["#ff0000", "#00ff00"]);
     // The eyedropper's colour sample goes through the same path.
-    s.execute("paint.sampleColor", &json!({"color": "#0000ff", "stroke": false})).unwrap();
+    s.execute("paint.sampleColor", &json!({"color": {"rgb": "#0000ff"}, "stroke": false})).unwrap();
     assert_eq!(hexes(&s)[0], "#0000ff");
     // None and gradients don't add colours.
     s.execute("paint.none", &json!({})).unwrap();
@@ -135,7 +135,7 @@ fn recent_colors_are_fed_by_every_paint_command() {
     assert_eq!(hexes(&s).len(), 3);
     // The list holds the newest `RECENT_MAX` colours.
     for i in 0..20u8 {
-        s.execute("paint.setFill", &json!({"color": Color::rgb8(i, 0, 0).to_hex()})).unwrap();
+        s.execute("paint.setFill", &json!({"color": {"rgb": Color::rgb8(i, 0, 0).to_hex()}})).unwrap();
     }
     assert_eq!(s.recent_colors.len(), Session::RECENT_MAX);
     assert_eq!(s.recent_colors[0].to_hex(), "#130000");
@@ -150,13 +150,13 @@ fn live_previews_remember_only_the_committed_colour() {
     rect(&mut s);
     s.begin_interaction("Color").unwrap();
     for hex in ["#100000", "#200000", "#300000"] {
-        s.preview("paint.setFill", &json!({"color": hex})).unwrap();
+        s.preview("paint.setFill", &json!({"color": {"rgb": hex}})).unwrap();
     }
     assert!(s.recent_colors.is_empty(), "nothing is remembered while dragging");
     s.commit_interaction().unwrap();
     assert_eq!(hexes(&s), ["#300000"]);
     s.begin_interaction("Color").unwrap();
-    s.preview("paint.setFill", &json!({"color": "#400000"})).unwrap();
+    s.preview("paint.setFill", &json!({"color": {"rgb": "#400000"}})).unwrap();
     s.cancel_interaction().unwrap();
     assert_eq!(hexes(&s), ["#300000"], "a cancelled preview is forgotten");
 }
@@ -166,7 +166,7 @@ fn focus_false_keeps_the_active_proxy() {
     let mut s = session();
     let id = rect(&mut s);
     assert!(s.fill_active);
-    s.execute("paint.setStroke", &json!({"color": "#ff0000", "focus": false})).unwrap();
+    s.execute("paint.setStroke", &json!({"color": {"rgb": "#ff0000"}, "focus": false})).unwrap();
     assert!(s.fill_active);
     assert_eq!(node(&s, id).appearance.stroke_paint().color().unwrap().to_hex(), "#ff0000");
 }
@@ -178,11 +178,11 @@ fn a_mixed_selection_shows_a_question_mark_proxy() {
     let b = rect(&mut s);
     let q = |s: &mut Session| s.execute("paint.proxies", &json!({})).unwrap();
     s.execute("select.set", &json!({"ids": [a.0, b.0]})).unwrap();
-    s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#ff0000"}})).unwrap();
     let r = q(&mut s);
     assert_eq!((r["fillMixed"].as_bool(), r["strokeMixed"].as_bool()), (Some(false), Some(false)));
     assert_eq!(r["fillActive"], true);
-    s.execute("paint.setFill", &json!({"color": "#00ff00", "ids": [b.0]})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#00ff00"}, "ids": [b.0]})).unwrap();
     let r = q(&mut s);
     assert_eq!((r["fillMixed"].as_bool(), r["strokeMixed"].as_bool()), (Some(true), Some(false)));
     assert_eq!(r["fill"]["color"], json!(Color::rgb(1.0, 0.0, 0.0)), "the first selected object's fill");
@@ -201,9 +201,9 @@ fn every_selection_change_bumps_the_revision() {
     // The "?" proxy is cached per revision, so selecting by Magic Wand or font must bump it.
     let mut s = session();
     let a = rect(&mut s);
-    s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#ff0000"}})).unwrap();
     let b = rect(&mut s);
-    s.execute("paint.setFill", &json!({"color": "#fa0000"})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#fa0000"}})).unwrap();
     s.execute("edit.deselectAll", &json!({})).unwrap();
     let rev = s.doc().unwrap().revision;
     s.execute("select.magicWand", &json!({"id": a.0})).unwrap();
@@ -224,7 +224,7 @@ fn every_selection_change_bumps_the_revision() {
 fn proxies_show_the_first_selected_object_or_the_defaults() {
     let mut s = session();
     let id = rect(&mut s);
-    s.execute("paint.setFill", &json!({"color": "#123456"})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#123456"}})).unwrap();
     assert_eq!(s.proxy_paints().0.color().unwrap().to_hex(), "#123456");
     s.execute("edit.deselectAll", &json!({})).unwrap();
     s.paint.fill = Paint::solid(Color::WHITE);
@@ -232,7 +232,7 @@ fn proxies_show_the_first_selected_object_or_the_defaults() {
     // Type shows its first run's paints.
     let r = s.execute("text.add", &json!({"x": 10, "y": 50, "text": "Hi"})).unwrap();
     s.execute("select.set", &json!({"ids": [r["id"]]})).unwrap();
-    s.execute("paint.setFill", &json!({"color": "#654321"})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#654321"}})).unwrap();
     assert_eq!(s.proxy_paints().0.color().unwrap().to_hex(), "#654321");
     assert_eq!(s.execute("paint.proxies", &json!({})).unwrap()["fill"], json!(s.proxy_paints().0));
     let _ = id;
@@ -257,9 +257,9 @@ fn region_paint_and_appearance_items_feed_recent_colours() {
 fn a_group_shows_its_contents_in_the_proxies() {
     let mut s = session();
     let a = rect(&mut s);
-    s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#ff0000"}})).unwrap();
     let b = rect(&mut s);
-    s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#ff0000"}})).unwrap();
     s.execute("select.set", &json!({"ids": [a.0, b.0]})).unwrap();
     s.execute("arrange.group", &json!({})).unwrap();
     // The group shows what the paint commands change: its contents' red fill, not mixed.
@@ -267,9 +267,27 @@ fn a_group_shows_its_contents_in_the_proxies() {
     assert_eq!(s.proxy_paints().0.color().unwrap().to_hex(), "#ff0000");
     assert_eq!(s.proxy_mixed(), (false, false));
     // Contents that differ make even a single selected group a "?" proxy.
-    s.execute("paint.setFill", &json!({"color": "#00ff00", "ids": [b.0]})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#00ff00"}, "ids": [b.0]})).unwrap();
     assert_eq!(s.execute("paint.proxies", &json!({})).unwrap()["fillMixed"], true);
     // An empty selection shows the defaults.
     s.execute("edit.deselectAll", &json!({})).unwrap();
     assert_eq!(s.proxy_paints().0, s.paint.fill);
+}
+
+#[test]
+fn paint_and_effect_colours_are_kdm_colors_not_strings() {
+    let mut s = session();
+    let id = rect(&mut s);
+    for cmd in ["paint.setFill", "paint.setStroke"] {
+        let e = s.execute(cmd, &json!({"ids": [id.0], "color": "#ff0000"})).unwrap_err().to_string();
+        assert!(e.contains("color") && e.contains(r##"{"rgb": "#ff0000"}"##), "{cmd}: {e}");
+        s.execute(cmd, &json!({"ids": [id.0], "color": {"rgb": "#ff0000"}})).unwrap();
+    }
+    assert_eq!(node(&s, id).appearance.fill_paint(), Paint::solid(Color::rgb8(255, 0, 0)));
+    let e =
+        s.execute("effect.apply", &json!({"ids": [id.0], "effect": "stylize.dropShadow", "params": {"color": "#00ff00"}})).unwrap_err().to_string();
+    assert!(e.contains("color") && e.contains(r##"{"rgb": "#00ff00"}"##), "{e}");
+    s.execute("effect.apply", &json!({"ids": [id.0], "effect": "stylize.dropShadow", "params": {"color": {"rgb": "#00ff00"}}})).unwrap();
+    let e = s.execute("effect.setParams", &json!({"ids": [id.0], "index": 0, "params": {"color": "#0000ff"}})).unwrap_err().to_string();
+    assert!(e.contains(r##"{"rgb": "#0000ff"}"##), "{e}");
 }

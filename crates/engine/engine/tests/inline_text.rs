@@ -14,12 +14,12 @@ use serde_json::{Value, json};
 fn setup(inline: bool) -> (kition_vector_engine::Session, NodeId) {
     let mut s = fixtures::session_with(400.0, 300.0);
     fixtures::ellipse(&mut s, 300.0, 250.0, 20.0, 20.0);
-    exec(&mut s, "paint.setFill", json!({"color": "#ff0000"}));
+    exec(&mut s, "paint.setFill", json!({"color": {"rgb": "#ff0000"}}));
     exec(&mut s, "paint.setStroke", json!({"none": true}));
     exec(&mut s, "symbol.new", json!({"name": "Dot"}));
     exec(&mut s, "edit.delete", json!({}));
     // Type is painted with the current fill: black, not the circle's red.
-    exec(&mut s, "paint.setFill", json!({"color": "#000000"}));
+    exec(&mut s, "paint.setFill", json!({"color": {"rgb": "#000000"}}));
     let id = id_of(&exec(&mut s, "text.add", json!({"x": 20, "y": 100, "text": "Tap  now", "fontSize": 20})));
     if inline {
         exec(&mut s, "text.insertInline", json!({"id": id.0, "at": 4, "symbol": "Dot"}));

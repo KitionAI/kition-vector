@@ -189,7 +189,7 @@ fn without_pages_a_picture_is_of_the_current_artboard() {
     let mut s = session(60.0, 40.0, 2);
     let second = s.doc().unwrap().doc.artboards[1].rect.x0;
     s.execute("paint.setStroke", &json!({"none": true})).unwrap();
-    s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#ff0000"}})).unwrap();
     // Selected: the rectangle on the second artboard.
     s.execute("shape.rectangle", &json!({"x": second + 10.0, "y": 10, "width": 20, "height": 20})).unwrap();
     let red = |png: &[u8]| rgba(png).get_pixel(15, 15).0 == [255, 0, 0, 255];

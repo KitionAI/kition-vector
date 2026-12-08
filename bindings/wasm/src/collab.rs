@@ -375,7 +375,7 @@ mod tests {
 
     fn extra_edit(doc: &mut VectorDocument) {
         doc.execute("shape.ellipse", json!({ "x": 200, "y": 150, "width": 60, "height": 60 })).unwrap();
-        doc.execute("paint.setFill", json!({ "color": "#0000ff" })).unwrap();
+        doc.execute("paint.setFill", json!({ "color": {"rgb": "#0000ff"} })).unwrap();
     }
 
     #[test]
@@ -504,7 +504,7 @@ mod tests {
         let changes = draft.export_changes(&base).unwrap();
         // Meanwhile, here: the fixture's rectangle is recoloured, and an ellipse is added.
         doc.execute("edit.selectAll", json!({})).unwrap();
-        doc.execute("paint.setFill", json!({ "color": "#00ff00" })).unwrap();
+        doc.execute("paint.setFill", json!({ "color": {"rgb": "#00ff00"} })).unwrap();
         doc.execute("edit.deselectAll", json!({})).unwrap();
         doc.execute("shape.ellipse", json!({ "x": 200, "y": 150, "width": 60, "height": 60 })).unwrap();
         doc.execute("edit.deselectAll", json!({})).unwrap();

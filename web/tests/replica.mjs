@@ -79,7 +79,7 @@ try {
   // opens the file, fills the rectangle red and saves it.
   const saved = await page.evaluate((path) => Array.from(new Uint8Array(window.devHost.files.get(path).bytes)), PATH)
   const outside = engine.VectorDocument.open(PATH, Uint8Array.from(saved))
-  outside.execute('paint.setFill', JSON.stringify({ ids: [rect.id], color: '#ff0000' }))
+  outside.execute('paint.setFill', JSON.stringify({ ids: [rect.id], color: { rgb: '#ff0000' } }))
   const changed = outside.save()
   step('the outside program changes the file', changed != null && changed.length > 0)
   await page.evaluate((data) => window.devHost.reopenChanged(new Uint8Array(data).buffer), Array.from(changed))

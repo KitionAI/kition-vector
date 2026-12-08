@@ -50,7 +50,7 @@ fn render(doc: &Document, opts: RenderOptions) -> kition_vector_render::Rendered
 fn document_mode_converts_through_cms() {
     let _g = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
     let mut s = session();
-    let a = rect(&mut s, 0.0, 0.0, 10.0, 10.0, json!("#ff0000"));
+    let a = rect(&mut s, 0.0, 0.0, 10.0, 10.0, json!({"rgb": "#ff0000"}));
     let r = s.execute("file.documentColorMode", &json!({"mode": "cmyk"})).unwrap();
     assert!(r["changed"].as_u64().unwrap() >= 1);
     assert_eq!(s.doc().unwrap().doc.color_mode, ColorMode::Cmyk);
@@ -69,7 +69,7 @@ fn document_mode_converts_through_cms() {
 fn document_mode_conversion_is_idempotent() {
     let _g = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
     let mut s = session();
-    rect(&mut s, 0.0, 0.0, 10.0, 10.0, json!("#336699"));
+    rect(&mut s, 0.0, 0.0, 10.0, 10.0, json!({"rgb": "#336699"}));
     rect(&mut s, 20.0, 0.0, 10.0, 10.0, json!({"gray": 0.6}));
     s.execute("file.documentColorMode", &json!({"mode": "cmyk"})).unwrap();
     let once = s.doc().unwrap().doc.clone();
@@ -87,7 +87,7 @@ fn rgb_cmyk_rgb_document_roundtrip_within_tolerance() {
     let _g = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
     let mut s = session();
     let cols = ["#cc9980", "#808080", "#4d7359", "#e6d94d"];
-    let ids: Vec<NodeId> = cols.iter().enumerate().map(|(i, h)| rect(&mut s, i as f64 * 20.0, 0.0, 10.0, 10.0, json!(h))).collect();
+    let ids: Vec<NodeId> = cols.iter().enumerate().map(|(i, h)| rect(&mut s, i as f64 * 20.0, 0.0, 10.0, 10.0, json!({"rgb": h}))).collect();
     s.execute("file.documentColorMode", &json!({"mode": "cmyk", "intent": "relative"})).unwrap();
     s.execute("file.documentColorMode", &json!({"mode": "rgb"})).unwrap();
     for (id, h) in ids.iter().zip(cols) {
@@ -118,8 +118,8 @@ fn swatch_links_survive_mode_conversion() {
 fn gamut_check_flags_unprintable_colours() {
     let _g = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
     let mut s = session();
-    rect(&mut s, 0.0, 0.0, 10.0, 10.0, json!("#0000ff"));
-    rect(&mut s, 20.0, 0.0, 10.0, 10.0, json!("#cc9980"));
+    rect(&mut s, 0.0, 0.0, 10.0, 10.0, json!({"rgb": "#0000ff"}));
+    rect(&mut s, 20.0, 0.0, 10.0, 10.0, json!({"rgb": "#cc9980"}));
     s.execute("select.set", &json!({"ids": []})).unwrap();
     let r = s.execute("color.gamutCheck", &json!({})).unwrap();
     let hexes: Vec<&str> = r["outOfGamut"].as_array().unwrap().iter().map(|v| v["hex"].as_str().unwrap()).collect();
@@ -167,7 +167,7 @@ fn assign_profile_is_stored_and_undoable() {
 fn proof_colors_simulate_press_on_screen() {
     let _g = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
     let mut s = session();
-    rect(&mut s, 0.0, 0.0, 100.0, 100.0, json!("#0000ff"));
+    rect(&mut s, 0.0, 0.0, 100.0, 100.0, json!({"rgb": "#0000ff"}));
     let doc = s.doc().unwrap().doc.clone();
     assert_eq!(render(&doc, RenderOptions::default()).pixel(50, 50), [0, 0, 255, 255]);
     let proofed = render(&doc, RenderOptions { proof: Some(ProofSetup::default()), ..Default::default() }).pixel(50, 50);
@@ -222,7 +222,7 @@ fn separation_plates_render_ink_coverage() {
 fn rgb_art_separates_with_gcr() {
     let _g = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
     let mut s = session();
-    rect(&mut s, 0.0, 0.0, 100.0, 100.0, json!("#000000"));
+    rect(&mut s, 0.0, 0.0, 100.0, 100.0, json!({"rgb": "#000000"}));
     let doc = s.doc().unwrap().doc.clone();
     let k = render(
         &doc,
@@ -276,7 +276,7 @@ fn overprint_black_multiplies_in_preview() {
     let mut s = session();
     rect(&mut s, 0.0, 0.0, 100.0, 100.0, json!({"cmyk": [1, 0, 0, 0]}));
     let k = rect(&mut s, 25.0, 25.0, 50.0, 50.0, json!({"cmyk": [0, 0, 0, 1]}));
-    let rgbk = rect(&mut s, 0.0, 0.0, 10.0, 10.0, json!("#000000"));
+    let rgbk = rect(&mut s, 0.0, 0.0, 10.0, 10.0, json!({"rgb": "#000000"}));
     s.execute("select.set", &json!({"ids": [k.0, rgbk.0]})).unwrap();
     let r = s.execute("edit.colors.overprintBlack", &json!({})).unwrap();
     assert_eq!(r["changed"], 1, "only the 100% K object (not RGB black) overprints");
@@ -329,7 +329,7 @@ fn pdf_text(doc: &Document) -> String {
 fn pdf_cmyk_document_writes_device_cmyk() {
     let _g = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
     let mut s = session();
-    rect(&mut s, 0.0, 0.0, 10.0, 10.0, json!("#ff0000"));
+    rect(&mut s, 0.0, 0.0, 10.0, 10.0, json!({"rgb": "#ff0000"}));
     let rgb_pdf = pdf_text(&s.doc().unwrap().doc);
     assert!(!has_cmyk_op(&rgb_pdf) && rgb_pdf.contains(" rg"));
     s.execute("file.documentColorMode", &json!({"mode": "cmyk"})).unwrap();
@@ -337,7 +337,7 @@ fn pdf_cmyk_document_writes_device_cmyk() {
     assert!(has_cmyk_op(&pdf), "CMYK colours are written with the DeviceCMYK `k` operator");
     // RGB colours pasted into a CMYK document are separated on export.
     let mut s2 = session();
-    rect(&mut s2, 0.0, 0.0, 10.0, 10.0, json!("#336699"));
+    rect(&mut s2, 0.0, 0.0, 10.0, 10.0, json!({"rgb": "#336699"}));
     let mut d = (*s2.doc().unwrap().doc).clone();
     d.color_mode = ColorMode::Cmyk;
     assert!(has_cmyk_op(&pdf_text(&d)));
@@ -361,9 +361,9 @@ fn pdf_spot_colour_is_a_separation() {
 fn intents_reach_the_document_conversion() {
     let _g = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
     let mut a = session();
-    rect(&mut a, 0.0, 0.0, 10.0, 10.0, json!("#00ff00"));
+    rect(&mut a, 0.0, 0.0, 10.0, 10.0, json!({"rgb": "#00ff00"}));
     let mut b = session();
-    rect(&mut b, 0.0, 0.0, 10.0, 10.0, json!("#00ff00"));
+    rect(&mut b, 0.0, 0.0, 10.0, 10.0, json!({"rgb": "#00ff00"}));
     a.execute("file.documentColorMode", &json!({"mode": "cmyk", "intent": "perceptual"})).unwrap();
     b.execute("file.documentColorMode", &json!({"mode": "cmyk", "intent": "relative"})).unwrap();
     let first = |s: &Session| {

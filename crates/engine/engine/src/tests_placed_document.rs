@@ -452,7 +452,7 @@ fn saving_a_document_refreshes_the_open_documents_that_place_it() {
     // Open the file, recolour it and save it.
     s.execute("file.open", &json!({"path": src})).unwrap();
     s.execute("edit.selectAll", &json!({})).unwrap();
-    s.execute("paint.setFill", &json!({"color": "#1414e6"})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#1414e6"}})).unwrap();
     s.execute("file.save", &json!({})).unwrap();
     let child = s.active_index().unwrap();
     assert_ne!(parent, child);

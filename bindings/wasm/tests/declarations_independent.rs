@@ -2180,20 +2180,38 @@ const ROWS: &[Row] = &[
         &[("$R", "appearance", false), ("drawing", "~swatches", false)],
     ),
     // paint.setFill: ids → paint leaves of ids (top fill); else the Appearance panel's active item or the paint leaves of the selection; a colour converts to the document colour mode; a swatch's definition is read; text sets every run.
-    r("paint.setFill", r##"{"color":"#ff0000"}"##, &["$R"], "selection", &[("$R", "appearance", false), ("drawing", "settings.colorMode", false)]),
-    r("paint.setFill", r##"{"ids":["$R"],"color":"#ff0000"}"##, &[], "", &[("$R", "appearance", false), ("drawing", "settings.colorMode", false)]),
+    r(
+        "paint.setFill",
+        r##"{"color":{"rgb":"#ff0000"}}"##,
+        &["$R"],
+        "selection",
+        &[("$R", "appearance", false), ("drawing", "settings.colorMode", false)],
+    ),
+    r(
+        "paint.setFill",
+        r##"{"ids":["$R"],"color":{"rgb":"#ff0000"}}"##,
+        &[],
+        "",
+        &[("$R", "appearance", false), ("drawing", "settings.colorMode", false)],
+    ),
     r("paint.setFill", r#"{"swatch":"Brand"}"#, &["$R"], "selection", &[("$R", "appearance", false), ("swatch:Brand", "*", false)]),
     r(
         "paint.setFill",
-        r##"{"color":"#ff0000"}"##,
+        r##"{"color":{"rgb":"#ff0000"}}"##,
         &["$G"],
         "selection",
         &[("children:$G", "-", false), ("$C1", "appearance", false), ("$C2", "appearance", false), ("drawing", "settings.colorMode", false)],
     ),
-    r("paint.setFill", r##"{"color":"#ff0000"}"##, &["$T"], "selection", &[("$T", "data", false), ("drawing", "settings.colorMode", false)]),
-    r("paint.setFill", r##"{"color":"#ff0000"}"##, &[], "selection", &[("drawing", "settings.colorMode", false)]),
+    r("paint.setFill", r##"{"color":{"rgb":"#ff0000"}}"##, &["$T"], "selection", &[("$T", "data", false), ("drawing", "settings.colorMode", false)]),
+    r("paint.setFill", r##"{"color":{"rgb":"#ff0000"}}"##, &[], "selection", &[("drawing", "settings.colorMode", false)]),
     // paint.setStroke: as paint.setFill on the top stroke.
-    r("paint.setStroke", r##"{"color":"#ff0000"}"##, &["$R"], "selection", &[("$R", "appearance", false), ("drawing", "settings.colorMode", false)]),
+    r(
+        "paint.setStroke",
+        r##"{"color":{"rgb":"#ff0000"}}"##,
+        &["$R"],
+        "selection",
+        &[("$R", "appearance", false), ("drawing", "settings.colorMode", false)],
+    ),
     r("paint.setStroke", r#"{"ids":["$R"],"none":true}"#, &[], "", &[("$R", "appearance", false)]),
     r(
         "paint.setStroke",
@@ -2357,19 +2375,19 @@ const ROWS: &[Row] = &[
     // paint.sampleColor: becomes paint.setFill/Stroke {color, ids} on the active proxy; with `stop`, the selection's first object's gradient with that stop recoloured goes to paint.editGradient.
     r(
         "paint.sampleColor",
-        r##"{"color":"#ff0000"}"##,
+        r##"{"color":{"rgb":"#ff0000"}}"##,
         &["$R"],
         "mode,selection",
         &[("$R", "appearance", false), ("drawing", "settings.colorMode", false)],
     ),
     r(
         "paint.sampleColor",
-        r##"{"color":"#ff0000","ids":["$R"],"stroke":false}"##,
+        r##"{"color":{"rgb":"#ff0000"},"ids":["$R"],"stroke":false}"##,
         &[],
         "",
         &[("$R", "appearance", false), ("drawing", "settings.colorMode", false)],
     ),
-    r("paint.sampleColor", r##"{"color":"#ff0000","stop":0}"##, &["$R"], "mode,selection", &[("$R", "appearance", false)]),
+    r("paint.sampleColor", r##"{"color":{"rgb":"#ff0000"},"stop":0}"##, &["$R"], "mode,selection", &[("$R", "appearance", false)]),
     // edit.colors.invert: ids (non-integers dropped) else selection roots; every colour of each subtree inverted (fills, strokes, text runs, meshes, images, pattern tiles).
     r("edit.colors.invert", r#"{}"#, &["$R"], "selection", &[("$R", "appearance", false)]),
     r("edit.colors.invert", r#"{"ids":["$T"]}"#, &[], "", &[("$T", "appearance,data", false)]),

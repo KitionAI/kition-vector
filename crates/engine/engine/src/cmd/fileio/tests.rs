@@ -278,10 +278,10 @@ fn export_without_path_returns_bytes_and_never_retargets() {
 fn template_doc() -> (Session, u64, u64) {
     let mut s = session(100.0, 100.0, 1);
     let template = s.doc().unwrap().doc.layers[0].id.0;
-    s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#ff0000"}})).unwrap();
     let red = s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 50, "height": 100})).unwrap()["id"].as_u64().unwrap();
     s.execute("layer.new", &json!({})).unwrap();
-    s.execute("paint.setFill", &json!({"color": "#0000ff"})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#0000ff"}})).unwrap();
     let blue = s.execute("shape.rectangle", &json!({"x": 50, "y": 0, "width": 50, "height": 100})).unwrap()["id"].as_u64().unwrap();
     s.execute("layer.setProps", &json!({"id": template, "template": true})).unwrap();
     (s, red, blue)
@@ -340,7 +340,7 @@ fn template_sublayers_are_left_out_too() {
     let mut s = session(100.0, 100.0, 1);
     let sub = s.execute("layer.newSublayer", &json!({})).unwrap()["id"].as_u64().unwrap();
     s.execute("layer.setCurrent", &json!({"id": sub})).unwrap();
-    s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#ff0000"}})).unwrap();
     let red = s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 50, "height": 100})).unwrap()["id"].as_u64().unwrap();
     assert_eq!(s.doc().unwrap().doc.ancestry(kition_vector_doc::NodeId(red)).unwrap().len(), 3, "the square is on a sublayer");
     assert!(has_red(&b64(&s.execute("file.export", &json!({"format": "png"})).unwrap())));

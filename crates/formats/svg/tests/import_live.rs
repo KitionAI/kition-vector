@@ -199,10 +199,10 @@ fn a_filter_and_a_clip_on_one_object_filter_first() {
 fn exported_effects_import_as_the_same_effects() {
     let fx = |id: &str, p: serde_json::Value| Effect { id: id.into(), params: p, visible: true };
     let cases = [
-        vec![fx("stylize.dropShadow", json!({"x": 7.0, "y": -3.0, "blur": 5.0, "opacity": 0.6, "color": "#203040"}))],
-        vec![fx("stylize.outerGlow", json!({"blur": 8.0, "color": "#ffcc00", "opacity": 0.8}))],
-        vec![fx("stylize.innerGlow", json!({"blur": 6.0, "color": "#ffffff", "source": "edge", "mode": "normal"}))],
-        vec![fx("stylize.innerGlow", json!({"blur": 6.0, "color": "#00ff00", "source": "center", "mode": "multiply"}))],
+        vec![fx("stylize.dropShadow", json!({"x": 7.0, "y": -3.0, "blur": 5.0, "opacity": 0.6, "color": {"rgb": "#203040"}}))],
+        vec![fx("stylize.outerGlow", json!({"blur": 8.0, "color": {"rgb": "#ffcc00"}, "opacity": 0.8}))],
+        vec![fx("stylize.innerGlow", json!({"blur": 6.0, "color": {"rgb": "#ffffff"}, "source": "edge", "mode": "normal"}))],
+        vec![fx("stylize.innerGlow", json!({"blur": 6.0, "color": {"rgb": "#00ff00"}, "source": "center", "mode": "multiply"}))],
         vec![fx("stylize.feather", json!({"radius": 4.0}))],
         // Stacked: the first innermost.
         vec![fx("blur.gaussian", json!({"radius": 3.0})), fx("stylize.dropShadow", json!({"x": 2.0, "y": 2.0, "blur": 1.0}))],

@@ -24,8 +24,8 @@ fn node(s: &Session, id: NodeId) -> Node {
 /// A selected 100×100 square at (50, 50) with a red fill and a 4 pt blue stroke.
 fn square(s: &mut Session) -> NodeId {
     let id = NodeId(run(s, "shape.rectangle", json!({"x": 50, "y": 50, "width": 100, "height": 100}))["id"].as_u64().unwrap());
-    run(s, "paint.setFill", json!({"color": "#ff0000"}));
-    run(s, "paint.setStroke", json!({"color": "#0000ff"}));
+    run(s, "paint.setFill", json!({"color": {"rgb": "#ff0000"}}));
+    run(s, "paint.setStroke", json!({"color": {"rgb": "#0000ff"}}));
     run(s, "stroke.set", json!({"strokeWidth": 4}));
     id
 }

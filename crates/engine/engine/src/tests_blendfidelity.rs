@@ -136,7 +136,7 @@ fn knockout_blends_draw_as_they_export() {
     let a = rect(&mut s, 0.0, 0.0, 40.0, 40.0);
     let b = rect(&mut s, 20.0, 0.0, 40.0, 40.0);
     for id in [a, b] {
-        s.execute("paint.setFill", &json!({"ids": [id.0], "color": "#ff0000"})).unwrap();
+        s.execute("paint.setFill", &json!({"ids": [id.0], "color": {"rgb": "#ff0000"}})).unwrap();
         s.execute("paint.setStroke", &json!({"ids": [id.0], "color": null})).ok();
         s.execute("object.setProps", &json!({"ids": [id.0], "opacity": 0.5})).unwrap();
     }

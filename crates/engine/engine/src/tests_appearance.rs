@@ -96,12 +96,12 @@ fn active_item_targets_paint_and_proxies_and_clears_on_selection_change() {
     assert_eq!(s.appearance_item(), Some(0));
     assert_eq!(inspect::document(&s)["paint"]["appearanceItem"], 0);
     assert!(s.fill_active);
-    run(&mut s, "paint.setFill", json!({"color": "#ff0000"}));
+    run(&mut s, "paint.setFill", json!({"color": {"rgb": "#ff0000"}}));
     let n = node(&s, id);
     assert_eq!(fill_paint(&n, 0).color().unwrap().to_hex(), "#ff0000");
     assert_eq!(*fill_paint(&n, 2), Paint::solid(Color::WHITE));
     // The stroke edits fall back to the top stroke while a fill row is active.
-    run(&mut s, "paint.setStroke", json!({"color": "#00ff00"}));
+    run(&mut s, "paint.setStroke", json!({"color": {"rgb": "#00ff00"}}));
     assert_eq!(stroke(&node(&s, id), 1).paint.color().unwrap().to_hex(), "#00ff00");
     // The proxies show the active row for its kind and the top one for the other.
     let (f, st) = s.proxy_paints();
@@ -114,15 +114,15 @@ fn active_item_targets_paint_and_proxies_and_clears_on_selection_change() {
     assert_eq!(s.appearance_item(), None);
     run(&mut s, "select.set", json!({"ids": [id.0]}));
     assert_eq!(s.appearance_item(), None);
-    run(&mut s, "paint.setFill", json!({"color": "#0000ff"}));
+    run(&mut s, "paint.setFill", json!({"color": {"rgb": "#0000ff"}}));
     let n = node(&s, id);
     assert_eq!(fill_paint(&n, 2).color().unwrap().to_hex(), "#0000ff");
     assert_eq!(fill_paint(&n, 0).color().unwrap().to_hex(), "#ff0000");
     // Explicit ids never use the active item, and `null` forces the top one.
     run(&mut s, "appearance.setActiveItem", json!({"index": 0}));
-    run(&mut s, "paint.setFill", json!({"color": "#222222", "ids": [id.0]}));
+    run(&mut s, "paint.setFill", json!({"color": {"rgb": "#222222"}, "ids": [id.0]}));
     assert_eq!(fill_paint(&node(&s, id), 2).color().unwrap().to_hex(), "#222222");
-    run(&mut s, "paint.setFill", json!({"color": "#111111", "row": null}));
+    run(&mut s, "paint.setFill", json!({"color": {"rgb": "#111111"}, "row": null}));
     let n = node(&s, id);
     assert_eq!(fill_paint(&n, 2).color().unwrap().to_hex(), "#111111");
     assert_eq!(fill_paint(&n, 0).color().unwrap().to_hex(), "#ff0000");
@@ -176,12 +176,12 @@ fn group_rows_are_the_groups_own_stack() {
     assert_eq!(node(&s, g).appearance.items.len(), 1);
     assert_eq!(node(&s, a).appearance.items.len(), 2);
     run(&mut s, "appearance.setActiveItem", json!({"index": 0}));
-    run(&mut s, "paint.setFill", json!({"color": "#ff0000"}));
+    run(&mut s, "paint.setFill", json!({"color": {"rgb": "#ff0000"}}));
     assert_eq!(fill_paint(&node(&s, g), 0).color().unwrap().to_hex(), "#ff0000");
     assert_eq!(*fill_paint(&node(&s, a), 0), Paint::solid(Color::WHITE));
     // Without a targeted item, a group's fill edit still recolours its contents.
     run(&mut s, "appearance.setActiveItem", json!({"index": null}));
-    run(&mut s, "paint.setFill", json!({"color": "#00ff00"}));
+    run(&mut s, "paint.setFill", json!({"color": {"rgb": "#00ff00"}}));
     assert_eq!(fill_paint(&node(&s, b), 0).color().unwrap().to_hex(), "#00ff00");
 }
 
@@ -191,7 +191,7 @@ fn text_items_take_item_paint() {
     let t = NodeId(run(&mut s, "text.add", json!({"x": 10, "y": 50, "text": "Hi"}))["id"].as_u64().unwrap());
     run(&mut s, "select.set", json!({"ids": [t.0]}));
     run(&mut s, "appearance.addFill", json!({}));
-    run(&mut s, "paint.setFill", json!({"row": 0, "color": "#ff0000"}));
+    run(&mut s, "paint.setFill", json!({"row": 0, "color": {"rgb": "#ff0000"}}));
     let n = node(&s, t);
     assert_eq!(fill_paint(&n, 0).color().unwrap().to_hex(), "#ff0000");
     let kition_vector_doc::NodeKind::Text(tx) = &n.kind else { panic!() };
@@ -237,7 +237,7 @@ fn effects_land_on_the_targeted_item() {
 fn per_fill_offset_path_renders() {
     let mut s = session();
     let id = rect(&mut s, 100.0);
-    run(&mut s, "paint.setFill", json!({"color": "#ff0000"}));
+    run(&mut s, "paint.setFill", json!({"color": {"rgb": "#ff0000"}}));
     run(&mut s, "paint.setStroke", json!({"none": true}));
     let render = |s: &Session| {
         kition_vector_render::Renderer::new().render(&s.doc().unwrap().doc, 400, 400, kition_vector_geom::Affine::IDENTITY, &Default::default())
@@ -275,7 +275,7 @@ fn text_fill_items_composite_with_their_opacity() {
 fn add_fill_and_stroke_copy_the_top_ones() {
     let mut s = session();
     let id = rect(&mut s, 100.0);
-    run(&mut s, "paint.setFill", json!({"color": "#ff0000"}));
+    run(&mut s, "paint.setFill", json!({"color": {"rgb": "#ff0000"}}));
     run(&mut s, "stroke.set", json!({"strokeWidth": 4}));
     run(&mut s, "appearance.addFill", json!({}));
     run(&mut s, "appearance.addStroke", json!({})); // [Fill, Stroke, Fill, Stroke]
@@ -356,7 +356,7 @@ fn an_active_row_of_the_other_kind_leaves_edits_on_the_painted_leaves() {
     // The group's own fill row is active: stroke edits still go to the members' strokes.
     run(&mut s, "appearance.setActiveItem", json!({"index": 0}));
     run(&mut s, "stroke.set", json!({"strokeWidth": 5}));
-    run(&mut s, "paint.setStroke", json!({"color": "#00ff00"}));
+    run(&mut s, "paint.setStroke", json!({"color": {"rgb": "#00ff00"}}));
     assert_eq!(node(&s, g).appearance.items.len(), 1, "no stroke row added to the group");
     for id in [a, b] {
         assert_eq!(stroke(&node(&s, id), 1).width, 5.0);

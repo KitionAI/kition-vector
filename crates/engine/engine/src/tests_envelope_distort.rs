@@ -202,7 +202,7 @@ fn strokes(nodes: &[Node]) -> usize {
 fn distort_appearance_bends_strokes_and_effects_with_the_art() {
     let mut s = session();
     let a = rect(&mut s);
-    s.execute("paint.setStroke", &json!({"ids": [a.0], "color": "#000000"})).unwrap();
+    s.execute("paint.setStroke", &json!({"ids": [a.0], "color": {"rgb": "#000000"}})).unwrap();
     s.execute("stroke.set", &json!({"ids": [a.0], "strokeWidth": 8})).unwrap();
     sel(&mut s, &[a]);
     let e = arch(&mut s, 60.0, json!({"distortAppearance": true}));

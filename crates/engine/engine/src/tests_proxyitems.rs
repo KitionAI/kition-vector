@@ -18,7 +18,7 @@ fn session() -> Session {
 /// A selected rectangle with a red fill below its stroke and a blue fill on top: [Fill, Stroke, Fill].
 fn two_fills(s: &mut Session, x: f64) -> NodeId {
     let r = s.execute("shape.rectangle", &json!({"x": x, "y": 10, "width": 50, "height": 50})).unwrap();
-    s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#ff0000"}})).unwrap();
     s.execute("appearance.addFill", &json!({})).unwrap();
     s.execute("appearance.setItem", &json!({"index": 2, "color": "#0000ff"})).unwrap();
     NodeId(r["id"].as_u64().unwrap())

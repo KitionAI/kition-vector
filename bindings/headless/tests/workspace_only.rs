@@ -69,7 +69,7 @@ fn square(path: &Path, fill: &str) {
     let mut engine = kition_vector_engine::Session::new();
     engine.execute("file.new", &json!({ "width": 40, "height": 40 })).unwrap();
     engine.execute("shape.rectangle", &json!({ "x": 0, "y": 0, "width": 40, "height": 40 })).unwrap();
-    engine.execute("paint.setFill", &json!({ "color": fill })).unwrap();
+    engine.execute("paint.setFill", &json!({ "color": { "rgb": fill } })).unwrap();
     engine.execute("file.saveAs", &json!({ "path": path.to_string_lossy() })).unwrap();
 }
 

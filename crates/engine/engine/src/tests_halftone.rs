@@ -9,7 +9,7 @@ use crate::tests_adjust::{fill_hex, node, red_rect, session};
 fn halftone_turns_art_into_dots_by_tone() {
     let mut s = session();
     let id = red_rect(&mut s);
-    s.execute("paint.setFill", &json!({"color": "#000000"})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#000000"}})).unwrap();
     let undo = s.doc().unwrap().history.undo.len();
     let r = s.execute("object.vectorHalftone", &json!({"frequency": 18})).unwrap();
     assert_eq!(s.doc().unwrap().history.undo.len(), undo + 1);
@@ -40,7 +40,7 @@ fn halftone_options() {
     // Light art gets no dots; inverted, it does.
     let mut s = session();
     let id = red_rect(&mut s);
-    s.execute("paint.setFill", &json!({"color": "#ffffff"})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#ffffff"}})).unwrap();
     assert!(s.execute("object.vectorHalftone", &json!({})).is_err());
     s.execute("select.set", &json!({"ids": [id.0]})).unwrap();
     assert!(s.execute("object.vectorHalftone", &json!({"invert": true, "shape": "line"})).is_ok());

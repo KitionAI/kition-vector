@@ -66,7 +66,7 @@ fn document_swatches_limit_the_guide_and_recolor() {
     assert_eq!(r["colors"][0], json!({"rgb": "#123456"}), "the base snaps to the nearest swatch");
     // Recolor Artwork limits to the document's swatches the same way.
     s.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 50, "height": 50})).unwrap();
-    s.execute("paint.setFill", &json!({"color": "#112255"})).unwrap();
+    s.execute("paint.setFill", &json!({"color": {"rgb": "#112255"}})).unwrap();
     s.execute("paint.setStroke", &json!({"none": true})).unwrap();
     let r = s.execute("recolor.reduce", &json!({"limitTo": "document"})).unwrap();
     let to = cmd::color_value(&r["map"][0]["to"]).unwrap().to_hex();

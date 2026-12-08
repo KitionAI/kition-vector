@@ -143,7 +143,7 @@ try {
   assert.deepEqual((await inspect()).history, history)
 
   for (const [command, params] of [
-    ['paint.setFill', { ids: [target.id, neighbour.id], color: '#ff0000' }],
+    ['paint.setFill', { ids: [target.id, neighbour.id], color: { rgb: '#ff0000' } }],
     ['edit.delete', { ids: [target.id] }],
     ['arrange.bringToFront', {}],
     ['layer.delete', { id: layer.id }],
@@ -175,7 +175,7 @@ try {
   await page.mouse.move(x, y)
   await page.mouse.down()
   await page.mouse.move(x + 8, y + 9, { steps: 3 })
-  await page.evaluate(id => window.remote('paint.setFill', { ids: [id], color: '#19a3eb' }), neighbour.id)
+  await page.evaluate(id => window.remote('paint.setFill', { ids: [id], color: { rgb: '#19a3eb' } }), neighbour.id)
   await page.mouse.move(x + 45, y + 20, { steps: 5 })
   await page.mouse.up()
   await waitForState(s => s.selection.includes(target.id) && s.layers[0].children.find(n => n.id === target.id)?.frame.x > target.frame.x + 10, 'drag did not settle')

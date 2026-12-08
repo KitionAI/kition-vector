@@ -397,7 +397,7 @@ try {
   await clickOn(star)
   await until(async () => (await node(rect.id)).fill === starFill)
   step('the eyedropper copies the clicked object\'s fill to the selection', (await node(rect.id)).fill === starFill, JSON.stringify({ rect: (await node(rect.id)).fill, starFill }))
-  await run('paint.setStroke', { color: '#ff00ff' })
+  await run('paint.setStroke', { color: { rgb: '#ff00ff' } })
   await run('stroke.set', { strokeWidth: 3 })
   await until(async () => (await node(rect.id)).strokeWidth === 3)
   const ellipseFill = (await node(ellipse.id)).fill
@@ -410,7 +410,7 @@ try {
 
   // The control bar: the stroke width set there is one step and the Stroke panel agrees.
   await selectOnly(star)
-  await run('paint.setStroke', { color: '#202020' })
+  await run('paint.setStroke', { color: { rgb: '#202020' } })
   await until(async () => (await node(star.id)).stroke === '#202020')
   before = await steps()
   await kit.getByTestId('vector-control-strokeWidth').fill('2.5')
