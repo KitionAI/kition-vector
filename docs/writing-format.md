@@ -30,6 +30,7 @@ Themes, layouts and every other parameter that takes one of a fixed list of valu
 | `align` | `topLeft`, `top`, `topRight`, `left`, `center`, `right`, `bottomLeft`, `bottom`, `bottomRight` | `linkedFile.placementOptions` |
 | `align` | `default`, `left`, `center`, `right` | `object.slice.options` |
 | `align` | `center`, `inside`, `outside` | `stroke.set` |
+| `align` | `auto`, `left`, `center`, `right`, `justify`, `justifyCenter`, `justifyRight`, `justifyAll` | `text.setStyle` |
 | `alignToPath` | `ascender`, `descender`, `center`, `baseline` | `text.pathOptions` |
 | `antiAlias` | `none`, `art`, `type` | `file.export`, `file.exportForScreens`, `file.exportForWeb`, `asset.export`, `asset.settings.set` |
 | `appearance` | `flat`, `center`, `edge` | `object.mesh.add` |
@@ -46,8 +47,8 @@ Themes, layouts and every other parameter that takes one of a fixed list of valu
 | `category` | `recent`, `saved`, `mobile`, `web`, `print`, `filmAndVideo`, `artAndIllustration`, `branding`, `social` | `file.newPresets` |
 | `categoryTickLength` | `none`, `short`, `full` | `graph.setType` |
 | `charAlign` | `romanBaseline`, `emBoxTop`, `emBoxCenter`, `emBoxBottom`, `icfTop`, `icfBottom` | `text.add`, `text.setRangeStyle`, `text.setFormat` |
-| `colorModel` | `rgb`, `cmyk`, `gray` | `file.export` |
-| `colorModel` | `rgb`, `cmyk`, `grayscale`, `bitmap` | `object.rasterize`, `file.rasterEffectsSettings` |
+| `colorModel` | `rgb`, `cmyk`, `grayscale` | `file.export` |
+| `colorModel` | `document`, `grayscale`, `bitmap` | `object.rasterize`, `file.rasterEffectsSettings` |
 | `copies` | `3`, `5`, `7`, `9` | `pattern.options` |
 | `crop` | `crop`, `bounding`, `art`, `trim`, `bleed`, `media` | `file.place` |
 | `direction` | `auto`, `leftToRight`, `rightToLeft` | `text.setFormat` |
@@ -78,7 +79,6 @@ Themes, layouts and every other parameter that takes one of a fixed list of valu
 | `intent` | `perceptual`, `relative`, `saturation`, `absolute` | `edit.colorSettings`, `color.convert`, `view.proofSetup`, `file.documentColorMode` |
 | `join` | `miter`, `round`, `bevel` | `stroke.set` |
 | `joins` | `miter`, `round`, `bevel` | `object.path.offsetPath` |
-| `justify` | `auto`, `left`, `center`, `right`, `justifyAll` | `text.setStyle` |
 | `keep` | `left`, `right`, `top`, `bottom` | `path.mirrorCut` |
 | `kind` | `calligraphic`, `scatter`, `art`, `pattern`, `bristle` | `brush.new` |
 | `kind` | `column`, `stackedColumn`, `bar`, `stackedBar`, `line`, `area`, `scatter`, `pie`, `radar` | `graph.add`, `graph.setType` |
@@ -98,13 +98,13 @@ Themes, layouts and every other parameter that takes one of a fixed list of valu
 | `metadata` | `none`, `copyright`, `contact`, `all` | `file.exportForWeb` |
 | `method` | `baseline`, `optimized`, `progressive` | `file.export` |
 | `method` | `exact`, `preserveTints`, `scaleTints`, `tintsShades`, `hueShift` | `recolor.apply`, `recolor.reduce` |
-| `mode` | `rgb`, `cmyk`, `gray`, `global` | `edit.colors.adjustBalance` |
+| `mode` | `rgb`, `cmyk`, `grayscale`, `global` | `edit.colors.adjustBalance` |
 | `mode` | `cmyk`, `rgb` | `file.documentColorMode` |
 | `mode` | `points`, `lines` | `paint.editGradient` |
 | `mode` | `set`, `add`, `toggle` | `select.anchors`, `layer.highlight` |
 | `mode` | `set`, `add`, `toggle`, `subtract` | `select.anchorsMany` |
 | `mode` | `set`, `add`, `subtract` | `select.magicWand` |
-| `mode` | `gray`, `rgb`, `hsb`, `lab`, `cmyk`, `web` | `swatch.new`, `swatch.edit` |
+| `mode` | `grayscale`, `rgb`, `hsb`, `lab`, `cmyk`, `web` | `swatch.new`, `swatch.edit` |
 | `mode` | `area`, `onPath` | `text.addInPath` |
 | `mode` | `normal`, `behind`, `inside` | `view.drawMode` |
 | `objectIds` | `layerNames`, `minimal`, `unique` | `file.export` |
@@ -131,7 +131,7 @@ Themes, layouts and every other parameter that takes one of a fixed list of valu
 | `profile` | `svg11`, `tiny12` | `file.export` |
 | `rasterEffectsPpi` | `72`, `150`, `300` | `file.new` |
 | `rasterFormat` | `png`, `jpeg` | `file.export` |
-| `reduction` | `perceptual`, `selective`, `adaptive`, `web`, `blackWhite`, `gray` | `file.export`, `file.exportForWeb` |
+| `reduction` | `perceptual`, `selective`, `adaptive`, `web`, `blackWhite`, `grayscale` | `file.export`, `file.exportForWeb` |
 | `rightTickLength` | `none`, `short`, `full` | `graph.setType` |
 | `rule` | `complementary`, `complementary2`, `splitComplementary`, `leftComplement`, `rightComplement`, `analogous`, `analogous2`, `monochromatic`, `shades`, `triad`, `triad2`, `triad3`, `tetrad`, `tetrad2`, `tetrad3`, `compound`, `compound2`, `highContrast`, `highContrast2`, `highContrast3`, `pentagram` | `color.harmony` |
 | `rule` | `nonZero`, `evenOdd` | `path.setFillRule` |
@@ -153,7 +153,7 @@ Themes, layouts and every other parameter that takes one of a fixed list of valu
 | `target` | `workingCmyk`, `cmyk:<profile>`, `legacyMacRgb`, `srgb`, `monitorRgb`, `protanopia`, `deuteranopia` | `view.proofSetup` |
 | `tickLength` | `none`, `short`, `full` | `graph.setType` |
 | `tileType` | `grid`, `brickByRow`, `brickByColumn`, `hexByColumn`, `hexByRow` | `object.pattern.make`, `pattern.options` |
-| `to` | `rgb`, `cmyk`, `gray`, `lab` | `color.convert` |
+| `to` | `rgb`, `cmyk`, `grayscale`, `lab` | `color.convert` |
 | `to` | `fill`, `stroke` | `library.use` |
 | `to` | `selection`, `artboard`, `key` | `object.align` |
 | `to` | `corner`, `smooth` | `path.convertAnchors`, `path.convertAnchor` |
@@ -323,7 +323,6 @@ Defaults the engine states in its schemas (other defaults are named in the param
 | `file.package` | `relink` | `true` |
 | `file.package` | `report` | `true` |
 | `file.exportForWeb` | `alphaChannel` | `true` |
-| `file.exportForWeb` | `artboard` | `0` |
 | `file.exportForWeb` | `clipToArtboard` | `true` |
 | `file.exportForWeb` | `colors` | `128` |
 | `file.exportForWeb` | `convertToSrgb` | `true` |
@@ -452,11 +451,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `format` string, read by the command beside its listed parameters
   - `ids` array, read by the command beside its listed parameters
   - `svg` string
-- `clipboard.conflicts` (reads): Answers the global or spot swatches on the clipboard whose names the active document gives another colour, so you can pass swatchConflict to a paste.
-  - `artboard` integer, read by the command beside its listed parameters
-  - `center` array, read by the command beside its listed parameters
-  - `dx` number, read by the command beside its listed parameters
-  - `dy` number, read by the command beside its listed parameters
+- `clipboard.conflicts` (reads): Answers the global or spot swatches on the clipboard whose names the active document gives another colour, so you can pass swatchConflict to a paste. No parameters.
 - `clipboard.exportPng` (reads): Answers the clipboard's objects as a PNG cropped to their visual bounds with a transparent background, at scale image pixels per drawing pixel.
   - `scale` integer, default `1`, image pixels per drawing pixel, up to 64
 - `clipboard.exportPdf` (reads): Answers the clipboard's objects as a one-page PDF sized to their visual bounds, or null when the clipboard is empty. No parameters.
@@ -465,32 +460,20 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `format` string, read by the command beside its listed parameters
   - `ids` array, read by the command beside its listed parameters
 - `clipboard.importImage` (reads): Replaces the kit's clipboard with an embedded image from PNG, JPEG, GIF, WebP, TIFF or BMP bytes at its physical size; run edit.paste afterwards.
-  - `artboard` integer, read by the command beside its listed parameters
   - `center` number[]
   - `dataBase64` string, PNG, JPEG, GIF, WebP, TIFF or BMP bytes
-  - `dx` number, read by the command beside its listed parameters
-  - `dy` number, read by the command beside its listed parameters
   - `mime` string
 - `clipboard.importText` (reads): Replaces the kit's clipboard with point text of the given text in the default type style; run edit.paste afterwards.
-  - `artboard` integer, read by the command beside its listed parameters
   - `center` number[]
-  - `dx` number, read by the command beside its listed parameters
-  - `dy` number, read by the command beside its listed parameters
   - `text` json
 - `clipboard.importPdf` (reads): Replaces the kit's clipboard with the objects of one page of a PDF (with its images and swatches); run edit.paste afterwards.
-  - `artboard` integer, read by the command beside its listed parameters
   - `center` number[]
   - `dataBase64` string
-  - `dx` number, read by the command beside its listed parameters
-  - `dy` number, read by the command beside its listed parameters
   - `page` integer, default `1`
   - `password` string
 - `clipboard.importEmf` (reads): Replaces the kit's clipboard with the paths, images and type of an EMF or WMF picture; unsupported records are skipped with a warning. Run edit.paste afterwards.
-  - `artboard` integer, read by the command beside its listed parameters
   - `center` number[]
   - `dataBase64` string, EMF or WMF bytes
-  - `dx` number, read by the command beside its listed parameters
-  - `dy` number, read by the command beside its listed parameters
 - `recolor.colors` (reads): Answers the unique colours the selection uses (fills, strokes, gradient stops, text, meshes, pattern tiles) with their keys, hex values and use counts, most used first; feed the keys to recolor.apply. No parameters.
 - `recolor.reduce` (reads): Groups the selection's colours into a given number of rows of similar colours and answers the proposed map, without changing anything; pass the map to recolor.apply.
   - `colors` integer, rows; default: one per colour, with the tints of a global swatch in its row
@@ -524,7 +507,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `bleed` object, Formats: pdf, ai.
   - `byteOrder` string, one of `little` | `big`, Formats: tiff.
   - `cmykPostScript` boolean, default `true`, Formats: eps.
-  - `colorModel` string, one of `rgb` | `cmyk` | `gray`, Formats: jpg, tiff, bmp, psd. Bmp: rgb or gray; tiff: rgb keeps transparency as an alpha channel.
+  - `colorModel` string, one of `rgb` | `cmyk` | `grayscale`, Formats: jpg, tiff, bmp, psd. Bmp: rgb or grayscale; tiff: rgb keeps transparency as an alpha channel.
   - `colors` integer, Formats: png, gif, dxf. Png: an indexed PNG of 2–256 colours; gif: 2–256, default 256; dxf: 8|16|256.
   - `compatibility` string, Formats: pdf, ai.
   - `compatibleGradients` boolean, default `false`, Formats: eps.
@@ -581,7 +564,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `profile` string, one of `svg11` | `tiny12`, Formats: svg, svgz.
   - `quality` integer, default `90`, Formats: jpg, webp. Jpg: 0–100; webp: for when lossy WebP is available.
   - `rasterFormat` string, one of `png` | `jpeg`, Formats: dxf. Placed images, written next to the file.
-  - `reduction` string, one of `perceptual` | `selective` | `adaptive` | `web` | `blackWhite` | `gray`, Formats: gif, bmp. The palette; png with colors.
+  - `reduction` string, one of `perceptual` | `selective` | `adaptive` | `web` | `blackWhite` | `grayscale`, Formats: gif, bmp. The palette; png with colors.
   - `responsive` boolean, default `false`, Formats: svg, svgz. No width and height.
   - `rle` boolean, default `false`, Formats: bmp. 4 and 8 bits, windows.
   - `scale` number, default `1`, Formats: png, jpg, webp, gif, tiff, bmp, tga, psd, dxf. Raster formats: image pixels per drawing pixel, 1 the document's own size; dxf: drawing units per unit.
@@ -1179,6 +1162,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `dy` number
   - `id` integer, object ID
 - `text.setStyle` (writes): Sets character style on type or a byte range of it: font, style, size, leading, tracking, justification, fill and OpenType features.
+  - `align` string, one of `auto` | `left` | `center` | `right` | `justify` | `justifyCenter` | `justifyRight` | `justifyAll`, the start of each paragraph's direction; the last line left; the paragraph alignment
   - `end` integer, 0 to 255
   - `features` string[]
   - `fill` string, a colour such as #rrggbb
@@ -1187,7 +1171,6 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `fontStyle` json
   - `id` integer, object ID
   - `ids` integer[], object IDs
-  - `justify` string, one of `auto` | `left` | `center` | `right` | `justifyAll`, the start of each paragraph's direction
   - `leading` number or string
   - `row` integer or null, appearance row index (paint order); null: the topmost fill or stroke
   - `scope` string, read by the command beside its listed parameters
@@ -1251,7 +1234,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `color.convert` (reads): Converts a colour to RGB, CMYK, grey or Lab through the working spaces and answers its values, hex and whether it is out of gamut.
   - `color` json
   - `intent` string, one of `perceptual` | `relative` | `saturation` | `absolute`
-  - `to` string, one of `rgb` | `cmyk` | `gray` | `lab`
+  - `to` string, one of `rgb` | `cmyk` | `grayscale` | `lab`
 - `color.gamutCheck` (reads): Answers the colours of the selection (or document) that can't print in the working CMYK, with how far out and how often used.
   - `colors` string[]
   - `id` integer, object ID
@@ -1410,7 +1393,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `start` integer, 0 to 255
 - `select.savedList` (reads): Answers the names of the active document's saved selections. No parameters.
 - `guide.add` (writes): Adds a vertical or horizontal ruler guide at a position, across the canvas or one artboard, on a layer.
-  - `artboard` integer, a position counted from 0 (the first is 0); an artboard guide: it runs across that artboard only and moves, is copied and is deleted with it; default a canvas guide, across the whole canvas
+  - `artboard` string, like artboard:<n>; as file.inspect reads artboards[].id; an artboard guide: it runs across that artboard only and moves, is copied and is deleted with it; default a canvas guide, across the whole canvas
   - `layer` integer, object ID
   - `pos` number, pixels; x for vertical, y for horizontal
   - `vertical` boolean
@@ -2122,7 +2105,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `file.exportForWeb` (reads): Writes an optimised GIF, JPEG or PNG for the web with a preset and settings (colours, dither, quality, size), or answers the data.
   - `alphaChannel` boolean, default `true`, keep transparent pixels: gif/png8/png24
   - `antiAlias` string, one of `none` | `art` | `type`, default
-  - `artboard` integer, default `0`, 0-based
+  - `artboard` string, like artboard:<n>; an artboard's id, as file.inspect reads artboards[].id; default the first
   - `clipToArtboard` boolean, default `true`, the artboard; false: the art and the slices
   - `colorTable` object, kept when reducing; become transparent; become web-safe; colours as the preview's colors[].source
   - `colors` integer, default `128`, gif and png8: 2–256
@@ -2143,7 +2126,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `preset` string
   - `progressive` boolean, default `false`, jpg
   - `quality` integer, default `60`, jpg: 0–100
-  - `reduction` string, one of `perceptual` | `selective` | `adaptive` | `web` | `blackWhite` | `gray`, default; gif and png8
+  - `reduction` string, one of `perceptual` | `selective` | `adaptive` | `web` | `blackWhite` | `grayscale`, default; gif and png8
   - `scale` integer, default `1`, ratio of the art's size; the image size, proportional; pixelWidth wins over pixelHeight, pixelHeight over scale; one of several alternative parameters
   - `slices` string, one of `all` | `selected` | `none`, default; one image per slice: images/<slice name>.<ext>
   - `webSnap` integer, default `0`, ratio 0..1: colours that close to a web-safe one become it
@@ -2327,31 +2310,29 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `edit.cut` (writes): Removes the selection and puts it on the kit's clipboard (with the Artboard tool chosen, the active artboard and its art). No parameters.
 - `edit.copy` (reads): Copies the selection to the kit's clipboard without changing the document (with the Artboard tool chosen, the active artboard and its art). No parameters.
 - `edit.paste` (writes): Pastes the clipboard's objects and the resources they use, centred on center or offset by dx/dy; answers the new ids and any resources added, merged or renamed. Use pasteInPlace to keep their positions.
-  - `artboard` integer, read by the command beside its listed parameters
   - `center` number[]
   - `dx` number
   - `dy` number
   - `swatchConflict` string or object
 - `edit.pasteInFront` (writes): Pastes the clipboard in place just above the top selected object, or on top of the current layer; answers the new ids.
-  - `artboard` integer, a position counted from 0 (the first is 0); the active artboard: the objects go where they were on the artboard they were copied from, on this one
+  - `artboard` string, like artboard:<n>; an artboard's id, as file.inspect reads artboards[].id; the active artboard: the objects go where they were on the artboard they were copied from, on this one
   - `center` array, read by the command beside its listed parameters
   - `dx` number, read by the command beside its listed parameters
   - `dy` number, read by the command beside its listed parameters
   - `swatchConflict` string or object
 - `edit.pasteInBack` (writes): Pastes the clipboard in place just below the bottom selected object, or at the bottom of the current layer; answers the new ids.
-  - `artboard` integer, a position counted from 0 (the first is 0); as edit.pasteInFront
+  - `artboard` string, like artboard:<n>; as edit.pasteInFront
   - `center` array, read by the command beside its listed parameters
   - `dx` number, read by the command beside its listed parameters
   - `dy` number, read by the command beside its listed parameters
   - `swatchConflict` string or object
 - `edit.pasteInPlace` (writes): Pastes the clipboard at the exact positions the objects were copied from; answers the new ids.
-  - `artboard` integer, a position counted from 0 (the first is 0); as edit.pasteInFront
+  - `artboard` string, like artboard:<n>; as edit.pasteInFront
   - `center` array, read by the command beside its listed parameters
   - `dx` number, read by the command beside its listed parameters
   - `dy` number, read by the command beside its listed parameters
   - `swatchConflict` string or object
 - `edit.pasteOnAllArtboards` (writes): Pastes a copy of the clipboard on every artboard at the offset the objects had to their original artboard; answers the new ids.
-  - `artboard` integer, read by the command beside its listed parameters
   - `center` array, read by the command beside its listed parameters
   - `dx` number, read by the command beside its listed parameters
   - `dy` number, read by the command beside its listed parameters
@@ -2379,7 +2360,6 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `text` string, the text to find
   - `wholeWord` boolean
 - `edit.pasteWithoutFormatting` (writes): Pastes like edit.paste, but pasted text takes the default character style and drops its own styles.
-  - `artboard` integer, read by the command beside its listed parameters
   - `center` number[]
   - `dx` number
   - `dy` number
@@ -2439,7 +2419,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `includePatterns` boolean
   - `k` number, -1.0 to 1.0; a ratio added per channel, default 0; `tint` is global mode: it shifts the tints of colours and gradient stops linked to global and spot swatches, which stay linked, and leaves other colours and images alone; one of several alternative parameters
   - `m` number
-  - `mode` string, one of `rgb` | `cmyk` | `gray` | `global`, default: from the channels given
+  - `mode` string, one of `rgb` | `cmyk` | `grayscale` | `global`, default: from the channels given
   - `r` number
   - `stroke` boolean
   - `tint` number, -1.0 to 1.0; a ratio added per channel, default 0; `tint` is global mode: it shifts the tints of colours and gradient stops linked to global and spot swatches, which stay linked, and leaves other colours and images alone; one of several alternative parameters
@@ -2552,7 +2532,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `antiAlias` string or boolean
   - `background` string
   - `clippingMask` boolean, a clip group with the art's outline
-  - `colorModel` string, one of `rgb` | `cmyk` | `grayscale` | `bitmap`
+  - `colorModel` string, one of `document` | `grayscale` | `bitmap`, the document's colour mode
   - `padding` number, pixels; 0–1000; one of several alternative parameters
   - `ppi` number
 - `object.addObjectMosaic` (writes): Builds a group of rectangles coloured by the selected image's tile colours (a mosaic), optionally deleting the image.
@@ -2710,7 +2690,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `edit.selectAll` (reads): Selects every unlocked, visible object (or all text while the Type tool edits) and answers the count.
   - `stops` array, read by the command beside its listed parameters
 - `select.allOnArtboard` (reads): Selects every object on the active (or given) artboard.
-  - `artboard` integer, a position counted from 0 (the first is 0)
+  - `artboard` string, like artboard:<n>; an artboard's id, as file.inspect reads artboards[].id; default the first
 - `edit.deselectAll` (reads): Clears the selection, deselecting every object, anchor and guide. No parameters.
 - `select.reselect` (reads): Repeats the last Select Same or Select Object command with the current selection.
   - `ids` array, read by the command beside its listed parameters
@@ -2930,7 +2910,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `gradient` json, one of several alternative parameters
   - `group` string
   - `keepModel` boolean, read by the command beside its listed parameters
-  - `mode` string, one of `gray` | `rgb` | `hsb` | `lab` | `cmyk` | `web`, convert the colour; lab: CIE L*a*b*, how spot colours are usually defined
+  - `mode` string, one of `grayscale` | `rgb` | `hsb` | `lab` | `cmyk` | `web`, convert the colour; lab: CIE L*a*b*, how spot colours are usually defined
   - `name` string
   - `none` boolean, read by the command beside its listed parameters
   - `paint` object, read by the command beside its listed parameters
@@ -2956,7 +2936,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `color` json, kdm.Color, e.g. {lab: [l, a, b]} for a Lab colour
   - `global` boolean
   - `ids` array, read by the command beside its listed parameters
-  - `mode` string, one of `gray` | `rgb` | `hsb` | `lab` | `cmyk` | `web`, convert the colour
+  - `mode` string, one of `grayscale` | `rgb` | `hsb` | `lab` | `cmyk` | `web`, convert the colour
   - `name` string
   - `newName` string
   - `paint` object
@@ -3422,7 +3402,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `antiAlias` boolean, off: hard edges
   - `background` string, one of `transparent` | `white`
   - `clippingMask` boolean, white background only under the art; Rasterize clips to the art
-  - `colorModel` string, one of `rgb` | `cmyk` | `grayscale` | `bitmap`, the document's mode
+  - `colorModel` string, one of `document` | `grayscale` | `bitmap`, the document's colour mode, RGB or CMYK; follows it when it changes
   - `high` json, 300; one of several alternative parameters
   - `medium` json, 150; one of several alternative parameters
   - `ppi` number, read by the command beside its listed parameters

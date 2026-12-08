@@ -368,13 +368,13 @@ tool id `` + `id`.
 | `leading` | after | number | pixels |
 | `overprintFill` | after | boolean |  |
 | `overprintStroke` | after | boolean |  |
+| `paraAlign` | none | one of `auto`, `left`, `center`, `right`, `justify`, `justifyCenter`, `justifyRight`, `justifyAll` |  |
+| `paraAlignAuto` | none | boolean |  |
 | `paraBurasagari` | none | one of `none`, `standard`, `forced` |  |
 | `paraComposer` | none | one of `singleLine`, `everyLine` |  |
 | `paraDirection` | none | one of `leftToRight`, `rightToLeft` |  |
 | `paraFirstLineIndent` | none | number | pixels |
 | `paraHyphenate` | none | boolean |  |
-| `paraJustify` | none | one of `auto`, `left`, `center`, `right`, `justifyLeft`, `justifyCenter`, `justifyRight`, `justifyAll` |  |
-| `paraJustifyAuto` | none | boolean |  |
 | `paraKinsoku` | none | one of `none`, `hard`, `soft` |  |
 | `paraLeadingModel` | none | one of `romanBaseline`, `emBoxTop` |  |
 | `paraLeftIndent` | none | number | pixels |
@@ -529,13 +529,13 @@ tool id `symbol:` + `key`.
 | `leading` | after | number | pixels |
 | `overprintFill` | after | boolean |  |
 | `overprintStroke` | after | boolean |  |
+| `paraAlign` | none | one of `auto`, `left`, `center`, `right`, `justify`, `justifyCenter`, `justifyRight`, `justifyAll` |  |
+| `paraAlignAuto` | none | boolean |  |
 | `paraBurasagari` | none | one of `none`, `standard`, `forced` |  |
 | `paraComposer` | none | one of `singleLine`, `everyLine` |  |
 | `paraDirection` | none | one of `leftToRight`, `rightToLeft` |  |
 | `paraFirstLineIndent` | none | number | pixels |
 | `paraHyphenate` | none | boolean |  |
-| `paraJustify` | none | one of `auto`, `left`, `center`, `right`, `justifyLeft`, `justifyCenter`, `justifyRight`, `justifyAll` |  |
-| `paraJustifyAuto` | none | boolean |  |
 | `paraKinsoku` | none | one of `none`, `hard`, `soft` |  |
 | `paraLeadingModel` | none | one of `romanBaseline`, `emBoxTop` |  |
 | `paraLeftIndent` | none | number | pixels |
@@ -1250,8 +1250,8 @@ Paragraph attributes. A paragraph style holds the attributes it sets.
 
 | Member | Value | Unit | Default | Meaning |
 | --- | --- | --- | --- | --- |
-| `justify` | one of `auto`, `left`, `center`, `right`, `justifyLeft`, `justifyCenter`, `justifyRight`, `justifyAll` |  | `"left"` |  |
-| `justifyAuto` | boolean |  | `false` |  |
+| `align` | one of `auto`, `left`, `center`, `right`, `justify`, `justifyCenter`, `justifyRight`, `justifyAll` |  | `"left"` |  |
+| `alignAuto` | boolean |  | `false` |  |
 | `leftIndent` | number | pixels | `0` |  |
 | `rightIndent` | number | pixels | `0` |  |
 | `firstLineIndent` | number | pixels | `0` |  |
