@@ -333,7 +333,7 @@ fn artboard_set_props_scales_the_art_and_guides_with_the_artboard() {
     let inside = rect(&mut s, 100.0, 100.0, 200.0, 100.0);
     s.execute("stroke.set", &json!({"strokeWidth": 4})).unwrap();
     let partly = rect(&mut s, 700.0, 500.0, 200.0, 200.0);
-    for (vertical, pos, artboard) in [(true, 400.0, json!(0)), (false, 300.0, json!(0)), (true, 400.0, json!(null))] {
+    for (vertical, pos, artboard) in [(true, 400.0, json!("artboard:1")), (false, 300.0, json!("artboard:1")), (true, 400.0, json!(null))] {
         s.execute("guide.add", &json!({"vertical": vertical, "pos": pos, "artboard": artboard})).unwrap();
     }
     let before = s.doc().unwrap().doc.clone();
