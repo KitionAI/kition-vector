@@ -3911,7 +3911,7 @@ pub(crate) const RESTS: &[Rest] = &[
         parent: None,
         params: &[],
         insertion: None,
-        drawing: Some(&["settings.colorMode", "settings.rasterEffects.colorModel", "settings.rasterEffectsPpi"]),
+        drawing: Some(&["settings.colorMode", "settings.rasterEffects.colorMode", "settings.rasterEffectsPpi"]),
         all: None,
         refs: &[],
         board: None,
@@ -19382,7 +19382,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
     ),
     (
         "file.rasterEffectsSettings",
-        &["colorModel=grayscale"],
+        &["colorMode=grayscale"],
         Rest {
             id: "file.rasterEffectsSettings",
             leaf: Some(&[]),
@@ -19397,7 +19397,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
             parent: None,
             params: &[],
             insertion: None,
-            drawing: Some(&["settings.colorMode", "settings.rasterEffects.colorModel"]),
+            drawing: Some(&["settings.colorMode", "settings.rasterEffects.colorMode"]),
             all: None,
             refs: &[],
             board: None,

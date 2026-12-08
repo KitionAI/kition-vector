@@ -174,6 +174,7 @@ fn ids_round_trip() {
     for r in Reduction::ALL {
         assert_eq!(Reduction::from_id(r.id()), Some(r));
     }
+    assert_eq!(Reduction::from_id("Black & White"), None, "one spelling: blackWhite");
     for d in Dither::ALL {
         assert_eq!(Dither::from_id(d.id()), Some(d));
     }

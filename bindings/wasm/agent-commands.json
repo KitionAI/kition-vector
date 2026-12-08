@@ -1162,7 +1162,8 @@
    "additionalProperties": true,
    "properties": {
     "artboard": {
-     "type": "integer"
+     "description": "the artboard's id, \"artboard:<n>\"",
+     "type": "string"
     },
     "height": {
      "type": "integer"
@@ -1190,11 +1191,11 @@
    },
    "target": {
     "additionalProperties": false,
-    "description": "what to draw: {artboard} (from 1)",
+    "description": "what to draw: {artboard} (its id)",
     "properties": {
      "artboard": {
-      "description": "the artboard's number, from 1",
-      "type": "integer"
+      "description": "the artboard's id, \"artboard:<n>\" as file.inspect reads artboards[].id",
+      "type": "string"
      }
     },
     "type": "object"
@@ -2066,7 +2067,7 @@
         "compressText": {
          "type": "boolean"
         },
-        "gray": {
+        "grayscale": {
          "additionalProperties": true,
          "type": "object"
         },
@@ -6746,7 +6747,7 @@
         "compressText": {
          "type": "boolean"
         },
-        "gray": {
+        "grayscale": {
          "additionalProperties": true,
          "type": "object"
         },

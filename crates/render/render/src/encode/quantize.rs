@@ -51,7 +51,7 @@ impl Reduction {
     }
 
     pub fn from_id(s: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|r| r.id().eq_ignore_ascii_case(s) || r.label().eq_ignore_ascii_case(s))
+        Self::ALL.into_iter().find(|r| r.id().eq_ignore_ascii_case(s))
     }
 
     /// Channel weights of colour distances.

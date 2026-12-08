@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use kition_vector_color::{Color, Paint};
 use kition_vector_doc::marks::{MarkStyle, TrimMarks};
-use kition_vector_doc::{Appearance, ImageObject, LiveShape, Node, NodeId, NodeKind, RasterColorModel, RasterEffectsSettings};
+use kition_vector_doc::{Appearance, ImageObject, LiveShape, Node, NodeId, NodeKind, RasterColorMode, RasterEffectsSettings};
 use kition_vector_geom::{Affine, Anchor, PathData, Point, Rect, Vec2};
 use kition_vector_render::AntiAlias;
 use kition_vector_render::encode::{RasterExportOptions, RasterFormat};
@@ -100,7 +100,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Rasterize…",
             ["Object"],
             None,
-            "{ppi?, background?: transparent|white|black|\"#rrggbb\", antiAlias?: none|art|type (text snapped to pixels)|bool, padding?|addAround?: px (0–1000), colorModel?: \"document\" (the document's colour mode)|\"grayscale\"|\"bitmap\", clippingMask?: bool (a clip group with the art's outline)} replace the selection with an embedded PNG image; each defaults to file.rasterEffectsSettings → {id (the image, or its clip group), width, height}",
+            "{ppi?, background?: transparent|white|black|\"#rrggbb\", antiAlias?: none|art|type (text snapped to pixels)|bool, addAround?: px (0–1000), colorMode?: \"document\" (the document's colour mode)|\"grayscale\"|\"bitmap\", clippingMask?: bool (a clip group with the art's outline)} replace the selection with an embedded PNG image; each defaults to file.rasterEffectsSettings → {id (the image, or its clip group), width, height}",
             has_selection,
             rasterize
         ),
@@ -376,14 +376,14 @@ fn render_png(
     region: Rect,
     scale: f64,
     opts: &kition_vector_render::RenderOptions,
-    color: RasterColorModel,
+    color: RasterColorMode,
 ) -> Result<(Vec<u8>, u32, u32)> {
     if region.width() * region.height() * scale * scale > MAX_PIXELS || region.width() * scale > 65535.0 || region.height() * scale > 65535.0 {
         return Err(EngineError::Other("image would be too large; lower the resolution".into()));
     }
     let mut r = kition_vector_render::Renderer::new();
     let mut img = r.render_region_with(doc, region, scale, opts);
-    RasterEffectsSettings { color_model: color, ..Default::default() }.finish_pixels(&mut img.pixels);
+    RasterEffectsSettings { color_mode: color, ..Default::default() }.finish_pixels(&mut img.pixels);
     Ok((img.to_png().map_err(EngineError::Other)?, img.width, img.height))
 }
 
@@ -414,8 +414,8 @@ fn rasterize(s: &mut Session, p: &Value) -> Result<Value> {
                     v => fileio::anti_alias(v.as_str().unwrap_or_default()).map_err(|e| bad(C, e))?,
                 }
             }
-            "padding" | "addAround" => look.add_around = super::rasterfx::add_around(v, C, k)?,
-            "colorModel" => look.color_model = super::rasterfx::color_model(v, st.doc.color_mode, C)?,
+            "addAround" => look.add_around = super::rasterfx::add_around(v, C, k)?,
+            "colorMode" => look.color_mode = super::rasterfx::color_mode(v, st.doc.color_mode, C)?,
             "clippingMask" => look.clipping_mask = v.as_bool().ok_or_else(|| bad(C, "clippingMask must be true or false"))?,
             _ => {}
         }
@@ -441,7 +441,7 @@ fn rasterize(s: &mut Session, p: &Value) -> Result<Value> {
         .flatten()
         .map(|(bp, rule)| (PathData::from_bezpath(&bp), rule));
     let tmp = isolated_doc(&st.doc, nodes);
-    let (png, w, h) = render_png(&tmp, region, scale, &raster.render_options(RasterFormat::Png), look.color_model)?;
+    let (png, w, h) = render_png(&tmp, region, scale, &raster.render_options(RasterFormat::Png), look.color_mode)?;
     let top = *roots.last().ok_or_else(|| bad(C, "nothing selected"))?;
     let id = s.edit("Rasterize", |d, sel| {
         let (par, idx, _) = d.position(top).ok_or(EngineError::NoNode(top))?;
@@ -591,7 +591,7 @@ fn crop_image(s: &mut Session, p: &Value) -> Result<Value> {
     bare.visible = true;
     let tmp = isolated_doc(&st.doc, vec![bare]);
     let region = Rect::new(r.x0, r.y0, r.x0 + (r.width() * scale).round().max(1.0) / scale, r.y0 + (r.height() * scale).round().max(1.0) / scale);
-    let (png, w, h) = render_png(&tmp, region, scale, &RasterExportOptions::default().render_options(RasterFormat::Png), RasterColorModel::Document)?;
+    let (png, w, h) = render_png(&tmp, region, scale, &RasterExportOptions::default().render_options(RasterFormat::Png), RasterColorMode::Document)?;
     s.edit("Crop Image", |d, _| {
         let key = unique_key(d, "crop");
         d.images.insert(key.clone(), kition_vector_doc::ImageBlob::new("image/png", png));

@@ -1536,7 +1536,7 @@ impl Exporter<'_> {
     /// cached by key (and size when images are resampled).
     fn load_image(&mut self, key: &str, size: (f64, f64)) -> Option<Image> {
         let c = self.compression;
-        let sized = [c.color.downsample, c.gray.downsample, c.mono.downsample].iter().any(|d| *d != crate::Downsample::None);
+        let sized = [c.color.downsample, c.grayscale.downsample, c.mono.downsample].iter().any(|d| *d != crate::Downsample::None);
         let cache = if sized { format!("{key}\u{0}{:.3}x{:.3}", size.0, size.1) } else { key.to_string() };
         if let Some(i) = self.images.get(&cache) {
             return i.clone();

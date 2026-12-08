@@ -105,7 +105,10 @@ fn all_on_artboard_takes_the_artboard_id() {
     s.execute("select.allOnArtboard", &json!({"artboard": "artboard:2"})).unwrap();
     assert_eq!(selected(&s), vec![far]);
     s.execute("select.allOnArtboard", &json!({})).unwrap();
-    assert_eq!(selected(&s), vec![r.0], "the first by default");
+    assert_eq!(selected(&s), vec![r.0], "a person's menu: the Artboard tool's active artboard (none chosen: the first)");
+    let agent = crate::Origin::agent("agent:test");
+    let e = s.execute_as("select.allOnArtboard", &json!({}), &agent).unwrap_err().to_string();
+    assert!(e.contains("missing `artboard`"), "an agent names the artboard: {e}");
     let e = s.execute("select.allOnArtboard", &json!({"artboard": 1})).unwrap_err().to_string();
     assert!(e.contains("`id`") && e.contains("artboard:<n>"), "{e}");
     assert!(s.execute("select.allOnArtboard", &json!({"artboard": "artboard:9"})).is_err());
@@ -167,7 +170,7 @@ fn artboard_tool_copy_and_paste_artboards_with_their_art() {
     let pasted = ids(&out["ids"]);
     assert_eq!(left(&s, pasted[0]), 830.0, "beside the artboards, not at the view centre");
     assert_eq!(boards(&s)[2], (820.0, "Artboard 1 copy".into()));
-    assert_eq!(s.tool_options()["active"], 2);
+    assert_eq!(s.tool_options()["active"], "artboard:3");
     let st = s.doc().unwrap();
     assert_eq!(st.selection.in_paint_order(&st.doc), vec![NodeId(pasted[0])]);
     s.execute("edit.undo", &json!({})).unwrap();
@@ -202,7 +205,7 @@ fn artboard_tool_cut_removes_the_artboard_and_its_art() {
     s.select_tool("artboard", ViewInfo::default()).unwrap();
     assert!(s.execute("edit.cut", &json!({})).is_err(), "the only artboard");
     s.execute("artboard.new", &json!({"frame": {"x": 1000, "y": 0, "width": 100, "height": 100}})).unwrap();
-    s.set_tool_option("active", &json!(0));
+    s.set_tool_option("active", &json!("artboard:1"));
     s.execute("edit.cut", &json!({})).unwrap();
     let d = &s.doc().unwrap().doc;
     assert_eq!((d.artboards.len(), d.node(r).is_none(), d.node(NodeId(outside)).is_some()), (1, true, true));

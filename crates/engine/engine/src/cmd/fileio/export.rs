@@ -251,7 +251,7 @@ fn export_per_object(doc: &Document, f: &Format, q: &Value, ids: &[NodeId], path
 const RENDER_MAX_SCALE: f64 = 16.0;
 
 /// `file.render`: a picture of one artboard for an agent, as PNG → `{png, width, height,
-/// artboard, scale}`. `target: {artboard}` (from 1; default the current one) picks it, `scale` its
+/// artboard, scale}`. `target: {artboard}` (its id, `"artboard:<n>"`; default the current one) picks it, `scale` its
 /// image pixels per drawing pixel (default 1), `maxSize` the most pixels of its longer side. Changes nothing.
 pub(super) fn render(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "file.render";
@@ -264,21 +264,22 @@ pub(super) fn render(s: &mut Session, p: &Value) -> Result<Value> {
         None => None,
         Some(Value::Object(target)) => {
             if let Some(other) = target.keys().find(|key| key.as_str() != "artboard") {
-                return Err(bad(C, format!("`target.{other}` is not a view it draws: `target` takes `artboard` (from 1)")));
+                return Err(bad(C, format!("`target.{other}` is not a view it draws: `target` takes `artboard` (its id)")));
             }
             match target.get("artboard") {
                 None | Some(Value::Null) => None,
-                Some(v) => Some(
-                    v.as_u64()
-                        .and_then(|n| usize::try_from(n).ok())
-                        .filter(|n| (1..=doc.artboards.len()).contains(n))
-                        .ok_or_else(|| bad(C, format!("`target.artboard` is {v}: an artboard from 1 to {}", doc.artboards.len())))?,
-                ),
+                Some(v) => {
+                    let n = super::super::layer::artboard_number(v, "target.artboard", C)?;
+                    Some(doc.artboards.iter().position(|a| a.id == n).ok_or_else(|| {
+                        let ids: Vec<String> = doc.artboards.iter().map(super::super::layer::artboard_tool_id).collect();
+                        bad(C, format!("no artboard {v}: the drawing's artboards are {}", ids.join(", ")))
+                    })?)
+                }
             }
         }
-        Some(v) => return Err(bad(C, format!("`target` is {v}: an object such as {{\"artboard\": 1}}"))),
+        Some(v) => return Err(bad(C, format!("`target` is {v}: an object such as {{\"artboard\": \"artboard:1\"}}"))),
     };
-    let index = named.map_or_else(|| current_artboard(st), |n| n - 1);
+    let index = named.unwrap_or_else(|| current_artboard(st));
     let rect = doc.artboards[index].rect;
     let mut scale = match p.get("scale").filter(|v| !v.is_null()) {
         None => 1.0,
@@ -296,7 +297,9 @@ pub(super) fn render(s: &mut Session, p: &Value) -> Result<Value> {
     }
     let bytes = super::encode(doc, "png", &json!({ "range": (index + 1).to_string(), "useArtboards": true, "scale": scale }))?;
     let side = |at: usize| bytes.get(at..at + 4).and_then(|b| b.try_into().ok()).map_or(0, u32::from_be_bytes);
-    Ok(json!({ "png": kition_vector_format::base64_encode(&bytes), "width": side(16), "height": side(20), "artboard": index + 1, "scale": scale }))
+    Ok(
+        json!({ "png": kition_vector_format::base64_encode(&bytes), "width": side(16), "height": side(20), "artboard": super::super::layer::artboard_tool_id(&doc.artboards[index]), "scale": scale }),
+    )
 }
 
 /// `doc` with only the objects `ids` (each in its layers and groups, a clipping group with its

@@ -30,7 +30,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Print Tiling",
             [],
             None,
-            "{origin: [x, y] (document point: the top-left corner of the first page's imageable area), artboard? (0-based: the artboard it is measured from; default the printed artboard containing origin, else the first; ignored with artboards: ignore)} | {reset: true} place the printed pages as the Print Tiling tool does, saved with the print settings (tileOrigin: {placed, x, y}, from the artboard's top-left corner; it replaces the placement, and tiles start there), as one undo step; reset → the placement places them again → {tileOrigin}",
+            "{origin: [x, y] (document point: the top-left corner of the first page's imageable area), artboard?: \"artboard:<n>\" (the id of the artboard it is measured from, as file.inspect reads artboards[].id; default the printed artboard containing origin; ignored with artboards: ignore)} | {reset: true} place the printed pages as the Print Tiling tool does, saved with the print settings (tileOrigin: {placed, x, y}, from the artboard's top-left corner; it replaces the placement, and tiles start there), as one undo step; reset → the placement places them again → {tileOrigin}",
             has_doc,
             set_origin
         ),
@@ -39,7 +39,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Print Tiling Pages",
             [],
             None,
-            "{settings?: {…print.setup settings} (over the document's)} the pages as View → Show Print Tiling draws them, from print.preview's layout → {tileOrigin, pages: [{artboard (0-based; null with artboards ignored), number (1-based tile across then down, or page), printed (tiles outside tileRange don't), page: [x0, y0, x1, y1] (the paper's edge), imageable: [x0, y0, x1, y1] (inside the unprintable margin)}] (document space; every tile when tiling, else each page once)}",
+            "{settings?: {…print.setup settings} (over the document's)} the pages as View → Show Print Tiling draws them, from print.preview's layout → {tileOrigin, pages: [{artboard (its id, \"artboard:<n>\"; null with artboards ignored), number (1-based tile across then down, or page), printed (tiles outside tileRange don't), page: [x0, y0, x1, y1] (the paper's edge), imageable: [x0, y0, x1, y1] (inside the unprintable margin)}] (document space; every tile when tiling, else each page once)}",
             has_doc,
             tiling
         ),
@@ -68,7 +68,13 @@ fn pages_with(doc: &Document, p: &Value) -> Result<Vec<TilingPage>> {
 fn tiling(s: &mut Session, p: &Value) -> Result<Value> {
     let doc = &s.doc()?.doc;
     let origin = settings("print.tiling", doc, p)?.tile_origin;
-    Ok(json!({ "tileOrigin": origin, "pages": pages_with(doc, p)? }))
+    // Each page names its artboard by id, as file.inspect reads it.
+    let mut pages = serde_json::to_value(pages_with(doc, p)?).map_err(|e| EngineError::Other(e.to_string()))?;
+    for page in pages.as_array_mut().into_iter().flatten() {
+        let id = page["artboard"].as_u64().and_then(|i| doc.artboards.get(usize::try_from(i).ok()?)).map(super::layer::artboard_tool_id);
+        page["artboard"] = json!(id);
+    }
+    Ok(json!({ "tileOrigin": origin, "pages": pages }))
 }
 
 /// `[x, y]` at `key` of `p`.
@@ -87,12 +93,15 @@ fn set_origin(s: &mut Session, p: &Value) -> Result<Value> {
         let at = point(p, "origin").filter(|q| q.x.is_finite() && q.y.is_finite());
         let at = at.ok_or_else(|| bad(SET, "give origin: [x, y], or reset: true"))?;
         let regions = kition_vector_pdf::print_regions(doc, &set).map_err(|e| pdf_error(SET, e))?;
-        let picked = match p.get("artboard").filter(|v| !v.is_null()) {
-            Some(v) => {
-                let i = v.as_u64().ok_or_else(|| bad(SET, "artboard must be a 0-based index"))? as usize;
-                regions.iter().find(|(a, _)| a.is_none() || *a == Some(i)).ok_or_else(|| bad(SET, format!("artboard {i} doesn't print")))?
-            }
-            None => regions.iter().find(|(_, r)| r.contains(at)).or(regions.first()).ok_or_else(|| bad(SET, "nothing prints"))?,
+        let picked = match super::layer::artboard_ref(doc, p, "artboard", SET)? {
+            Some(i) => regions
+                .iter()
+                .find(|(a, _)| a.is_none() || *a == Some(i))
+                .ok_or_else(|| bad(SET, format!("artboard {} doesn't print", super::layer::artboard_tool_id(&doc.artboards[i]))))?,
+            // The printed region under origin; with artboards ignored, the one region.
+            None => regions.iter().find(|(_, r)| r.contains(at)).or(regions.first().filter(|(a, _)| a.is_none())).ok_or_else(|| {
+                bad(SET, "origin is on no printed artboard: name the artboard by `id` (\"artboard:<n>\", as file.inspect reads artboards[].id)")
+            })?,
         };
         let corner = picked.1.origin();
         TileOrigin { placed: true, x: at.x - corner.x, y: at.y - corner.y }

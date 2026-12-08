@@ -10,7 +10,7 @@ use crate::setup::Background;
 /// The colour model raster effect images are made in.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum RasterColorModel {
+pub enum RasterColorMode {
     /// The document's colour mode (RGB or CMYK).
     #[default]
     Document,
@@ -19,13 +19,13 @@ pub enum RasterColorModel {
     Bitmap,
 }
 
-impl RasterColorModel {
-    pub const ALL: [RasterColorModel; 3] = [RasterColorModel::Document, RasterColorModel::Grayscale, RasterColorModel::Bitmap];
+impl RasterColorMode {
+    pub const ALL: [RasterColorMode; 3] = [RasterColorMode::Document, RasterColorMode::Grayscale, RasterColorMode::Bitmap];
     pub fn id(self) -> &'static str {
         match self {
-            RasterColorModel::Document => "document",
-            RasterColorModel::Grayscale => "grayscale",
-            RasterColorModel::Bitmap => "bitmap",
+            RasterColorMode::Document => "document",
+            RasterColorMode::Grayscale => "grayscale",
+            RasterColorMode::Bitmap => "bitmap",
         }
     }
 }
@@ -37,7 +37,7 @@ pub const MAX_ADD_AROUND: f64 = 1000.0;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct RasterEffectsSettings {
-    pub color_model: RasterColorModel,
+    pub color_mode: RasterColorMode,
     /// White: images are opaque, on white. Transparent: they keep their transparency.
     pub background: Background,
     /// Off: the art's edges are hard (raster effects stay smooth).
@@ -54,7 +54,7 @@ pub struct RasterEffectsSettings {
 impl Default for RasterEffectsSettings {
     fn default() -> Self {
         Self {
-            color_model: RasterColorModel::Document,
+            color_mode: RasterColorMode::Document,
             background: Background::Transparent,
             anti_alias: true,
             clipping_mask: false,
@@ -69,16 +69,16 @@ impl RasterEffectsSettings {
     /// then the background. (Anti-aliasing is the renderer's.)
     pub fn finish_pixels(&self, pixels: &mut [u8]) {
         let white = self.background == Background::White;
-        if self.color_model == RasterColorModel::Document && !white {
+        if self.color_mode == RasterColorMode::Document && !white {
             return;
         }
         for px in pixels.as_chunks_mut::<4>().0 {
             let a = px[3];
-            if self.color_model != RasterColorModel::Document && a != 0 {
+            if self.color_mode != RasterColorMode::Document && a != 0 {
                 // Rec. 709 luma of the premultiplied colour (still premultiplied).
                 let y = 0.2126 * px[0] as f32 + 0.7152 * px[1] as f32 + 0.0722 * px[2] as f32;
-                let y = match self.color_model {
-                    RasterColorModel::Bitmap => {
+                let y = match self.color_mode {
+                    RasterColorMode::Bitmap => {
                         if y >= a as f32 / 2.0 {
                             a
                         } else {
@@ -120,9 +120,9 @@ mod tests {
         assert_eq!(finish(white.clone(), [100, 0, 0, 100]), [255, 155, 155, 255]);
         let masked = RasterEffectsSettings { clipping_mask: true, ..white };
         assert_eq!(finish(masked, [0, 0, 0, 0]), [0, 0, 0, 0]);
-        let gray = RasterEffectsSettings { color_model: RasterColorModel::Grayscale, ..d.clone() };
+        let gray = RasterEffectsSettings { color_mode: RasterColorMode::Grayscale, ..d.clone() };
         assert_eq!(finish(gray, [255, 0, 0, 255]), [54, 54, 54, 255]);
-        let bitmap = RasterEffectsSettings { color_model: RasterColorModel::Bitmap, ..d };
+        let bitmap = RasterEffectsSettings { color_mode: RasterColorMode::Bitmap, ..d };
         assert_eq!(finish(bitmap.clone(), [255, 0, 0, 255]), [0, 0, 0, 255]);
         assert_eq!(finish(bitmap, [0, 255, 0, 255]), [255, 255, 255, 255]);
     }

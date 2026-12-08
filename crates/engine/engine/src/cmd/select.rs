@@ -24,7 +24,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "All on Active Artboard",
             ["Select"],
             Some("Cmd+Alt+A"),
-            "{artboard?: \"artboard:<n>\" (an artboard's id, as file.inspect reads artboards[].id; default the first)}",
+            "{artboard?: \"artboard:<n>\" (an artboard's id, as file.inspect reads artboards[].id; a person's menu: the Artboard tool's active artboard; an agent gives it)}",
             has_doc,
             all_on_artboard
         ),
@@ -209,7 +209,12 @@ fn all(s: &mut Session, _: &Value) -> Result<Value> {
 fn all_on_artboard(s: &mut Session, p: &Value) -> Result<Value> {
     let st = s.doc()?;
     const C: &str = "select.allOnArtboard";
-    let i = super::layer::artboard_ref(&st.doc, p, "artboard", C)?.unwrap_or(0);
+    // A person's menu: the Artboard tool's active artboard; an agent names it.
+    let i = match super::layer::artboard_ref(&st.doc, p, "artboard", C)? {
+        Some(i) => i,
+        None if !s.for_agent() => super::layer::tool_artboard(s),
+        None => return Err(bad(C, "missing `artboard`: the artboard's id, \"artboard:<n>\" as file.inspect reads artboards[].id")),
+    };
     let r = st.doc.artboards.get(i).map(|a| a.rect).ok_or_else(|| bad(C, "the drawing has no artboard"))?;
     let ids: Vec<NodeId> = selectable(&st.doc, st.isolation)
         .into_iter()

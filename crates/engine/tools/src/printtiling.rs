@@ -57,6 +57,8 @@ impl Tool for PrintTilingTool {
                     self.began = true;
                     out.push(Action::Begin("Print Tiling".into()));
                 }
+                // print.tiling.set names the artboard by its id, as file.inspect reads it.
+                let artboard = artboard.and_then(|i| cx.doc.artboards.get(i)).map(|a| format!("artboard:{}", a.id));
                 out.push(Action::Preview("print.tiling.set".into(), json!({ "origin": [p.x, p.y], "artboard": artboard })));
                 out
             }
@@ -117,10 +119,10 @@ mod tests {
         assert!(t.pointer(&c, &ev(PointerKind::Down, 50.0, 60.0)).is_empty());
         let a = t.pointer(&c, &ev(PointerKind::Drag, 40.0, 30.0));
         assert_eq!(a.first(), Some(&Action::Begin("Print Tiling".into())));
-        assert_eq!(a.get(1), Some(&Action::Preview("print.tiling.set".into(), json!({"origin": [40.0, 30.0], "artboard": 0}))));
+        assert_eq!(a.get(1), Some(&Action::Preview("print.tiling.set".into(), json!({"origin": [40.0, 30.0], "artboard": "artboard:1"}))));
         // Near the artboard's edge the corner snaps to it.
         let a = t.pointer(&c, &ev(PointerKind::Drag, 2.0, 497.0));
-        assert_eq!(a, vec![Action::Preview("print.tiling.set".into(), json!({"origin": [0.0, 500.0], "artboard": 0}))]);
+        assert_eq!(a, vec![Action::Preview("print.tiling.set".into(), json!({"origin": [0.0, 500.0], "artboard": "artboard:1"}))]);
         assert!(matches!(t.overlays(&c).as_slice(), [Overlay::Measure { .. }]));
         assert_eq!(t.pointer(&c, &ev(PointerKind::Up, 2.0, 497.0)), vec![Action::Commit]);
         assert!(!t.busy());

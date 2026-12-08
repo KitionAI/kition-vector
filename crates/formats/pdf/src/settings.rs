@@ -285,7 +285,7 @@ impl Default for MonoCompression {
 #[serde(default, rename_all = "camelCase")]
 pub struct CompressionSettings {
     pub color: ImageCompression,
-    pub gray: ImageCompression,
+    pub grayscale: ImageCompression,
     pub mono: MonoCompression,
     /// Compress text and line art (Flate content streams).
     pub compress_text: bool,
@@ -293,7 +293,7 @@ pub struct CompressionSettings {
 
 impl Default for CompressionSettings {
     fn default() -> Self {
-        Self { color: ImageCompression::default(), gray: ImageCompression::default(), mono: MonoCompression::default(), compress_text: true }
+        Self { color: ImageCompression::default(), grayscale: ImageCompression::default(), mono: MonoCompression::default(), compress_text: true }
     }
 }
 
@@ -448,9 +448,11 @@ impl PdfSettings {
             return Err(PdfError::BadSetting(format!("{} files can't have PDF layers: turn off createLayers", self.standard.label())));
         }
         let c = &self.compression;
-        for (name, img) in
-            [("color", (c.color.ppi, c.color.above_ppi)), ("gray", (c.gray.ppi, c.gray.above_ppi)), ("mono", (c.mono.ppi, c.mono.above_ppi))]
-        {
+        for (name, img) in [
+            ("color", (c.color.ppi, c.color.above_ppi)),
+            ("grayscale", (c.grayscale.ppi, c.grayscale.above_ppi)),
+            ("mono", (c.mono.ppi, c.mono.above_ppi)),
+        ] {
             within(&format!("compression.{name}.ppi"), img.0, 9.0, 2400.0, " ppi")?;
             within(&format!("compression.{name}.abovePpi"), img.1, 9.0, 2400.0, " ppi")?;
         }

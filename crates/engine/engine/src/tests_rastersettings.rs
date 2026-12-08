@@ -1,7 +1,7 @@
 //! Effect → Document Raster Effects Settings (`file.rasterEffectsSettings`): the settings, the
 //! raster effect images they make (PDF export, Expand Appearance) and the Rasterize defaults.
 
-use kition_vector_doc::{Background, Document, NodeId, NodeKind, RasterColorModel, RasterEffectsSettings};
+use kition_vector_doc::{Background, Document, NodeId, NodeKind, RasterColorMode, RasterEffectsSettings};
 use serde_json::{Value, json};
 
 use super::*;
@@ -41,21 +41,21 @@ fn settings_report_change_in_one_step_and_reject_junk() {
     let r = s.execute(C, &json!({})).unwrap();
     assert_eq!(
         r,
-        json!({"resolution": 96.0, "colorModel": "document", "background": "transparent", "antiAlias": true, "clippingMask": false, "addAround": 0.0, "preserveSpotColors": true})
+        json!({"resolution": 96.0, "colorMode": "document", "background": "transparent", "antiAlias": true, "clippingMask": false, "addAround": 0.0, "preserveSpotColors": true})
     );
     let r = s
-        .execute(C, &json!({"resolution": "high", "colorModel": "grayscale", "background": "white", "antiAlias": false, "clippingMask": true, "addAround": 36}))
+        .execute(C, &json!({"resolution": "high", "colorMode": "grayscale", "background": "white", "antiAlias": false, "clippingMask": true, "addAround": 36}))
         .unwrap();
-    assert_eq!((r["resolution"].as_f64(), r["colorModel"].as_str(), r["addAround"].as_f64()), (Some(300.0), Some("grayscale"), Some(36.0)));
+    assert_eq!((r["resolution"].as_f64(), r["colorMode"].as_str(), r["addAround"].as_f64()), (Some(300.0), Some("grayscale"), Some(36.0)));
     assert_eq!(s.doc().unwrap().history.undo.len(), 1);
     // The report fed back is no change.
     s.execute(C, &r).unwrap();
     assert_eq!(s.doc().unwrap().history.undo.len(), 1);
     for bad in [
-        json!({"colorModel": "cmyk"}),
-        json!({"colorModel": "rgb"}),
-        json!({"colorModel": "gray"}),
-        json!({"colorModel": "lab"}),
+        json!({"colorMode": "cmyk"}),
+        json!({"colorMode": "rgb"}),
+        json!({"colorMode": "gray"}),
+        json!({"colorMode": "lab"}),
         json!({"background": "pink"}),
         json!({"antiAlias": "yes"}),
         json!({"addAround": -1}),
@@ -71,9 +71,9 @@ fn settings_report_change_in_one_step_and_reject_junk() {
     // A CMYK document's raster effects are in its own mode too: `document`, not `cmyk`.
     let mut s = Session::new();
     s.execute("file.new", &json!({"colorMode": "cmyk"})).unwrap();
-    assert_eq!(s.execute(C, &json!({"colorModel": "document"})).unwrap()["colorModel"], "document");
-    let e = s.execute(C, &json!({"colorModel": "cmyk"})).unwrap_err().to_string();
-    assert!(e.contains("colorModel") && e.contains("`document`") && e.contains("`grayscale`") && e.contains("`bitmap`"), "{e}");
+    assert_eq!(s.execute(C, &json!({"colorMode": "document"})).unwrap()["colorMode"], "document");
+    let e = s.execute(C, &json!({"colorMode": "cmyk"})).unwrap_err().to_string();
+    assert!(e.contains("colorMode") && e.contains("`document`") && e.contains("`grayscale`") && e.contains("`bitmap`"), "{e}");
 }
 
 #[test]
@@ -81,14 +81,14 @@ fn settings_read_write_back_unchanged() {
     for mode in ["rgb", "cmyk"] {
         let mut s = Session::new();
         s.execute("file.new", &json!({"colorMode": mode})).unwrap();
-        for change in [json!({}), json!({"colorModel": "grayscale", "background": "white", "addAround": 12}), json!({"colorModel": "bitmap"})] {
+        for change in [json!({}), json!({"colorMode": "grayscale", "background": "white", "addAround": 12}), json!({"colorMode": "bitmap"})] {
             s.execute(C, &change).unwrap();
             let read = s.execute(C, &json!({})).unwrap();
             let (undo, doc) = (s.doc().unwrap().history.undo.len(), s.doc().unwrap().doc.clone());
             // What the command reads is what the file stores, and written back it changes nothing.
             let bytes = kdm_model::file::save(&doc);
             let content: Value = serde_json::from_str(&kdm_model::file::content_text(&bytes)).unwrap();
-            assert_eq!(content["objects"]["drawing"]["settings"]["rasterEffects"]["colorModel"], read["colorModel"], "{mode} {change}");
+            assert_eq!(content["objects"]["drawing"]["settings"]["rasterEffects"]["colorMode"], read["colorMode"], "{mode} {change}");
             assert_eq!(s.execute(C, &read).unwrap(), read, "{mode} {change}");
             assert_eq!(s.doc().unwrap().history.undo.len(), undo, "{mode} {change}: no undo step");
             assert_eq!(s.doc().unwrap().doc.raster_effects, doc.raster_effects);
@@ -127,13 +127,13 @@ fn add_around_grows_the_effect_image() {
 fn the_color_model_and_anti_alias_reach_the_pixels() {
     let mut s = session();
     shadowed(&mut s);
-    s.execute(C, &json!({"colorModel": "bitmap", "antiAlias": false})).unwrap();
+    s.execute(C, &json!({"colorMode": "bitmap", "antiAlias": false})).unwrap();
     let img = effect_image(&s.doc().unwrap().doc);
     assert!(img.pixels().filter(|p| p[3] > 0).all(|p| p[0] == p[1] && p[1] == p[2] && (p[0] == 0 || p[0] == 255)), "black and white");
     // Anti-alias off: Rasterize leaves no partly covered pixel on a circle's edge.
     let e = id(&s.execute("shape.ellipse", &json!({"x": 180, "y": 180, "width": 50, "height": 50})).unwrap());
     s.execute("select.set", &json!({"ids": [e.0]})).unwrap();
-    let out = s.execute("object.rasterize", &json!({"colorModel": "document"})).unwrap();
+    let out = s.execute("object.rasterize", &json!({"colorMode": "document"})).unwrap();
     let d = &s.doc().unwrap().doc;
     let NodeKind::Image(im) = &d.node(id(&out)).unwrap().kind else { panic!("an image") };
     let img = image::load_from_memory(&d.images[&im.key].bytes).unwrap().to_rgba8();
@@ -144,7 +144,7 @@ fn the_color_model_and_anti_alias_reach_the_pixels() {
 #[test]
 fn rasterize_takes_the_document_settings_as_defaults() {
     let mut s = session();
-    s.execute(C, &json!({"background": "white", "colorModel": "grayscale", "addAround": 10})).unwrap();
+    s.execute(C, &json!({"background": "white", "colorMode": "grayscale", "addAround": 10})).unwrap();
     let r = id(&s.execute("shape.rectangle", &json!({"x": 50, "y": 50, "width": 40, "height": 40})).unwrap());
     s.execute("paint.setFill", &json!({"color": "#ff0000", "ids": [r.0]})).unwrap();
     s.execute("paint.setStroke", &json!({"none": true, "ids": [r.0]})).unwrap();
@@ -160,20 +160,20 @@ fn rasterize_takes_the_document_settings_as_defaults() {
     // Params win; a clipping mask makes a clip group with the art's outline.
     s.execute("edit.undo", &json!({})).unwrap();
     s.execute("select.set", &json!({"ids": [r.0]})).unwrap();
-    let out = s.execute("object.rasterize", &json!({"ppi": 72, "padding": 0, "clippingMask": true, "background": "transparent"})).unwrap();
+    let out = s.execute("object.rasterize", &json!({"ppi": 72, "addAround": 0, "clippingMask": true, "background": "transparent"})).unwrap();
     let d = &s.doc().unwrap().doc;
     let NodeKind::Group { children, clip: true } = &d.node(id(&out)).unwrap().kind else { panic!("a clip group") };
     let clip = children[0].geometric_bounds().unwrap();
     assert!((clip.width() - 40.0).abs() < 1e-6 && matches!(children[1].kind, NodeKind::Image(_)));
     assert_eq!(s.doc().unwrap().selection.objects.to_vec(), [id(&out)]);
-    assert!(s.execute("object.rasterize", &json!({"colorModel": "lab"})).is_err());
+    assert!(s.execute("object.rasterize", &json!({"colorMode": "lab"})).is_err());
 }
 
 #[test]
 fn raster_settings_round_trip_and_old_files_load() {
     let mut d = Document::new(10.0, 10.0);
     d.raster_effects =
-        RasterEffectsSettings { color_model: RasterColorModel::Bitmap, background: Background::White, add_around: 12.0, ..Default::default() };
+        RasterEffectsSettings { color_mode: RasterColorMode::Bitmap, background: Background::White, add_around: 12.0, ..Default::default() };
     let back = kdm_model::file::load(&kdm_model::file::save(&d)).unwrap();
     assert_eq!(back.raster_effects, d.raster_effects);
     // Default settings are written as the defaults: the settings groups are written whole even

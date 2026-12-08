@@ -3237,16 +3237,16 @@ const ROWS: &[Row] = &[
         ],
     ),
     r("artboard.rearrange", r#"{"moveArtwork":false}"#, &[], "", &[("~artboards", "*", false), ("drawing", "guides", false)]),
-    // file.rasterEffectsSettings: copies ppi and the raster settings, applies the given keys, writes both back whole when they differ; colorModel reads the colour mode. No params: query.
+    // file.rasterEffectsSettings: copies ppi and the raster settings, applies the given keys, writes both back whole when they differ; colorMode reads the colour mode. No params: query.
     // Pinned after review: rasterfx.rs:114-125 now writes only the keys given (resolution: settings.rasterEffectsPpi).
     p("file.rasterEffectsSettings", r#"{"resolution":"high"}"#, &[], "", &[("drawing", "settings.rasterEffectsPpi", false)]),
-    // Pinned after review: rasterfx.rs:114-126 now writes only the keys given (colorModel, checked against the colour mode).
+    // Pinned after review: rasterfx.rs:114-126 now writes only the keys given (colorMode, checked against the colour mode).
     p(
         "file.rasterEffectsSettings",
-        r#"{"colorModel":"grayscale"}"#,
+        r#"{"colorMode":"grayscale"}"#,
         &[],
         "",
-        &[("drawing", "settings.rasterEffects.colorModel,settings.colorMode", false)],
+        &[("drawing", "settings.rasterEffects.colorMode,settings.colorMode", false)],
     ),
     // view.saved.new: appends a view; default name 'View N' from the existing names; at most 25.
     r("view.saved.new", r#"{"center":[100,200],"zoom":2.0}"#, &[], "", &[("drawing", "settings.views", false)]),
@@ -3588,7 +3588,7 @@ const ROWS: &[Row] = &[
     // Pinned after review: printtiling.rs:104-108 writes only tileOrigin; the point is placed in the printed region the layout settings and the setup decide.
     p(
         "print.tiling.set",
-        r#"{"origin":[0,0],"artboard":1}"#,
+        r#"{"origin":[0,0],"artboard":"artboard:2"}"#,
         &[],
         "",
         &[

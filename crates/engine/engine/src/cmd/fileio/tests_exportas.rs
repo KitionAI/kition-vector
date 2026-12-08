@@ -199,12 +199,12 @@ fn without_pages_a_picture_is_of_the_current_artboard() {
     assert_eq!(rgba(&png).dimensions(), (60, 40));
     assert!(red(&png), "the second artboard, which the selection is on");
     assert_eq!(rects(&mut s), 1, "the art over the second artboard");
-    assert_eq!(s.execute("file.render", &json!({})).unwrap()["artboard"], 2);
+    assert_eq!(s.execute("file.render", &json!({})).unwrap()["artboard"], "artboard:2");
     // Nothing selected: the first artboard.
     s.execute("edit.deselectAll", &json!({})).unwrap();
     assert!(!red(&b64(&s.execute("file.export", &json!({"format": "png"})).unwrap())));
     assert_eq!(rects(&mut s), 0, "no art over the first artboard");
-    assert_eq!(s.execute("file.render", &json!({})).unwrap()["artboard"], 1);
+    assert_eq!(s.execute("file.render", &json!({})).unwrap()["artboard"], "artboard:1");
     // A PDF holds every artboard.
     let pdf = b64(&s.execute("file.export", &json!({"format": "pdf"})).unwrap());
     assert_eq!(kition_vector_pdf::import(&pdf).unwrap().artboards.len(), 2);
@@ -217,17 +217,17 @@ fn render_draws_one_artboard_within_max_size() {
     let before = std::sync::Arc::clone(&s.doc().unwrap().doc);
     let png = |v: &Value| rgba(&kition_vector_format::base64_decode(v["png"].as_str().expect("png")).unwrap());
     let r = s.execute("file.render", &json!({})).unwrap();
-    assert_eq!((&r["width"], &r["height"], &r["artboard"], &r["scale"]), (&json!(200), &json!(100), &json!(1), &json!(1.0)), "{r}");
+    assert_eq!((&r["width"], &r["height"], &r["artboard"], &r["scale"]), (&json!(200), &json!(100), &json!("artboard:1"), &json!(1.0)), "{r}");
     assert_eq!(png(&r).dimensions(), (200, 100));
     let r = s.execute("file.render", &json!({"maxSize": 50})).unwrap();
     let (w, h) = (r["width"].as_u64().unwrap(), r["height"].as_u64().unwrap());
     assert!(w <= 50 && h <= 50 && w == 50, "{r}");
     assert!(r["scale"].as_f64().unwrap() < 1.0, "the scale is lowered: {r}");
     assert_eq!(png(&r).dimensions(), (w as u32, h as u32));
-    let r = s.execute("file.render", &json!({"target": {"artboard": 2}, "scale": 0.5})).unwrap();
-    assert_eq!((&r["artboard"], &r["width"], &r["height"]), (&json!(2), &json!(100), &json!(50)), "{r}");
+    let r = s.execute("file.render", &json!({"target": {"artboard": "artboard:2"}, "scale": 0.5})).unwrap();
+    assert_eq!((&r["artboard"], &r["width"], &r["height"]), (&json!("artboard:2"), &json!(100), &json!(50)), "{r}");
     for bad in [
-        json!({"target": {"artboard": 3}}),
+        json!({"target": {"artboard": "artboard:3"}}),
         json!({"target": {"artboard": 0}}),
         json!({"target": {"page": 1}}),
         json!({"target": 1}),

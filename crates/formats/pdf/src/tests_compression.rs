@@ -59,7 +59,7 @@ fn images_above_the_threshold_are_resampled_to_the_target_resolution() {
     }
     // Greyscale images take the greyscale settings.
     let grey = doc(encoded(colour().grayscale(), ImageFormat::Png), "image/png");
-    let (text, _) = pdf(&grey, json!({"color": {"downsample": "bicubic", "ppi": 150}, "gray": {"downsample": "bicubic", "ppi": 100}}));
+    let (text, _) = pdf(&grey, json!({"color": {"downsample": "bicubic", "ppi": 150}, "grayscale": {"downsample": "bicubic", "ppi": 100}}));
     assert!(text.contains("/Width 100") && text.contains("/DeviceGray"), "grey at 100 ppi");
 }
 

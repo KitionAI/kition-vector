@@ -34,7 +34,7 @@ fn images(ppi: f64, above: f64, codec: ImageCodec, quality: JpegQuality) -> Imag
 /// monochrome images resampled to `mono_ppi` above 1.5 × that.
 fn compression(img: ImageCompression, mono_ppi: f64) -> CompressionSettings {
     let mono = MonoCompression { downsample: Downsample::Bicubic, ppi: mono_ppi, above_ppi: mono_ppi * 1.5, compression: MonoCodec::CcittG4 };
-    CompressionSettings { color: img.clone(), gray: img, mono, compress_text: true }
+    CompressionSettings { color: img.clone(), grayscale: img, mono, compress_text: true }
 }
 
 /// Settings for print: PDF 1.6, images kept at 300 ppi, the document's bleed when `bleed`.

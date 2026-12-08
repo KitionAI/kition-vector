@@ -509,7 +509,7 @@ fn paste_clip(s: &mut Session, p: &Value, mode: PasteMode, clip: &Clipboard, cho
     })?;
     // The Artboard tool takes the pasted artboard.
     if let Some(i) = artboard.filter(|_| s.tool_id() == "artboard") {
-        s.set_tool_option("active", &json!(i));
+        super::layer::set_tool_artboard(s, i);
     }
     let artboard = artboard.and_then(|i| s.doc().ok()?.doc.artboards.get(i).map(super::layer::artboard_tool_id));
     Ok(json!({

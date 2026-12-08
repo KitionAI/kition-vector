@@ -201,7 +201,7 @@ fn rasterize_replaces_selection_with_image() {
     fill(&mut s, a, "#ff0000");
     sel(&mut s, &[a]);
     let vb = s.doc().unwrap().doc.bounds_of(&[a], true).unwrap();
-    let r = s.execute("object.rasterize", &json!({"ppi": 192, "padding": 0})).unwrap();
+    let r = s.execute("object.rasterize", &json!({"ppi": 192, "addAround": 0})).unwrap();
     let img = id_of(&r);
     assert!(s.doc().unwrap().doc.node(a).is_none());
     let n = node(&s, img);
@@ -991,7 +991,7 @@ fn guides_dragged_out_of_a_ruler_snap_and_take_the_artboard_tool_s_artboard() {
     // The Artboard tool: an artboard guide of its active artboard.
     s.execute("artboard.new", &json!({"frame": {"x": 900, "y": 0, "width": 400, "height": 300}})).unwrap();
     s.select_tool("artboard", v).unwrap();
-    s.set_tool_option("active", &json!(1));
+    s.set_tool_option("active", &json!("artboard:2"));
     s.ruler_guide(false, &ev(PointerKind::Drag, 1000.0, 50.0), true, v).unwrap();
     s.ruler_guide(false, &ev(PointerKind::Up, 1000.0, 50.0), true, v).unwrap();
     let layer = s.doc().unwrap().current_layer().unwrap().0;

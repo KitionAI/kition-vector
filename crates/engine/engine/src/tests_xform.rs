@@ -245,7 +245,7 @@ fn artboard_tool_moves_with_art_creates_and_deletes() {
     // Draw a new artboard on the pasteboard.
     gesture(&mut s, "artboard", &[(1000.0, 0.0), (1100.0, 50.0), (1200.0, 100.0), (1200.0, 100.0)], Mods::default());
     assert_eq!(s.doc().unwrap().doc.artboards.len(), 2);
-    assert_eq!(s.tool_options()["active"], 1);
+    assert_eq!(s.tool_options()["active"], "artboard:2");
     assert_eq!(s.doc().unwrap().doc.artboards[1].rect, Rect::new(1000.0, 0.0, 1200.0, 100.0));
     // Delete it: the tool takes the key ahead of the Clear shortcut (the UI only hands Delete to a
     // tool that claims it).

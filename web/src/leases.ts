@@ -9,7 +9,8 @@ export type Scene = {
   /** Each artboard: its replica id, its `artboard:<n>` id (how the artboard commands name it), bounds and art. */
   boards: { id: string; artboard: string; bounds: Box; art: number[] }[]
   threads: { id: string; frames: number[] }[]
-  artboard: { active: number; moveArt: boolean; scaleArt: boolean }
+  /** The Artboard tool's options: `active` is the active artboard's id (`artboard:<n>`; null: the first). */
+  artboard: { active: string | null; moveArt: boolean; scaleArt: boolean }
   subjects: number[]
   clipboardBoard: boolean
   toolOptions: { size?: number; diameter?: number }
@@ -82,7 +83,7 @@ function commandScopes(scene: Scene, command: string, params: Params, agent?: Ag
     return params.commands.flatMap((s: { command: string; params?: Params }) => commandScopes(scene, s.command, s.params ?? {}, agent))
   }
   if (command.startsWith('artboard.') || (scene.tool === 'artboard' && ['edit.cut', 'edit.delete'].includes(command))) {
-    const board = typeof params.id === 'string' ? scene.boards.find(b => b.artboard === params.id) : scene.boards[Number(scene.artboard.active ?? 0)]
+    const board = typeof params.id === 'string' ? scene.boards.find(b => b.artboard === params.id) : activeBoard(scene)
     const structural = params.copy === true || /\.(new|duplicate|rearrange|reorder|convertToArtboards|cut|delete)$/.test(command)
     const scopes: Scope[] = structural ? [page(boardList)] : []
     if (board && command !== 'artboard.new') scopes.push(object(boardList, board.id))
@@ -329,7 +330,7 @@ export function useDrawingLeases(host: HostConnection, doc: KitEngine | null) {
           const scene = await sceneOf(doc)
           if (typeTool.test(scene.tool)) return call()
           const scopes = scene.tool === 'artboard'
-            ? commandScopes(scene, args[0] === 'Delete' || args[0] === 'Backspace' ? 'artboard.delete' : 'artboard.move', { id: scene.boards[scene.artboard.active]?.artboard, moveArt: scene.artboard.moveArt })
+            ? commandScopes(scene, args[0] === 'Delete' || args[0] === 'Backspace' ? 'artboard.delete' : 'artboard.move', { id: activeBoard(scene)?.artboard, moveArt: scene.artboard.moveArt })
             : nodeScopes(scene, scene.nodes.filter(n => scene.presence.selection.includes(n.id)), false)
           return guarded(host, scopes, call, scene.tool)
         }
@@ -391,4 +392,9 @@ export function useDrawingLeases(host: HostConnection, doc: KitEngine | null) {
     }
     return () => { closed = true; void release(); doc.execute = execute; doc.tool = tool }
   }, [doc, host])
+}
+
+/** The Artboard tool's active artboard: the one its `active` id names, else the first. */
+function activeBoard(scene: Scene) {
+  return scene.boards.find((b) => b.artboard === scene.artboard.active) ?? scene.boards[0]
 }

@@ -845,6 +845,20 @@ pub(crate) fn artboard_ref(d: &Document, p: &Value, key: &str, cmd: &str) -> Res
     p.get(key).filter(|v| !v.is_null()).map(|v| artboard_position(d, v, key, cmd)).transpose()
 }
 
+/// The Artboard tool's active artboard (its `active` option, the artboard's id): its place in the
+/// list; the first when it names none or one that is gone.
+pub(crate) fn tool_artboard(s: &Session) -> usize {
+    let t = s.tool_options_of("artboard");
+    let n = t["active"].as_str().and_then(|v| v.strip_prefix("artboard:")).and_then(|n| n.parse::<u32>().ok());
+    s.doc().ok().and_then(|st| n.and_then(|n| st.doc.artboards.iter().position(|a| a.id == n))).unwrap_or(0)
+}
+
+/// Makes the artboard at place `i` the Artboard tool's active one (its `active` option, by id).
+pub(crate) fn set_tool_artboard(s: &mut Session, i: usize) {
+    let id = s.doc().ok().and_then(|st| st.doc.artboards.get(i).map(artboard_tool_id));
+    s.set_tool_option("active", &json!(id));
+}
+
 /// The number `n` of the artboard id `"artboard:<n>"` that `v` (the parameter `key`) holds; an index
 /// or another spelling is refused with how to write it.
 pub(crate) fn artboard_number(v: &Value, key: &str, cmd: &str) -> Result<u32> {

@@ -153,7 +153,7 @@ fn rule(c: &CompressionSettings, kind: Kind) -> Rule {
         };
         return Rule { downsample: m.downsample, ppi: m.ppi, above: m.above_ppi, codec: Codec::Zip, instead };
     }
-    let i = if kind == Kind::Color { &c.color } else { &c.gray };
+    let i = if kind == Kind::Color { &c.color } else { &c.grayscale };
     let (codec, instead) = match i.compression {
         ImageCodec::Auto => (Codec::Auto(quality(i.quality)), None),
         ImageCodec::Zip => (Codec::Zip, None),

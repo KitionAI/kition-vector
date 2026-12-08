@@ -17,7 +17,7 @@ use std::sync::Arc;
 use kition_vector_color::{BlendMode, Paint};
 use kition_vector_doc::rastersettings::MAX_ADD_AROUND;
 use kition_vector_doc::{
-    Appearance, AppearanceItem, ColorMode, Document, Effect, ImageBlob, ImageObject, Node, NodeId, NodeKind, RasterColorModel, StrokeLayer,
+    Appearance, AppearanceItem, ColorMode, Document, Effect, ImageBlob, ImageObject, Node, NodeId, NodeKind, RasterColorMode, StrokeLayer,
 };
 use kition_vector_geom::{Affine, FillRule, PathData, Rect};
 use kition_vector_render::effects::{self, RasterFx};
@@ -32,7 +32,7 @@ pub fn specs() -> Vec<CommandSpec> {
         "Document Raster Effects Settings…",
         ["Effect"],
         None,
-        "{resolution?: ppi (1–2400) | \"screen\" (72) | \"medium\" (150) | \"high\" (300), colorModel?: \"document\" (the document's colour mode, RGB or CMYK; follows it when it changes)|\"grayscale\"|\"bitmap\", background?: \"transparent\"|\"white\", antiAlias?: bool (off: hard edges), clippingMask?: bool (white background only under the art; Rasterize clips to the art), addAround?: px (0–1000, room around the art), preserveSpotColors?: bool (stored)} how raster effects (shadows, glows, blurs, feathers) become images in PDF export and Expand Appearance, and the defaults of object.rasterize; one undo step; always → the settings",
+        "{resolution?: ppi (1–2400) | \"screen\" (72) | \"medium\" (150) | \"high\" (300), colorMode?: \"document\" (the document's colour mode, RGB or CMYK; follows it when it changes)|\"grayscale\"|\"bitmap\", background?: \"transparent\"|\"white\", antiAlias?: bool (off: hard edges), clippingMask?: bool (white background only under the art; Rasterize clips to the art), addAround?: px (0–1000, room around the art), preserveSpotColors?: bool (stored)} how raster effects (shadows, glows, blurs, feathers) become images in PDF export and Expand Appearance, and the defaults of object.rasterize; one undo step; always → the settings",
         has_doc,
         settings
     )]
@@ -45,7 +45,7 @@ fn settings_json(d: &Document) -> Value {
     let r = &d.raster_effects;
     json!({
         "resolution": d.raster_effects_ppi,
-        "colorModel": r.color_model.id(),
+        "colorMode": r.color_mode.id(),
         "background": r.background.id(),
         "antiAlias": r.anti_alias,
         "clippingMask": r.clipping_mask,
@@ -70,27 +70,27 @@ fn resolution(v: &Value) -> Result<f64> {
     Ok(ppi)
 }
 
-/// `colorModel`: `document` (the document's colour mode, whichever it is), `grayscale` or `bitmap`.
+/// `colorMode`: `document` (the document's colour mode, whichever it is), `grayscale` or `bitmap`.
 /// `mode` is the document's mode, named in the error for `rgb` or `cmyk`.
-pub(crate) fn color_model(v: &Value, mode: ColorMode, cmd: &str) -> Result<RasterColorModel> {
+pub(crate) fn color_mode(v: &Value, mode: ColorMode, cmd: &str) -> Result<RasterColorMode> {
     let s = v.as_str().unwrap_or_default();
-    if let Some(m) = RasterColorModel::ALL.into_iter().find(|m| m.id() == s) {
+    if let Some(m) = RasterColorMode::ALL.into_iter().find(|m| m.id() == s) {
         return Ok(m);
     }
-    let allowed = listed(RasterColorModel::ALL.map(RasterColorModel::id));
+    let allowed = listed(RasterColorMode::ALL.map(RasterColorMode::id));
     Err(bad(
         cmd,
         match s {
             "rgb" | "cmyk" => {
                 let own = if mode == ColorMode::Rgb { "rgb" } else { "cmyk" };
-                format!("colorModel `{s}`: write `document` for the document's colour mode (here {own}); the models are {allowed}")
+                format!("colorMode `{s}`: write `document` for the document's colour mode (here {own}); the modes are {allowed}")
             }
-            _ => format!("colorModel must be one of {allowed}, not {v}"),
+            _ => format!("colorMode must be one of {allowed}, not {v}"),
         },
     ))
 }
 
-/// `addAround`/`padding` in points.
+/// `addAround` in points.
 pub(crate) fn add_around(v: &Value, cmd: &str, key: &str) -> Result<f64> {
     v.as_f64().filter(|x| (0.0..=MAX_ADD_AROUND).contains(x)).ok_or_else(|| bad(cmd, format!("{key} must be 0–{MAX_ADD_AROUND} pt")))
 }
@@ -124,7 +124,7 @@ fn apply_settings(d: &mut Document, o: &Map<String, Value>) -> Result<()> {
         let r = &mut d.raster_effects;
         match k.as_str() {
             "resolution" => d.raster_effects_ppi = resolution(v)?,
-            "colorModel" => r.color_model = color_model(v, mode, C)?,
+            "colorMode" => r.color_mode = color_mode(v, mode, C)?,
             "background" => r.background = super::docsetup::background_param(v, C)?,
             "antiAlias" => r.anti_alias = flag(k, v)?,
             "clippingMask" => r.clipping_mask = flag(k, v)?,
@@ -134,7 +134,7 @@ fn apply_settings(d: &mut Document, o: &Map<String, Value>) -> Result<()> {
                 return Err(bad(
                     C,
                     format!(
-                        "no setting `{k}`: the settings are resolution, colorModel, background, antiAlias, clippingMask, addAround and preserveSpotColors"
+                        "no setting `{k}`: the settings are resolution, colorMode, background, antiAlias, clippingMask, addAround and preserveSpotColors"
                     ),
                 ));
             }

@@ -284,9 +284,15 @@ impl Session {
         let g = match self.ruler_guide.take() {
             Some(g) => Some(g),
             None => {
-                let boards = self.active().map_or(0, |d| d.doc.artboards.len());
-                let active = (self.tool.id() == "artboard").then(|| self.tool.options()["active"].as_u64()).flatten();
-                let artboard = active.and_then(|i| usize::try_from(i).ok()).filter(|i| *i < boards);
+                // The Artboard tool's `active` option names its artboard by id (`artboard:<n>`; none: the first).
+                let artboard = (self.tool.id() == "artboard")
+                    .then(|| {
+                        let boards = &self.active()?.doc.artboards;
+                        let options = self.tool.options();
+                        let n = options["active"].as_str().and_then(|v| v.strip_prefix("artboard:")).and_then(|n| n.parse::<u32>().ok());
+                        n.and_then(|n| boards.iter().position(|a| a.id == n)).or((!boards.is_empty()).then_some(0))
+                    })
+                    .flatten();
                 self.with_tool_cx(view, |_, cx| Some(kition_vector_tools::rulerguide::NewGuide::new(cx, vertical, artboard)))
             }
         };

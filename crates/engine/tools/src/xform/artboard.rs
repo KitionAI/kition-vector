@@ -46,8 +46,9 @@ enum Drag {
 }
 
 pub struct ArtboardTool {
-    /// Index of the active artboard.
-    pub active: usize,
+    /// The active artboard's id (`artboard:<n>`'s n; the `active` option is that id); `None`, or an
+    /// artboard that is gone: the first.
+    pub active: Option<u32>,
     /// Move artwork with the artboard.
     pub move_art: bool,
     /// Scale artwork with the artboard: a resize takes the art fully inside it along, and keeps the
@@ -68,7 +69,7 @@ pub struct ArtboardTool {
 impl Default for ArtboardTool {
     fn default() -> Self {
         Self {
-            active: 0,
+            active: None,
             move_art: true,
             scale_art: false,
             drag: None,
@@ -92,8 +93,19 @@ fn rect_json(cx: &ToolContext, index: usize, r: Rect) -> Value {
 }
 
 impl ArtboardTool {
+    /// The active artboard's place in `cx`'s artboard list.
+    fn active_index(&self, cx: &ToolContext) -> Option<usize> {
+        let named = self.active.and_then(|id| cx.doc.artboards.iter().position(|a| a.id == id));
+        named.or((!cx.doc.artboards.is_empty()).then_some(0))
+    }
+
+    /// Makes the artboard at place `index` of `cx`'s list the active one.
+    fn activate(&mut self, cx: &ToolContext, index: usize) {
+        self.active = cx.doc.artboards.get(index).map(|a| a.id);
+    }
+
     fn active_rect(&self, cx: &ToolContext) -> Option<Rect> {
-        cx.doc.artboards.get(self.active).map(|a| a.rect)
+        cx.doc.artboards.get(self.active_index(cx)?).map(|a| a.rect)
     }
 
     /// Gather the Smart Guide targets for dragging artboard `index` (call before the first preview,
@@ -199,13 +211,14 @@ impl Tool for ArtboardTool {
                 if let Some(r) = self.active_rect(cx)
                     && let Some(handle) = hit_handle(r, p, cx.tol(5.0))
                 {
-                    self.drag = Some(Drag::Resize { index: self.active, handle, rect: r, grab: handle.pos(r) - p, began: false });
+                    let index = self.active_index(cx).unwrap_or_default();
+                    self.drag = Some(Drag::Resize { index, handle, rect: r, grab: handle.pos(r) - p, began: false });
                     return vec![];
                 }
                 if let Some(i) = cx.doc.artboard_at(p)
                     && let Some(a) = cx.doc.artboards.get(i)
                 {
-                    self.active = i;
+                    self.active = Some(a.id);
                     self.drag = Some(Drag::Move { index: i, start: p, rect: a.rect, began: false, copy: false });
                 } else {
                     let p = self.draw.press(cx, p, &[], None);
@@ -268,7 +281,7 @@ impl Tool for ArtboardTool {
                     Drag::Move { began: true, copy, .. } => {
                         // The copy, last in the previewed document, becomes the active artboard.
                         if copy {
-                            self.active = cx.doc.artboards.len().saturating_sub(1);
+                            self.active = cx.doc.artboards.last().map(|a| a.id);
                         }
                         vec![Action::Commit]
                     }
@@ -291,9 +304,9 @@ impl Tool for ArtboardTool {
             }
             (PointerKind::DoubleClick, _) => {
                 self.end_drag();
-                match cx.doc.artboards.get(self.active) {
-                    Some(a) => {
-                        let mut v = rect_json(cx, self.active, a.rect);
+                match self.active_index(cx).and_then(|i| Some((i, cx.doc.artboards.get(i)?))) {
+                    Some((i, a)) => {
+                        let mut v = rect_json(cx, i, a.rect);
                         v["name"] = json!(a.name);
                         vec![Action::Dialog("artboardOptions".into(), v)]
                     }
@@ -307,10 +320,7 @@ impl Tool for ArtboardTool {
     /// Delete/Backspace remove the active artboard ahead of the Clear shortcut, which would only
     /// delete selected art; with one artboard left (it can't be deleted) they stay the shortcut's.
     fn claims_key(&self, cx: &ToolContext, key: ToolKey) -> bool {
-        matches!(key, ToolKey::Delete | ToolKey::Backspace)
-            && self.drag.is_none()
-            && cx.doc.artboards.len() > 1
-            && self.active < cx.doc.artboards.len()
+        matches!(key, ToolKey::Delete | ToolKey::Backspace) && self.drag.is_none() && cx.doc.artboards.len() > 1 && self.active_index(cx).is_some()
     }
 
     fn key(&mut self, cx: &ToolContext, key: ToolKey, _mods: Mods) -> Vec<Action> {
@@ -319,8 +329,9 @@ impl Tool for ArtboardTool {
                 if !self.claims_key(cx, key) {
                     return vec![];
                 }
-                let i = self.active;
-                self.active = i.saturating_sub(1);
+                let Some(i) = self.active_index(cx) else { return vec![] };
+                // The one before it becomes active (the next one, for the first).
+                self.activate(cx, if i > 0 { i - 1 } else { 1 });
                 vec![Action::Exec("artboard.delete".into(), json!({ "id": board_id(cx, i) }))]
             }
             ToolKey::Escape => {
@@ -334,7 +345,7 @@ impl Tool for ArtboardTool {
 
     fn notify(&mut self, cx: &ToolContext, what: &str) {
         if what == "created" {
-            self.active = cx.doc.artboards.len().saturating_sub(1);
+            self.active = cx.doc.artboards.last().map(|a| a.id);
         }
     }
 
@@ -349,7 +360,7 @@ impl Tool for ArtboardTool {
             }
             return o;
         }
-        let Some(ab) = cx.doc.artboards.get(self.active) else { return o };
+        let Some((index, ab)) = self.active_index(cx).and_then(|i| Some((i, cx.doc.artboards.get(i)?))) else { return o };
         let r = self.preview.unwrap_or(ab.rect);
         o.push(Overlay::Path { path: polygon(&rect_corners(r), true), color: BLUE, width: 1.0, dashed: true });
         for h in Handle::ALL {
@@ -358,7 +369,7 @@ impl Tool for ArtboardTool {
         // Where the canvas names the other artboards: on the top edge, flush with the left one
         // (labels are drawn 8 px right of and 14 px above their point).
         let at = Point::new(r.x0 - cx.tol(8.0), r.y0 - cx.tol(4.0));
-        o.push(Overlay::Label { p: at, text: format!("{:02} - {}", self.active + 1, ab.name), color: BLUE });
+        o.push(Overlay::Label { p: at, text: format!("{:02} - {}", index + 1, ab.name), color: BLUE });
         if let (Some(Drag::Resize { began: true, .. }), true) = (self.drag, cx.measurement_labels) {
             o.push(Overlay::Measure {
                 p: Point::new(r.x1, r.y1) + Vec2::new(cx.tol(12.0), cx.tol(12.0)),
@@ -386,12 +397,13 @@ impl Tool for ArtboardTool {
     }
 
     fn options(&self) -> Value {
-        json!({ "active": self.active, "moveArt": self.move_art, "scaleArt": self.scale_art })
+        json!({ "active": self.active.map(|id| format!("artboard:{id}")), "moveArt": self.move_art, "scaleArt": self.scale_art })
     }
 
     fn set_option(&mut self, key: &str, value: &Value) {
         match key {
-            "active" => self.active = value.as_u64().unwrap_or(0) as usize,
+            // The artboard's id, as file.inspect reads it (`artboard:<n>`); anything else: the first.
+            "active" => self.active = value.as_str().and_then(|v| v.strip_prefix("artboard:")).and_then(|n| n.parse().ok()),
             "moveArt" => self.move_art = value.as_bool().unwrap_or(true),
             "scaleArt" => self.scale_art = value.as_bool().unwrap_or(false),
             _ => {}
@@ -520,7 +532,7 @@ mod tests {
     fn resizing_snaps_the_dragged_handle() {
         let d = two_boards();
         let (s, p) = (Selection::default(), paint());
-        let mut t = ArtboardTool { active: 1, ..Default::default() };
+        let mut t = ArtboardTool { active: Some(2), ..Default::default() };
         let c = cx(&d, &s, &p);
         // Left handle to 3 pt off artboard 1's right edge.
         t.pointer(&c, &ev(PointerKind::Down, 600.0, 100.0));
@@ -545,7 +557,7 @@ mod tests {
         let (s, p) = (Selection::default(), paint());
         let c = cx(&d, &s, &p);
         // Off: the right handle 3 pt past the art's right edge (710) lands on it; the height stays.
-        let mut t = ArtboardTool { active: 1, ..Default::default() };
+        let mut t = ArtboardTool { active: Some(2), ..Default::default() };
         t.pointer(&c, &ev(PointerKind::Down, 800.0, 100.0));
         let v = preview_params(&t.pointer(&c, &ev(PointerKind::Drag, 713.0, 100.0)));
         assert_eq!((v["frame"]["width"].as_f64(), v["frame"]["height"].as_f64(), v.get("scaleArt")), (Some(110.0), Some(200.0), None));
@@ -568,7 +580,7 @@ mod tests {
         let (s, p) = (Selection::default(), paint());
         let mut c = cx(&d, &s, &p);
         c.smart_guides = false;
-        let mut t = ArtboardTool { active: 1, scale_art: true, ..Default::default() };
+        let mut t = ArtboardTool { active: Some(2), scale_art: true, ..Default::default() };
         // The right handle to 2.5 % of the width: 5 × 0.5, grown to 10 × 1 about the left middle.
         t.pointer(&c, &ev(PointerKind::Down, 800.0, 10.0));
         let v = preview_params(&t.pointer(&c, &ev(PointerKind::Drag, 605.0, 10.0)));
@@ -607,7 +619,7 @@ mod tests {
         let mut t = ArtboardTool::default();
         // Click the second artboard → active; drag moves it.
         t.pointer(&cx, &ev(PointerKind::Down, 700.0, 100.0));
-        assert_eq!(t.active, 1);
+        assert_eq!(t.active, Some(2));
         let a = t.pointer(&cx, &ev(PointerKind::Drag, 710.0, 120.0));
         assert_eq!(a[0], Action::Begin("Move Artboard".into()));
         assert_eq!(

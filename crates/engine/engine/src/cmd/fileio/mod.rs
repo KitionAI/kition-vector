@@ -110,7 +110,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Render",
             [],
             None,
-            "{target?: {artboard: n} (from 1; default the artboard the selection is on, else the first), scale?: 1 (image pixels per drawing pixel, at most 16), maxSize?: px (the most pixels of the longer side; the scale is lowered to fit)} a picture of one artboard for an agent → {png: base64, width, height, artboard, scale}. Changes nothing",
+            "{target?: {artboard: \"artboard:<n>\"} (an artboard's id, as file.inspect reads artboards[].id; default the artboard the selection is on, else the first), scale?: 1 (image pixels per drawing pixel, at most 16), maxSize?: px (the most pixels of the longer side; the scale is lowered to fit)} a picture of one artboard for an agent → {png: base64, width, height, artboard, scale}. Changes nothing",
             has_doc,
             export::render
         ),

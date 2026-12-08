@@ -30,12 +30,12 @@ fn json_is_camel_case_and_partial_objects_keep_defaults() {
     assert_eq!(v["compression"]["color"]["abovePpi"], 450.0);
     assert_eq!(v["advanced"]["overprint"], "preserve");
     assert_eq!(serde_json::from_value::<PdfSettings>(v).unwrap(), d, "round-trips");
-    let s = settings(json!({"compatibility": "1.5", "marks": {"trim": true}, "compression": {"gray": {"downsample": "bicubic"}}}));
+    let s = settings(json!({"compatibility": "1.5", "marks": {"trim": true}, "compression": {"grayscale": {"downsample": "bicubic"}}}));
     assert_eq!(s.compatibility, Compatibility::Pdf15);
     // The default stroke width is 0.25 pt, in the drawing's px.
     assert!(s.marks.trim && s.marks.stroke_width == 0.25 / kition_vector_doc::PT_PER_PX);
-    assert_eq!(s.compression.gray.downsample, Downsample::Bicubic);
-    assert_eq!(s.compression.gray.ppi, 300.0);
+    assert_eq!(s.compression.grayscale.downsample, Downsample::Bicubic);
+    assert_eq!(s.compression.grayscale.ppi, 300.0);
     assert!(s.compression.compress_text);
     for bad in [json!({"compatibility": "1.2"}), json!({"standard": "pdfX9"}), json!({"marks": {"trim": "yes"}})] {
         assert!(serde_json::from_value::<PdfSettings>(bad.clone()).is_err(), "{bad}");

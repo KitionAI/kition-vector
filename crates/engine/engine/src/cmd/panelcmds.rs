@@ -82,7 +82,7 @@ fn artboard_reorder(s: &mut Session, p: &Value) -> Result<Value> {
 /// commands: by default the Artboard tool's artboard and its Move/Copy Artwork with Artboard option.
 fn board_and_art(s: &Session, p: &Value, cmd: &str) -> Result<(usize, bool)> {
     let t = s.tool_options_of("artboard");
-    let i = super::layer::artboard_index(s, p, cmd, Some(t["active"].as_u64().unwrap_or(0) as usize))?;
+    let i = super::layer::artboard_index(s, p, cmd, Some(super::layer::tool_artboard(s)))?;
     Ok((i, bool_or(p, "art", t["moveArt"].as_bool().unwrap_or(true))))
 }
 
@@ -140,7 +140,7 @@ pub(crate) fn artboard_copy(s: &mut Session, p: &Value, cut: bool) -> Result<Val
             Ok(())
         })?;
         if s.tool_id() == "artboard" {
-            s.set_tool_option("active", &json!(i.saturating_sub(1)));
+            super::layer::set_tool_artboard(s, i.saturating_sub(1));
         }
     }
     s.clipboard = clip;
