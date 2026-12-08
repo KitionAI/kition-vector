@@ -95,7 +95,7 @@ fn type_size_steps_steps_the_text_it_is_given() {
 
 fn set_gradient(s: &mut Session, n: NodeId, colors: &[&str]) {
     let k = (colors.len() - 1) as f64;
-    let stops: Vec<Value> = colors.iter().enumerate().map(|(i, c)| json!({"offset": i as f64 / k, "color": c})).collect();
+    let stops: Vec<Value> = colors.iter().enumerate().map(|(i, c)| json!({"offset": i as f64 / k, "color": {"rgb": c}})).collect();
     s.execute("paint.setFill", &json!({"ids": [n.0], "gradient": {"stops": stops}})).unwrap();
 }
 
@@ -427,7 +427,7 @@ fn pattern_rename_refuses_a_swatch_name() {
     let r = rect(&mut s, 0.0, 0.0, 10.0, 10.0);
     select(&mut s, &[r]);
     let name = s.execute("object.pattern.make", &json!({"edit": false})).unwrap()["name"].as_str().unwrap().to_string();
-    s.execute("swatch.new", &json!({"name": "Brand", "color": "#336699"})).unwrap();
+    s.execute("swatch.new", &json!({"name": "Brand", "color": {"rgb": "#336699"}})).unwrap();
     assert!(s.execute("pattern.options", &json!({"name": name, "newName": "Brand"})).is_err());
     assert_eq!(doc(&s).swatches.iter().filter(|w| w.name == "Brand").count(), 1);
 }

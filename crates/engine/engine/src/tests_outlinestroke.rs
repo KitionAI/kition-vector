@@ -107,7 +107,7 @@ fn every_stroke_is_outlined_in_paint_order() {
     s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 100, "height": 100})).unwrap();
     s.execute("appearance.addStroke", &json!({})).unwrap();
     // Items: fill, 1 pt stroke, then the new top stroke at 10 pt red.
-    s.execute("appearance.setItem", &json!({"index": 2, "width": 10, "color": "#ff0000"})).unwrap();
+    s.execute("appearance.setItem", &json!({"index": 2, "width": 10, "color": {"rgb": "#ff0000"}})).unwrap();
     let g = outline(&mut s);
     let ch = g.children().unwrap();
     assert_eq!(ch.len(), 3, "the fill, then both outlines");

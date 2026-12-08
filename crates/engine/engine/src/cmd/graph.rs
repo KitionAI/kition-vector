@@ -1506,7 +1506,7 @@ mod tests {
         let series_id = group(s.doc().unwrap().doc.node(id).unwrap(), "2024").id;
         s.execute(
             "paint.setFill",
-            &json!({"ids": [series_id.0], "gradient": {"kind": "linear", "stops": [{"offset": 0, "color": "#ff0000"}, {"offset": 1, "color": "#0000ff"}]}}),
+            &json!({"ids": [series_id.0], "gradient": {"kind": "linear", "stops": [{"offset": 0, "color": {"rgb": "#ff0000"}}, {"offset": 1, "color": {"rgb": "#0000ff"}}]}}),
         )
         .unwrap();
         s.execute("graph.setData", &json!({"rows": [[2, 3], [4, 5]]})).unwrap();

@@ -176,7 +176,7 @@ fn groups_flatten_as_they_composite() {
             run(s, "select.set", json!({"ids": [b, c]}));
             let g = run(s, "arrange.group", json!({}))["id"].clone();
             run(s, "appearance.addFill", json!({"ids": [g]}));
-            run(s, "appearance.setItem", json!({"ids": [g], "index": 0, "color": "#ffff00", "opacity": 0.5, "blend": "multiply"}));
+            run(s, "appearance.setItem", json!({"ids": [g], "index": 0, "color": {"rgb": "#ffff00"}, "opacity": 0.5, "blend": "multiply"}));
         }),
         ("knockout shape", |s, _, b, c| {
             run(s, "transparency.set", json!({"ids": [b], "opacity": 0.5}));
@@ -280,7 +280,7 @@ fn gradients_rasterize_and_flat_areas_stay_vector() {
         run(
             &mut s,
             "paint.setFill",
-            json!({"ids": [g], "gradient": {"kind": "linear", "stops": [{"offset": 0, "color": "#ff0000"}, {"offset": 1, "color": "#0000ff"}]}}),
+            json!({"ids": [g], "gradient": {"kind": "linear", "stops": [{"offset": 0, "color": {"rgb": "#ff0000"}}, {"offset": 1, "color": {"rgb": "#0000ff"}}]}}),
         );
         let t = rect(&mut s, 80.0, 80.0, 100.0, 100.0, "#20c040");
         run(&mut s, "transparency.set", json!({"ids": [t], "opacity": 0.5}));
@@ -449,7 +449,7 @@ fn opacity_masks_are_rasterized_with_their_look() {
     run(
         &mut s,
         "paint.setFill",
-        json!({"ids": [m], "gradient": {"kind": "linear", "stops": [{"offset": 0, "color": "#ffffff"}, {"offset": 1, "color": "#000000"}]}}),
+        json!({"ids": [m], "gradient": {"kind": "linear", "stops": [{"offset": 0, "color": {"rgb": "#ffffff"}}, {"offset": 1, "color": {"rgb": "#000000"}}]}}),
     );
     run(&mut s, "transparency.makeOpacityMask", json!({"ids": [a, m]}));
     assert!(node(&s, a).mask.is_some());

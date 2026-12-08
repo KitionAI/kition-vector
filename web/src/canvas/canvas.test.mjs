@@ -96,7 +96,7 @@ test('a shape dialog draws where the tool was clicked, the Line Segment by lengt
   assert.deepEqual(line.build({ length: 100, angle: 90 }), { x1: 10, y1: 10, x2: 10, y2: -90 }, 'up the page')
   const stop = toolDialog('gradientStop', { index: 2 }, { stopColor: () => '#336699' })
   assert.deepEqual(stop.start, { color: '#336699' })
-  assert.deepEqual(stop.build({ color: '#000000' }), { color: '#000000', stop: 2 })
+  assert.deepEqual(stop.build({ color: '#000000' }), { color: { rgb: '#000000' }, stop: 2 })
 })
 
 test('the right-click menu follows what is selected', () => {

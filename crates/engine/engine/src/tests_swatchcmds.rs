@@ -93,8 +93,8 @@ fn fill(s: &Session, id: NodeId) -> Paint {
 #[test]
 fn add_used_colors_skips_colours_that_have_swatches() {
     let mut s = session();
-    rect_filled(&mut s, json!({"color": "#123456"}));
-    rect_filled(&mut s, json!({"color": "#ed1c24"}));
+    rect_filled(&mut s, json!({"color": {"rgb": "#123456"}}));
+    rect_filled(&mut s, json!({"color": {"rgb": "#ed1c24"}}));
     rect_filled(&mut s, json!({"swatch": "Orange"}));
     let undo = undo_len(&s);
     let r = run(&mut s, "swatch.addUsedColors", json!({}));
@@ -102,8 +102,8 @@ fn add_used_colors_skips_colours_that_have_swatches() {
     assert_eq!(undo_len(&s), undo + 1);
     assert_eq!(run(&mut s, "swatch.addUsedColors", json!({}))["added"], json!([]));
     // Only the selection's colours, as global swatches its paints link to.
-    let d = rect_filled(&mut s, json!({"color": "#abcdef"}));
-    rect_filled(&mut s, json!({"color": "#fedcba"}));
+    let d = rect_filled(&mut s, json!({"color": {"rgb": "#abcdef"}}));
+    rect_filled(&mut s, json!({"color": {"rgb": "#fedcba"}}));
     run(&mut s, "select.set", json!({"ids": [d.0]}));
     let r = run(&mut s, "swatch.addUsedColors", json!({"selection": true, "global": true}));
     assert_eq!(r, json!({"added": ["R=171 G=205 B=239"], "linked": 1}));
@@ -122,10 +122,10 @@ fn unused_leaves_out_linked_colours_gradients_and_patterns_in_use() {
     assert!(all["names"].as_array().unwrap().contains(&json!("Sunset")));
     run(&mut s, "swatch.edit", json!({"name": "Teal", "global": true}));
     rect_filled(&mut s, json!({"swatch": "Teal"}));
-    run(&mut s, "swatch.edit", json!({"name": "Teal", "color": "#010203"}));
+    run(&mut s, "swatch.edit", json!({"name": "Teal", "color": {"rgb": "#010203"}}));
     rect_filled(&mut s, json!({"swatch": "Sunset"}));
-    rect_filled(&mut s, json!({"color": "#ed1c24"}));
-    let r = rect_filled(&mut s, json!({"color": "#ff0000"}));
+    rect_filled(&mut s, json!({"color": {"rgb": "#ed1c24"}}));
+    let r = rect_filled(&mut s, json!({"color": {"rgb": "#ff0000"}}));
     run(&mut s, "select.set", json!({"ids": [r.0]}));
     run(&mut s, "object.pattern.make", json!({"name": "Dots", "width": 20, "height": 20}));
     run(&mut s, "object.pattern.done", json!({}));
@@ -203,7 +203,7 @@ fn a_cmyk_document_starts_with_cmyk_swatches_and_stores_new_colours_as_cmyk() {
     assert_eq!(doc(&s).color_mode, kition_vector_doc::ColorMode::Cmyk);
     assert!(doc(&s).swatches_iter().filter_map(|w| w.paint.color()).all(|c| !matches!(c, Color::Rgb { .. })));
     assert_eq!(doc(&s).swatch("Black").and_then(|w| w.paint.color()), Some(Color::cmyk(0.0, 0.0, 0.0, 1.0)));
-    let a = rect_filled(&mut s, json!({"color": "#ff0000"}));
+    let a = rect_filled(&mut s, json!({"color": {"rgb": "#ff0000"}}));
     assert_eq!(fill(&s, a), Paint::solid(Color::cmyk(0.0, 1.0, 1.0, 0.0)));
     // Gray stays Gray; keepModel keeps RGB; gradient stops follow the document too.
     run(&mut s, "paint.setFill", json!({"ids": [a.0], "color": {"gray": 0.6}}));
@@ -213,12 +213,12 @@ fn a_cmyk_document_starts_with_cmyk_swatches_and_stores_new_colours_as_cmyk() {
     run(
         &mut s,
         "paint.setFill",
-        json!({"ids": [a.0], "gradient": {"stops": [{"offset": 0, "color": "#ffffff"}, {"offset": 1, "color": "#0000ff"}]}}),
+        json!({"ids": [a.0], "gradient": {"stops": [{"offset": 0, "color": {"rgb": "#ffffff"}}, {"offset": 1, "color": {"rgb": "#0000ff"}}]}}),
     );
     let Paint::Gradient(g) = fill(&s, a) else { panic!("a gradient") };
     assert!(g.gradient.stops.iter().all(|st| matches!(st.color, Color::Cmyk { .. })));
     // A swatch made from a hex colour is CMYK as well; the document round-trips natively.
-    let name = run(&mut s, "swatch.new", json!({"color": "#00ff00"}))["name"].clone();
+    let name = run(&mut s, "swatch.new", json!({"color": {"rgb": "#00ff00"}}))["name"].clone();
     assert_eq!(name, "C=100 M=0 Y=100 K=0");
     let json = serde_json::to_string(doc(&s)).unwrap();
     assert_eq!(serde_json::from_str::<kition_vector_doc::Document>(&json).unwrap(), *doc(&s));
@@ -229,7 +229,7 @@ fn rgb_documents_keep_colours_as_given_and_edits_keep_the_source_model() {
     use kition_vector_color::Color;
     let mut s = session();
     assert_eq!(doc(&s).swatch("Black").and_then(|w| w.paint.color()), Some(Color::rgb(0.0, 0.0, 0.0)));
-    let a = rect_filled(&mut s, json!({"color": "#ff0000"}));
+    let a = rect_filled(&mut s, json!({"color": {"rgb": "#ff0000"}}));
     assert_eq!(fill(&s, a), Paint::solid(Color::rgb(1.0, 0.0, 0.0)));
     let b = rect_filled(&mut s, json!({"color": {"cmyk": [0.0, 1.0, 0.0, 0.0]}}));
     assert_eq!(fill(&s, b), Paint::solid(Color::cmyk(0.0, 1.0, 0.0, 0.0)), "an RGB document doesn't convert CMYK either");
@@ -239,7 +239,7 @@ fn rgb_documents_keep_colours_as_given_and_edits_keep_the_source_model() {
     run(&mut s, "recolor.apply", json!({"map": {hex: "#00ff00"}}));
     assert!(matches!(fill(&s, b).color(), Some(Color::Cmyk { .. })));
     // Blending ends of different models gives the document's model.
-    let c = rect_filled(&mut s, json!({"color": "#808080"}));
+    let c = rect_filled(&mut s, json!({"color": {"rgb": "#808080"}}));
     run(&mut s, "select.set", json!({"ids": [a.0, c.0, b.0]}));
     run(&mut s, "edit.colors.blendFrontToBack", json!({}));
     assert!(matches!(fill(&s, c).color(), Some(Color::Rgb { .. })));

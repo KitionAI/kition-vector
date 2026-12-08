@@ -334,14 +334,7 @@ pub(crate) fn paint_from(s: &Session, p: &Value) -> Result<Option<Paint>> {
         return Ok(Some(Paint::Gradient(Box::new(gp))));
     }
     if let Some(c) = p.get("color") {
-        let c = color_of(c).map_err(|e| {
-            bad(
-                "paint",
-                format!(
-                    "`color` must be a kdm.Color such as {{\"rgb\": \"#FF0000\"}}, {{\"cmyk\": [0, 1, 1, 0]}}, {{\"gray\": 0.5}} or \"#RRGGBB\": {e}"
-                ),
-            )
-        })?;
+        let c = color_param(c, "color").map_err(|e| bad("paint", e))?;
         return Ok(Some(Paint::solid(new_color(c))));
     }
     Ok(None)

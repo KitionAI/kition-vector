@@ -79,7 +79,7 @@ fn differing(a: &kition_vector_render::Rendered, b: &kition_vector_render::Rende
 }
 
 fn white_black() -> Value {
-    json!({"kind": "linear", "stops": [{"offset": 0, "color": "#ffffff"}, {"offset": 1, "color": "#000000"}]})
+    json!({"kind": "linear", "stops": [{"offset": 0, "color": {"rgb": "#ffffff"}}, {"offset": 1, "color": {"rgb": "#000000"}}]})
 }
 
 #[test]
@@ -130,7 +130,8 @@ fn a_radial_gradient_becomes_concentric_ellipses() {
     assert!((r - (1.0 - t)).abs() < 1e-4, "{r} vs {}", 1.0 - t);
     // Translucent stops: rings with holes instead of stacked discs.
     let mut s = session();
-    let gr = json!({"kind": "radial", "stops": [{"offset": 0, "color": "#ff0000", "opacity": 0.5}, {"offset": 1, "color": "#0000ff"}]});
+    let gr =
+        json!({"kind": "radial", "stops": [{"offset": 0, "color": {"rgb": "#ff0000"}, "opacity": 0.5}, {"offset": 1, "color": {"rgb": "#0000ff"}}]});
     gradient_rect(&mut s, Rect::new(50.0, 50.0, 150.0, 150.0), gr, false);
     run(&mut s, "object.expand", json!({"steps": 4}));
     let g = selected(&s);
@@ -144,8 +145,8 @@ fn a_radial_gradient_becomes_concentric_ellipses() {
 #[test]
 fn the_mesh_option_makes_a_mesh_that_paints_the_gradient() {
     for gradient in [
-        json!({"kind": "linear", "angle": 30, "stops": [{"offset": 0, "color": "#ff0000"}, {"offset": 0.4, "color": "#00ff00", "midpoint": 0.3}, {"offset": 1, "color": "#0000ff"}]}),
-        json!({"kind": "radial", "stops": [{"offset": 0, "color": "#ffff00"}, {"offset": 0.5, "color": "#ff00ff"}, {"offset": 1, "color": "#004080"}]}),
+        json!({"kind": "linear", "angle": 30, "stops": [{"offset": 0, "color": {"rgb": "#ff0000"}}, {"offset": 0.4, "color": {"rgb": "#00ff00"}, "midpoint": 0.3}, {"offset": 1, "color": {"rgb": "#0000ff"}}]}),
+        json!({"kind": "radial", "stops": [{"offset": 0, "color": {"rgb": "#ffff00"}}, {"offset": 0.5, "color": {"rgb": "#ff00ff"}}, {"offset": 1, "color": {"rgb": "#004080"}}]}),
     ] {
         let mut s = session();
         gradient_rect(&mut s, Rect::new(30.0, 40.0, 170.0, 160.0), gradient.clone(), false);
@@ -166,7 +167,7 @@ fn the_mesh_option_makes_a_mesh_that_paints_the_gradient() {
 #[test]
 fn a_hard_stop_keeps_its_edge_in_the_mesh() {
     let mut s = session();
-    let gr = json!({"kind": "linear", "stops": [{"offset": 0, "color": "#ff0000"}, {"offset": 0.5, "color": "#ff0000"}, {"offset": 0.5, "color": "#0000ff"}, {"offset": 1, "color": "#0000ff"}]});
+    let gr = json!({"kind": "linear", "stops": [{"offset": 0, "color": {"rgb": "#ff0000"}}, {"offset": 0.5, "color": {"rgb": "#ff0000"}}, {"offset": 0.5, "color": {"rgb": "#0000ff"}}, {"offset": 1, "color": {"rgb": "#0000ff"}}]});
     gradient_rect(&mut s, Rect::new(20.0, 20.0, 180.0, 180.0), gr, false);
     run(&mut s, "object.expand", json!({"gradient": "mesh"}));
     let g = selected(&s);
@@ -182,7 +183,7 @@ fn a_hard_stop_keeps_its_edge_in_the_mesh() {
 #[test]
 fn a_freeform_gradient_expands_to_a_mesh_shaped_like_the_object() {
     let mut s = session();
-    let gr = json!({"kind": "freeform", "stops": [{"offset": 0, "color": "#ff0000"}, {"offset": 0.5, "color": "#00ff00"}, {"offset": 1, "color": "#0000ff"}]});
+    let gr = json!({"kind": "freeform", "stops": [{"offset": 0, "color": {"rgb": "#ff0000"}}, {"offset": 0.5, "color": {"rgb": "#00ff00"}}, {"offset": 1, "color": {"rgb": "#0000ff"}}]});
     gradient_rect(&mut s, Rect::new(20.0, 20.0, 180.0, 180.0), gr, false);
     let before = render(&s);
     // Even with Specify … Objects.

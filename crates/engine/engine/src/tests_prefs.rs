@@ -462,7 +462,7 @@ fn transform_pattern_tiles_is_the_transforms_default() {
 #[test]
 fn select_same_tint_percent() {
     let mut s = new_doc();
-    s.execute("swatch.new", &json!({"name": "Ink", "color": "#cc0066", "spot": true})).unwrap();
+    s.execute("swatch.new", &json!({"name": "Ink", "color": {"rgb": "#cc0066"}, "spot": true})).unwrap();
     // Before the others: new art takes the last fill applied.
     square(&mut s, 300.0, 10.0);
     let ids: Vec<NodeId> = [(10.0, 40), (100.0, 40), (200.0, 80)]

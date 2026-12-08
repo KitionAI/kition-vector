@@ -105,7 +105,7 @@ fn a_graphic_style_clicked_with_nothing_selected_styles_the_next_object() {
     let mut s = session();
     fancy(&mut s);
     // A placed gradient on the top fill: the style keeps it relative to the object's bounds.
-    let stops = json!([{"offset": 0, "color": "#ffffff"}, {"offset": 1, "color": "#000000"}]);
+    let stops = json!([{"offset": 0, "color": {"rgb": "#ffffff"}}, {"offset": 1, "color": {"rgb": "#000000"}}]);
     run(&mut s, "paint.setFill", json!({"gradient": {"stops": stops, "start": [20, 40], "end": [50, 40]}}));
     let name = run(&mut s, "graphicStyle.new", json!({"name": "Fancy"}))["name"].as_str().unwrap().to_string();
     run(&mut s, "edit.deselectAll", json!({}));

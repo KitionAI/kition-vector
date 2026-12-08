@@ -136,7 +136,7 @@ fn recolor_maps_fills_strokes_gradients() {
     let a = s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 10, "height": 10})).unwrap()["id"].as_u64().unwrap();
     s.execute(
         "paint.setFill",
-        &json!({"gradient": {"kind": "linear", "stops": [{"offset": 0, "color": "#ff0000"}, {"offset": 1, "color": "#0000ff"}]}}),
+        &json!({"gradient": {"kind": "linear", "stops": [{"offset": 0, "color": {"rgb": "#ff0000"}}, {"offset": 1, "color": {"rgb": "#0000ff"}}]}}),
     )
     .unwrap();
     s.execute("edit.selectAll", &json!({})).unwrap();

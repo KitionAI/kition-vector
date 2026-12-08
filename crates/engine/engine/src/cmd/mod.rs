@@ -427,6 +427,19 @@ pub fn color_of(v: &Value) -> std::result::Result<Color, String> {
     }
 }
 
+/// A colour parameter of a paint (a fill or stroke colour, a gradient stop or freeform point, a
+/// swatch's colour): the shared `kdm.Color` object only. A string such as `"#RRGGBB"` is refused,
+/// saying how to write it as an object; `key` is the parameter named in the message.
+pub(crate) fn color_param(v: &Value, key: &str) -> std::result::Result<Color, String> {
+    match v {
+        Value::String(s) => Err(format!(
+            "`{key}` is a kdm.Color object: write {{\"rgb\": \"{s}\"}} (or {{\"cmyk\": [c, m, y, k]}}, {{\"gray\": level}}, {{\"lab\": [l, a, b]}}), not the string \"{s}\""
+        )),
+        Value::Object(_) => color_of(v).map_err(|e| format!("`{key}` is not a valid kdm.Color ({e}): write it as {{\"rgb\": \"#RRGGBB\"}}, {{\"cmyk\": [c, m, y, k]}}, {{\"gray\": level}} or {{\"lab\": [l, a, b]}}, not {v}")),
+        other => Err(format!("`{key}` is a kdm.Color object such as {{\"rgb\": \"#FF0000\"}} or {{\"cmyk\": [0, 1, 1, 0]}}, not {other}")),
+    }
+}
+
 /// The colour `#RRGGBB` names.
 fn hex_rgb(s: &str) -> Option<Color> {
     let hex = s.strip_prefix('#')?;

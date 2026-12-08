@@ -73,7 +73,7 @@ fn add_dedupes_as_one_undo_step() {
     assert_eq!((r["added"].as_array().unwrap().len(), r["existing"].as_array().unwrap().len()), (0, 7));
     assert_eq!(undo_len(&s), before + 1);
     // A name taken by a different colour gets a number.
-    run(&mut s, "swatch.new", json!({"name": "Ochre 3", "color": "#123456"}));
+    run(&mut s, "swatch.new", json!({"name": "Ochre 3", "color": {"rgb": "#123456"}}));
     let r = run(&mut s, "swatch.library.add", json!({"library": "earth-tones", "names": ["Ochre 3"]}));
     assert_eq!(r["added"], json!(["Ochre 3 2"]));
     // Undo removes the whole first add.
@@ -109,7 +109,7 @@ fn reset_defaults_restores_missing_swatches_or_replaces_them() {
     let mut s = session();
     let defaults: Vec<String> = doc(&s).swatches_iter().map(|w| w.name.clone()).collect();
     run(&mut s, "swatch.delete", json!({"names": ["Red", "Grays"]}));
-    run(&mut s, "swatch.new", json!({"name": "Mine", "color": "#abcdef"}));
+    run(&mut s, "swatch.new", json!({"name": "Mine", "color": {"rgb": "#abcdef"}}));
     let r = run(&mut s, "swatch.resetDefaults", json!({}));
     assert!(r["added"].as_array().unwrap().iter().any(|n| n == "Red"));
     let d = doc(&s);
@@ -141,7 +141,7 @@ fn temp_dir(name: &str) -> std::path::PathBuf {
 fn save_and_load_round_trip_keeps_cmyk_spot_and_groups() {
     let mut s = session();
     run(&mut s, "swatch.new", json!({"name": "Ink", "color": {"cmyk": [1.0, 0.5, 0.0, 0.2]}, "spot": true}));
-    run(&mut s, "swatch.newGroup", json!({"name": "Brand", "colors": ["#123456", "#abcdef"]}));
+    run(&mut s, "swatch.newGroup", json!({"name": "Brand", "colors": [{"rgb": "#123456"}, {"rgb": "#abcdef"}]}));
     let r = run(&mut s, "swatch.library.save", json!({"names": ["Ink", "Brand", "Sunset"], "name": "Brand Kit"}));
     assert_eq!((r["format"].as_str(), r["count"].as_u64()), (Some("vcswatches"), Some(4)));
     let data = r["data"].as_str().unwrap().to_string();
@@ -192,7 +192,7 @@ fn libraries_saved_in_the_user_folder_are_user_defined() {
 #[test]
 fn another_documents_swatches_load_as_a_library() {
     let mut s = session();
-    run(&mut s, "swatch.new", json!({"name": "Signal", "color": "#ff3300"}));
+    run(&mut s, "swatch.new", json!({"name": "Signal", "color": {"rgb": "#ff3300"}}));
     let b64 = run(&mut s, "file.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
     let r = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Poster.kvector"}));
     assert_eq!(r["name"], "Poster");
@@ -244,7 +244,7 @@ fn swatch_exchange_files_save_with_models_kinds_and_groups() {
     let mut s = session();
     run(&mut s, "swatch.new", json!({"name": "Ink", "color": {"cmyk": [1.0, 0.5, 0.0, 0.2]}, "spot": true}));
     run(&mut s, "swatch.new", json!({"name": "Clay", "color": {"lab": [50, 20, -30]}}));
-    run(&mut s, "swatch.newGroup", json!({"name": "Brand", "colors": ["#123456", "#abcdef"]}));
+    run(&mut s, "swatch.newGroup", json!({"name": "Brand", "colors": [{"rgb": "#123456"}, {"rgb": "#abcdef"}]}));
     let r = run(&mut s, "swatch.library.save", json!({"format": "ase", "names": ["Ink", "Clay", "Brand", "Grays", "Sunset"], "name": "Brand Kit"}));
     assert_eq!(r["format"], "ase");
     assert!(r.get("data").is_none(), "a binary file comes back as dataBase64");
@@ -327,7 +327,7 @@ fn loaded_libraries_copy_into_the_user_folder_without_replacing_files() {
     assert_eq!((r["library"].as_str(), r["copied"].as_bool()), (Some("user/Brand 2.ase"), Some(false)));
     assert_eq!(std::fs::read_dir(&user).unwrap().count(), 2);
     // A document's swatches and a library loaded from data are written as .vcswatches.
-    run(&mut s, "swatch.new", json!({"name": "Signal", "color": "#ff3300"}));
+    run(&mut s, "swatch.new", json!({"name": "Signal", "color": {"rgb": "#ff3300"}}));
     let b64 = run(&mut s, "file.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
     let poster = elsewhere.join("Poster.kvector");
     std::fs::write(&poster, kition_vector_format::base64_decode(&b64).unwrap()).unwrap();
@@ -415,14 +415,13 @@ fn gradient_libraries_are_listed_and_gradient_swatches_rename_and_take_new_gradi
     assert_eq!(doc(&s).swatch("Early").unwrap().paint, before);
     // An edited gradient replaces it, unplaced and unlinked; one undo step.
     let undo = undo_len(&s);
-    let g =
-        json!({"gradient": {"kind": "radial", "stops": [{"offset": 0, "color": "#ff0000"}, {"offset": 1, "color": "#0000ff"}], "swatch": "Early"}});
+    let g = json!({"gradient": {"kind": "radial", "stops": [{"offset": 0, "color": {"rgb": "#ff0000"}}, {"offset": 1, "color": {"rgb": "#0000ff"}}], "swatch": "Early"}});
     run(&mut s, "swatch.edit", json!({"name": "Early", "paint": g}));
     let Paint::Gradient(gp) = &doc(&s).swatch("Early").unwrap().paint else { panic!("a gradient") };
     assert_eq!((gp.gradient.kind, gp.gradient.stops.len(), gp.swatch.clone(), gp.geom), (kition_vector_color::GradientKind::Radial, 2, None, None));
     assert_eq!(undo_len(&s), undo + 1);
     // Kinds don't mix; a colour replaces a colour.
-    assert!(s.execute("swatch.edit", &json!({"name": "Early", "paint": {"color": "#00ff00"}})).is_err());
-    run(&mut s, "swatch.edit", json!({"name": "Red", "paint": {"color": "#00ff00"}}));
+    assert!(s.execute("swatch.edit", &json!({"name": "Early", "paint": {"color": {"rgb": "#00ff00"}}})).is_err());
+    run(&mut s, "swatch.edit", json!({"name": "Red", "paint": {"color": {"rgb": "#00ff00"}}}));
     assert_eq!(doc(&s).swatch("Red").unwrap().paint.color().map(|c| c.to_hex()), Some("#00ff00".into()));
 }

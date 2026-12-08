@@ -114,7 +114,7 @@ fn shape_builder_fill_option_and_untouched_shapes_kept() {
     let mut s = session();
     let (a, b) = two(&mut s);
     let c = rect(&mut s, 300.0, 300.0, 50.0, 50.0);
-    let r = s.execute("shapeBuilder.merge", &json!({"ids": [a.0, b.0, c.0], "points": [[25, 50], [125, 50]], "fill": "#00ff00"})).unwrap();
+    let r = s.execute("shapeBuilder.merge", &json!({"ids": [a.0, b.0, c.0], "points": [[25, 50], [125, 50]], "fill": {"rgb": "#00ff00"}})).unwrap();
     let out = ids(&r);
     assert_eq!(out.len(), 2, "one merged + the untouched square");
     let merged = NodeId(r["merged"].as_u64().unwrap());
@@ -414,7 +414,7 @@ fn region_paint_make_builds_group_with_hidden_sources() {
 fn region_paint_fill_assigns_the_face_under_the_point() {
     let mut s = session();
     let g = live(&mut s);
-    let r = s.execute("livePaint.fill", &json!({"group": g.0, "point": [75, 50], "color": "#00ff00"})).unwrap();
+    let r = s.execute("livePaint.fill", &json!({"group": g.0, "point": [75, 50], "color": {"rgb": "#00ff00"}})).unwrap();
     let face = node(&s, NodeId(r["face"].as_u64().unwrap()));
     let bb = face.geometric_bounds().unwrap();
     assert!((bb.x0 - 50.0).abs() < 1e-6 && (bb.x1 - 100.0).abs() < 1e-6, "{bb:?}");
@@ -434,7 +434,7 @@ fn region_paint_fill_assigns_the_face_under_the_point() {
 fn region_paint_fill_on_plain_paths_makes_the_group() {
     let mut s = session();
     let (a, b) = two(&mut s);
-    let r = s.execute("livePaint.fill", &json!({"ids": [a.0, b.0], "point": [125, 50], "color": "#123456"})).unwrap();
+    let r = s.execute("livePaint.fill", &json!({"ids": [a.0, b.0], "point": [125, 50], "color": {"rgb": "#123456"}})).unwrap();
     let g = NodeId(r["group"].as_u64().unwrap());
     assert!(kition_vector_tools::builder::is_region_paint(&node(&s, g)));
     assert_eq!(layer_children(&s), 1);
@@ -447,7 +447,7 @@ fn region_paint_fill_on_plain_paths_makes_the_group() {
 fn region_paint_stroke_edge() {
     let mut s = session();
     let g = live(&mut s);
-    let r = s.execute("livePaint.strokeEdge", &json!({"group": g.0, "point": [100, 50], "color": "#ff0000", "width": 3})).unwrap();
+    let r = s.execute("livePaint.strokeEdge", &json!({"group": g.0, "point": [100, 50], "color": {"rgb": "#ff0000"}, "width": 3})).unwrap();
     let e = node(&s, NodeId(r["edge"].as_u64().unwrap()));
     assert_eq!(e.appearance.stroke_width(), 3.0);
     assert!(e.appearance.fill_paint().is_none());
@@ -487,7 +487,7 @@ fn live_group_only(s: &mut Session) -> NodeId {
 fn region_paint_merge_keeps_paint_and_adds_faces() {
     let mut s = session();
     let g = live(&mut s);
-    s.execute("livePaint.fill", &json!({"group": g.0, "point": [25, 50], "color": "#00ff00"})).unwrap();
+    s.execute("livePaint.fill", &json!({"group": g.0, "point": [25, 50], "color": {"rgb": "#00ff00"}})).unwrap();
     let c = rect(&mut s, 120.0, 20.0, 100.0, 20.0);
     s.execute("select.set", &json!({"ids": [g.0, c.0]})).unwrap();
     let r = s.execute("livePaint.merge", &json!({})).unwrap();
@@ -564,7 +564,7 @@ fn a_line_across_a_region_paint_shape_splits_its_face() {
     let made = s.execute("livePaint.make", &json!({})).unwrap();
     assert_eq!(made["faces"], 2, "{made}");
     let g = NodeId(made["id"].as_u64().unwrap());
-    s.execute("livePaint.fill", &json!({"group": g.0, "point": [80, 25], "color": "#0000ff"})).unwrap();
+    s.execute("livePaint.fill", &json!({"group": g.0, "point": [80, 25], "color": {"rgb": "#0000ff"}})).unwrap();
     let gn = node(&s, g);
     let face = |x: f64| kition_vector_tools::builder::face_at(&gn, kition_vector_geom::Point::new(x, 25.0)).unwrap().appearance.fill_paint();
     assert_eq!(face(10.0), Paint::solid(Color::rgb(1.0, 0.0, 0.0)), "the left half keeps the rectangle's fill");

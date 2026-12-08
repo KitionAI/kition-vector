@@ -78,7 +78,7 @@ fn the_first_application_places_points_inside_the_shape() {
 #[test]
 fn new_stops_recolour_the_points() {
     let (mut s, id) = freeform_rect();
-    let stops = json!([{"offset": 0, "color": "#ff0000"}, {"offset": 1, "color": "#0000ff"}]);
+    let stops = json!([{"offset": 0, "color": {"rgb": "#ff0000"}}, {"offset": 1, "color": {"rgb": "#0000ff"}}]);
     s.execute("paint.editGradient", &json!({"stops": stops})).unwrap();
     let f = points(&s, id);
     assert_eq!((f.points[0].color.to_hex(), f.points.last().unwrap().color.to_hex()), ("#ff0000".into(), "#0000ff".into()));
@@ -125,7 +125,7 @@ fn freeform_paints_survive_saving_and_old_files_load() {
 #[test]
 fn reapplied_gradients_place_their_points_afresh() {
     let (mut s, id) = freeform_rect();
-    run(&mut s, "paint.freeform.setPoint", json!({"index": 0, "color": "#ff0000"}));
+    run(&mut s, "paint.freeform.setPoint", json!({"index": 0, "color": {"rgb": "#ff0000"}}));
     // The last gradient (`.`) on other art: points inside it, coloured like the first object's.
     let other = shape(&mut s, "shape.rectangle", 400.0, 300.0, 100.0, 100.0);
     run(&mut s, "paint.lastGradient", json!({}));
@@ -149,7 +149,7 @@ fn add_set_and_delete_points() {
     let (want, _) = field.sample(Point::new(150.0, 150.0), 50.0);
     assert!(close(p.at, Point::new(150.0, 150.0)) && p.color.to_hex() == want.to_hex(), "{p:?} vs {want:?}");
     // The selected point takes edits without an index; opacity and spread are ratios.
-    run(&mut s, "paint.freeform.setPoint", json!({"color": "#00ff00", "opacity": 0.5, "spread": 0.4, "at": [160, 170]}));
+    run(&mut s, "paint.freeform.setPoint", json!({"color": {"rgb": "#00ff00"}, "opacity": 0.5, "spread": 0.4, "at": [160, 170]}));
     let p = points(&s, id).points[n];
     assert_eq!((p.color.to_hex().as_str(), p.opacity, p.spread, p.at), ("#00ff00", 0.5, 0.4, Point::new(160.0, 170.0)));
     assert_eq!(fill_gradient(&s, id).gradient.stops[n].color.to_hex(), "#00ff00", "the stops follow");
@@ -165,7 +165,7 @@ fn add_set_and_delete_points() {
     }
     let e = s.execute("paint.freeform.deletePoint", &json!({"index": 0})).unwrap_err().to_string();
     assert!(e.contains("at least one"), "{e}");
-    let e = s.execute("paint.freeform.setPoint", &json!({"index": 5, "color": "#000000"})).unwrap_err().to_string();
+    let e = s.execute("paint.freeform.setPoint", &json!({"index": 5, "color": {"rgb": "#000000"}})).unwrap_err().to_string();
     assert!(e.contains("no point 5"), "{e}");
 }
 
@@ -191,11 +191,11 @@ fn lines_join_split_and_follow_the_selection() {
 fn point_commands_need_a_freeform_gradient() {
     let mut s = session();
     shape(&mut s, "shape.rectangle", 0.0, 0.0, 50.0, 50.0);
-    for paint in [json!({"color": "#ff0000"}), json!({"gradient": {"kind": "radial"}})] {
+    for paint in [json!({"color": {"rgb": "#ff0000"}}), json!({"gradient": {"kind": "radial"}})] {
         run(&mut s, "paint.setFill", paint);
         for (cmd, p) in [
             ("paint.freeform.addPoint", json!({"at": [10, 10]})),
-            ("paint.freeform.setPoint", json!({"index": 0, "color": "#000000"})),
+            ("paint.freeform.setPoint", json!({"index": 0, "color": {"rgb": "#000000"}})),
             ("paint.freeform.deletePoint", json!({"index": 0})),
             ("paint.freeform.addLine", json!({"points": [0, 1]})),
             ("paint.freeform.splitLine", json!({"line": 0, "segment": 0})),
@@ -233,7 +233,7 @@ fn type_objects_keep_points_in_text_space() {
     let id = NodeId(r["id"].as_u64().unwrap());
     run(&mut s, "paint.editGradient", json!({"kind": "freeform"}));
     run(&mut s, "object.rotate", json!({"angle": -90, "origin": [100, 200]}));
-    let i = run(&mut s, "paint.freeform.addPoint", json!({"at": [90, 150], "color": "#ff00ff"}))["index"].as_u64().unwrap() as usize;
+    let i = run(&mut s, "paint.freeform.addPoint", json!({"at": [90, 150], "color": {"rgb": "#ff00ff"}}))["index"].as_u64().unwrap() as usize;
     let (f, _) = node(&s, id).proxy_freeform(false, None).unwrap();
     assert!(close(f.points[i].at, Point::new(90.0, 150.0)), "back in document coordinates: {:?}", f.points[i].at);
     assert_eq!(f.points[i].color, Color::rgb(1.0, 0.0, 1.0));

@@ -3,7 +3,7 @@
 
 use kition_vector_color::{Color, Paint};
 use kition_vector_doc::NodeKind;
-use serde_json::json;
+use serde_json::{Value, json};
 
 use super::*;
 
@@ -74,7 +74,7 @@ fn last_color_and_gradient_are_reapplied() {
     let id = rect(&mut s);
     s.execute(
         "paint.setFill",
-        &json!({"gradient": {"kind": "radial", "stops": [{"offset": 0, "color": "#ff0000"}, {"offset": 1, "color": "#0000ff"}]}}),
+        &json!({"gradient": {"kind": "radial", "stops": [{"offset": 0, "color": {"rgb": "#ff0000"}}, {"offset": 1, "color": {"rgb": "#0000ff"}}]}}),
     )
     .unwrap();
     s.execute("paint.setFill", &json!({"color": {"rgb": "#336699"}})).unwrap();
@@ -190,7 +190,11 @@ fn a_mixed_selection_shows_a_question_mark_proxy() {
     s.execute("select.set", &json!({"ids": [b.0]})).unwrap();
     assert_eq!(q(&mut s)["fillMixed"], false);
     s.execute("select.set", &json!({"ids": [a.0, b.0]})).unwrap();
-    s.execute("paint.setFill", &json!({"gradient": {"stops": [{"offset": 0, "color": "#000000"}, {"offset": 1, "color": "#ffffff"}]}})).unwrap();
+    s.execute(
+        "paint.setFill",
+        &json!({"gradient": {"stops": [{"offset": 0, "color": {"rgb": "#000000"}}, {"offset": 1, "color": {"rgb": "#ffffff"}}]}}),
+    )
+    .unwrap();
     assert_eq!(s.proxy_mixed(), (false, false));
     s.execute("edit.deselectAll", &json!({})).unwrap();
     assert_eq!(q(&mut s)["fillMixed"], false);
@@ -242,14 +246,14 @@ fn proxies_show_the_first_selected_object_or_the_defaults() {
 fn region_paint_and_appearance_items_feed_recent_colours() {
     let mut s = session();
     let id = rect(&mut s);
-    s.execute("appearance.setItem", &json!({"index": 0, "color": "#0a0b0c"})).unwrap();
+    s.execute("appearance.setItem", &json!({"index": 0, "color": {"rgb": "#0a0b0c"}})).unwrap();
     assert_eq!(hexes(&s)[0], "#0a0b0c");
     // Opacity alone doesn't change the recent colours.
     s.execute("appearance.setItem", &json!({"index": 0, "opacity": 0.5})).unwrap();
     assert_eq!(hexes(&s).len(), 1);
     s.execute("livePaint.make", &json!({"ids": [id.0]})).unwrap();
     let g = s.doc().unwrap().selection.objects[0];
-    s.execute("livePaint.fill", &json!({"group": g.0, "point": [50, 30], "color": "#00ff00"})).unwrap();
+    s.execute("livePaint.fill", &json!({"group": g.0, "point": [50, 30], "color": {"rgb": "#00ff00"}})).unwrap();
     assert_eq!(hexes(&s)[0], "#00ff00");
 }
 
@@ -290,4 +294,29 @@ fn paint_and_effect_colours_are_kdm_colors_not_strings() {
     s.execute("effect.apply", &json!({"ids": [id.0], "effect": "stylize.dropShadow", "params": {"color": {"rgb": "#00ff00"}}})).unwrap();
     let e = s.execute("effect.setParams", &json!({"ids": [id.0], "index": 0, "params": {"color": "#0000ff"}})).unwrap_err().to_string();
     assert!(e.contains(r##"{"rgb": "#0000ff"}"##), "{e}");
+}
+
+#[test]
+fn stop_swatch_and_item_colours_are_kdm_colors_not_strings() {
+    let mut s = session();
+    let id = rect(&mut s);
+    let refused = |s: &mut Session, cmd: &str, p: Value| {
+        let e = s.execute(cmd, &p).unwrap_err().to_string();
+        assert!(e.contains(r##"{"rgb": "#123456"}"##) && e.contains("not the string"), "{cmd} {p}: {e}");
+    };
+    let stops = |c: Value| json!([{"offset": 0, "color": c}, {"offset": 1, "color": {"rgb": "#ffffff"}}]);
+    refused(&mut s, "paint.setFill", json!({"ids": [id.0], "gradient": {"stops": stops(json!("#123456"))}}));
+    s.execute("paint.setFill", &json!({"ids": [id.0], "gradient": {"stops": stops(json!({"rgb": "#123456"}))}})).unwrap();
+    refused(&mut s, "paint.editGradient", json!({"ids": [id.0], "stops": stops(json!("#123456"))}));
+    refused(&mut s, "paint.sampleColor", json!({"ids": [id.0], "color": "#123456", "stop": 0}));
+    s.execute("paint.sampleColor", &json!({"ids": [id.0], "color": {"rgb": "#123456"}, "stop": 0})).unwrap();
+    refused(&mut s, "appearance.setItem", json!({"ids": [id.0], "index": 0, "color": "#123456"}));
+    refused(&mut s, "swatch.new", json!({"name": "Mine", "color": "#123456"}));
+    refused(&mut s, "swatch.new", json!({"colors": [{"rgb": "#ffffff"}, "#123456"]}));
+    refused(&mut s, "swatch.newGroup", json!({"name": "Mine", "colors": ["#123456"]}));
+    s.execute("swatch.new", &json!({"name": "Mine", "color": {"rgb": "#123456"}})).unwrap();
+    refused(&mut s, "swatch.edit", json!({"name": "Mine", "color": "#123456"}));
+    refused(&mut s, "swatch.edit", json!({"name": "Mine", "paint": {"color": "#123456"}}));
+    s.execute("swatch.newGroup", &json!({"name": "Group", "colors": [{"rgb": "#123456"}]})).unwrap();
+    refused(&mut s, "swatch.editGroup", json!({"group": "Group", "colors": ["#123456"]}));
 }

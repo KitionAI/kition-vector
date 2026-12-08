@@ -55,7 +55,7 @@ export function SwatchesSection({ info }: { info: VectorInfo }) {
         { key: 'global', kind: 'check', initial: false },
       ],
       start: { name: '', color: current },
-      build: (values) => ({ ...(typeof values.name === 'string' && values.name.trim() ? { name: values.name.trim() } : {}), color: values.color, global: values.global === true }),
+      build: (values) => ({ ...(typeof values.name === 'string' && values.name.trim() ? { name: values.name.trim() } : {}), color: { rgb: values.color }, global: values.global === true }),
       previewing: false,
     })
   const editSwatch = (swatch: Swatch) => {
@@ -73,7 +73,7 @@ export function SwatchesSection({ info }: { info: VectorInfo }) {
         const out: Record<string, unknown> = { name: swatch.name }
         if (typeof values.newName === 'string' && values.newName.trim() && values.newName.trim() !== swatch.name) out.newName = values.newName.trim()
         if (solid && !swatch.tintOf) {
-          out.color = values.color
+          out.color = { rgb: values.color }
           out.global = values.global === true
         }
         return out

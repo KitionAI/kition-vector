@@ -41,7 +41,7 @@ fn gradient(s: &Session, id: NodeId) -> GradientPaint {
 
 /// Ink at `tint` % → white.
 fn ink_to_white(tint: f64) -> Value {
-    json!({"stops": [{"offset": 0, "swatch": "Ink", "tint": tint / 100.0}, {"offset": 1, "color": "#ffffff"}]})
+    json!({"stops": [{"offset": 0, "swatch": "Ink", "tint": tint / 100.0}, {"offset": 1, "color": {"rgb": "#ffffff"}}]})
 }
 
 #[test]
@@ -71,7 +71,9 @@ fn stops_link_to_swatches_and_follow_their_edits() {
     let stops = gradient(&s, id).gradient.stops;
     assert_eq!((stops[0].swatch.as_deref(), stops[0].tint), (Some("Ink"), 0.4));
     assert_eq!((stops[1].swatch.as_deref(), stops[1].tint), (None, 1.0));
-    assert!(s.execute("paint.editGradient", &json!({"stops": [{"offset": 0, "swatch": "Nope"}, {"offset": 1, "color": "#ffffff"}]})).is_err());
+    assert!(
+        s.execute("paint.editGradient", &json!({"stops": [{"offset": 0, "swatch": "Nope"}, {"offset": 1, "color": {"rgb": "#ffffff"}}]})).is_err()
+    );
     // Editing the swatch recolours the stops (and the tint swatch) as one undo step.
     let undo = s.doc().unwrap().history.undo.len();
     run(&mut s, "swatch.edit", json!({"name": "Ink", "color": {"cmyk": [1, 0, 0, 0]}}));
@@ -134,7 +136,7 @@ fn spot_gradients_export_as_separation_shadings() {
     // Its function runs over the tints: 80 % (204 / 255) to 0 %.
     assert!(pdf.contains("/C0[0.8]/C1[0]"), "the shading's tints");
     // Mixing the spot ink with another colour falls back to process colours, with a warning.
-    run(&mut s, "paint.editGradient", json!({"stops": [{"offset": 0, "swatch": "Ink"}, {"offset": 1, "color": "#00ff00"}]}));
+    run(&mut s, "paint.editGradient", json!({"stops": [{"offset": 0, "swatch": "Ink"}, {"offset": 1, "color": {"rgb": "#00ff00"}}]}));
     let (pdf, warnings) = pdf_of(&s);
     assert!(!pdf.contains("/Separation"), "no Separation for a mixed gradient");
     assert!(warnings.iter().any(|w| w.contains("spot")), "{warnings:?}");
@@ -159,7 +161,7 @@ fn linked_stops_round_trip() {
 fn ratios_read_out_as_written_and_write_back_unchanged() {
     let (mut s, id) = setup();
     // A stop linked to a spot colour at a tint, with its opacity and midpoint.
-    let stops = json!([{"offset": 0.3, "swatch": "Ink", "tint": 0.37, "opacity": 0.7, "midpoint": 0.35}, {"offset": 1, "color": "#ffffff"}]);
+    let stops = json!([{"offset": 0.3, "swatch": "Ink", "tint": 0.37, "opacity": 0.7, "midpoint": 0.35}, {"offset": 1, "color": {"rgb": "#ffffff"}}]);
     run(&mut s, "paint.setFill", json!({"gradient": {"stops": stops}}));
     let stored = gradient(&s, id);
     let read = kition_vector_tools::params::stops_json(&stored.gradient.stops);

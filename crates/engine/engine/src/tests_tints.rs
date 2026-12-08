@@ -38,7 +38,7 @@ const MAGENTA: Color = Color::Cmyk { c: 0.0, m: 1.0, y: 0.0, k: 0.2 };
 fn inks() -> Session {
     let mut s = session();
     run(&mut s, "swatch.new", json!({"name": "Ink", "color": MAGENTA, "spot": true}));
-    run(&mut s, "swatch.new", json!({"name": "Brand", "color": "#3366cc", "global": true}));
+    run(&mut s, "swatch.new", json!({"name": "Brand", "color": {"rgb": "#3366cc"}, "global": true}));
     s
 }
 
@@ -54,7 +54,7 @@ fn a_swatch_applies_at_a_tint_and_the_tint_follows_swatch_edits() {
     let brand = Color::from_hex("#3366cc").unwrap();
     assert_eq!(fill(&s, a), linked(brand.tinted(0.4), "Brand", 0.4));
     let undo = s.doc().unwrap().history.undo.len();
-    let r = run(&mut s, "swatch.edit", json!({"name": "Brand", "color": "#cc3300"}));
+    let r = run(&mut s, "swatch.edit", json!({"name": "Brand", "color": {"rgb": "#cc3300"}}));
     assert_eq!(r["relinked"], 1);
     let red = Color::from_hex("#cc3300").unwrap();
     assert_eq!(fill(&s, a), linked(red.tinted(0.4), "Brand", 0.4), "the 40% tint follows the edit");
@@ -95,7 +95,7 @@ fn new_swatch_saves_a_tint_swatch_linked_to_its_base() {
     let cyan = Color::cmyk(1.0, 0.0, 0.0, 0.0);
     assert_eq!(doc(&s).swatch("Ink 70%").unwrap().paint, linked(cyan.tinted(0.7), "Ink", 0.7));
     assert_eq!(fill(&s, a), linked(cyan.tinted(0.4), "Ink", 0.4));
-    assert!(s.execute("swatch.edit", &json!({"name": "Ink 70%", "color": "#ff0000"})).is_err());
+    assert!(s.execute("swatch.edit", &json!({"name": "Ink 70%", "color": {"rgb": "#ff0000"}})).is_err());
     run(&mut s, "swatch.edit", json!({"name": "Ink 70%", "newName": "Pale Ink"}));
     // A tint swatch is used where its tint of its base is.
     let unused = run(&mut s, "swatch.unused", json!({}));

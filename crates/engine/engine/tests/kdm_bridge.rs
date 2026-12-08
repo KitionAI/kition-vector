@@ -166,7 +166,7 @@ fn one_command_one_transaction_reproduces_in_a_peer() {
             s.execute("artboard.new", &json!({"frame": {"x": 900, "y": 0, "width": 200, "height": 100}})).unwrap();
         }),
         ("new swatch", |s| {
-            s.execute("swatch.new", &json!({"name": "Brand", "color": "#123456", "global": true})).unwrap();
+            s.execute("swatch.new", &json!({"name": "Brand", "color": {"rgb": "#123456"}, "global": true})).unwrap();
         }),
         ("guide", |s| {
             s.execute("guide.add", &json!({"vertical": false, "pos": 50})).unwrap();

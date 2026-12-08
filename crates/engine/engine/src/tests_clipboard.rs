@@ -70,7 +70,7 @@ fn render(s: &Session) -> Vec<u8> {
 
 /// A global swatch `name` of `hex` and a rectangle filled with it.
 fn swatched_rect(s: &mut Session, name: &str, hex: &str) -> NodeId {
-    s.execute("swatch.new", &json!({"name": name, "color": hex, "global": true})).unwrap();
+    s.execute("swatch.new", &json!({"name": name, "color": {"rgb": hex}, "global": true})).unwrap();
     let r = rect(s, 20.0, 20.0, 40.0, 40.0);
     s.execute("paint.setFill", &json!({"ids": [r.0], "swatch": name})).unwrap();
     r
@@ -145,7 +145,7 @@ fn swatch_conflicts_merge_relinks_and_add_renames() {
     let r = swatched_rect(&mut s, "Brand", "#ff0000");
     copy(&mut s, &[r]);
     new_doc(&mut s);
-    s.execute("swatch.new", &json!({"name": "Brand", "color": "#0000ff", "global": true})).unwrap();
+    s.execute("swatch.new", &json!({"name": "Brand", "color": {"rgb": "#0000ff"}, "global": true})).unwrap();
     let c = s.execute("clipboard.conflicts", &json!({})).unwrap();
     assert_eq!(c["swatches"], json!([{"name": "Brand", "document": "#0000ff", "clipboard": "#ff0000", "spot": false}]));
     let swatches = doc(&s).swatches.len();
@@ -207,7 +207,7 @@ fn tints_and_their_tint_swatches_follow_the_base() {
 #[test]
 fn gradient_stops_stay_linked_to_their_swatches() {
     let mut s = session();
-    s.execute("swatch.new", &json!({"name": "Sky", "color": "#3080ff", "global": true})).unwrap();
+    s.execute("swatch.new", &json!({"name": "Sky", "color": {"rgb": "#3080ff"}, "global": true})).unwrap();
     let r = rect(&mut s, 0.0, 0.0, 50.0, 50.0);
     s.execute("paint.setFill", &json!({"ids": [r.0], "gradient": {"kind": "linear"}})).unwrap();
     s.edit("link stop", |d, _| {
@@ -221,7 +221,7 @@ fn gradient_stops_stay_linked_to_their_swatches() {
     copy(&mut s, &[r]);
     assert!(s.clipboard.swatches.iter().any(|w| w.name == "Sky"));
     new_doc(&mut s);
-    s.execute("swatch.new", &json!({"name": "Sky", "color": "#000080", "global": true})).unwrap();
+    s.execute("swatch.new", &json!({"name": "Sky", "color": {"rgb": "#000080"}, "global": true})).unwrap();
     let v = s.execute("edit.paste", &json!({"swatchConflict": "add"})).unwrap();
     let Paint::Gradient(g) = fill(&s, ids_of(&v)[0]) else { panic!() };
     assert_eq!((g.gradient.stops[0].swatch.as_deref(), g.gradient.stops[0].color), (Some("Sky 2"), hex("#3080ff")));
@@ -231,8 +231,8 @@ fn gradient_stops_stay_linked_to_their_swatches() {
 #[test]
 fn gradient_swatches_come_along_with_their_stop_links() {
     let mut s = session();
-    s.execute("swatch.new", &json!({"name": "Sky", "color": "#3080ff", "global": true})).unwrap();
-    let glow = json!({"stops": [{"offset": 0, "swatch": "Sky"}, {"offset": 1, "color": "#ffffff"}]});
+    s.execute("swatch.new", &json!({"name": "Sky", "color": {"rgb": "#3080ff"}, "global": true})).unwrap();
+    let glow = json!({"stops": [{"offset": 0, "swatch": "Sky"}, {"offset": 1, "color": {"rgb": "#ffffff"}}]});
     s.execute("swatch.new", &json!({"name": "Glow", "gradient": glow})).unwrap();
     let r = rect(&mut s, 0.0, 0.0, 50.0, 50.0);
     s.execute("paint.setFill", &json!({"ids": [r.0], "swatch": "Glow"})).unwrap();
@@ -240,9 +240,12 @@ fn gradient_swatches_come_along_with_their_stop_links() {
     assert_eq!(s.clipboard.swatches.iter().map(|w| w.name.as_str()).collect::<Vec<_>>(), ["Sky", "Glow"]);
     // A document with another Glow and another Sky.
     new_doc(&mut s);
-    s.execute("swatch.new", &json!({"name": "Sky", "color": "#000080", "global": true})).unwrap();
-    s.execute("swatch.new", &json!({"name": "Glow", "gradient": {"stops": [{"offset": 0, "color": "#ff0000"}, {"offset": 1, "color": "#000000"}]}}))
-        .unwrap();
+    s.execute("swatch.new", &json!({"name": "Sky", "color": {"rgb": "#000080"}, "global": true})).unwrap();
+    s.execute(
+        "swatch.new",
+        &json!({"name": "Glow", "gradient": {"stops": [{"offset": 0, "color": {"rgb": "#ff0000"}}, {"offset": 1, "color": {"rgb": "#000000"}}]}}),
+    )
+    .unwrap();
     let v = s.execute("edit.paste", &json!({"swatchConflict": "add"})).unwrap();
     let Paint::Gradient(g) = fill(&s, ids_of(&v)[0]) else { panic!() };
     assert_eq!((g.swatch.as_deref(), g.gradient.stops[0].swatch.as_deref()), (Some("Glow 2"), Some("Sky 2")));
@@ -403,7 +406,7 @@ fn pasting_again_reuses_what_an_earlier_paste_added() {
     s.execute("charStyle.apply", &json!({"name": "Loud", "id": t.0})).unwrap();
     copy(&mut s, &[r, t]);
     new_doc(&mut s);
-    s.execute("swatch.new", &json!({"name": "Brand", "color": "#0000ff", "global": true})).unwrap();
+    s.execute("swatch.new", &json!({"name": "Brand", "color": {"rgb": "#0000ff"}, "global": true})).unwrap();
     let v = s.execute("edit.paste", &json!({"swatchConflict": "add"})).unwrap();
     assert_eq!(v["added"], 2, "Brand 2 and Loud: {v}");
     let style_fill = |s: &Session| serde_json::from_value::<Paint>(doc(s).char_styles[0].attrs["fill"].clone()).unwrap();
@@ -441,7 +444,7 @@ fn pasting_back_into_the_source_document_adds_nothing() {
     let r = swatched_rect(&mut s, "Brand", "#ff0000");
     copy(&mut s, &[r]);
     // Redefining the swatch afterwards is no conflict in its own document.
-    s.execute("swatch.edit", &json!({"name": "Brand", "color": "#00ff00"})).unwrap();
+    s.execute("swatch.edit", &json!({"name": "Brand", "color": {"rgb": "#00ff00"}})).unwrap();
     assert_eq!(s.execute("clipboard.conflicts", &json!({})).unwrap()["swatches"], json!([]));
     let v = s.execute("edit.paste", &json!({})).unwrap();
     assert_eq!((v["added"].as_u64(), v["renamed"].as_array().map(Vec::len)), (Some(0), Some(0)));

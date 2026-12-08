@@ -87,14 +87,14 @@ fn leaf_targets_expand_groups_and_stop_at_compound_paths() {
 #[test]
 fn duplicate_names_stay_unique() {
     let mut s = session();
-    s.execute("swatch.new", &json!({"name": "Sky", "color": "#3399ff"})).unwrap();
+    s.execute("swatch.new", &json!({"name": "Sky", "color": {"rgb": "#3399ff"}})).unwrap();
     assert_eq!(s.execute("swatch.duplicate", &json!({"name": "Sky"})).unwrap()["name"], "Sky copy");
     assert_eq!(s.execute("swatch.duplicate", &json!({"name": "Sky"})).unwrap()["name"], "Sky copy 2");
     // Colour-group names share the swatch namespace.
     assert_eq!(s.execute("swatch.newGroup", &json!({"name": "Sky"})).unwrap()["name"], "Sky 2");
     // New swatches from a colour are named by their RGB values (also inside new groups).
-    assert_eq!(s.execute("swatch.new", &json!({"color": "#ff8000"})).unwrap()["name"], "R=255 G=128 B=0");
-    s.execute("swatch.newGroup", &json!({"name": "G", "colors": ["#00ff00"]})).unwrap();
+    assert_eq!(s.execute("swatch.new", &json!({"color": {"rgb": "#ff8000"}})).unwrap()["name"], "R=255 G=128 B=0");
+    s.execute("swatch.newGroup", &json!({"name": "G", "colors": [{"rgb": "#00ff00"}]})).unwrap();
     let d = &s.doc().unwrap().doc;
     assert_eq!(d.swatch_groups.iter().find(|g| g.name == "G").unwrap().swatches[0].name, "R=0 G=255 B=0");
 

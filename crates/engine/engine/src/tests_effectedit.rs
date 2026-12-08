@@ -82,7 +82,7 @@ fn duplicate_selected_works_for_effects() {
 fn items_duplicate_to_a_position_and_several_remove_at_once() {
     let (mut s, id) = session_with_rect();
     run(&mut s, "appearance.addFill", json!({})); // [Fill, Stroke, Fill]
-    run(&mut s, "appearance.setItem", json!({"index": 2, "color": "#ff0000"}));
+    run(&mut s, "appearance.setItem", json!({"index": 2, "color": {"rgb": "#ff0000"}}));
     // Alt-dragging the top fill to the bottom copies it there.
     run(&mut s, "appearance.duplicateItem", json!({"index": 2, "to": 0}));
     let kinds = |s: &Session| node(s, id).appearance.items.iter().map(|i| i.kind_name()).collect::<Vec<_>>();

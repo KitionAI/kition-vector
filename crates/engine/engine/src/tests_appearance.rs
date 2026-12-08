@@ -255,7 +255,7 @@ fn text_fill_items_composite_with_their_opacity() {
     let t = NodeId(run(&mut s, "text.add", json!({"x": 20, "y": 200, "text": "HIM", "fontSize": 150}))["id"].as_u64().unwrap());
     run(&mut s, "select.set", json!({"ids": [t.0]}));
     run(&mut s, "appearance.addFill", json!({}));
-    run(&mut s, "appearance.setItem", json!({"index": 0, "color": "#ff0000"}));
+    run(&mut s, "appearance.setItem", json!({"index": 0, "color": {"rgb": "#ff0000"}}));
     let render = |s: &Session| {
         kition_vector_render::Renderer::new().render(&s.doc().unwrap().doc, 400, 400, kition_vector_geom::Affine::IDENTITY, &Default::default())
     };
@@ -292,7 +292,7 @@ fn add_fill_and_stroke_copy_the_top_ones() {
 fn set_item_and_remove_item() {
     let mut s = session();
     let id = rect(&mut s, 100.0);
-    run(&mut s, "appearance.setItem", json!({"index": 1, "opacity": 0.5, "blend": "screen", "width": 3, "color": "#0000ff"}));
+    run(&mut s, "appearance.setItem", json!({"index": 1, "opacity": 0.5, "blend": "screen", "width": 3, "color": {"rgb": "#0000ff"}}));
     let n = node(&s, id);
     let st = stroke(&n, 1);
     assert_eq!((st.opacity, st.blend, st.width), (0.5, BlendMode::Screen, 3.0));
@@ -312,7 +312,7 @@ fn clear_and_reduce_to_basic() {
     let mut s = session();
     let id = rect(&mut s, 100.0);
     run(&mut s, "appearance.addStroke", json!({}));
-    run(&mut s, "appearance.setItem", json!({"index": 2, "hidden": true, "color": "#00ff00"}));
+    run(&mut s, "appearance.setItem", json!({"index": 2, "hidden": true, "color": {"rgb": "#00ff00"}}));
     run(&mut s, "appearance.setItem", json!({"index": 1, "opacity": 0.5}));
     run(&mut s, "effect.apply", json!({"effect": "distort.roughen", "row": 1}));
     run(&mut s, "effect.apply", json!({"effect": "stylize.dropShadow", "row": null}));

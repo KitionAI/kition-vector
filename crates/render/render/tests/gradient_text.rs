@@ -23,7 +23,11 @@ fn ink_tint(img: &Image, x0: u32, x1: u32) -> (f64, f64) {
 fn gradient_vector_runs_across_the_text() {
     let mut s = session_with(300.0, 100.0);
     exec(&mut s, "text.add", json!({"x": 10, "y": 80, "text": "HHHHHH", "fontSize": 60}));
-    exec(&mut s, "paint.setFill", json!({"gradient": {"stops": [{"offset": 0, "color": "#ff0000"}, {"offset": 1, "color": "#0000ff"}]}}));
+    exec(
+        &mut s,
+        "paint.setFill",
+        json!({"gradient": {"stops": [{"offset": 0, "color": {"rgb": "#ff0000"}}, {"offset": 1, "color": {"rgb": "#0000ff"}}]}}),
+    );
     exec(&mut s, "paint.setGradientGeom", json!({"start": [10, 50], "end": [200, 50]}));
     let img = render_view(&s.doc().unwrap().doc, 300, 100);
     let (r0, b0) = ink_tint(&img, 10, 50);
@@ -55,7 +59,11 @@ fn unplaced_run_stroke_gradients_fit_the_stroke_inflated_box() {
     let mut s = session_with(300.0, 100.0);
     exec(&mut s, "text.add", json!({"x": 10, "y": 80, "text": "HHHH", "fontSize": 60}));
     exec(&mut s, "paint.setFill", json!({"none": true}));
-    exec(&mut s, "paint.setStroke", json!({"gradient": {"stops": [{"offset": 0, "color": "#ff0000"}, {"offset": 1, "color": "#0000ff"}]}}));
+    exec(
+        &mut s,
+        "paint.setStroke",
+        json!({"gradient": {"stops": [{"offset": 0, "color": {"rgb": "#ff0000"}}, {"offset": 1, "color": {"rgb": "#0000ff"}}]}}),
+    );
     let id = s.doc().unwrap().selection.objects[0];
     let mut doc: Document = (*s.doc().unwrap().doc).clone();
     let t = text_mut(&mut doc, id);

@@ -58,7 +58,7 @@ fn document_swatches_limit_the_guide_and_recolor() {
     s.execute("file.new", &json!({"width": 200, "height": 200})).unwrap();
     let doc_hexes =
         |s: &Session| -> HashSet<String> { s.doc().unwrap().doc.swatches_iter().filter_map(|w| w.paint.color()).map(|c| c.to_hex()).collect() };
-    s.execute("swatch.newGroup", &json!({"name": "Mine", "colors": ["#123456", "#fedcba"]})).unwrap();
+    s.execute("swatch.newGroup", &json!({"name": "Mine", "colors": [{"rgb": "#123456"}, {"rgb": "#fedcba"}]})).unwrap();
     let members = doc_hexes(&s);
     assert!(members.contains("#123456"), "colour groups count");
     let r = s.execute("color.harmony", &json!({"color": "#103050", "rule": "splitComplementary", "limitTo": "document"})).unwrap();

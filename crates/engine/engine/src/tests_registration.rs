@@ -55,11 +55,11 @@ fn registration_is_a_reserved_swatch() {
     assert_eq!((list["swatches"][1]["name"].clone(), list["swatches"][1]["global"].clone()), (json!(REGISTRATION), json!(true)));
     for (cmd, p) in [
         ("swatch.delete", json!({"name": REGISTRATION})),
-        ("swatch.edit", json!({"name": REGISTRATION, "color": "#ff0000"})),
+        ("swatch.edit", json!({"name": REGISTRATION, "color": {"rgb": "#ff0000"}})),
         ("swatch.move", json!({"name": REGISTRATION, "to": 5})),
         ("swatch.duplicate", json!({"name": REGISTRATION})),
         ("swatch.merge", json!({"names": ["White", REGISTRATION]})),
-        ("swatch.new", json!({"name": REGISTRATION, "color": "#ff0000"})),
+        ("swatch.new", json!({"name": REGISTRATION, "color": {"rgb": "#ff0000"}})),
     ] {
         let r = s.execute(cmd, &p);
         assert!(r.is_err() || cmd == "swatch.new", "{cmd}");

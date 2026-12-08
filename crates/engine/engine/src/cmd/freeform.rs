@@ -19,7 +19,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Add Freeform Point",
             [],
             None,
-            "{at: [x,y] (document coordinates), color? (default: the gradient's colour there), opacity?: number (0..1), spread?: number (0..1; the radius of pure colour around the point, a fraction of half the object's larger side; default 0), line?: true (join it to the selected point: extends the line ending there, else starts one), ids?, stroke?: bool (default: the targeted item's kind, else the active proxy), row?: fill/stroke row index|null (omitted: the Appearance panel's active item when it is of the edited kind)} add a point to the freeform gradient (an unplaced one keeps its automatic points first) and select it → {index}",
+            "{at: [x,y] (document coordinates), color?: kdm.Color (default: the gradient's colour there; a bare \"#RRGGBB\" string is refused), opacity?: number (0..1), spread?: number (0..1; the radius of pure colour around the point, a fraction of half the object's larger side; default 0), line?: true (join it to the selected point: extends the line ending there, else starts one), ids?, stroke?: bool (default: the targeted item's kind, else the active proxy), row?: fill/stroke row index|null (omitted: the Appearance panel's active item when it is of the edited kind)} add a point to the freeform gradient (an unplaced one keeps its automatic points first) and select it → {index}",
             has_doc,
             add_point
         ),
@@ -28,7 +28,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Edit Freeform Point",
             [],
             None,
-            "{index? (default: the selected point), at?: [x,y] (document coordinates), color?, opacity?: number (0..1), spread?: number (0..1), ids?, stroke?: bool (default: the targeted item's kind, else the active proxy), row?: fill/stroke row index|null (omitted: the Appearance panel's active item when it is of the edited kind)} move or recolour a point of the freeform gradient → {index}",
+            "{index? (default: the selected point), at?: [x,y] (document coordinates), color?: kdm.Color (a bare \"#RRGGBB\" string is refused), opacity?: number (0..1), spread?: number (0..1), ids?, stroke?: bool (default: the targeted item's kind, else the active proxy), row?: fill/stroke row index|null (omitted: the Appearance panel's active item when it is of the edited kind)} move or recolour a point of the freeform gradient → {index}",
             has_doc,
             set_point
         ),
@@ -123,7 +123,7 @@ fn point_fields(v: &Value, pt: &mut FreeformPoint, to_paint: Affine) -> std::res
         pt.at = to_paint * point_param(v, "at").ok_or("`at` must be [x, y]")?;
     }
     if let Some(c) = v.get("color") {
-        pt.color = color_value(c).ok_or("`color` must be a colour")?;
+        pt.color = color_param(c, "color")?;
     }
     if let Some(o) = v.get("opacity") {
         pt.opacity = fraction(o, "opacity")?;
@@ -141,9 +141,10 @@ pub(crate) fn parse_freeform(v: &Value) -> std::result::Result<Freeform, String>
     let points = v.get("points").and_then(Value::as_array).ok_or("`freeform.points` must be an array")?;
     let mut f = Freeform::default();
     for (i, pv) in points.iter().enumerate() {
-        let (Some(at), Some(color)) = (point_param(pv, "at"), pv.get("color").and_then(color_value)) else {
-            return Err(format!("freeform point {i} needs `at` [x, y] and a valid `color`"));
+        let (Some(at), Some(color)) = (point_param(pv, "at"), pv.get("color")) else {
+            return Err(format!("freeform point {i} needs `at` [x, y] and a `color` (a kdm.Color object such as {{\"rgb\": \"#FF0000\"}})"));
         };
+        let color = color_param(color, "color").map_err(|e| format!("freeform point {i}: {e}"))?;
         let mut pt = FreeformPoint::new(at, color);
         point_fields(pv, &mut pt, Affine::IDENTITY).map_err(|e| format!("freeform point {i}: {e}"))?;
         f.points.push(pt);

@@ -20,7 +20,7 @@ fn two_fills(s: &mut Session, x: f64) -> NodeId {
     let r = s.execute("shape.rectangle", &json!({"x": x, "y": 10, "width": 50, "height": 50})).unwrap();
     s.execute("paint.setFill", &json!({"color": {"rgb": "#ff0000"}})).unwrap();
     s.execute("appearance.addFill", &json!({})).unwrap();
-    s.execute("appearance.setItem", &json!({"index": 2, "color": "#0000ff"})).unwrap();
+    s.execute("appearance.setItem", &json!({"index": 2, "color": {"rgb": "#0000ff"}})).unwrap();
     NodeId(r["id"].as_u64().unwrap())
 }
 
@@ -58,7 +58,7 @@ fn the_mixed_proxy_compares_the_active_item() {
     let a = two_fills(&mut s, 10.0);
     let b = two_fills(&mut s, 100.0);
     // Same top fills, different bottom fills.
-    s.execute("appearance.setItem", &json!({"index": 0, "color": "#00ff00", "ids": [b.0]})).unwrap();
+    s.execute("appearance.setItem", &json!({"index": 0, "color": {"rgb": "#00ff00"}, "ids": [b.0]})).unwrap();
     s.execute("select.set", &json!({"ids": [a.0, b.0]})).unwrap();
     assert_eq!(s.proxy_mixed(), (false, false));
     s.execute("appearance.setActiveItem", &json!({"index": 0})).unwrap();

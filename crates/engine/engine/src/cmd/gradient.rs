@@ -20,7 +20,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Gradient",
             ["Window", "Gradient"],
             None,
-            "{stroke?: bool (default: the targeted item's kind, else the active proxy), kind?: linear|radial|freeform (freeform places points on each object, coloured along the stops), mode?: points|lines (freeform: how the Gradient tool adds points), stops?: [{offset 0..1, color? (needed without swatch), opacity? 0..1, midpoint? 0.13..0.87, swatch?: colour swatch name (a global or spot colour or tint swatch links the stop, so swatch edits recolour it and a spot stop prints on its plate; a process colour just gives its colour), tint?: 0..1 (of the linked swatch; default 1, or a tint swatch's own)}] (at least 2; a freeform gradient's points are recoloured along them), angle?: deg (clockwise: from x+ toward y+), aspect?: ratio (height / width), reverse?: bool, row?: fill/stroke row index|null (omitted: the Appearance panel's active item when it is of the edited kind), ids?, strokeMode?: within|along|across (strokes only: the gradient lies on the page and shows through the stroke, runs from the start of each subpath to its end, or runs from the stroke's left edge to its right all along it; with nothing selected, for the next object drawn; type characters' own strokes always paint within)} edit the gradient in place (keeps its placement); solid/none paints become the default gradient",
+            "{stroke?: bool (default: the targeted item's kind, else the active proxy), kind?: linear|radial|freeform (freeform places points on each object, coloured along the stops), mode?: points|lines (freeform: how the Gradient tool adds points), stops?: [{offset 0..1, color?: kdm.Color (needed without swatch; a bare \"#RRGGBB\" string is refused), opacity? 0..1, midpoint? 0.13..0.87, swatch?: colour swatch name (a global or spot colour or tint swatch links the stop, so swatch edits recolour it and a spot stop prints on its plate; a process colour just gives its colour), tint?: 0..1 (of the linked swatch; default 1, or a tint swatch's own)}] (at least 2; a freeform gradient's points are recoloured along them), angle?: deg (clockwise: from x+ toward y+), aspect?: ratio (height / width), reverse?: bool, row?: fill/stroke row index|null (omitted: the Appearance panel's active item when it is of the edited kind), ids?, strokeMode?: within|along|across (strokes only: the gradient lies on the page and shows through the stroke, runs from the start of each subpath to its end, or runs from the stroke's left edge to its right all along it; with nothing selected, for the next object drawn; type characters' own strokes always paint within)} edit the gradient in place (keeps its placement); solid/none paints become the default gradient",
             has_doc,
             edit_gradient
         ),
@@ -152,7 +152,8 @@ pub(crate) fn parse_stops(v: &Value) -> Parsed<Vec<GradientStop>> {
         .map(|(i, st)| {
             let num = |k: &str| st.get(k).map(|v| v.as_f64().ok_or_else(|| format!("stop {i}: `{k}` must be a number"))).transpose();
             let offset = num("offset")?.ok_or_else(|| format!("stop {i} needs `offset`"))?;
-            let color = st.get("color").and_then(color_value).ok_or_else(|| format!("stop {i} needs a valid `color`"))?;
+            let color = st.get("color").ok_or_else(|| format!("stop {i} needs a `color` (a kdm.Color object such as {{\"rgb\": \"#FF0000\"}})"))?;
+            let color = color_param(color, "color").map_err(|e| format!("stop {i}: {e}"))?;
             let opacity = num("opacity")?.unwrap_or(1.0);
             let swatch = str_param(st, "swatch").map(str::to_string);
             let tint = num("tint")?.filter(|_| swatch.is_some()).map_or(1.0, |t| t.clamp(0.0, 1.0) as f32);

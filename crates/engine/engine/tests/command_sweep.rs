@@ -262,7 +262,7 @@ fn structured_junk() {
         ("path.blob", json!({"points": [[0, 0], [0, 0]], "size": -5})),
         ("path.smoothRegion", json!({"points": [[100, 80], [120, 90]], "radius": 1e308})),
         ("paint.setFill", json!({"gradient": {"stops": []}})),
-        ("paint.setFill", json!({"gradient": {"stops": [{"offset": 0.5, "color": "#ff0000"}]}})),
+        ("paint.setFill", json!({"gradient": {"stops": [{"offset": 0.5, "color": {"rgb": "#ff0000"}}]}})),
         (
             "paint.setFill",
             json!({"gradient": {"kind": "radial", "stops": [{"offset": -5, "color": [1, 0, 0]}, {"offset": 99, "color": {"gray": -49}}], "angle": 1e308}}),

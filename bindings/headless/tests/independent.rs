@@ -34,9 +34,9 @@ fn id(answer: &Value) -> u64 {
 fn drawing() -> Vec<u8> {
     let mut doc = VectorDocument::create(FILE, 800, 600).unwrap();
     let mut ex = |command: &str, params: Value| doc.execute(command, params.clone()).unwrap_or_else(|e| panic!("{command} {params}: {e}"));
-    ex("swatch.new", json!({"name": "Brand", "color": "#123456", "global": true}));
+    ex("swatch.new", json!({"name": "Brand", "color": {"rgb": "#123456"}, "global": true}));
     ex("swatch.new", json!({"swatch": "Brand", "tint": 0.4}));
-    ex("swatch.new", json!({"name": "Other", "color": "#654321"}));
+    ex("swatch.new", json!({"name": "Other", "color": {"rgb": "#654321"}}));
     let mut r4 = 0;
     for n in 0..8 {
         let r = id(&ex("shape.rectangle", json!({"x": 20 + 40 * n, "y": 20, "width": 20, "height": 20})));
@@ -373,7 +373,7 @@ async fn a_swatch_edit_rests_on_its_tint_swatches() {
         "edit of Brand after its tint swatch was renamed",
         |_| vec![("swatch.edit", json!({"name": "Brand 40%", "newName": "Light"}))],
         |_| vec![("swatch.edit", json!({"name": "Other", "newName": "Elsewhere"}))],
-        |_| json!({"command": "swatch.edit", "params": {"name": "Brand", "color": "#ff0000"}}),
+        |_| json!({"command": "swatch.edit", "params": {"name": "Brand", "color": {"rgb": "#ff0000"}}}),
     )
     .await;
 }

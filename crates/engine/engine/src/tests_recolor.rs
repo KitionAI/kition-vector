@@ -228,7 +228,7 @@ fn randomize_shuffles_new_colours_and_skips_excluded_rows() {
 #[test]
 fn edit_group_rewrites_in_order_as_one_undo_step() {
     let mut s = session();
-    let g = run(&mut s, "swatch.newGroup", json!({"name": "Theme", "colors": ["#ff0000", "#00ff00", "#0000ff"]}));
+    let g = run(&mut s, "swatch.newGroup", json!({"name": "Theme", "colors": [{"rgb": "#ff0000"}, {"rgb": "#00ff00"}, {"rgb": "#0000ff"}]}));
     let names = keys(&g["swatches"]);
     let group = |s: &Session| {
         let d = &s.doc().unwrap().doc;
@@ -239,7 +239,7 @@ fn edit_group_rewrites_in_order_as_one_undo_step() {
     let r = run(
         &mut s,
         "swatch.editGroup",
-        json!({"group": "Theme", "colors": ["#111111", "cmyk 0 0 0 50", "#333333", "#444444"], "rename": "Brand Theme"}),
+        json!({"group": "Theme", "colors": [{"rgb": "#111111"}, {"cmyk": [0, 0, 0, 0.5]}, {"rgb": "#333333"}, {"rgb": "#444444"}], "rename": "Brand Theme"}),
     );
     assert_eq!(r["name"], "Brand Theme");
     let (name, sw) = group(&s);
@@ -251,7 +251,7 @@ fn edit_group_rewrites_in_order_as_one_undo_step() {
     run(&mut s, "edit.undo", json!({}));
     assert_eq!(group(&s), before, "one undo step");
     // Fewer colours drop the swatches past the end.
-    run(&mut s, "swatch.editGroup", json!({"group": "Theme", "colors": ["#ababab"]}));
+    run(&mut s, "swatch.editGroup", json!({"group": "Theme", "colors": [{"rgb": "#ababab"}]}));
     assert_eq!(group(&s).1.len(), 1);
     assert!(s.execute("swatch.editGroup", &json!({"group": "Nope", "colors": []})).is_err());
 }
@@ -259,12 +259,12 @@ fn edit_group_rewrites_in_order_as_one_undo_step() {
 #[test]
 fn edit_group_relinks_art_and_apply_rewrites_the_group_with_the_art() {
     let mut s = session();
-    run(&mut s, "swatch.newGroup", json!({"name": "Theme", "colors": ["#ff0000"]}));
+    run(&mut s, "swatch.newGroup", json!({"name": "Theme", "colors": [{"rgb": "#ff0000"}]}));
     let name = s.doc().unwrap().doc.swatch_groups.iter().find(|g| g.name == "Theme").unwrap().swatches[0].name.clone();
     run(&mut s, "swatch.edit", json!({"name": name, "global": true}));
     let linked = rect(&mut s, json!({"rgb": "#000000"}));
     run(&mut s, "paint.setFill", json!({"ids": [linked.0], "swatch": name}));
-    let r = run(&mut s, "swatch.editGroup", json!({"group": "Theme", "colors": ["#00ff00"]}));
+    let r = run(&mut s, "swatch.editGroup", json!({"group": "Theme", "colors": [{"rgb": "#00ff00"}]}));
     assert_eq!(r["relinked"], 1);
     assert_eq!(fill(&s, linked).to_hex(), "#00ff00", "linked art follows its swatch");
     // Recolor with a group: the art and the group change in one undo step.
@@ -289,7 +289,7 @@ fn edit_group_relinks_art_and_apply_rewrites_the_group_with_the_art() {
 #[test]
 fn edit_group_refuses_to_change_built_in_swatches() {
     let mut s = session();
-    run(&mut s, "swatch.newGroup", json!({"name": "Marks", "colors": ["#ff0000"]}));
+    run(&mut s, "swatch.newGroup", json!({"name": "Marks", "colors": [{"rgb": "#ff0000"}]}));
     // A group holding the built-in Registration swatch (as an older file might).
     s.edit("test", |d, _| {
         d.swatch_groups.iter_mut().find(|g| g.name == "Marks").unwrap().swatches.insert(0, kition_vector_color::swatch::registration().clone());
@@ -297,9 +297,9 @@ fn edit_group_refuses_to_change_built_in_swatches() {
     })
     .unwrap();
     let reg = kition_vector_color::swatch::registration().paint.color().unwrap();
-    assert!(s.execute("swatch.editGroup", &json!({"group": "Marks", "colors": ["#00ff00", "#0000ff"]})).is_err(), "changed");
+    assert!(s.execute("swatch.editGroup", &json!({"group": "Marks", "colors": [{"rgb": "#00ff00"}, {"rgb": "#0000ff"}]})).is_err(), "changed");
     assert!(s.execute("swatch.editGroup", &json!({"group": "Marks", "colors": []})).is_err(), "removed");
-    let key = kition_vector_color::recolor::ColorKey::of(&reg).to_string();
-    let ok = run(&mut s, "swatch.editGroup", json!({"group": "Marks", "colors": [key, "#0000ff"]}));
+    let same = kition_vector_tools::params::color_json(&reg);
+    let ok = run(&mut s, "swatch.editGroup", json!({"group": "Marks", "colors": [same, {"rgb": "#0000ff"}]}));
     assert_eq!(ok["swatches"][0], kition_vector_color::swatch::REGISTRATION, "kept as it is");
 }

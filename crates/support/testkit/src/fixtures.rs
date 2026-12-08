@@ -103,7 +103,7 @@ pub fn rich_session() -> Session {
     exec(
         &mut s,
         "paint.setFill",
-        json!({"gradient": {"kind": "linear", "stops": [{"offset": 0, "color": "#ff0000"}, {"offset": 1, "color": "#0000ff"}], "angle": 30}}),
+        json!({"gradient": {"kind": "linear", "stops": [{"offset": 0, "color": {"rgb": "#ff0000"}}, {"offset": 1, "color": {"rgb": "#0000ff"}}], "angle": 30}}),
     );
     let b = ellipse(&mut s, 100.0, 60.0, 120.0, 120.0);
     exec(&mut s, "transparency.set", json!({"opacity": 0.6, "blend": "multiply"}));

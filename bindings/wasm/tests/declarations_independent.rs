@@ -51,8 +51,8 @@ fn id(answer: &Value) -> u64 {
 pub fn fixture() -> (Vec<u8>, Vec<(&'static str, u64)>) {
     let mut d = VectorDocument::create("fx.kvector", 400, 300).unwrap();
     let mut ex = |c: &str, p: Value| d.execute(c, p.clone()).unwrap_or_else(|e| panic!("{c} {p}: {e}"));
-    ex("swatch.new", json!({"name": "Brand", "color": "#123456", "global": true}));
-    ex("swatch.new", json!({"name": "Other", "color": "#654321"}));
+    ex("swatch.new", json!({"name": "Brand", "color": {"rgb": "#123456"}, "global": true}));
+    ex("swatch.new", json!({"name": "Other", "color": {"rgb": "#654321"}}));
     ex("swatch.new", json!({"swatch": "Brand", "tint": 0.4}));
     let r = id(&ex("shape.rectangle", json!({"x": 10, "y": 10, "width": 50, "height": 40})));
     ex("paint.setFill", json!({"ids": [r], "swatch": "Brand"}));
@@ -2285,7 +2285,7 @@ const ROWS: &[Row] = &[
     r("appearance.setItem", r#"{"index":0,"opacity":0.5}"#, &["$R"], "selection", &[("$R", "appearance", false)]),
     r(
         "appearance.setItem",
-        r##"{"ids":["$R"],"index":0,"color":"#ff0000"}"##,
+        r##"{"ids":["$R"],"index":0,"color":{"rgb":"#ff0000"}}"##,
         &[],
         "",
         &[("$R", "appearance", false), ("drawing", "settings.colorMode", false)],
@@ -2363,7 +2363,7 @@ const ROWS: &[Row] = &[
     r("paint.editGradient", r#"{"angle":-45}"#, &["$R"], "mode,selection", &[("$R", "appearance", false)]),
     r(
         "paint.editGradient",
-        r##"{"ids":["$R"],"stroke":false,"stops":[{"offset":0,"swatch":"Brand"},{"offset":1,"color":"#000000"}]}"##,
+        r##"{"ids":["$R"],"stroke":false,"stops":[{"offset":0,"swatch":"Brand"},{"offset":1,"color":{"rgb":"#000000"}}]}"##,
         &[],
         "mode",
         &[("$R", "appearance", false), ("swatch:Brand", "*", false)],
@@ -2536,8 +2536,8 @@ const ROWS: &[Row] = &[
     r("paint.freeform.addPoint", r#"{"at":[10,10]}"#, &["$R"], "mode,selection", &[("$R", "appearance,data", false)]),
     r("paint.freeform.addPoint", r#"{"ids":["$R"],"stroke":false,"at":[10,10],"line":true}"#, &[], "mode", &[("$R", "appearance,data", false)]),
     // paint.freeform.setPoint: point `index` (else the session's selected point) of the freeform gradient moved/recoloured.
-    r("paint.freeform.setPoint", r##"{"index":0,"color":"#ff0000"}"##, &["$R"], "mode,selection", &[("$R", "appearance,data", false)]),
-    r("paint.freeform.setPoint", r##"{"color":"#ff0000"}"##, &["$R"], "mode,selection", &[("$R", "appearance,data", false)]),
+    r("paint.freeform.setPoint", r##"{"index":0,"color":{"rgb":"#ff0000"}}"##, &["$R"], "mode,selection", &[("$R", "appearance,data", false)]),
+    r("paint.freeform.setPoint", r##"{"color":{"rgb":"#ff0000"}}"##, &["$R"], "mode,selection", &[("$R", "appearance,data", false)]),
     // paint.freeform.deletePoint: as setPoint, removing the point.
     r("paint.freeform.deletePoint", r#"{"index":0}"#, &["$R"], "mode,selection", &[("$R", "appearance,data", false)]),
     // paint.freeform.addLine: joins point indices of the freeform gradient.
@@ -4262,8 +4262,8 @@ const ROWS: &[Row] = &[
     // graphicStyle.move: style by name moved to index `to` (clamped) of the list.
     r("graphicStyle.move", r#"{"name":"Style 1","to":0}"#, &[], "", &[("graphicStyle:Style 1", "-", true), ("~graphicStyles", "-", false)]),
     // swatch.new: color → document colour model (settings.colorMode); colors as given; swatch → copy of that swatch (tint → tint swatch of its base); pattern by name; nothing → the session's current fill.
-    r("swatch.new", r##"{"color":"#ff0000"}"##, &[], "", &[("drawing", "settings.colorMode", false)]),
-    r("swatch.new", r##"{"colors":["#ff0000"]}"##, &[], "", &[]),
+    r("swatch.new", r##"{"color":{"rgb":"#ff0000"}}"##, &[], "", &[("drawing", "settings.colorMode", false)]),
+    r("swatch.new", r##"{"colors":[{"rgb":"#ff0000"}]}"##, &[], "", &[]),
     r("swatch.new", r#"{"swatch":"Brand"}"#, &[], "", &[("swatch:Brand", "*", false)]),
     r("swatch.new", r#"{"swatch":"Brand","tint":0.5}"#, &[], "", &[("swatch:Brand", "*", false)]),
     r("swatch.new", r#"{"pattern":"Pat"}"#, &[], "", &[("pattern:Pat", "*", false)]),
@@ -4291,7 +4291,7 @@ const ROWS: &[Row] = &[
     ),
     r("swatch.delete", r#"{"name":"Brand","unlink":false}"#, &[], "", &[("swatch:Brand", "*", false)]),
     // swatch.newGroup: colors → new swatches; swatches → named solid swatches moved in; fromArtwork → colours of the raw selection's subtrees (linked swatches moved in, unlinked colours new swatches, toGlobal links the selection's matching paints).
-    r("swatch.newGroup", r##"{"colors":["#ff0000"]}"##, &[], "", &[]),
+    r("swatch.newGroup", r##"{"colors":[{"rgb":"#ff0000"}]}"##, &[], "", &[]),
     r("swatch.newGroup", r#"{"swatches":["Other"]}"#, &[], "", &[("swatch:Other", "*", false)]),
     r(
         "swatch.newGroup",
@@ -4322,7 +4322,7 @@ const ROWS: &[Row] = &[
     // Pinned after review: the reading held the whole swatch table (`~swatches`) for the tint swatches of the edited one, the only premise its vocabulary had (another swatch's rename then refused it, tests/outside.rs s15); the edit rests on the tint swatches linked to it ("Brand 40%" in the fixture), not on the table.
     p(
         "swatch.edit",
-        r##"{"name":"Brand","color":"#ff0000"}"##,
+        r##"{"name":"Brand","color":{"rgb":"#ff0000"}}"##,
         &[],
         "mode",
         &[
@@ -4460,7 +4460,7 @@ const ROWS: &[Row] = &[
     // Pinned after review: the fixture has no colour group "Color Group": nothing of that name to hold (a colleague giving the name is refused by the name parameter).
     p(
         "swatch.editGroup",
-        r##"{"group":"Color Group","colors":["#ff0000"]}"##,
+        r##"{"group":"Color Group","colors":[{"rgb":"#ff0000"}]}"##,
         &[],
         "mode",
         &[("~swatches", "-", false), ("~swatchGroups", "-", false)],

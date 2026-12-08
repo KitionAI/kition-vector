@@ -26,7 +26,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Sample Color",
             [],
             None,
-            "{color, stroke?: bool (default: whichever proxy is active), ids?|id?, row?: appearance row index|null, focus?, keepModel? (as paint.setFill), stop?: index} sample a colour into the active fill/stroke (and the objects: `ids`, `id`, else the selection); with `stop`, recolour that stop of each object's own gradient instead (every object must have that stop; with no objects, the gradient of the defaults for new art) → {ids}. Other params are refused",
+            "{color: kdm.Color ({rgb: \"#RRGGBB\"}, {cmyk: [c, m, y, k]}, …; a bare \"#RRGGBB\" string is refused), stroke?: bool (default: whichever proxy is active), ids?|id?, row?: appearance row index|null, focus?, keepModel? (as paint.setFill), stop?: index} sample a colour into the active fill/stroke (and the objects: `ids`, `id`, else the selection); with `stop`, recolour that stop of each object's own gradient instead (every object must have that stop; with no objects, the gradient of the defaults for new art) → {ids}. Other params are refused",
             has_doc,
             sample_color
         ),
@@ -369,7 +369,7 @@ fn sample_color(s: &mut Session, p: &Value) -> Result<Value> {
         return (spec.run)(s, &Value::Object(q));
     };
     let i = v.as_u64().ok_or_else(|| bad(C, "`stop` must be a stop index"))? as usize;
-    let color = color_value(c).ok_or_else(|| bad(C, format!("bad color {c}")))?;
+    let color = color_param(c, "color").map_err(|e| bad(C, e))?;
     let item = super::appearance::item_target(s, p, C)?.of_kind(s, !stroke);
     let ids = item.targets(s, p)?;
     // Stop `i` of `paint` recoloured (an error when it has no such stop).

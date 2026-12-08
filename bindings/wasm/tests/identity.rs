@@ -19,7 +19,7 @@ use serde_json::{Value, json};
 fn saved() -> Vec<u8> {
     let mut doc = VectorDocument::create("Identity.kvector", 200, 200).unwrap();
     let r = doc.execute("shape.rectangle", json!({"x":1,"y":1,"width":5,"height":5})).unwrap()["id"].clone();
-    doc.execute("swatch.new", json!({"name":"Brand","color":"#123456"})).unwrap();
+    doc.execute("swatch.new", json!({"name":"Brand","color":{"rgb":"#123456"}})).unwrap();
     doc.execute("graphicStyle.new", json!({"name":"Style","id":r})).unwrap();
     doc.execute("charStyle.new", json!({"name":"Emphasis"})).unwrap();
     doc.execute("paraStyle.new", json!({"name":"Emphasis"})).unwrap();
@@ -157,6 +157,6 @@ fn a_write_by_name_rests_on_the_entry_the_name_names_by_its_identity() {
     let mut doc = VectorDocument::open("Identity.kvector", &saved()).unwrap();
     let state = Exchange::new().replica(&mut doc).unwrap().state_json().unwrap();
     let key = key_of(&state, "Swatch", "Brand");
-    let under = doc.under("swatch.edit", &json!({"name":"Brand","color":"#ff0000"})).unwrap().unwrap();
+    let under = doc.under("swatch.edit", &json!({"name":"Brand","color":{"rgb":"#ff0000"}})).unwrap().unwrap();
     assert!(premise_ids(&under.premises).contains(&format!("swatch:{key}")), "{:?}", under.premises);
 }

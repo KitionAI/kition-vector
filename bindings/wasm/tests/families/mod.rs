@@ -32,7 +32,7 @@ pub fn writes(doc: &mut VectorDocument) -> Vec<Write> {
     let text = run("text.add", json!({"x":10,"y":200,"text":"Saved text"}))["id"].clone();
     let area = run("text.add", json!({"x":150,"y":150,"text":"Area one","area":{"width":80,"height":40}}))["id"].clone();
     let area2 = run("text.add", json!({"x":250,"y":150,"text":"Area two","area":{"width":80,"height":40}}))["id"].clone();
-    run("swatch.new", json!({"name":"Saved","color":"#336699","global":true}));
+    run("swatch.new", json!({"name":"Saved","color":{"rgb":"#336699"},"global":true}));
     run("charStyle.new", json!({"name":"Saved char"}));
     run("paraStyle.new", json!({"name":"Saved para"}));
     let g1 = run("shape.rectangle", json!({"x":300,"y":10,"width":20,"height":20}))["id"].clone();
@@ -87,10 +87,10 @@ pub fn writes(doc: &mut VectorDocument) -> Vec<Write> {
         ("effect.apply", json!({"ids":[a],"effect":"stylize.dropShadow","params":{"x":3,"y":3}}), None),
         ("graphicStyle.apply", json!({"name":"Saved style","ids":[c]}), None),
         ("attribute.set", json!({"overprintFill":true}), sel(&[&a])),
-        ("swatch.new", json!({"name":"Another","color":"#abcdef"}), None),
-        ("swatch.edit", json!({"name":"Saved","color":"#ff0000"}), None),
+        ("swatch.new", json!({"name":"Another","color":{"rgb":"#abcdef"}}), None),
+        ("swatch.edit", json!({"name":"Saved","color":{"rgb":"#ff0000"}}), None),
         ("swatch.delete", json!({"names":["Saved"]}), None),
-        ("swatch.newGroup", json!({"name":"Saved group","colors":["#010203"]}), None),
+        ("swatch.newGroup", json!({"name":"Saved group","colors":[{"rgb":"#010203"}]}), None),
         ("text.editRange", json!({"id":text,"start":0,"end":5,"insert":"Changed"}), None),
         ("text.setStyle", json!({"ids":[text],"fontSize":17.5,"tracking":25}), None),
         ("text.setFormat", json!({"ids":[text],"baselineShift":1.5}), None),

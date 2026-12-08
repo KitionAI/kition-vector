@@ -80,14 +80,14 @@ fn new_swatches_are_named_by_their_colour_model() {
     let mut s = session();
     let name = |s: &mut Session, p: Value| run(s, "swatch.new", p)["name"].as_str().unwrap().to_string();
     assert_eq!(name(&mut s, json!({"color": {"cmyk": [0.1, 0.2, 0.3, 0]}})), "C=10 M=20 Y=30 K=0");
-    assert_eq!(name(&mut s, json!({"color": "#ff8000"})), "R=255 G=128 B=0");
+    assert_eq!(name(&mut s, json!({"color": {"rgb": "#ff8000"}})), "R=255 G=128 B=0");
     assert_eq!(name(&mut s, json!({"color": {"gray": 0.6}})), "Gray K=40");
     // The same colour again (or an explicit name in use) gets the next free number, document-wide.
     assert_eq!(name(&mut s, json!({"color": {"cmyk": [0.1, 0.2, 0.3, 0]}})), "C=10 M=20 Y=30 K=0 2");
-    assert_eq!(name(&mut s, json!({"name": "Grays", "color": "#000000"})), "Grays 2");
-    assert_eq!(name(&mut s, json!({"name": "Bright Red", "color": "#000000"})), "Bright Red 2");
+    assert_eq!(name(&mut s, json!({"name": "Grays", "color": {"rgb": "#000000"}})), "Grays 2");
+    assert_eq!(name(&mut s, json!({"name": "Bright Red", "color": {"rgb": "#000000"}})), "Bright Red 2");
     // A spot swatch is always global; saving a linked colour stores the colour, not the link.
-    let spot = name(&mut s, json!({"name": "Ink", "color": "#336699", "spot": true}));
+    let spot = name(&mut s, json!({"name": "Ink", "color": {"rgb": "#336699"}, "spot": true}));
     assert!(doc(&s).swatch(&spot).is_some_and(|w| w.spot && w.global));
     let copy = name(&mut s, json!({"swatch": "Ink"}));
     assert_eq!(doc(&s).swatch(&copy).unwrap().paint, Paint::solid(Color::from_hex("#336699").unwrap()));
@@ -106,7 +106,8 @@ fn new_swatch_saves_the_active_pattern_or_gradient() {
     assert_eq!(name, "New Pattern Swatch 1");
     assert!(matches!(&doc(&s).swatch(&name).unwrap().paint, Paint::Pattern { pattern: p, .. } if *p == pattern));
     assert!(s.execute("swatch.new", &json!({"pattern": "Nope"})).is_err());
-    let g = json!({"gradient": {"kind": "radial", "stops": [{"offset": 0, "color": "#ffffff"}, {"offset": 1, "color": "#000000"}]}});
+    let g =
+        json!({"gradient": {"kind": "radial", "stops": [{"offset": 0, "color": {"rgb": "#ffffff"}}, {"offset": 1, "color": {"rgb": "#000000"}}]}});
     let name = run(&mut s, "swatch.new", g)["name"].as_str().unwrap().to_string();
     assert_eq!(name, "New Gradient Swatch 1");
     assert!(matches!(doc(&s).swatch(&name).unwrap().paint, Paint::Gradient(_)));
@@ -116,7 +117,11 @@ fn new_swatch_saves_the_active_pattern_or_gradient() {
 #[test]
 fn colour_groups_hold_solid_colours_only() {
     let mut s = session();
-    let g = run(&mut s, "swatch.newGroup", json!({"name": "Mix", "swatches": ["Sunset", "Red", "[None]", "Bright Blue"], "colors": ["#00ff00"]}));
+    let g = run(
+        &mut s,
+        "swatch.newGroup",
+        json!({"name": "Mix", "swatches": ["Sunset", "Red", "[None]", "Bright Blue"], "colors": [{"rgb": "#00ff00"}]}),
+    );
     let d = doc(&s);
     let group = d.swatch_groups.iter().find(|x| x.name == g["name"]).unwrap();
     let names: Vec<&str> = group.swatches.iter().map(|w| w.name.as_str()).collect();
@@ -136,7 +141,7 @@ fn linked(hex: &str, name: &str) -> Paint {
 #[test]
 fn editing_a_global_swatch_recolours_linked_art_in_one_step() {
     let mut s = session();
-    run(&mut s, "swatch.new", json!({"name": "Brand", "color": "#2a6fb0", "global": true}));
+    run(&mut s, "swatch.new", json!({"name": "Brand", "color": {"rgb": "#2a6fb0"}, "global": true}));
     let (a, b) = (rect(&mut s), rect(&mut s));
     run(&mut s, "paint.setFill", json!({"ids": [a.0], "swatch": "Brand"}));
     run(&mut s, "paint.setFill", json!({"ids": [b.0], "color": {"rgb": "#2a6fb0"}}));
@@ -145,7 +150,7 @@ fn editing_a_global_swatch_recolours_linked_art_in_one_step() {
     run(&mut s, "select.set", json!({"ids": []}));
     run(&mut s, "paint.setStroke", json!({"swatch": "Brand"}));
     let undo_depth = s.doc().unwrap().history.undo.len();
-    let r = run(&mut s, "swatch.edit", json!({"name": "Brand", "color": "#ff0000"}));
+    let r = run(&mut s, "swatch.edit", json!({"name": "Brand", "color": {"rgb": "#ff0000"}}));
     assert_eq!(r, json!({"name": "Brand", "relinked": 2}));
     assert_eq!(fill_of(&s, a), linked("#ff0000", "Brand"));
     assert_eq!(fill_of(&s, b), Paint::solid(Color::from_hex("#2a6fb0").unwrap()), "unlinked art keeps its colour");
@@ -164,7 +169,7 @@ fn editing_a_global_swatch_recolours_linked_art_in_one_step() {
 #[test]
 fn renaming_relinks_and_spot_forces_global() {
     let mut s = session();
-    run(&mut s, "swatch.new", json!({"name": "Brand", "color": "#2a6fb0", "global": true}));
+    run(&mut s, "swatch.new", json!({"name": "Brand", "color": {"rgb": "#2a6fb0"}, "global": true}));
     let a = rect(&mut s);
     run(&mut s, "paint.setFill", json!({"ids": [a.0], "swatch": "Brand"}));
     // A name in use gets the next free number.
@@ -175,7 +180,7 @@ fn renaming_relinks_and_spot_forces_global() {
     run(&mut s, "swatch.edit", json!({"name": "Red 2", "spot": true, "global": false}));
     assert!(doc(&s).swatch("Red 2").is_some_and(|w| w.spot && w.global), "spot colours stay global");
     // Turning Global off (no longer spot) unlinks the art, which keeps its colour.
-    let r = run(&mut s, "swatch.edit", json!({"name": "Red 2", "spot": false, "global": false, "color": "#000000"}));
+    let r = run(&mut s, "swatch.edit", json!({"name": "Red 2", "spot": false, "global": false, "color": {"rgb": "#000000"}}));
     assert_eq!(r["relinked"], 1);
     assert_eq!(fill_of(&s, a), Paint::solid(Color::from_hex("#2a6fb0").unwrap()));
     assert!(doc(&s).swatch("Red 2").is_some_and(|w| !w.global && w.paint.color() == Some(Color::BLACK)));
@@ -189,12 +194,12 @@ fn grouped_swatches_edit_and_convert_modes() {
     let w = doc(&s).swatch("Bright Red").unwrap();
     assert!(w.global && matches!(w.paint.color(), Some(Color::Cmyk { .. })));
     assert_eq!(doc(&s).swatch_group_of("Bright Red").map(|g| doc(&s).swatch_groups[g].name.clone()), Some("Brights".into()));
-    run(&mut s, "swatch.edit", json!({"name": "Bright Red", "color": "#123456", "mode": "web"}));
+    run(&mut s, "swatch.edit", json!({"name": "Bright Red", "color": {"rgb": "#123456"}, "mode": "web"}));
     assert_eq!(doc(&s).swatch("Bright Red").unwrap().paint.color().unwrap().to_hex(), "#003366");
     run(&mut s, "swatch.edit", json!({"name": "Bright Red", "mode": "grayscale"}));
     assert!(matches!(doc(&s).swatch("Bright Red").unwrap().paint.color(), Some(Color::Gray { .. })));
     // Gradients can be renamed but have no colour, mode or spot; None can't be edited.
-    assert!(s.execute("swatch.edit", &json!({"name": "Sunset", "color": "#000000"})).is_err());
+    assert!(s.execute("swatch.edit", &json!({"name": "Sunset", "color": {"rgb": "#000000"}})).is_err());
     assert!(s.execute("swatch.edit", &json!({"name": "Sunset", "spot": true})).is_err());
     assert!(s.execute("swatch.edit", &json!({"name": "[None]", "newName": "x"})).is_err());
     assert!(s.execute("swatch.edit", &json!({"name": "Bright Red", "mode": "xyz"})).is_err());
@@ -222,7 +227,7 @@ fn swatch_list_reports_kinds_and_groups() {
 #[test]
 fn deleting_a_global_swatch_unlinks_art_that_keeps_its_colour() {
     let mut s = session();
-    run(&mut s, "swatch.new", json!({"name": "Brand", "color": "#2a6fb0", "global": true}));
+    run(&mut s, "swatch.new", json!({"name": "Brand", "color": {"rgb": "#2a6fb0"}, "global": true}));
     let a = rect(&mut s);
     run(&mut s, "paint.setFill", json!({"ids": [a.0], "swatch": "Brand"}));
     run(&mut s, "select.set", json!({"ids": []}));
@@ -258,21 +263,21 @@ fn deleting_several_swatches_and_groups() {
 #[test]
 fn new_swatches_go_into_groups_convert_modes_and_can_be_spot() {
     let mut s = session();
-    run(&mut s, "swatch.new", json!({"name": "Ink", "color": "#ff0000", "spot": true, "mode": "cmyk", "group": "Brights"}));
+    run(&mut s, "swatch.new", json!({"name": "Ink", "color": {"rgb": "#ff0000"}, "spot": true, "mode": "cmyk", "group": "Brights"}));
     let d = doc(&s);
     let ink = d.swatch("Ink").unwrap();
     assert!(ink.spot && ink.global, "spot colours are global");
     assert!(matches!(ink.paint.color(), Some(Color::Cmyk { .. })), "mode converts the colour");
     assert_eq!(d.swatch_group_of("Ink").map(|g| d.swatch_groups[g].name.as_str()), Some("Brights"));
-    assert!(s.execute("swatch.new", &json!({"color": "#00ff00", "group": "Nope"})).is_err());
+    assert!(s.execute("swatch.new", &json!({"color": {"rgb": "#00ff00"}, "group": "Nope"})).is_err());
     assert!(s.execute("swatch.new", &json!({"swatch": "Sunset", "group": "Brights"})).is_err(), "groups hold solid colours only");
-    assert!(s.execute("swatch.new", &json!({"color": "#00ff00", "mode": "xyz"})).is_err());
+    assert!(s.execute("swatch.new", &json!({"color": {"rgb": "#00ff00"}, "mode": "xyz"})).is_err());
 }
 
 /// Two rectangles: `a` filled red and stroked green, `b` filled red and stroked with global swatch
 /// "Brand"; both selected.
 fn art(s: &mut Session) -> (NodeId, NodeId) {
-    run(s, "swatch.new", json!({"name": "Brand", "color": "#2a6fb0", "global": true}));
+    run(s, "swatch.new", json!({"name": "Brand", "color": {"rgb": "#2a6fb0"}, "global": true}));
     let (a, b) = (rect(s), rect(s));
     run(s, "paint.setFill", json!({"ids": [a.0, b.0], "color": {"rgb": "#ff0000"}}));
     run(s, "paint.setStroke", json!({"ids": [a.0], "color": {"rgb": "#00ff00"}}));
@@ -336,7 +341,7 @@ fn group_names_are_never_blank_and_never_shared_with_their_swatches() {
     let mut s = session();
     art(&mut s);
     // A blank name falls back to the default; a swatch never takes its own group's name.
-    let r = run(&mut s, "swatch.newGroup", json!({"name": "  ", "colors": ["#0000ff"]}));
+    let r = run(&mut s, "swatch.newGroup", json!({"name": "  ", "colors": [{"rgb": "#0000ff"}]}));
     assert_eq!(r["name"], "Color Group");
     let r = run(&mut s, "swatch.newGroup", json!({"name": "R=255 G=0 B=0", "fromArtwork": true}));
     assert_eq!(r["name"], "R=255 G=0 B=0");

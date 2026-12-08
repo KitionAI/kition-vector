@@ -35,7 +35,7 @@ fn draw(doc: &mut VectorDocument) {
     let box_id = doc.execute("shape.rectangle", json!({"x":40,"y":40,"width":120,"height":80})).unwrap()["id"].clone();
     doc.execute("shape.ellipse", json!({"x":200,"y":60,"width":60,"height":60})).unwrap();
     doc.execute("text.add", json!({"x":300,"y":200,"text":"Kition"})).unwrap();
-    doc.execute("swatch.new", json!({"name":"Brand","color":"#123456"})).unwrap();
+    doc.execute("swatch.new", json!({"name":"Brand","color":{"rgb":"#123456"}})).unwrap();
     doc.execute("graphicStyle.new", json!({"name":"Style","id":box_id})).unwrap();
     doc.execute("symbol.new", json!({"name":"Mark","ids":[box_id]})).unwrap();
     doc.execute("artboard.new", json!({"name":"Back","frame":{"width":400,"height":300}})).unwrap();

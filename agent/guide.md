@@ -140,8 +140,11 @@ unlocked into it, or the object under it moved out, refuses them; a change elsew
 With nothing selected, a colleague's delete of an object anywhere refuses them too (the kit
 cannot tell whether it lay under the point): give them `on`, or inspect again.
 - A colour is a `kdm.Color`: `{"rgb": "#RRGGBB"}`, `{"cmyk": [c, m, y, k]}`, `{"gray": level}` or
-  `{"lab": [l, a, b]}`. `paint.setFill`, `paint.setStroke` and an effect's `color` take only the
-  object: a bare `"#RRGGBB"` string is refused with how to write it. A fill or stroke reads as the
+  `{"lab": [l, a, b]}`. A paint's colour takes only the object: `paint.setFill`, `paint.setStroke`,
+  `appearance.setItem`, `livePaint.fill`, `livePaint.strokeEdge`, `shapeBuilder.merge`'s `fill`,
+  `paint.sampleColor`, a gradient stop's and a freeform point's `color`, the swatch commands'
+  `color` and `colors` (`swatch.new`, `swatch.newGroup`, `swatch.edit`, `swatch.editGroup`) and an
+  effect's `color`: a bare `"#RRGGBB"` string is refused with how to write it. A fill or stroke reads as the
   stored paint: `{"kind": "solid", "color": {"rgb": "#FF0000"}}`, `{"kind": "none"}`, a gradient or a
   pattern.
 

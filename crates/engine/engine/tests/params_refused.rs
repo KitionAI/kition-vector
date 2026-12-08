@@ -75,10 +75,10 @@ fn set_item_refuses_objects_without_the_item() {
     assert!(index >= items(&s, b), "b has no item {index}");
     let agent = Origin::agent("agent:test");
     let before = doc(&s);
-    let call = json!({"ids": [a.0, b.0], "index": index, "color": "#ff0000"});
+    let call = json!({"ids": [a.0, b.0], "index": index, "color": {"rgb": "#ff0000"}});
     assert!(s.execute_as("appearance.setItem", &call, &agent).is_err(), "an agent's call names an item b lacks");
     assert!(doc(&s) == before);
-    refused(&mut s, "appearance.setItem", json!({"ids": [b.0], "index": index, "color": "#ff0000"}));
+    refused(&mut s, "appearance.setItem", json!({"ids": [b.0], "index": index, "color": {"rgb": "#ff0000"}}));
     refused(&mut s, "appearance.setItem", json!({"ids": [a.0], "index": 0, "blend": "sideways"}));
 }
 
@@ -144,8 +144,8 @@ fn nothing_to_do_is_refused_without_an_undo_step() {
 fn swatch_colors_take_the_documents_colour_model() {
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 800, "height": 600, "colorMode": "cmyk"})).unwrap();
-    s.execute("swatch.new", &json!({"colors": ["#ff0000"], "name": "Mine A"})).unwrap();
-    s.execute("swatch.new", &json!({"color": "#ff0000", "name": "Mine B"})).unwrap();
+    s.execute("swatch.new", &json!({"colors": [{"rgb": "#ff0000"}], "name": "Mine A"})).unwrap();
+    s.execute("swatch.new", &json!({"color": {"rgb": "#ff0000"}, "name": "Mine B"})).unwrap();
     let d = doc(&s);
     let from_list = d.swatch("Mine A").unwrap().paint.clone();
     let from_color = d.swatch("Mine B").unwrap().paint.clone();

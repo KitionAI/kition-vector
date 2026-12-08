@@ -324,10 +324,10 @@ async fn s7_a_swatch_renamed_away_refuses_a_fill_by_its_name() {
     let f = Fixture::new();
     let (details, basis) = f.inspect().await;
     let mine = ids_by_name(&details)["R2"];
-    f.colleague(&[("swatch.new", json!({"name":"Brand","color":"#123456"}))]);
+    f.colleague(&[("swatch.new", json!({"name":"Brand","color":{"rgb":"#123456"}}))]);
     let (_, basis2) = f.inspect().await;
     let _ = basis;
-    f.colleague(&[("swatch.edit", json!({"name":"Brand","newName":"Old Brand"})), ("swatch.new", json!({"name":"Brand","color":"#ff00ff"}))]);
+    f.colleague(&[("swatch.edit", json!({"name":"Brand","newName":"Old Brand"})), ("swatch.new", json!({"name":"Brand","color":{"rgb":"#ff00ff"}}))]);
     let answer = f.call("run", json!({"basis": basis2, "steps": [{"command":"paint.setFill","params":{"ids":[mine],"swatch":"Brand"}}]})).await;
     match &answer {
         Err(refused) => {
@@ -507,7 +507,7 @@ async fn s13_a_text_style_edit_rests_on_that_style_only() {
 #[tokio::test(flavor = "multi_thread")]
 async fn s15_a_renamed_swatch_keeps_its_tool_id_and_its_old_name_refuses() {
     let f = Fixture::new();
-    let made = f.ok("run", json!({"steps": [{"command":"swatch.new","params":{"name":"Brand","color":"#123456"}}, {"command":"swatch.new","params":{"name":"Other","color":"#654321"}}]})).await;
+    let made = f.ok("run", json!({"steps": [{"command":"swatch.new","params":{"name":"Brand","color":{"rgb":"#123456"}}}, {"command":"swatch.new","params":{"name":"Other","color":{"rgb":"#654321"}}}]})).await;
     let created = made["changes"]["created"].as_array().cloned().unwrap_or_default();
     let brand = created
         .iter()
@@ -518,11 +518,12 @@ async fn s15_a_renamed_swatch_keeps_its_tool_id_and_its_old_name_refuses() {
     // Another swatch renamed: the edit by name applies.
     let (_, basis) = f.inspect().await;
     f.colleague(&[("swatch.edit", json!({"name":"Other","newName":"Elsewhere"}))]);
-    f.ok("run", json!({"basis": basis, "steps": [{"command":"swatch.edit","params":{"name":"Brand","color":"#0000ff"}}]})).await;
+    f.ok("run", json!({"basis": basis, "steps": [{"command":"swatch.edit","params":{"name":"Brand","color":{"rgb":"#0000ff"}}}]})).await;
     // That swatch renamed: the edit by its old name is refused.
     let (_, basis) = f.inspect().await;
     f.colleague(&[("swatch.edit", json!({"name":"Brand","newName":"Brand Blue"}))]);
-    let refused = f.refused("run", json!({"basis": basis, "steps": [{"command":"swatch.edit","params":{"name":"Brand","color":"#ff0000"}}]})).await;
+    let refused =
+        f.refused("run", json!({"basis": basis, "steps": [{"command":"swatch.edit","params":{"name":"Brand","color":{"rgb":"#ff0000"}}}]})).await;
     assert_eq!(refused["error"]["code"], "conflict", "{refused}");
     let reasons: Vec<&str> = refused["conflicts"].as_array().into_iter().flatten().filter_map(|c| c["reason"].as_str()).collect();
     assert!(reasons.contains(&"relocated"), "{refused}");
@@ -823,7 +824,7 @@ async fn s11_the_mixed_table() {
         for form in FORMS {
             let f = Fixture::with(10, Guard::Premise);
             f.colleague(&[
-                ("swatch.new", json!({"name":"Brand","color":"#123456"})),
+                ("swatch.new", json!({"name":"Brand","color":{"rgb":"#123456"}})),
                 ("artboard.new", json!({"frame":{"x":900,"y":0,"width":100,"height":100}})),
             ]);
             let (details, basis) = f.inspect().await;
@@ -835,7 +836,7 @@ async fn s11_the_mixed_table() {
                 Change::Move => ("object.setFrame", json!({"ids":[id],"frame":{"x":500,"y":500}})),
                 Change::Delete => ("edit.delete", json!({"ids":[id]})),
                 Change::Create => ("shape.rectangle", json!({"x":600,"y":400,"width":10,"height":10})),
-                Change::SwatchAdded => ("swatch.new", json!({"name":"Other","color":"#abcdef"})),
+                Change::SwatchAdded => ("swatch.new", json!({"name":"Other","color":{"rgb":"#abcdef"}})),
                 Change::SwatchSwapped => ("swatch.edit", json!({"name":"Brand","newName":"Old Brand"})),
                 Change::ArtboardAdded => ("artboard.new", json!({"frame":{"x":1100,"y":0,"width":100,"height":100}})),
                 Change::ArtboardReordered => ("artboard.reorder", json!({"id":"artboard:2","to":0})),
@@ -843,7 +844,7 @@ async fn s11_the_mixed_table() {
             };
             let mut steps = vec![step];
             if change == Change::SwatchSwapped {
-                steps.push(("swatch.new", json!({"name":"Brand","color":"#ff00ff"})));
+                steps.push(("swatch.new", json!({"name":"Brand","color":{"rgb":"#ff00ff"}})));
             }
             if change == Change::Move {
                 steps.insert(0, ("select.set", json!({"ids":[id]})));

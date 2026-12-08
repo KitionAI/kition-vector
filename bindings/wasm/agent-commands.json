@@ -9719,15 +9719,8 @@
   "description": "Merges (or erases) the regions a drag along points passes through, as the Shape Builder does; see shapeBuilder.regions for the regions.",
   "params": {
    "fill": {
-    "oneOf": [
-     {
-      "type": "string"
-     },
-     {
-      "additionalProperties": true,
-      "type": "object"
-     }
-    ]
+    "additionalProperties": true,
+    "type": "object"
    }
   }
  },

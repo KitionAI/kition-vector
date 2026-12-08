@@ -16,7 +16,7 @@ use serde_json::{Value, json};
 fn drawing() -> Vec<u8> {
     let mut doc = VectorDocument::create("Creates.kvector", 300, 200).unwrap();
     let r = doc.execute("shape.rectangle", json!({"x":1,"y":1,"width":5,"height":5})).unwrap()["id"].clone();
-    doc.execute("swatch.new", json!({"name":"Brand","color":"#123456"})).unwrap();
+    doc.execute("swatch.new", json!({"name":"Brand","color":{"rgb":"#123456"}})).unwrap();
     doc.execute("graphicStyle.new", json!({"name":"Style","id":r})).unwrap();
     doc.execute("charStyle.new", json!({"name":"Emphasis"})).unwrap();
     doc.execute("paraStyle.new", json!({"name":"Body"})).unwrap();

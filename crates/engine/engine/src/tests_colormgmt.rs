@@ -103,7 +103,7 @@ fn rgb_cmyk_rgb_document_roundtrip_within_tolerance() {
 fn swatch_links_survive_mode_conversion() {
     let _g = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
     let mut s = session();
-    s.execute("swatch.new", &json!({"name": "Brand", "color": "#2a6fb0", "global": true})).unwrap();
+    s.execute("swatch.new", &json!({"name": "Brand", "color": {"rgb": "#2a6fb0"}, "global": true})).unwrap();
     let a = NodeId(s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 10, "height": 10})).unwrap()["id"].as_u64().unwrap());
     s.execute("paint.setFill", &json!({"ids": [a.0], "swatch": "Brand"})).unwrap();
     s.execute("file.documentColorMode", &json!({"mode": "cmyk"})).unwrap();

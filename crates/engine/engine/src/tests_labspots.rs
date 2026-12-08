@@ -86,7 +86,7 @@ fn spot_colors_options_switch_lab_spots_between_lab_and_cmyk() {
     run(
         &mut s,
         "paint.setFill",
-        json!({"ids": [g.0], "gradient": {"stops": [{"offset": 0, "swatch": "Lab Ink"}, {"offset": 1, "color": "#ffffff"}]}}),
+        json!({"ids": [g.0], "gradient": {"stops": [{"offset": 0, "swatch": "Lab Ink"}, {"offset": 1, "color": {"rgb": "#ffffff"}}]}}),
     );
     assert_eq!(run(&mut s, "swatch.spotOptions", json!({})), json!({"useLab": true, "relinked": 0}), "no change: a query");
 
@@ -178,7 +178,7 @@ fn lab_spots_export_with_a_lab_alternate() {
     run(
         &mut s,
         "paint.setFill",
-        json!({"ids": [g.0], "gradient": {"stops": [{"offset": 0, "swatch": "Lab Ink"}, {"offset": 1, "color": "#ffffff"}]}}),
+        json!({"ids": [g.0], "gradient": {"stops": [{"offset": 0, "swatch": "Lab Ink"}, {"offset": 1, "color": {"rgb": "#ffffff"}}]}}),
     );
     let pdf = pdf_bytes(&s);
     let text = String::from_utf8_lossy(&pdf);

@@ -321,7 +321,7 @@ impl Op {
             Op::Fill(i) => c("paint.setFill", json!({"color": {"rgb": COLORS[*i as usize % COLORS.len()]}})),
             Op::Gradient(a) => c(
                 "paint.setFill",
-                json!({"gradient": {"kind": if *a > 180.0 { "radial" } else { "linear" }, "angle": a, "stops": [{"offset": 0, "color": "#ff0000"}, {"offset": 1, "color": "#0000ff"}]}}),
+                json!({"gradient": {"kind": if *a > 180.0 { "radial" } else { "linear" }, "angle": a, "stops": [{"offset": 0, "color": {"rgb": "#ff0000"}}, {"offset": 1, "color": {"rgb": "#0000ff"}}]}}),
             ),
             Op::Stroke(i, w, dash) => {
                 let mut p = json!({"strokeWidth": w});

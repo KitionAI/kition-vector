@@ -231,7 +231,7 @@ fn pdf_pages_and_native_artboards_place_as_clipped_groups() {
 fn placed_art_brings_its_symbols_and_swatches_renaming_on_conflict() {
     // The file: a global "Brand" red rectangle and a "Star" symbol instance.
     let mut src = session();
-    src.execute("swatch.new", &json!({"name": "Brand", "color": "#ff0000", "global": true})).unwrap();
+    src.execute("swatch.new", &json!({"name": "Brand", "color": {"rgb": "#ff0000"}, "global": true})).unwrap();
     src.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 20, "height": 20})).unwrap();
     src.execute("paint.setFill", &json!({"swatch": "Brand"})).unwrap();
     src.execute("shape.ellipse", &json!({"x": 50, "y": 10, "width": 20, "height": 20})).unwrap();
@@ -239,7 +239,7 @@ fn placed_art_brings_its_symbols_and_swatches_renaming_on_conflict() {
     let bytes = serialize(&mut src, "kvector");
     // The document: its own, different "Brand" and "Star".
     let mut s = session();
-    s.execute("swatch.new", &json!({"name": "Brand", "color": "#00ff00", "global": true})).unwrap();
+    s.execute("swatch.new", &json!({"name": "Brand", "color": {"rgb": "#00ff00"}, "global": true})).unwrap();
     s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 5, "height": 5})).unwrap();
     s.execute("symbol.new", &json!({"name": "Star"})).unwrap();
     let r = place(&mut s, "logo.kvector", &bytes, json!({"crop": "bounding"}));

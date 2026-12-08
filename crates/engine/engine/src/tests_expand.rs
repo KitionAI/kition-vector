@@ -58,7 +58,7 @@ fn two_fills_and_an_offset_stroke_become_three_paths_that_look_the_same() {
     assert!(!expandable(&s), "a basic appearance has nothing to expand");
     // A second fill on top (half-transparent green) and an outset stroke.
     run(&mut s, "appearance.addFill", json!({}));
-    run(&mut s, "appearance.setItem", json!({"index": 2, "color": "#00ff00", "opacity": 0.5}));
+    run(&mut s, "appearance.setItem", json!({"index": 2, "color": {"rgb": "#00ff00"}, "opacity": 0.5}));
     run(&mut s, "effect.apply", json!({"effect": "path.offsetPath", "params": {"offset": 10}, "row": 1}));
     assert!(expandable(&s));
     let before = render(&s);

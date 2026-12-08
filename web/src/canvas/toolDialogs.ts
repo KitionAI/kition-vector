@@ -142,7 +142,7 @@ export function toolDialog(name: string, params: unknown, context: ToolDialogCon
     case 'gradientStop': {
       // The stop's colour, recoloured where it is ("Sample Color" with `stop`), previewed as it changes.
       const index = numberOf(record.index, 0)
-      return { kind: 'ask', command: 'paint.sampleColor', title: 'Gradient Stop', fields: [{ key: 'color', kind: 'color', initial: '#000000' }], start: { color: context.stopColor?.(index) ?? '#000000' }, build: (values) => ({ color: values.color, stop: index }), previewing: true }
+      return { kind: 'ask', command: 'paint.sampleColor', title: 'Gradient Stop', fields: [{ key: 'color', kind: 'color', initial: '#000000' }], start: { color: context.stopColor?.(index) ?? '#000000' }, build: (values) => ({ color: { rgb: values.color }, stop: index }), previewing: true }
     }
     case 'artboardOptions': {
       const id = typeof record.id === 'string' ? record.id : undefined

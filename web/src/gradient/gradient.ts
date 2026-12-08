@@ -8,7 +8,8 @@
 import { colorHex, type EngineColor, type EnginePaint, type EngineStop } from '../color/paint.ts'
 
 export type GradientKind = 'linear' | 'radial' | 'freeform'
-export type Stop = { offset: number; color: EngineColor | string; hex: string; opacity: number; midpoint: number }
+/** A stop's `color` is a kdm.Color, as `paint.editGradient` takes it (a bare `#rrggbb` is refused). */
+export type Stop = { offset: number; color: EngineColor; hex: string; opacity: number; midpoint: number }
 export type GradientDraft = { kind: GradientKind; angle: number; stops: Stop[] }
 
 /** The engine keeps a midpoint between 13 % and 87 % of its segment. */
@@ -25,7 +26,7 @@ export function fromPaint(paint: EnginePaint | null | undefined): GradientDraft 
   const stops = (paint.gradient?.stops ?? [])
     .map((stop: EngineStop) => ({
       offset: clamp(stop.offset ?? 0, 0, 1),
-      color: stop.color ?? '#000000',
+      color: stop.color && typeof stop.color === 'object' ? stop.color : { rgb: colorHex(stop.color) ?? '#000000' },
       hex: colorHex(stop.color) ?? '#000000',
       opacity: clamp(stop.opacity ?? 1, 0, 1),
       midpoint: clamp(stop.midpoint ?? 0.5, MIDPOINT_MIN, MIDPOINT_MAX),
@@ -66,7 +67,7 @@ export function sampleAt(draft: GradientDraft, t: number): { hex: string; opacit
 export function addStop(draft: GradientDraft, at: number): { draft: GradientDraft; index: number } {
   const offset = clamp(at, 0, 1)
   const { hex, opacity } = sampleAt(draft, offset)
-  const stops = [...draft.stops, { offset, color: hex, hex, opacity, midpoint: 0.5 }].sort((a, b) => a.offset - b.offset)
+  const stops = [...draft.stops, { offset, color: { rgb: hex }, hex, opacity, midpoint: 0.5 }].sort((a, b) => a.offset - b.offset)
   return { draft: { ...draft, stops }, index: stops.findIndex((stop) => stop.offset === offset && stop.hex === hex) }
 }
 
@@ -86,7 +87,7 @@ export function removeStop(draft: GradientDraft, index: number): GradientDraft |
 }
 
 /** The draft with stop `index`'s colour (an engine colour, with its hex) or opacity (0 to 1) changed. */
-export function setStop(draft: GradientDraft, index: number, change: { color?: EngineColor | string; hex?: string; opacity?: number }): GradientDraft {
+export function setStop(draft: GradientDraft, index: number, change: { color?: EngineColor; hex?: string; opacity?: number }): GradientDraft {
   return {
     ...draft,
     stops: draft.stops.map((stop, i) =>

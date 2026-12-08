@@ -223,7 +223,7 @@ try {
   const middleOf = centre(target.frame)
   await page.mouse.click(middleOf.x, middleOf.y)
   await until(async () => (await details()).selection.length === 1)
-  await run('paint.setFill', { gradient: { kind: 'linear', stops: [{ offset: 0, color: '#ffffff' }, { offset: 0.5, color: '#ff0000' }, { offset: 1, color: '#000000' }] } })
+  await run('paint.setFill', { gradient: { kind: 'linear', stops: [{ offset: 0, color: { rgb: '#ffffff' } }, { offset: 0.5, color: { rgb: '#ff0000' } }, { offset: 1, color: { rgb: '#000000' } }] } })
   await page.keyboard.press('g')
   await until(() => pressed('gradient'), 30)
   await page.waitForTimeout(400)

@@ -79,9 +79,9 @@ test('the gradient draft: sorted stops, added, moved, removed, recoloured and re
   assert.deepEqual(passed.draft.stops.map((stop) => stop.offset), [0, 1, 1])
   assert.equal(removeStop(draft, 0), null, 'two stops stay two')
   assert.equal(removeStop(three, 1).stops.length, 2)
-  const blue = setStop(draft, 0, { color: '#0000ff' })
+  const blue = setStop(draft, 0, { color: { rgb: '#0000ff' } })
   assert.equal(blue.stops[0].hex, '#0000ff')
-  assert.equal(blue.stops[0].color, '#0000ff')
+  assert.deepEqual(blue.stops[0].color, { rgb: '#0000ff' })
   const back = reversed(draft)
   assert.deepEqual(back.stops.map((stop) => stop.offset), [0, 1])
   assert.equal(back.stops[0].hex, '#0000ff')
@@ -234,7 +234,7 @@ test('the Gradient panel\'s edits keep the gradient: stops, a stop\'s colour, re
   let fill = execute(doc, 'paint.proxies').fill
   assert.equal(fill.kind, 'gradient')
   const { draft } = addStop(fromPaint(fill), 0.5)
-  execute(doc, 'paint.editGradient', { stroke: false, stops: engineStops(setStop(draft, 1, { color: '#2266ff' })) })
+  execute(doc, 'paint.editGradient', { stroke: false, stops: engineStops(setStop(draft, 1, { color: { rgb: '#2266ff' } })) })
   fill = execute(doc, 'paint.proxies').fill
   assert.equal(fill.kind, 'gradient')
   assert.equal(fill.gradient.stops.length, 3)

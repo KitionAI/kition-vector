@@ -77,10 +77,10 @@ fn bad_gradients_are_rejected_without_editing() {
     let before = node(&s, id).appearance.clone();
     let undo = s.doc().unwrap().history.undo.len();
     for bad in [
-        json!({"stops": [{"offset": 0, "color": "#ff0000"}]}),
-        json!({"stops": [{"offset": 0, "color": "#ff0000"}, {"offset": 1}]}),
-        json!({"stops": [{"offset": 0, "color": "#ff0000"}, {"color": "#000000"}]}),
-        json!({"stops": [{"offset": "a", "color": "#ff0000"}, {"offset": 1, "color": "#000000"}]}),
+        json!({"stops": [{"offset": 0, "color": {"rgb": "#ff0000"}}]}),
+        json!({"stops": [{"offset": 0, "color": {"rgb": "#ff0000"}}, {"offset": 1}]}),
+        json!({"stops": [{"offset": 0, "color": {"rgb": "#ff0000"}}, {"color": {"rgb": "#000000"}}]}),
+        json!({"stops": [{"offset": "a", "color": {"rgb": "#ff0000"}}, {"offset": 1, "color": {"rgb": "#000000"}}]}),
         json!({"stops": "red"}),
         json!({"kind": "conic"}),
         json!({"start": [0, 0]}),
@@ -102,7 +102,7 @@ fn stop_opacity_and_offsets_are_normalised() {
     let id = rect(&mut s, 0.0, 0.0, 100.0, 100.0);
     s.execute(
         "paint.setFill",
-        &json!({"gradient": {"stops": [{"offset": 1.5, "color": "#000000", "opacity": 0.5}, {"offset": -1, "color": "#ffffff", "opacity": 0.25, "midpoint": 0.99}]}}),
+        &json!({"gradient": {"stops": [{"offset": 1.5, "color": {"rgb": "#000000"}, "opacity": 0.5}, {"offset": -1, "color": {"rgb": "#ffffff"}, "opacity": 0.25, "midpoint": 0.99}]}}),
     )
     .unwrap();
     let g = fill_gradient(&s, id);
