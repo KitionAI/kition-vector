@@ -159,7 +159,8 @@ export function ScaleDialog({ title, start, onClose }: Props) {
 export function ReflectDialog({ title, start, onClose }: Props) {
   const { t } = useKitEditor()
   const [values, set] = useStart('reflect', { axis: 'vertical', angle: 90, patterns: bool(start?.patterns) }, start)
-  const axis = values.axis === 'angle' ? values.angle : values.axis
+  // The angle is shown counter-clockwise; `object.reflect` takes the axis' angle clockwise.
+  const axis = values.axis === 'angle' ? 0 - values.angle : values.axis
   return (
     <DialogFrame
       command="object.reflect"

@@ -5483,6 +5483,7 @@
       "type": "string"
      },
      {
+      "description": "the axis' angle in degrees, clockwise: from x+ toward y+ (90 is vertical)",
       "type": "number"
      }
     ]

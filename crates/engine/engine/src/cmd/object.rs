@@ -58,7 +58,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Reflect…",
             ["Object", "Transform"],
             None,
-            "{axis: \"vertical\"|\"horizontal\"|deg, origin?: \"topLeft\"…\"bottomRight\" (a point of the box) or [x,y] (px) (default: the bounding box centre), copy?, patterns?: bool (Transform Patterns: pattern fills and strokes transform with the art; default: prefs transformPatternTiles)}",
+            "{axis: \"vertical\"|\"horizontal\"|deg (the axis' angle, clockwise: from x+ toward y+; 90 is vertical), origin?: \"topLeft\"…\"bottomRight\" (a point of the box) or [x,y] (px) (default: the bounding box centre), copy?, patterns?: bool (Transform Patterns: pattern fills and strokes transform with the art; default: prefs transformPatternTiles)}",
             has_selection,
             reflect
         ),
@@ -352,7 +352,8 @@ fn reflect(s: &mut Session, p: &Value) -> Result<Value> {
     let m = match p.get("axis") {
         Some(Value::String(a)) if a == "horizontal" => Affine::scale_non_uniform(1.0, -1.0),
         Some(Value::Number(n)) if n.as_f64().is_some_and(f64::is_finite) => {
-            let t = -n.as_f64().unwrap_or(90.0).to_radians();
+            // The axis' angle is clockwise (from x+ toward y+, y down), as `Affine::rotate` turns.
+            let t = n.as_f64().unwrap_or(90.0).to_radians();
             Affine::rotate(t) * Affine::scale_non_uniform(1.0, -1.0) * Affine::rotate(-t)
         }
         None | Some(Value::Null) => Affine::scale_non_uniform(-1.0, 1.0),
