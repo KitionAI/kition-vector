@@ -32,7 +32,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Save for Web",
             [],
             None,
-            "{path?, preset?: a webExport.presets name (its settings, then these keys), format?: gif (default)|jpg|png8|png24, reduction?: perceptual|selective (default)|adaptive|web|blackWhite|gray (gif and png8), colors?: 128 (gif and png8: 2–256), dither?: none|diffusion (default)|pattern|noise, ditherAmount?: 1 (ratio), webSnap?: 0 (ratio 0..1: colours that close to a web-safe one become it), lossy?: 0 (0–100, gif), colorTable?: {locked?: [\"#rrggbb\"…] (kept when reducing), transparent?: [\"#rrggbb\"…] (become transparent), webShift?: [\"#rrggbb\"…] (become web-safe), sort?: none|hue|luminance|popularity} (colours as the preview's colors[].source), alphaChannel?: true (keep transparent pixels: gif/png8/png24), matte?: white (default)|black|none|\"#rrggbb\" (what edges blend into; jpg and opaque png24: the background), interlaced?: false (gif/png8/png24), quality?: 60 (jpg: 0–100), progressive?: false (jpg), optimized?: true (jpg), embedProfile?: false (jpg: the sRGB profile), pixelWidth?: px | pixelHeight?: px | scale?: 1 (ratio of the art's size) (the image size, proportional; pixelWidth wins over pixelHeight, pixelHeight over scale), antiAlias?: none|art (default)|type, clipToArtboard?: true (the artboard; false: the art and the slices), artboard?: 0 (0-based), convertToSrgb?: true (PNG files say they are sRGB), metadata?: none|copyright (default)|contact|all (File Info written as PNG text, a GIF or JPEG comment), slices?: all (default)|selected|none (one image per slice: images/<slice name>.<ext>), output?: images (default)|html (an HTML page placing the image or slices, <stem>.html)} → {path, files: [path…], bytes (total), width, height}; no path → {files: [{name, dataBase64}], bytes, width, height} (names such as page.html, images/page_01.gif). A single image without HTML is written at path itself",
+            "{path?, preset?: a webExport.presets name (its settings, then these keys), format?: gif (default)|jpg|png8|png24, reduction?: perceptual|selective (default)|adaptive|web|blackWhite|grayscale (gif and png8), colors?: 128 (gif and png8: 2–256), dither?: none|diffusion (default)|pattern|noise, ditherAmount?: 1 (ratio), webSnap?: 0 (ratio 0..1: colours that close to a web-safe one become it), lossy?: 0 (0–100, gif), colorTable?: {locked?: [\"#rrggbb\"…] (kept when reducing), transparent?: [\"#rrggbb\"…] (become transparent), webShift?: [\"#rrggbb\"…] (become web-safe), sort?: none|hue|luminance|popularity} (colours as the preview's colors[].source), alphaChannel?: true (keep transparent pixels: gif/png8/png24), matte?: white (default)|black|none|\"#rrggbb\" (what edges blend into; jpg and opaque png24: the background), interlaced?: false (gif/png8/png24), quality?: 60 (jpg: 0–100), progressive?: false (jpg), optimized?: true (jpg), embedProfile?: false (jpg: the sRGB profile), pixelWidth?: px | pixelHeight?: px | scale?: 1 (ratio of the art's size) (the image size, proportional; pixelWidth wins over pixelHeight, pixelHeight over scale), antiAlias?: none|art (default)|type, clipToArtboard?: true (the artboard; false: the art and the slices), artboard?: \"artboard:<n>\" (an artboard's id, as file.inspect reads artboards[].id; default the first), convertToSrgb?: true (PNG files say they are sRGB), metadata?: none|copyright (default)|contact|all (File Info written as PNG text, a GIF or JPEG comment), slices?: all (default)|selected|none (one image per slice: images/<slice name>.<ext>), output?: images (default)|html (an HTML page placing the image or slices, <stem>.html)} → {path, files: [path…], bytes (total), width, height}; no path → {files: [{name, dataBase64}], bytes, width, height} (names such as page.html, images/page_01.gif). A single image without HTML is written at path itself",
             has_doc,
             export
         ),
@@ -100,7 +100,7 @@ impl Keyed for Reduction {
     fn parse(s: &str) -> Option<Self> {
         Self::from_id(s)
     }
-    const KEYS: &'static str = "perceptual, selective, adaptive, web, blackWhite or gray";
+    const KEYS: &'static str = "perceptual, selective, adaptive, web, blackWhite or grayscale";
 }
 
 impl Keyed for Dither {
@@ -151,6 +151,18 @@ fn de_pixels<'de, D: Deserializer<'de>>(d: D) -> std::result::Result<Option<u32>
     }
     // In range and whole: the cast is exact.
     Ok(Some(px as u32))
+}
+
+/// An artboard named by its id, `"artboard:<n>"` as file.inspect reads `artboards[].id`; an index
+/// or another spelling is refused with how to write it.
+fn de_artboard<'de, D: Deserializer<'de>>(d: D) -> std::result::Result<Option<String>, D::Error> {
+    match Option::<Value>::deserialize(d)? {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::String(s)) if s.strip_prefix("artboard:").is_some_and(|n| n.parse::<u32>().is_ok()) => Ok(Some(s)),
+        Some(v) => {
+            Err(D::Error::custom(format!("`artboard` names an artboard by its `id`, \"artboard:<n>\" as file.inspect reads artboards[].id, not {v}")))
+        }
+    }
 }
 
 /// The file format.
@@ -406,8 +418,10 @@ pub struct WebSettings {
     pub anti_alias: AntiAlias,
     /// The artboard (else the visible art and the slices).
     pub clip_to_artboard: bool,
-    /// 0-based (default the first).
-    pub artboard: Option<usize>,
+    /// The artboard's id, `"artboard:<n>"` as file.inspect reads `artboards[].id` (default the
+    /// first).
+    #[serde(deserialize_with = "de_artboard")]
+    pub artboard: Option<String>,
     /// PNG files say their colours are sRGB (what the renderer draws).
     pub convert_to_srgb: bool,
     pub metadata: WebMetadata,
@@ -570,8 +584,14 @@ impl Session {
 /// The region an export covers and its image pixels per drawing pixel.
 pub fn region(doc: &Document, s: &WebSettings) -> std::result::Result<(Rect, f64), String> {
     let r = if s.clip_to_artboard {
-        let i = s.artboard.unwrap_or(0);
-        doc.artboards.get(i).map(|a| a.rect).ok_or_else(|| format!("no artboard {i} (0-based; the document has {})", doc.artboards.len()))?
+        let board = match &s.artboard {
+            Some(id) => doc.artboards.iter().find(|a| super::layer::artboard_tool_id(a) == *id),
+            None => doc.artboards.first(),
+        };
+        board.map(|a| a.rect).ok_or_else(|| {
+            let ids: Vec<String> = doc.artboards.iter().map(super::layer::artboard_tool_id).collect();
+            format!("no artboard {}: the drawing's artboards are {}", s.artboard.as_deref().unwrap_or("at all"), ids.join(", "))
+        })?
     } else {
         let slices = if s.slices == SliceScope::None { vec![] } else { doc.slice_layout() };
         slices

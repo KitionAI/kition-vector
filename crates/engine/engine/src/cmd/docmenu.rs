@@ -160,7 +160,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Add Guide",
             [],
             None,
-            "{vertical: bool, pos: px (x for vertical, y for horizontal), artboard?: index (an artboard guide: it runs across that artboard only and moves, is copied and is deleted with it; default a canvas guide, across the whole canvas), layer?: id (the layer it is on, shown, hidden, locked and deleted with it; default the current layer)} → {index}",
+            "{vertical: bool, pos: px (x for vertical, y for horizontal), artboard?: \"artboard:<n>\" (as file.inspect reads artboards[].id; an artboard guide: it runs across that artboard only and moves, is copied and is deleted with it; default a canvas guide, across the whole canvas), layer?: id (the layer it is on, shown, hidden, locked and deleted with it; default the current layer)} → {index}",
             has_doc,
             guide_add
         ),
@@ -169,7 +169,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Guides",
             [],
             None,
-            "{} → [{index, vertical, pos, selected, artboard?: index (an artboard guide's), layer?: id (the layer it is on), shown, editable (its layer shown and unlocked)}…] the ruler guides",
+            "{} → [{index, vertical, pos, selected, artboard?: \"artboard:<n>\" (an artboard guide's artboard, as guide.add takes it), layer?: id (the layer it is on), shown, editable (its layer shown and unlocked)}…] the ruler guides",
             has_doc,
             guide_list
         ),
@@ -532,14 +532,8 @@ fn clear_guides(s: &mut Session, _: &Value) -> Result<Value> {
 fn guide_add(s: &mut Session, p: &Value) -> Result<Value> {
     let pos = f64_req(p, "pos", "guide.add")?;
     let vertical = bool_or(p, "vertical", false);
-    let artboard = match p.get("artboard").filter(|v| !v.is_null()) {
-        Some(v) => {
-            let boards = &s.doc()?.doc.artboards;
-            let ab = v.as_u64().and_then(|i| boards.get(usize::try_from(i).ok()?)).ok_or_else(|| EngineError::Other("no such artboard".into()))?;
-            Some(ab.id)
-        }
-        None => None,
-    };
+    let d = &s.doc()?.doc;
+    let artboard = super::layer::artboard_ref(d, p, "artboard", "guide.add")?.map(|i| d.artboards[i].id);
     let st = s.doc()?;
     let layer = match id_param(p, "layer")? {
         Some(l) if st.doc.node(l).is_some_and(Node::is_layer) => Some(l),
@@ -558,8 +552,8 @@ fn guide_list(s: &mut Session, _: &Value) -> Result<Value> {
     let st = s.doc()?;
     let row = |(i, g): (usize, &Guide)| {
         let mut r = json!({ "index": i, "vertical": g.vertical, "pos": g.pos, "selected": st.selection.guides.contains(&i) });
-        if let Some(ab) = st.doc.artboards.iter().position(|a| Some(a.id) == g.artboard) {
-            r["artboard"] = json!(ab);
+        if let Some(ab) = st.doc.artboards.iter().find(|a| Some(a.id) == g.artboard) {
+            r["artboard"] = json!(super::layer::artboard_tool_id(ab));
         }
         if let Some(l) = g.layer {
             r["layer"] = json!(l.0);

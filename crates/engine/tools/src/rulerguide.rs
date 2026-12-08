@@ -139,8 +139,9 @@ impl NewGuide {
             }
             if self.at != Some(at) {
                 let mut p = json!({ "vertical": self.vertical, "pos": at });
-                if let Some(ab) = self.artboard {
-                    p["artboard"] = json!(ab);
+                // guide.add names the artboard by its id, as file.inspect reads it.
+                if let Some(ab) = self.artboard.and_then(|i| cx.doc.artboards.get(i)) {
+                    p["artboard"] = json!(format!("artboard:{}", ab.id));
                 }
                 out.push(Action::Preview("guide.add".into(), p));
             }
@@ -407,7 +408,7 @@ mod tests {
         let c = ToolContext { smart_guides: false, snap_to_point: false, ..cx(&d, &s, &p) };
         let m = Mods::default();
         let mut g = NewGuide::new(&c, false, Some(0));
-        let preview = |pos: f64| Action::Preview("guide.add".into(), json!({"vertical": false, "pos": pos, "artboard": 0}));
+        let preview = |pos: f64| Action::Preview("guide.add".into(), json!({"vertical": false, "pos": pos, "artboard": "artboard:1"}));
         // Off the canvas (still over the ruler): nothing yet.
         assert_eq!(g.pointer(&c, &ev(PointerKind::Drag, 40.0, -5.0, m), false), vec![]);
         assert_eq!(g.pointer(&c, &ev(PointerKind::Drag, 40.0, 30.0, m), true), vec![Action::Begin("New Guide".into()), preview(30.0)]);

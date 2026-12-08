@@ -308,6 +308,11 @@ fn image_size_region_and_metadata() {
     ] {
         assert!(s.execute("file.exportForWeb", &bad).is_err(), "{bad}");
     }
+    // The artboard is named by its id, as file.inspect reads it; an index is refused with how to write it.
+    assert_eq!(size(&mut s, json!({"artboard": "artboard:1"})), (40, 30));
+    let e = s.execute("file.exportForWeb", &json!({"artboard": 0})).unwrap_err().to_string();
+    assert!(e.contains("`id`") && e.contains("artboard:<n>"), "{e}");
+    assert!(s.execute("file.exportForWeb", &json!({"artboard": "artboard:9"})).is_err());
     // Clip to Artboard off: the art's bounds.
     let mut t = session(100.0, 100.0);
     rect(&mut t, [10.0, 20.0, 30.0, 15.0], "#000000");

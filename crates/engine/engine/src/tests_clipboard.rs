@@ -561,13 +561,16 @@ fn in_place_pastes_go_onto_the_artboard_named() {
     let r = rect(&mut s, boards[0].x0 + 10.0, boards[0].y0 + 15.0, 20.0, 20.0);
     copy(&mut s, &[r]);
     for cmd in ["edit.pasteInPlace", "edit.pasteInFront", "edit.pasteInBack"] {
-        let ids = ids_of(&s.execute(cmd, &json!({"artboard": 2})).unwrap());
+        let ids = ids_of(&s.execute(cmd, &json!({"artboard": "artboard:3"})).unwrap());
         assert_eq!(doc(&s).bounds_of(&ids, false).unwrap().origin(), Point::new(boards[2].x0 + 10.0, boards[2].y0 + 15.0), "{cmd}");
         let ids = ids_of(&s.execute(cmd, &json!({})).unwrap());
         assert_eq!(doc(&s).bounds_of(&ids, false).unwrap().origin(), Point::new(boards[0].x0 + 10.0, boards[0].y0 + 15.0), "{cmd} without one");
         // An artboard that isn't there: where they were.
-        let ids = ids_of(&s.execute(cmd, &json!({"artboard": 9})).unwrap());
+        let ids = ids_of(&s.execute(cmd, &json!({"artboard": "artboard:9"})).unwrap());
         assert_eq!(doc(&s).bounds_of(&ids, false).unwrap().origin(), Point::new(boards[0].x0 + 10.0, boards[0].y0 + 15.0), "{cmd} on no artboard");
+        // An artboard is named by its id: an index is refused with how to write it.
+        let e = s.execute(cmd, &json!({"artboard": 2})).unwrap_err().to_string();
+        assert!(e.contains("`id`") && e.contains("artboard:<n>"), "{cmd}: {e}");
     }
 }
 

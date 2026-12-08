@@ -834,11 +834,36 @@ pub(crate) fn artboard_index(s: &Session, p: &Value, cmd: &str, default: Option<
     let Some(v) = p.get("id").filter(|v| !v.is_null()) else {
         return default.ok_or_else(|| bad(cmd, format!("missing `id`: {ARTBOARD_ID}")));
     };
-    let d = &s.doc()?.doc;
+    artboard_position(&s.doc()?.doc, v, "id", cmd)
+}
+
+/// Where in `d`'s artboard list the artboard a reference parameter `key` names is (`None` when
+/// `key` is absent or null). Like an artboard command's `id`, it is the artboard's id,
+/// `"artboard:<n>"` as file.inspect reads `artboards[].id`; a place in the list (an index) or
+/// another spelling is refused with how to write it.
+pub(crate) fn artboard_ref(d: &Document, p: &Value, key: &str, cmd: &str) -> Result<Option<usize>> {
+    p.get(key).filter(|v| !v.is_null()).map(|v| artboard_position(d, v, key, cmd)).transpose()
+}
+
+/// The number `n` of the artboard id `"artboard:<n>"` that `v` (the parameter `key`) holds; an index
+/// or another spelling is refused with how to write it.
+pub(crate) fn artboard_number(v: &Value, key: &str, cmd: &str) -> Result<u32> {
     let n = v.as_str().and_then(|t| t.strip_prefix("artboard:")).and_then(|n| n.parse::<u32>().ok());
-    let Some(n) = n else {
-        return Err(bad(cmd, format!("`id` must be {ARTBOARD_ID}, not {v}")));
-    };
+    n.ok_or_else(|| {
+        bad(
+            cmd,
+            if v.is_number() {
+                format!("`{key}` names an artboard by its `id`, not by its place in the list (got {v}): {ARTBOARD_ID}")
+            } else {
+                format!("`{key}` must be {ARTBOARD_ID}, not {v}")
+            },
+        )
+    })
+}
+
+/// The place in `d`'s artboard list of the artboard `v` (the parameter `key`) names.
+fn artboard_position(d: &Document, v: &Value, key: &str, cmd: &str) -> Result<usize> {
+    let n = artboard_number(v, key, cmd)?;
     d.artboards.iter().position(|a| a.id == n).ok_or_else(|| {
         let ids: Vec<String> = d.artboards.iter().map(artboard_tool_id).collect();
         bad(cmd, format!("no artboard {v}: the drawing's artboards are {}", ids.join(", ")))

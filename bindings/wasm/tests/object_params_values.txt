@@ -10,13 +10,8 @@ attribute.info	row	an appearance item (fill, stroke) inside the target; the targ
 attribute.set	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 charStyle.apply	end	a value, no object: a byte offset in the text to end at
 charStyle.apply	start	a value, no object: a byte offset in the text to start from
-clipboard.conflicts	artboard	an artboard a command that changes no drawing content reads (clipboard import or conflict report)
 clipboard.exportPng	scale	a value, no object: a scale factor
-clipboard.importEmf	artboard	an artboard a command that changes no drawing content reads (clipboard import or conflict report)
-clipboard.importImage	artboard	an artboard a command that changes no drawing content reads (clipboard import or conflict report)
-clipboard.importPdf	artboard	an artboard a command that changes no drawing content reads (clipboard import or conflict report)
 clipboard.importPdf	page	a position inside the file being read (PDF pages (1-based))
-clipboard.importText	artboard	an artboard a command that changes no drawing content reads (clipboard import or conflict report)
 color.harmony	steps	a value, no object: a count of steps
 edit.colors.overprintBlack	percentage	a value, no object: a ratio
 effect.apply	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
@@ -184,7 +179,6 @@ print.setup	settings.scale.width	a value, no object: a size
 recolor.randomize	seed	a value, no object: a random seed
 recolor.reduce	colors	a value, no object: row count
 recolor.reduce	map	a colour mapping: keys and values are colours, no object
-select.allOnArtboard	artboard	an artboard a command that changes no drawing content reads
 select.same.appearanceAttribute	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 shape.flare	rays	a value, no object: a count of rays
 shape.flare	rings	a value, no object: a count of rings

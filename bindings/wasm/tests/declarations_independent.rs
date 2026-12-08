@@ -2098,7 +2098,7 @@ const ROWS: &[Row] = &[
     ),
     r(
         "edit.pasteInFront",
-        r#"{"artboard":1}"#,
+        r#"{"artboard":"artboard:2"}"#,
         &[],
         "active,selection",
         &[
@@ -2123,7 +2123,7 @@ const ROWS: &[Row] = &[
         "active,selection",
         &[("$L1", "hidden,locked", false), ("drawing", "settings.pasteRemembersLayers", false), ("swatch:Brand", "*", false)],
     ),
-    // edit.pasteInPlace: where copied, on top of the current layer; `artboard` index shifts by that artboard's origin.
+    // edit.pasteInPlace: where copied, on top of the current layer; `artboard` (an artboard's id) shifts by that artboard's origin.
     r(
         "edit.pasteInPlace",
         r#"{}"#,
@@ -2133,7 +2133,7 @@ const ROWS: &[Row] = &[
     ),
     r(
         "edit.pasteInPlace",
-        r#"{"artboard":1}"#,
+        r#"{"artboard":"artboard:2"}"#,
         &[],
         "active",
         &[
@@ -3301,11 +3301,11 @@ const ROWS: &[Row] = &[
             ("children:$G", "-", false),
         ],
     ),
-    // guide.add: appends a guide; artboard index → that artboard's id; layer = given, else the insertion layer (isolation / current layer if shown and unlocked, else the default layer).
+    // guide.add: appends a guide; artboard (an artboard's id) → that artboard; layer = given, else the insertion layer (isolation / current layer if shown and unlocked, else the default layer).
     r("guide.add", r#"{"vertical":true,"pos":200}"#, &[], "active", &[("drawing", "guides", false), ("$L1", "hidden,locked", false)]),
     r(
         "guide.add",
-        r#"{"vertical":false,"pos":50,"artboard":1,"layer":"$L2"}"#,
+        r#"{"vertical":false,"pos":50,"artboard":"artboard:2","layer":"$L2"}"#,
         &[],
         "",
         &[("drawing", "guides", false), ("artboard:1", "-", true), ("$L2", "-", false)],

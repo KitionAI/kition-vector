@@ -47,7 +47,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Paste",
             ["Edit"],
             Some("Cmd+V"),
-            "{center?: [x, y], dx?, dy?, swatchConflict?} paste centred on `center` (the app passes the view centre), else offset by dx/dy (default: the Paste Offset preference). Pasting brings the image blobs, symbols, patterns, global and spot swatches (with the tint swatches of the tints used), gradient swatches, graphic styles, character and paragraph styles and brushes the objects use; one of the same name that differs comes in renamed. swatchConflict, for a swatch whose name the document gives another colour (clipboard.conflicts): \"merge\" (default: the objects take the document's swatch) | \"add\" (the pasted swatch comes in renamed) | {name: \"merge\"|\"add\"}. With Paste Remembers Layers on (layer.pasteRemembersLayers), objects go back into the layers they came from (by name; made when missing). An artboard copied with artboard.copy comes with its art, right of the last artboard (the other paste commands but Paste on All Artboards: where it was), its art back in the layers it came from → {ids, artboard: the new artboard's index or null, added: resources added, merged: conflicts merged, renamed: [{kind, from, to}]}",
+            "{center?: [x, y], dx?, dy?, swatchConflict?} paste centred on `center` (the app passes the view centre), else offset by dx/dy (default: the Paste Offset preference). Pasting brings the image blobs, symbols, patterns, global and spot swatches (with the tint swatches of the tints used), gradient swatches, graphic styles, character and paragraph styles and brushes the objects use; one of the same name that differs comes in renamed. swatchConflict, for a swatch whose name the document gives another colour (clipboard.conflicts): \"merge\" (default: the objects take the document's swatch) | \"add\" (the pasted swatch comes in renamed) | {name: \"merge\"|\"add\"}. With Paste Remembers Layers on (layer.pasteRemembersLayers), objects go back into the layers they came from (by name; made when missing). An artboard copied with artboard.copy comes with its art, right of the last artboard (the other paste commands but Paste on All Artboards: where it was), its art back in the layers it came from → {ids, artboard: the new artboard's id, \"artboard:<n>\" (as file.inspect reads artboards[].id), or null, added: resources added, merged: conflicts merged, renamed: [{kind, from, to}]}",
             has_clipboard,
             |s, p| paste(s, p, PasteMode::Offset)
         ),
@@ -56,7 +56,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Paste in Front",
             ["Edit"],
             Some("Cmd+F"),
-            "{swatchConflict?, artboard?: index (the active artboard: the objects go where they were on the artboard they were copied from, on this one)} paste in place just above the top selected object, or on top of the current layer when nothing is selected (resources and layers as edit.paste) → {ids, added, merged, renamed}",
+            "{swatchConflict?, artboard?: \"artboard:<n>\" (an artboard's id, as file.inspect reads artboards[].id; the active artboard: the objects go where they were on the artboard they were copied from, on this one)} paste in place just above the top selected object, or on top of the current layer when nothing is selected (resources and layers as edit.paste) → {ids, added, merged, renamed}",
             has_clipboard,
             |s, p| paste(s, p, PasteMode::Front)
         ),
@@ -65,7 +65,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Paste in Back",
             ["Edit"],
             Some("Cmd+B"),
-            "{swatchConflict?, artboard?: index (as edit.pasteInFront)} paste in place just below the bottom selected object, or at the bottom of the current layer when nothing is selected (resources and layers as edit.paste) → {ids, added, merged, renamed}",
+            "{swatchConflict?, artboard?: \"artboard:<n>\" (as edit.pasteInFront)} paste in place just below the bottom selected object, or at the bottom of the current layer when nothing is selected (resources and layers as edit.paste) → {ids, added, merged, renamed}",
             has_clipboard,
             |s, p| paste(s, p, PasteMode::Back)
         ),
@@ -74,7 +74,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Paste in Place",
             ["Edit"],
             Some("Cmd+Shift+V"),
-            "{swatchConflict?, artboard?: index (as edit.pasteInFront)} paste where the objects were copied (resources and layers as edit.paste) → {ids, added, merged, renamed}",
+            "{swatchConflict?, artboard?: \"artboard:<n>\" (as edit.pasteInFront)} paste where the objects were copied (resources and layers as edit.paste) → {ids, added, merged, renamed}",
             has_clipboard,
             |s, p| paste(s, p, PasteMode::InPlace)
         ),
@@ -377,6 +377,18 @@ enum PasteMode {
 }
 
 impl PasteMode {
+    /// The command that pastes this way.
+    fn id(self) -> &'static str {
+        match self {
+            PasteMode::Front => "edit.pasteInFront",
+            PasteMode::Back => "edit.pasteInBack",
+            PasteMode::InPlace => "edit.pasteInPlace",
+            PasteMode::AllArtboards => "edit.pasteOnAllArtboards",
+            PasteMode::Offset => "edit.paste",
+            PasteMode::Library => "library.use",
+        }
+    }
+
     fn label(self) -> &'static str {
         match self {
             PasteMode::Front => "Paste in Front",
@@ -406,15 +418,16 @@ pub(crate) fn place_clip(s: &mut Session, clip: &Clipboard, center: kition_vecto
     paste_clip(s, &json!({ "center": [center.x, center.y] }), PasteMode::Library, clip, &choices)
 }
 
-/// Paste in Place, in Front or in Back onto artboard `artboard` (the active one): where the
-/// objects were on the artboard they were copied from, on that one; without it (or a copy from no
-/// artboard), where they were.
-fn onto_artboard(doc: &Document, p: &Value, clip: &Clipboard) -> Affine {
-    let target = p.get("artboard").and_then(Value::as_u64).and_then(|i| usize::try_from(i).ok()).and_then(|i| doc.artboards.get(i));
-    match (target, clip.source_artboard) {
+/// Paste in Place, in Front or in Back onto the artboard `artboard` names (its id, the active
+/// artboard): where the objects were on the artboard they were copied from, on that one; without it
+/// (or a copy from no artboard, or an id no artboard has), where they were.
+fn onto_artboard(doc: &Document, p: &Value, clip: &Clipboard, cmd: &str) -> Result<Affine> {
+    let n = p.get("artboard").filter(|v| !v.is_null()).map(|v| super::layer::artboard_number(v, "artboard", cmd)).transpose()?;
+    let target = n.and_then(|n| doc.artboards.iter().find(|a| a.id == n));
+    Ok(match (target, clip.source_artboard) {
         (Some(t), Some(src)) => Affine::translate(t.rect.origin() - src.origin()),
         _ => Affine::IDENTITY,
-    }
+    })
 }
 
 fn paste_clip(s: &mut Session, p: &Value, mode: PasteMode, clip: &Clipboard, choices: &SwatchChoices) -> Result<Value> {
@@ -453,7 +466,7 @@ fn paste_clip(s: &mut Session, p: &Value, mode: PasteMode, clip: &Clipboard, cho
             st.doc.artboards.iter().map(|a| Affine::translate(a.rect.origin() - src)).collect()
         }
         // In place, in front, in back: onto the active artboard when the UI names it.
-        _ => vec![onto_artboard(&st.doc, p, clip)],
+        _ => vec![onto_artboard(&st.doc, p, clip, mode.id())?],
     };
     let (ids, imported, artboard) = s.edit(mode.label(), |d, sel| {
         let imported = clip.import_into(d, choices, same_doc);
@@ -498,6 +511,7 @@ fn paste_clip(s: &mut Session, p: &Value, mode: PasteMode, clip: &Clipboard, cho
     if let Some(i) = artboard.filter(|_| s.tool_id() == "artboard") {
         s.set_tool_option("active", &json!(i));
     }
+    let artboard = artboard.and_then(|i| s.doc().ok()?.doc.artboards.get(i).map(super::layer::artboard_tool_id));
     Ok(json!({
         "ids": ids.iter().map(|i| i.0).collect::<Vec<_>>(),
         "artboard": artboard,

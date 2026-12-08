@@ -27,7 +27,7 @@ type Options = {
 }
 
 /** A guide row of `guide.list`. */
-type GuideRow = { index?: number; vertical?: boolean; pos?: number; selected?: boolean; artboard?: number; shown?: boolean }
+type GuideRow = { index?: number; vertical?: boolean; pos?: number; selected?: boolean; artboard?: string; shown?: boolean }
 
 /**
  * The View menu's state: the toggles (kept in the kit's store but for
@@ -123,7 +123,7 @@ export function useView({ doc, readOnly, info, inspectedView, tool, refreshTools
     return guideRows
       .filter((row) => typeof row.pos === 'number' && typeof row.index === 'number')
       .map((row) => {
-        const board = typeof row.artboard === 'number' ? artboards?.[row.artboard] : undefined
+        const board = typeof row.artboard === 'string' ? artboards?.find((item) => item.id === row.artboard) : undefined
         const span: readonly [number, number] | null = board ? (row.vertical ? [board.y, board.y + board.height] : [board.x, board.x + board.width]) : null
         return { index: row.index as number, vertical: row.vertical === true, pos: row.pos as number, selected: row.selected === true, shown: row.shown !== false, span }
       })

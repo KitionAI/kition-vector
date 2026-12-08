@@ -362,7 +362,7 @@ fn artboard_set_props_scales_the_art_and_guides_with_the_artboard() {
 fn artboard_set_props_scales_art_only_when_asked_and_resized() {
     let mut s = session();
     let r = rect(&mut s, 100.0, 100.0, 200.0, 100.0);
-    s.execute("guide.add", &json!({"vertical": true, "pos": 400, "artboard": 0})).unwrap();
+    s.execute("guide.add", &json!({"vertical": true, "pos": 400, "artboard": "artboard:1"})).unwrap();
     assert_eq!(s.execute("artboard.setProps", &json!({"id": "artboard:1", "frame": {"width": 400}})).unwrap(), Value::Null);
     assert_eq!(bounds(&s, r), Rect::new(100.0, 100.0, 300.0, 200.0));
     assert_eq!(guide_positions(&s), vec![400.0]);
@@ -380,7 +380,7 @@ fn coordinate_moves_honor_move_art_and_keep_resize_behavior() {
     let inside = rect(&mut s, 100.0, 100.0, 200.0, 100.0);
     s.execute("stroke.set", &json!({"strokeWidth": 4})).unwrap();
     let partly = rect(&mut s, 700.0, 500.0, 200.0, 200.0);
-    s.execute("guide.add", &json!({"vertical": true, "pos": 400, "artboard": 0})).unwrap();
+    s.execute("guide.add", &json!({"vertical": true, "pos": 400, "artboard": "artboard:1"})).unwrap();
     s.execute("guide.add", &json!({"vertical": true, "pos": 400})).unwrap();
     let before = s.doc().unwrap().doc.clone();
     for scale in [false, true] {

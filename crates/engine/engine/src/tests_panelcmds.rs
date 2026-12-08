@@ -94,6 +94,23 @@ fn artboards_reorder_and_duplicate() {
     assert_eq!(s.doc().unwrap().doc.artboards[0].name, "Second");
 }
 
+/// Select › All on Active Artboard names the artboard by its id; an index is refused.
+#[test]
+fn all_on_artboard_takes_the_artboard_id() {
+    let mut s = session();
+    let r = rect(&mut s);
+    s.execute("artboard.new", &json!({"frame": {"x": 1000, "y": 0, "width": 200, "height": 200}})).unwrap();
+    let far = s.execute("shape.rectangle", &json!({"x": 1050, "y": 50, "width": 20, "height": 20})).unwrap()["id"].as_u64().unwrap();
+    let selected = |s: &Session| s.doc().unwrap().selection.objects.iter().map(|id| id.0).collect::<Vec<_>>();
+    s.execute("select.allOnArtboard", &json!({"artboard": "artboard:2"})).unwrap();
+    assert_eq!(selected(&s), vec![far]);
+    s.execute("select.allOnArtboard", &json!({})).unwrap();
+    assert_eq!(selected(&s), vec![r.0], "the first by default");
+    let e = s.execute("select.allOnArtboard", &json!({"artboard": 1})).unwrap_err().to_string();
+    assert!(e.contains("`id`") && e.contains("artboard:<n>"), "{e}");
+    assert!(s.execute("select.allOnArtboard", &json!({"artboard": "artboard:9"})).is_err());
+}
+
 /// The artboards' left edges and names.
 fn boards(s: &Session) -> Vec<(f64, String)> {
     s.doc().unwrap().doc.artboards.iter().map(|a| (a.rect.x0, a.name.clone())).collect()
@@ -146,7 +163,7 @@ fn artboard_tool_copy_and_paste_artboards_with_their_art() {
     assert!(copy_enabled(&s));
     assert_eq!(s.execute("edit.copy", &json!({})).unwrap()["copied"], 1, "artboard 1 and its rectangle");
     let out = s.execute("edit.paste", &json!({"center": [5, 5]})).unwrap();
-    assert_eq!(out["artboard"], 2);
+    assert_eq!(out["artboard"], "artboard:3");
     let pasted = ids(&out["ids"]);
     assert_eq!(left(&s, pasted[0]), 830.0, "beside the artboards, not at the view centre");
     assert_eq!(boards(&s)[2], (820.0, "Artboard 1 copy".into()));

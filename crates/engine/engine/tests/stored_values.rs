@@ -154,7 +154,7 @@ fn everything_session() -> Session {
     exec(&mut s, "transparency.makeOpacityMask", json!({"ids": [masked.0, mask.0]}));
     exec(&mut s, "swatch.new", json!({"name": "Brand", "color": "#ff8800"}));
     exec(&mut s, "swatch.newGroup", json!({"name": "Theme", "colors": ["#ff0000", "#00ff00"]}));
-    exec(&mut s, "guide.add", json!({"vertical": true, "pos": 100, "artboard": 0}));
+    exec(&mut s, "guide.add", json!({"vertical": true, "pos": 100, "artboard": "artboard:1"}));
     exec(&mut s, "object.slice.make", json!({"ids": [styled.0]}));
     exec(&mut s, "asset.add", json!({"ids": [styled.0]}));
     exec(&mut s, "edit.deselectAll", json!({}));

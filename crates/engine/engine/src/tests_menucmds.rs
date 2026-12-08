@@ -902,14 +902,14 @@ fn guides_and_art_are_shift_selected_together() {
 fn artboard_guides_go_with_their_artboard() {
     let mut s = session();
     s.execute("artboard.new", &json!({"frame": {"x": 900, "y": 0, "width": 400, "height": 300}})).unwrap();
-    s.execute("guide.add", &json!({"vertical": true, "pos": 1000, "artboard": 1})).unwrap();
+    s.execute("guide.add", &json!({"vertical": true, "pos": 1000, "artboard": "artboard:2"})).unwrap();
     s.execute("guide.add", &json!({"vertical": false, "pos": 100})).unwrap();
     let list = |s: &mut Session| s.execute("guide.list", &json!({})).unwrap();
     let layer = s.doc().unwrap().current_layer().unwrap().0;
     assert_eq!(
         list(&mut s),
         json!([
-            {"index": 0, "vertical": true, "pos": 1000.0, "selected": false, "artboard": 1, "layer": layer, "shown": true, "editable": true},
+            {"index": 0, "vertical": true, "pos": 1000.0, "selected": false, "artboard": "artboard:2", "layer": layer, "shown": true, "editable": true},
             {"index": 1, "vertical": false, "pos": 100.0, "selected": false, "layer": layer, "shown": true, "editable": true},
         ])
     );
@@ -918,7 +918,7 @@ fn artboard_guides_go_with_their_artboard() {
         d.guides.iter().map(|g| d.guide_span(g)).collect::<Vec<_>>()
     };
     assert_eq!(spans(&s), [Some((0.0, 300.0)), None]);
-    for bad in [json!(5), json!("x"), json!(-1)] {
+    for bad in [json!(5), json!(1), json!("x"), json!(-1), json!("artboard:9")] {
         assert!(s.execute("guide.add", &json!({"vertical": true, "pos": 10, "artboard": bad})).is_err(), "{bad}");
     }
     // Moved, the artboard takes its guides along; in Artboard Options too, unless resized.
@@ -930,15 +930,14 @@ fn artboard_guides_go_with_their_artboard() {
     assert_eq!((guides(&s)[0], spans(&s)[0]), ((true, 1060.5), Some((20.0, 320.0))));
     // Renumbered, it keeps them.
     s.execute("artboard.reorder", &json!({"id": "artboard:2", "to": 0})).unwrap();
-    assert_eq!(list(&mut s)[0]["artboard"], 0);
+    assert_eq!(list(&mut s)[0]["artboard"], "artboard:2");
     // Duplicated (or Alt-dragged), the copy gets copies of them.
     let dup = s.execute("artboard.duplicate", &json!({"id": "artboard:2"})).unwrap()["id"].clone();
-    let dup = s.doc().unwrap().doc.artboards.iter().position(|a| json!(format!("artboard:{}", a.id)) == dup).unwrap() as u64;
-    let dx = s.doc().unwrap().doc.artboards[dup as usize].rect.x0 - 900.0;
+    let dx = s.doc().unwrap().doc.artboards.iter().find(|a| json!(format!("artboard:{}", a.id)) == dup).unwrap().rect.x0 - 900.0;
     assert_eq!(guides(&s), [(true, 1060.5), (false, 100.0), (true, 1060.5 + dx)]);
     assert_eq!(list(&mut s)[2]["artboard"], dup);
     s.execute("artboard.move", &json!({"id": "artboard:2", "dx": 0, "dy": 400, "copy": true})).unwrap();
-    assert_eq!((guides(&s).len(), list(&mut s)[3]["artboard"].clone()), (4, json!(3)));
+    assert_eq!((guides(&s).len(), list(&mut s)[3]["artboard"].clone()), (4, json!("artboard:4")));
     // Rearranged, they follow their artboards.
     s.execute("artboard.rearrange", &json!({"columns": 4})).unwrap();
     let d = &s.doc().unwrap().doc;
@@ -998,7 +997,7 @@ fn guides_dragged_out_of_a_ruler_snap_and_take_the_artboard_tool_s_artboard() {
     let layer = s.doc().unwrap().current_layer().unwrap().0;
     assert_eq!(
         s.execute("guide.list", &json!({})).unwrap()[1],
-        json!({"index": 1, "vertical": false, "pos": 50.0, "selected": false, "artboard": 1, "layer": layer, "shown": true, "editable": true})
+        json!({"index": 1, "vertical": false, "pos": 50.0, "selected": false, "artboard": "artboard:2", "layer": layer, "shown": true, "editable": true})
     );
 }
 
