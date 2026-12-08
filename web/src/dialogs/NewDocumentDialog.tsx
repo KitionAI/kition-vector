@@ -20,7 +20,8 @@ const CATEGORY_LABELS: Readonly<Record<string, string>> = {
   social: 'Social',
 }
 
-export type NewPreset = { name: string; size?: string; width: number; height: number; units: string; orientation?: string; artboards?: number }
+/** A size used without a preset (in Recent) has no `name`: `file.new` takes only named presets. */
+export type NewPreset = { name?: string; size?: string; width: number; height: number; units: string; orientation?: string; artboards?: number }
 /** `file.newPresets`'s answer: the presets by category (Recent, Saved, Mobile, Web, Print, …). */
 export type NewPresets = { categories: Array<{ name: string; presets: NewPreset[] }> }
 
@@ -34,6 +35,11 @@ export function documentFileName(name: string, fallback: string) {
 }
 
 const CUSTOM = 'custom'
+
+/** The key a preset is picked by: its name, or its size when it has none. */
+export const presetKey = (preset: NewPreset) => preset.name ?? `size:${preset.size ?? `${preset.width} × ${preset.height}`}`
+/** The label a preset is listed with. */
+export const presetLabel = (preset: NewPreset) => (preset.name ? (preset.size ? `${preset.name} (${preset.size})` : preset.name) : (preset.size ?? `${preset.width} × ${preset.height}`))
 
 /**
  * File › New…: a name, a preset from the engine's New Document presets
@@ -49,8 +55,8 @@ export function NewDocumentDialog({ presets, onClose }: { presets: NewPresets | 
   const first = categories.find((category) => category.name === 'print') ?? categories[0]
   const [name, setName] = useState(() => t('dialog.untitled'))
   const [category, setCategory] = useState(first?.name ?? '')
-  const [preset, setPreset] = useState(first?.presets[0]?.name ?? CUSTOM)
-  const chosen = categories.find((item) => item.name === category)?.presets.find((item) => item.name === preset) ?? null
+  const [preset, setPreset] = useState(first?.presets[0] ? presetKey(first.presets[0]) : CUSTOM)
+  const chosen = categories.find((item) => item.name === category)?.presets.find((item) => presetKey(item) === preset) ?? null
   const [units, setUnits] = useState(unitKey(chosen?.units ?? 'pixels'))
   const [width, setWidth] = useState(chosen?.width ?? 816)
   const [height, setHeight] = useState(chosen?.height ?? 1056)
@@ -58,7 +64,7 @@ export function NewDocumentDialog({ presets, onClose }: { presets: NewPresets | 
   const [busy, setBusy] = useState(false)
   const valid = width >= 1 && height >= 1 && width <= 16_383 && height <= 16_383 && Number.isInteger(artboards) && artboards >= 1 && artboards <= 1000
   const choose = (next: NewPreset | null) => {
-    setPreset(next?.name ?? CUSTOM)
+    setPreset(next ? presetKey(next) : CUSTOM)
     if (!next) return
     setWidth(next.width)
     setHeight(next.height)
@@ -74,7 +80,7 @@ export function NewDocumentDialog({ presets, onClose }: { presets: NewPresets | 
     setBusy(true)
     const engine = await KitEngine.create(engineManifest(), file, width, height)
     try {
-      await engine.execute('file.new', { ...(chosen ? { preset: chosen.name } : {}), name: file.replace(/\.(svg|kvector)$/i, ''), width, height, units, orientation, artboards })
+      await engine.execute('file.new', { ...(chosen?.name ? { preset: chosen.name } : {}), name: file.replace(/\.(svg|kvector)$/i, ''), width, height, units, orientation, artboards })
       const path = await host.exportFile(file, await engine.save())
       announceWritten(host, t, t('dialog.created', { path }), path)
     } catch (error) {
@@ -118,8 +124,8 @@ export function NewDocumentDialog({ presets, onClose }: { presets: NewPresets | 
         <ChoiceRow
           label={t('dialog.preset')}
           value={preset}
-          choices={[...presetsOf(category).map((item) => [item.name, item.size ? `${item.name} (${item.size})` : item.name] as const), [CUSTOM, t('dialog.preset.custom')] as const]}
-          onChange={(next) => choose(presetsOf(category).find((item) => item.name === next) ?? null)}
+          choices={[...presetsOf(category).map((item) => [presetKey(item), presetLabel(item)] as const), [CUSTOM, t('dialog.preset.custom')] as const]}
+          onChange={(next) => choose(presetsOf(category).find((item) => presetKey(item) === next) ?? null)}
           testId="vector-dialog-preset"
         />
         <NumberRow label={t('dialog.width')} value={fromPixels(width, units)} min={0} max={1_000_000} decimals={decimals} unit={unit} onChange={(next) => { setPreset(CUSTOM); setWidth(toPixels(next ?? 0, units)) }} testId="vector-dialog-width" />

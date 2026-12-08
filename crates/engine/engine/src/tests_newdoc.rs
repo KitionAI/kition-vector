@@ -174,8 +174,17 @@ fn recent_remembers_the_last_sizes() {
     s.execute("file.new", &json!({"width": 300, "height": 200})).unwrap();
     s.execute("file.new", &json!({"preset": "A4", "orientation": "landscape"})).unwrap();
     let recent = presets(&mut s, "recent");
-    let names: Vec<&str> = recent.iter().map(|p| p["name"].as_str().unwrap()).collect();
-    assert_eq!(names, ["A4", "Custom", "A4"], "newest first; a turned preset keeps its name");
+    let names: Vec<Option<&str>> = recent.iter().map(|p| p["name"].as_str()).collect();
+    assert_eq!(names, [Some("A4"), None, Some("A4")], "newest first; a turned preset keeps its name; a size without a preset has none");
+    // Every listed name is one file.new takes: a size without a preset lists no `Custom`.
+    assert!(recent[1].get("name").is_none());
+    for name in recent.iter().filter_map(|p| p["name"].as_str()) {
+        Session::new().execute("file.new", &json!({ "preset": name })).unwrap();
+    }
+    assert!(Session::new().execute("file.new", &json!({ "preset": "Custom" })).is_err());
+    // Kept with the preferences: a nameless size stays nameless.
+    let prefs: crate::Prefs = serde_json::from_value(s.prefs.to_json()).unwrap();
+    assert_eq!(prefs.recent_new_docs, s.prefs.recent_new_docs);
     // The same size again moves to the front instead of repeating.
     s.execute("file.new", &json!({"width": 300, "height": 200})).unwrap();
     assert_eq!(presets(&mut s, "recent").len(), 3);

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useKitEditor } from '@kition/sdk/editor'
 import { ChoiceRow, NumberRow, TextRow } from '../dialogs/controls'
 import { DialogFrame } from '../dialogs/DialogFrame'
-import type { NewPreset, NewPresets } from '../dialogs/NewDocumentDialog'
+import { presetLabel, type NewPreset, type NewPresets } from '../dialogs/NewDocumentDialog'
 import { fromPixels, toPixels, unitAbbreviation, unitDecimals } from '../dialogs/units'
 
 /** An artboard as the dialog starts from it (the drawing's px). */
@@ -10,12 +10,12 @@ export type ArtboardStart = { id: string; name: string; x: number; y: number; wi
 
 const CUSTOM = 'custom'
 
-/** The presets of `file.newPresets` a size can be picked from (each once by name), Print first. */
-export function sizePresets(presets: NewPresets | null): NewPreset[] {
+/** The named presets of `file.newPresets` a size can be picked from (each once by name), Print first. */
+export function sizePresets(presets: NewPresets | null): Array<NewPreset & { name: string }> {
   const seen = new Set<string>()
   const order = ['print', 'web', 'mobile', 'filmAndVideo', 'artAndIllustration']
   const categories = [...(presets?.categories ?? [])].sort((a, b) => (order.indexOf(a.name) + 1 || 99) - (order.indexOf(b.name) + 1 || 99))
-  return categories.flatMap((category) => category.presets).filter((preset) => preset.width > 0 && preset.height > 0 && !seen.has(preset.name) && seen.add(preset.name) !== undefined)
+  return categories.flatMap((category) => category.presets).filter((preset): preset is NewPreset & { name: string } => preset.name !== undefined && preset.width > 0 && preset.height > 0 && !seen.has(preset.name) && seen.add(preset.name) !== undefined)
 }
 
 /**
@@ -45,7 +45,7 @@ export function ArtboardOptionsDialog({ start, presets, units, onClose }: { star
         <ChoiceRow
           label={t('dialog.preset')}
           value={preset}
-          choices={[...sizes.map((item) => [item.name, item.size ? `${item.name} (${item.size})` : item.name] as const), [CUSTOM, t('dialog.preset.custom')] as const]}
+          choices={[...sizes.map((item) => [item.name, presetLabel(item)] as const), [CUSTOM, t('dialog.preset.custom')] as const]}
           onChange={(next) => {
             setPreset(next)
             const chosen = sizes.find((item) => item.name === next)

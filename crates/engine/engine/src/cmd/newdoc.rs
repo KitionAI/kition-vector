@@ -16,7 +16,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "New Document Presets",
             [],
             None,
-            "{category?: \"recent\"|\"saved\"|\"mobile\"|\"web\"|\"print\"|\"filmAndVideo\"|\"artAndIllustration\"|\"branding\"|\"social\"} the New Document presets by category (recent: the last sizes used; saved: the user's presets) → {categories: [{name, presets: [{name, size: \"1920 × 1080 px\", width: px, height: px, units: \"pixels\"|\"points\"|\"millimeters\"|…, orientation, artboards, artboardLayout: {layout, columns, spacing, rightToLeft}, bleed, backgroundContents, colorMode, rasterEffectsPpi, previewMode}]}]}; file.new {preset: name} starts from one",
+            "{category?: \"recent\"|\"saved\"|\"mobile\"|\"web\"|\"print\"|\"filmAndVideo\"|\"artAndIllustration\"|\"branding\"|\"social\"} the New Document presets by category (recent: the last sizes used; saved: the user's presets) → {categories: [{name, presets: [{name?: (none for a size used without a preset, in recent), size: \"1920 × 1080 px\", width: px, height: px, units: \"pixels\"|\"points\"|\"millimeters\"|…, orientation, artboards, artboardLayout: {layout, columns, spacing, rightToLeft}, bleed, backgroundContents, colorMode, rasterEffectsPpi, previewMode}]}]}; file.new {preset: name} starts from one",
             always,
             list
         ),
@@ -99,8 +99,11 @@ impl PreviewMode {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct DocSettings {
-    /// The preset's name.
-    pub name: String,
+    /// The preset's name; none for a size used without a preset (a Recent entry `file.new`
+    /// can't take by name).
+    /// (Absent when read back is none, not the default's Letter.)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
     /// Artboard size in pixels (the drawing's unit).
     pub width: f64,
     pub height: f64,
@@ -124,7 +127,7 @@ pub struct DocSettings {
 impl Default for DocSettings {
     fn default() -> Self {
         Self {
-            name: "Letter".into(),
+            name: Some("Letter".into()),
             width: 816.0,
             height: 1056.0,
             units: Unit::Pixels,
@@ -170,10 +173,15 @@ impl DocSettings {
         format!("{} × {} {}", u.number(self.width), u.number(self.height), u.suffix())
     }
 
-    /// As `file.newPresets` lists it (and `file.new` takes it back).
+    /// Whether this preset is called `name` (any case).
+    fn is_named(&self, name: &str) -> bool {
+        self.name.as_deref().is_some_and(|n| n.eq_ignore_ascii_case(name))
+    }
+
+    /// As `file.newPresets` lists it (and `file.new` takes it back); a size without a preset has
+    /// no `name`.
     pub fn to_json(&self) -> Value {
-        json!({
-            "name": self.name,
+        let mut v = json!({
             "size": self.size_label(),
             "width": self.width,
             "height": self.height,
@@ -186,7 +194,11 @@ impl DocSettings {
             "colorMode": color_mode_id(self.color_mode),
             "rasterEffectsPpi": self.raster_effects_ppi,
             "previewMode": self.preview_mode.id(),
-        })
+        });
+        if let Some(name) = &self.name {
+            v["name"] = json!(name);
+        }
+        v
     }
 
     /// These settings with `p`'s changes (the params of `file.new`) → validated.
@@ -502,7 +514,7 @@ pub fn category_names() -> impl Iterator<Item = &'static str> {
 fn builtin(c: &Category, general: Unit) -> impl Iterator<Item = DocSettings> + '_ {
     let (_, color_mode, ppi, presets) = *c;
     presets.iter().map(move |&(name, w, h, units)| DocSettings {
-        name: name.into(),
+        name: Some(name.into()),
         width: units.to_px(w),
         height: units.to_px(h),
         units: if units == Unit::Pixels { units } else { general },
@@ -526,10 +538,10 @@ pub fn category(s: &Session, name: &str) -> Option<Vec<DocSettings>> {
 /// Every preset name `find` takes: the saved ones, then the built-in ones of each category (each
 /// name once).
 fn preset_names(s: &Session) -> Vec<String> {
-    let mut names: Vec<String> = s.prefs.new_doc_presets.iter().map(|p| p.name.clone()).collect();
-    for p in CATEGORIES.iter().flat_map(|c| builtin(c, s.default_units())) {
-        if !names.iter().any(|n| n.eq_ignore_ascii_case(&p.name)) {
-            names.push(p.name);
+    let mut names: Vec<String> = s.prefs.new_doc_presets.iter().filter_map(|p| p.name.clone()).collect();
+    for name in CATEGORIES.iter().flat_map(|c| builtin(c, s.default_units())).filter_map(|p| p.name) {
+        if !names.iter().any(|n| n.eq_ignore_ascii_case(&name)) {
+            names.push(name);
         }
     }
     names
@@ -540,9 +552,9 @@ pub fn find(s: &Session, name: &str) -> Option<DocSettings> {
     s.prefs
         .new_doc_presets
         .iter()
-        .find(|p| p.name.eq_ignore_ascii_case(name))
+        .find(|p| p.is_named(name))
         .cloned()
-        .or_else(|| CATEGORIES.iter().flat_map(|c| builtin(c, s.default_units())).find(|p| p.name.eq_ignore_ascii_case(name)))
+        .or_else(|| CATEGORIES.iter().flat_map(|c| builtin(c, s.default_units())).find(|p| p.is_named(name)))
 }
 
 impl Session {
@@ -562,12 +574,13 @@ pub(crate) fn file_new(s: &mut Session, p: &Value) -> Result<Value> {
         Some(name) => find(s, name).ok_or_else(|| bad(C, format!("no preset called `{name}`: the presets are {}", listed(preset_names(s)))))?,
         None => s.default_settings(),
     };
-    // A preset keeps its name in Recent unless its size changed (turning it doesn't count).
+    // A preset keeps its name in Recent unless its size changed (turning it doesn't count); a
+    // size without a preset has no name there.
     let sorted = |d: &DocSettings| (d.width.min(d.height), d.width.max(d.height), d.units);
     let size = str_param(p, "preset").map(|_| sorted(&base));
     let mut settings = base.with_params(p, C)?;
     if size != Some(sorted(&settings)) {
-        settings.name = "Custom".into();
+        settings.name = None;
     }
     let mut d = settings.document();
     d.title = match str_param(p, "name").map(str::trim).filter(|t| !t.is_empty()) {
@@ -622,9 +635,9 @@ fn save(s: &mut Session, p: &Value) -> Result<Value> {
         None => s.default_settings(),
     };
     let mut preset = base.with_params(p, C)?;
-    preset.name = name.to_string();
+    preset.name = Some(name.to_string());
     let saved = &mut s.prefs.new_doc_presets;
-    match saved.iter_mut().find(|q| q.name.eq_ignore_ascii_case(name)) {
+    match saved.iter_mut().find(|q| q.is_named(name)) {
         Some(q) => *q = preset,
         None => saved.push(preset),
     }
@@ -635,9 +648,8 @@ fn delete(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "file.newPresets.delete";
     let name = str_param(p, "name").unwrap_or("").trim();
     let saved = &mut s.prefs.new_doc_presets;
-    let i = saved
-        .iter()
-        .position(|q| q.name.eq_ignore_ascii_case(name))
-        .ok_or_else(|| bad(C, format!("no saved preset called `{name}`: the saved presets are {}", listed(saved.iter().map(|q| q.name.as_str())))))?;
+    let i = saved.iter().position(|q| q.is_named(name)).ok_or_else(|| {
+        bad(C, format!("no saved preset called `{name}`: the saved presets are {}", listed(saved.iter().filter_map(|q| q.name.as_deref()))))
+    })?;
     Ok(json!({ "deleted": saved.remove(i).name }))
 }
