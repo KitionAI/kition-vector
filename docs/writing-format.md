@@ -1125,7 +1125,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `copy` boolean
   - `dx` number
   - `dy` number
-  - `index` integer, a position counted from 0 (the first is 0)
+  - `id` string, like artboard:<n>; as file.inspect reads artboards[].id
   - `moveArt` boolean
 - `effect.applyLast` (writes): Applies the live effect applied last in this session again, with the values it was applied with, to the selected objects (Effect, Apply Last Effect). No parameters.
 - `effect.apply` (writes): Applies a live effect (see effect.list for ids and parameters) to the selection, ids or one appearance item; the effect stays editable.
@@ -1435,14 +1435,14 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `variable` string
 - `dataset.list` (reads): Answers the datasets with their values, the active one, and which the art still matches. No parameters.
 - `artboard.reorder` (writes): Changes an artboard's number in the artboard order.
-  - `index` integer, a position counted from 0 (the first is 0)
+  - `id` string, like artboard:<n>; as file.inspect reads artboards[].id
   - `to` integer
 - `artboard.copy` (writes): Copies an artboard (and optionally its art) to the clipboard so a paste adds it again here or in another document.
   - `art` boolean
-  - `index` integer, a position counted from 0 (the first is 0)
+  - `id` integer or string, an id
 - `artboard.cut` (writes): Copies an artboard (and optionally its art) to the clipboard, then deletes it and that art in one undo step.
   - `art` boolean
-  - `index` integer, a position counted from 0 (the first is 0)
+  - `id` integer or string, an id
 - `text.setFormat` (writes): Sets character and paragraph formats on type: kerning, baseline shift, scaling, rotation, underline, caps, position, indents, spacing and alignment.
   - `allCaps` boolean
   - `baselineShift` number, pixels
@@ -1509,7 +1509,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `swatch` string
   - `tint` number, read by the command beside its listed parameters
   - `tolerance` number, pixels; 4
-  - `width` number, pixels; default: current weight
+  - `width` number, pixels; default: current stroke width
 - `livePaint.info` (reads): Answers a Region Paint group's faces with their fills and edges with their strokes.
   - `group` integer, object ID
   - `id` integer, object ID
@@ -2496,7 +2496,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `matrix` array, read by the command beside its listed parameters
   - `origin` string or array, the fixed point: a point of the box by its word, or a point [x, y] of the page in px (default center)
   - `patterns` boolean, Transform Patterns: pattern fills and strokes transform with the art; default: prefs transformPatternTiles
-  - `strokes` boolean, Scale Strokes & Effects: stroke weights, dashes and effect distances scale; off keeps them, type strokes included
+  - `strokes` boolean, Scale Strokes & Effects: stroke widths, dashes and effect distances scale; off keeps them, type strokes included
   - `sx` number, 1: the same size, 0.5: half, negative: mirrored
   - `sy` number, default: sx
   - `typeAreas` boolean, read by the command beside its listed parameters
@@ -3096,15 +3096,15 @@ Defaults the engine states in its schemas (other defaults are named in the param
 
 ### Window > Artboards
 
-- `artboard.new` (writes): Adds an artboard with its frame (default: the last one's size, to its right) and an optional name; answers its index and its id.
+- `artboard.new` (writes): Adds an artboard with its frame (default: the last one's size, to its right) and an optional name; answers its id.
   - `frame` object, px, as file.inspect reads artboards[].frame; a member left out keeps its value (artboard.new: the last artboard's size, 20 px to its right); a side under 1 px is 1 px
   - `name` string
-- `artboard.delete` (writes): Deletes the artboard at index; its art stays on the canvas.
-  - `index` integer, a position counted from 0 (the first is 0)
+- `artboard.delete` (writes): Deletes the artboard its id names; its art stays on the canvas.
+  - `id` string, like artboard:<n>; as file.inspect reads artboards[].id
 - `artboard.setProps` (writes): Changes an artboard's name or frame (its position and size), optionally moving or scaling the art inside it; the frame file.inspect reads, written back unchanged, changes nothing.
   - `corners` boolean, read by the command beside its listed parameters
   - `frame` object, px, as file.inspect reads artboards[].frame; a member left out keeps its value (artboard.new: the last artboard's size, 20 px to its right); a side under 1 px is 1 px
-  - `index` integer, a position counted from 0 (the first is 0)
+  - `id` string, like artboard:<n>; as file.inspect reads artboards[].id
   - `lockedAndHidden` boolean, read by the command beside its listed parameters
   - `moveArt` boolean, default false; a position-only change moves the contained art with its artboard
   - `name` string
@@ -3113,14 +3113,14 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `strokes` boolean, read by the command beside its listed parameters
 - `artboard.duplicate` (writes): Duplicates an artboard to the right of the last one, optionally with copies of the art fully inside it.
   - `art` boolean, default: the Artboard tool's moveArt option
-  - `index` integer, default: the Artboard tool's artboard
+  - `id` string, like artboard:<n>; as file.inspect reads artboards[].id; default: the Artboard tool's artboard
 
 ### Object > Artboards
 
 - `artboard.fitToArt` (writes): Resizes an artboard to the visible art's bounds (strokes and effects included).
-  - `index` integer, a position counted from 0 (the first is 0); a person's menu: the first artboard; an agent gives it
+  - `id` string, like artboard:<n>; as file.inspect reads artboards[].id; a person's menu: the first artboard; an agent gives it
 - `artboard.fitToSelection` (writes): Resizes an artboard to the bounds of the selected art.
-  - `index` integer, a position counted from 0 (the first is 0); a person's menu: the first artboard; an agent gives it
+  - `id` string, like artboard:<n>; as file.inspect reads artboards[].id; a person's menu: the first artboard; an agent gives it
 - `artboard.convertToArtboards` (writes): Turns each selected object's bounds into a new artboard, removing the objects. No parameters.
 - `artboard.rearrange` (writes): Rearranges all artboards in a grid, row or column with an order, column count and spacing, optionally moving their art.
   - `columns` integer, 2; the rows for gridByColumn; row and column ignore it
