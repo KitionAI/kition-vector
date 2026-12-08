@@ -9004,7 +9004,15 @@
       "additionalProperties": true,
       "properties": {
        "artboard": {
-        "type": "number"
+        "description": "the artboard's id, \"artboard:<n>\"; null with artboards ignored",
+        "oneOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
        },
        "imageable": {
         "type": "array"

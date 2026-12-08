@@ -52,8 +52,8 @@ file.new	rasterEffectsPpi	a value, no object: a resolution
 file.node	childLimit	a value, no object: a count of children shown
 file.node	depth	a value, no object: a bit depth or nesting depth
 file.pdfSettings	advanced.fontSubset	a value, no object: a ratio
-file.pdfSettings	compression.gray.abovePpi	a value, no object: a resolution
-file.pdfSettings	compression.gray.ppi	a value, no object: a resolution
+file.pdfSettings	compression.grayscale.abovePpi	a value, no object: a resolution
+file.pdfSettings	compression.grayscale.ppi	a value, no object: a resolution
 file.pdfSettings	compression.mono.abovePpi	a value, no object: a resolution
 file.pdfSettings	compression.mono.ppi	a value, no object: a resolution
 file.pdfSettings	marks.offset	a value, no object: a distance

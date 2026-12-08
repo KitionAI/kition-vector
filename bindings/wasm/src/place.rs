@@ -693,8 +693,8 @@ fn setting_fields(command: &str, params: &Value) -> Option<Vec<String>> {
             for key in keys(params) {
                 match key.as_str() {
                     "resolution" => fields.push("settings.rasterEffectsPpi".to_owned()),
-                    // A colour model is checked against the document's colour mode.
-                    "colorModel" => fields.extend(strings(&["settings.rasterEffects.colorModel", "settings.colorMode"])),
+                    // A raster colour mode is checked against the document's colour mode.
+                    "colorMode" => fields.extend(strings(&["settings.rasterEffects.colorMode", "settings.colorMode"])),
                     _ => fields.push(format!("settings.rasterEffects.{key}")),
                 }
             }
