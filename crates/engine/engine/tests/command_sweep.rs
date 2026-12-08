@@ -425,9 +425,9 @@ fn area_options_fit_junk() {
     let cases = [
         json!({"fit": "shrinkText", "fitMinScale": 0.01e308}),
         json!({"fit": "shrinkText", "fitMinScale": -0.01e308}),
-        json!({"fit": "shrinkText", "fitMinPercent": "x"}),
-        json!({"fit": {"shrinkText": {"minPercent": -5}}}),
-        json!({"fit": {"shrinkText": {"minPercent": "a"}}}),
+        json!({"fit": "shrinkText", "fitMinScale": "x"}),
+        json!({"fit": {"kind": "shrinkText", "minScale": -5}}),
+        json!({"fit": {"kind": "shrinkText", "minScale": "a"}}),
         json!({"fit": {"shrinkText": null}}),
         json!({"fit": {"autoHeight": 1}}),
         json!({"fit": {"bogus": {}}}),
@@ -651,7 +651,7 @@ fn text_commands_with_junk_params_on_inline_graphics() {
     };
     let (_, t) = setup();
     let t = t.0;
-    let style = json!({"fontFamily": "Source Sans 3", "size": 12, "fill": {"kind": "none"}});
+    let style = json!({"fontFamily": "Source Sans 3", "fontSize": 12, "fill": {"kind": "none"}});
     let structured = [
         ("text.insertInline", json!({"id": t, "at": u64::MAX, "symbol": "Dot", "scale": 100})),
         ("text.insertInline", json!({"id": t, "at": 3, "symbol": "Dot", "scale": 1e-300, "shift": -1e5})),

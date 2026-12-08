@@ -192,7 +192,7 @@ fn anti_alias_none_is_the_same_on_every_thread_count() {
     let mut d = Document::new(80.0, 80.0);
     let id = d.alloc_id();
     let mut n = Node::path(id, shapes::rectangle(Rect::new(20.5, 20.3, 60.4, 59.6)), Appearance::basic(Paint::solid(Color::BLACK), Paint::None, 0.0));
-    let glow = serde_json::json!({"color": {"rgb": "#ffffff"}, "mode": "normal", "opacity": 100, "blur": 4});
+    let glow = serde_json::json!({"color": {"rgb": "#ffffff"}, "mode": "normal", "opacity": 1, "blur": 4});
     n.appearance.effects = vec![kition_vector_doc::Effect { id: "stylize.innerGlow".into(), params: glow, visible: true }];
     let l = d.layers[0].id;
     d.insert(Some(l), 0, n).unwrap();

@@ -15,7 +15,7 @@ use super::*;
 const EFFECTS: [(&str, &str); 3] = [
     ("blur.radial", r#"{"amount": 30, "quality": "draft"}"#),
     ("blur.smart", r#"{"radius": 8, "threshold": 100}"#),
-    ("sharpen.unsharpMask", r#"{"amount": 300, "radius": 3}"#),
+    ("sharpen.unsharpMask", r#"{"amount": 3, "radius": 3}"#),
 ];
 
 /// Effect › Brush Strokes, at their defaults.

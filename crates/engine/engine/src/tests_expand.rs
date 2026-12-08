@@ -87,7 +87,7 @@ fn two_fills_and_an_offset_stroke_become_three_paths_that_look_the_same() {
 fn a_shadow_becomes_an_image_under_the_art_and_transparency_stays_on_the_group() {
     let mut s = session();
     let id = square(&mut s);
-    run(&mut s, "effect.apply", json!({"effect": "stylize.dropShadow", "params": {"x": 8, "y": 8, "blur": 2, "opacity": 100}}));
+    run(&mut s, "effect.apply", json!({"effect": "stylize.dropShadow", "params": {"x": 8, "y": 8, "blur": 2, "opacity": 1}}));
     run(&mut s, "transparency.set", json!({"opacity": 0.6, "blend": "multiply"}));
     let before = render(&s);
     run(&mut s, "effect.expandAppearance", json!({}));

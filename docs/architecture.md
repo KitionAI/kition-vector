@@ -116,8 +116,7 @@ Affinity, DXF) are written from the Rust values, so their output does not follow
   `{"kind":"gradient",…}`, `{"kind":"pattern","pattern":"Dots"}`, `{"kind":"none"}`), an
   appearance item, a live shape, an envelope (`envelopeKind`), a repeat (`repeatKind`), a pattern
   tiling, a text's layout (`textKind`), an area fit, a blend's spacing
-  (`{"kind":"steps","steps":4}`), a layer's colour (`{"kind":"preset","index":3}`,
-  `{"kind":"custom","color":"#4F80FF"}`), a dataset value (`{"kind":"text","text":"…"}`), a brush
+  (`{"kind":"steps","steps":4}`), a dataset value (`{"kind":"text","text":"…"}`), a brush
   and its colorization and scale. No `null` is written: an unset member is left out, an unset
   register is not in the content, and a reader takes a missing member as unset; an image whose
   preview goes away loses its `proxy` register. Lists whose entries may be unset are written as

@@ -136,13 +136,13 @@ function fakeEngine() {
 test('a live gesture leaves one step: the last value, or the final one', async () => {
   const { steps, engine } = fakeEngine()
   const live = createLiveEdit(engine)
-  for (let value = 1; value <= 20; value += 1) live.set('transparency.set', { opacity: value })
+  for (let value = 1; value <= 20; value += 1) live.set('transparency.set', { opacity: value / 100 })
   await live.commit()
-  assert.deepEqual(steps, [['transparency.set', { opacity: 20 }]])
+  assert.deepEqual(steps, [['transparency.set', { opacity: 0.2 }]])
   const again = createLiveEdit(engine)
-  again.set('transparency.set', { opacity: 30 })
-  await again.commit('transparency.set', { opacity: 40 })
-  assert.deepEqual(steps.at(-1), ['transparency.set', { opacity: 40 }])
+  again.set('transparency.set', { opacity: 0.3 })
+  await again.commit('transparency.set', { opacity: 0.4 })
+  assert.deepEqual(steps.at(-1), ['transparency.set', { opacity: 0.4 }])
   assert.equal(steps.length, 2)
 })
 

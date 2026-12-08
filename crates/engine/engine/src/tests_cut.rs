@@ -125,9 +125,13 @@ fn rect_cut_rejects_non_numeric_rectangle_elements_without_modifying_art() {
     select(&mut s, &[id]);
     let original = bounds(&s, id);
     let history = undo_depth(&s);
-    // The old parser dropped the string and used the four remaining values.
-    for params in [json!([0, "ignored", 10, 50, 50]), json!([0, 10, 50, null, 50]), json!([0, 10, 50, 50, 5])] {
-        assert!(s.execute("path.rectCut", &json!({"rect": params})).is_err());
+    // The old parser dropped a member that was no number and used the remaining values.
+    for params in [
+        json!({"x": 0, "y": "ignored", "width": 10, "height": 50}),
+        json!({"x": 0, "y": 10, "width": null, "height": 50}),
+        json!({"x": 0, "y": 10, "width": 50}),
+    ] {
+        assert!(s.execute("path.rectCut", &json!({"frame": params})).is_err());
         assert!(near(bounds(&s, id), original), "failed cut must not change geometry");
         assert_eq!(undo_depth(&s), history, "failed cut must not add undo history");
     }

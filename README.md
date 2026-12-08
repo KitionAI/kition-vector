@@ -145,17 +145,17 @@ A real session on a copy of the landscape above, trimmed:
 ```text
 > vector_inspect {"path":"lake.kvector"}
 Opened `lake.kvector`: 1200 × 800
-{"details":{"artboards":[{"frame":{"height":800.0,"width":1200.0,"x":0.0,"y":0.0},"name":"Artboard 1"}],"colorMode":"Rgb",
-  "layers":[{…,"children":[{"anchors":3,…,"id":27,"kind":"Path",…,"stroke":"#2b2d6e",…},…],…,"name":"Forest",…},
+{"details":{"artboards":[{"frame":{"height":800.0,"width":1200.0,"x":0.0,"y":0.0},"id":"artboard:1","name":"Artboard 1"}],"colorMode":"rgb",
+  "layers":[{…,"children":[{"anchors":3,…,"id":27,"kind":"path",…,"stroke":{"color":{"rgb":"#2B2D6E"},"kind":"solid"},…},…],…,"name":"Forest",…},
   {…,"name":"Lake",…},{…,"name":"Near Range",…},{…,"name":"Far Range",…},{…,"name":"Sky",…}],…},"revision":"zxf0",…}
 
 > vector_run {"path":"lake.kvector","basis":"zxf0","steps":[
     {"command":"artboard.new","params":{"name":"Square","frame":{"width":800,"height":800}}}]}
 Ran 1 commands on `lake.kvector` (saved): 2020 × 800 Changes: objects 1 created, 1 changed.
 {"changes":{"changed":[{"edits":[{"after":[1,2],"before":[1],"field":"~artboards"}],…,"id":"drawing","type":"Drawing"}],
-  "created":[{…,"id":"artboard:2","type":"Artboard","values":{"id":2,"props":{"name":"Square",…},
-    "frame":{"x":1220,"y":0,"width":800,"height":800}}}],…},
-  "completed":[{"command":"artboard.new","result":{"index":1,"id":"artboard:2"}}],"diagnostics":{"new":[],"resolved":[]},
+  "created":[{…,"id":"artboard:2","type":"Artboard","values":{"frame":{"height":800,"width":800,"x":1220,"y":0},"id":2,
+    "props":{"name":"Square",…}}}],…},
+  "completed":[{"command":"artboard.new","result":{"id":"artboard:2"}}],"diagnostics":{"new":[],"resolved":[]},
   "revision":"zxf1","saved":true}
 
 > vector_check {"path":"lake.kvector"}

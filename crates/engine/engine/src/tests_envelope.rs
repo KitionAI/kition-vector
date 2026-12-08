@@ -243,7 +243,7 @@ fn enveloped_type_exports_distorted_in_every_format() {
 #[test]
 fn enveloped_type_keeps_each_runs_colour_on_the_canvas() {
     let mut s = session();
-    let t = id_of(&s.execute("text.add", &json!({"x": 100, "y": 200, "text": "MMMMMMMM", "fontSize": 60, "fill": "#000000"})).unwrap());
+    let t = id_of(&s.execute("text.add", &json!({"x": 100, "y": 200, "text": "MMMMMMMM", "fontSize": 60, "color": {"rgb": "#000000"}})).unwrap());
     s.edit("red half", |d, _| {
         if let NodeKind::Text(tx) = &mut d.node_mut(t).unwrap().kind {
             kition_vector_text::edit::style_range(&mut tx.runs, 0, 4, |st| {

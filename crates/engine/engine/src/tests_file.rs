@@ -227,8 +227,9 @@ fn template_opens_as_untitled() {
 
 #[test]
 fn raster_export_too_large_is_an_error_not_a_crash() {
-    // The largest artboard (16383 pt) at 300 ppi is ~68 000 px a side: more than the rasteriser can
-    // address. The export used to panic inside the renderer (crashing the app or the MCP server).
+    // The largest artboard (16383 px) at a scale of 300/72 is ~68 000 image pixels a side: more
+    // than the rasteriser can address. The export used to panic inside the renderer (crashing the
+    // app or the MCP server).
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 16383, "height": 16383})).unwrap();
     s.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 100, "height": 100})).unwrap();

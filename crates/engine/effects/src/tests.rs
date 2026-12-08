@@ -212,7 +212,7 @@ fn random_transform_is_stable_per_object_and_within_the_values() {
 
 #[test]
 fn transform_copies_stop_before_they_overflow() {
-    let out = run("distort.transform", json!({"scaleH": 1000, "scaleV": 1000, "copies": 1000}), &square());
+    let out = run("distort.transform", json!({"scaleH": 10, "scaleV": 10, "copies": 1000}), &square());
     assert!(all_finite(&out) && out.subpaths.len() < 10, "{}", out.subpaths.len());
 }
 
