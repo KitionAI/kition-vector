@@ -6,8 +6,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::appearance::{Appearance, AppearanceItem, Dash, FillLayer, LineCap, LineJoin, StrokeLayer};
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+/// A paragraph's alignment as layout uses it: the alignment and, justified, where the last line
+/// goes. Saved and named as [`Align`] (`align`) and [`AlignLast`] (`alignLast`): see
+/// [`Justify::split`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Justify {
     /// Align to the start of each paragraph's direction ([`ParaStyle::direction`]): left for
     /// left-to-right paragraphs, right for right-to-left ones. New type's alignment.
@@ -16,12 +18,95 @@ pub enum Justify {
     Left,
     Center,
     Right,
-    /// Justified, the last line aligned left (`justify`).
-    #[serde(rename = "justify")]
+    /// Justified, the last line aligned left.
     JustifyLeft,
+    /// Justified, the last line centred.
     JustifyCenter,
+    /// Justified, the last line aligned right.
     JustifyRight,
+    /// Justified, the last line too.
     JustifyAll,
+}
+
+/// A paragraph's alignment (`align`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Align {
+    /// The start of the paragraph's direction.
+    Auto,
+    #[default]
+    Left,
+    Center,
+    Right,
+    Justify,
+}
+
+impl Align {
+    pub const ALL: [Align; 5] = [Align::Auto, Align::Left, Align::Center, Align::Right, Align::Justify];
+    pub fn id(self) -> &'static str {
+        match self {
+            Align::Auto => "auto",
+            Align::Left => "left",
+            Align::Center => "center",
+            Align::Right => "right",
+            Align::Justify => "justify",
+        }
+    }
+}
+
+/// Where a justified paragraph's last line goes (`alignLast`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum AlignLast {
+    #[default]
+    Left,
+    Center,
+    Right,
+    Justify,
+}
+
+impl AlignLast {
+    pub const ALL: [AlignLast; 4] = [AlignLast::Left, AlignLast::Center, AlignLast::Right, AlignLast::Justify];
+    pub fn id(self) -> &'static str {
+        match self {
+            AlignLast::Left => "left",
+            AlignLast::Center => "center",
+            AlignLast::Right => "right",
+            AlignLast::Justify => "justify",
+        }
+    }
+}
+
+impl Justify {
+    /// The alignment as `align` and, justified, `alignLast`.
+    pub fn split(self) -> (Align, Option<AlignLast>) {
+        match self {
+            Justify::Auto => (Align::Auto, None),
+            Justify::Left => (Align::Left, None),
+            Justify::Center => (Align::Center, None),
+            Justify::Right => (Align::Right, None),
+            Justify::JustifyLeft => (Align::Justify, Some(AlignLast::Left)),
+            Justify::JustifyCenter => (Align::Justify, Some(AlignLast::Center)),
+            Justify::JustifyRight => (Align::Justify, Some(AlignLast::Right)),
+            Justify::JustifyAll => (Align::Justify, Some(AlignLast::Justify)),
+        }
+    }
+
+    /// `align` and `alignLast` as one alignment; `None` when `last` is given for an alignment other
+    /// than `justify` (a justified paragraph without it ends left).
+    pub fn join(align: Align, last: Option<AlignLast>) -> Option<Justify> {
+        Some(match (align, last) {
+            (Align::Justify, None | Some(AlignLast::Left)) => Justify::JustifyLeft,
+            (Align::Justify, Some(AlignLast::Center)) => Justify::JustifyCenter,
+            (Align::Justify, Some(AlignLast::Right)) => Justify::JustifyRight,
+            (Align::Justify, Some(AlignLast::Justify)) => Justify::JustifyAll,
+            (_, Some(_)) => return None,
+            (Align::Auto, None) => Justify::Auto,
+            (Align::Left, None) => Justify::Left,
+            (Align::Center, None) => Justify::Center,
+            (Align::Right, None) => Justify::Right,
+        })
+    }
 }
 
 /// Character attributes (the Character panel).
@@ -329,7 +414,7 @@ impl Composer {
 /// Saved through [`ParaStyleFile`], which keeps files with text openable by builds from before
 /// [`Justify::Auto`].
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(from = "ParaStyleFile", into = "ParaStyleFile")]
+#[serde(try_from = "ParaStyleFile", into = "ParaStyleFile")]
 pub struct ParaStyle {
     pub justify: Justify,
     pub left_indent: f64,
@@ -364,14 +449,17 @@ pub struct ParaStyle {
     pub kinsoku: Kinsoku,
 }
 
-/// [`ParaStyle`] as saved. The alignment is `align`; [`Justify::Auto`] is written as the alignment
-/// it has in the paragraph direction (`Right` for right to left, else `Left`) with `align_auto` set:
-/// builds without Auto read the alignment and ignore the flag, and builds with it read Auto back.
+/// [`ParaStyle`] as saved. The alignment is `align` and, justified, `alignLast` (where the last
+/// line goes); [`Justify::Auto`] is written as the alignment it has in the paragraph direction
+/// (`right` for right to left, else `left`) with `align_auto` set: builds without Auto read the
+/// alignment and ignore the flag, and builds with it read Auto back.
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct ParaStyleFile {
     #[serde(default)]
-    align: Justify,
+    align: Align,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    align_last: Option<AlignLast>,
     #[serde(default, skip_serializing_if = "crate::skip::is_default")]
     align_auto: bool,
     #[serde(default)]
@@ -407,10 +495,10 @@ struct ParaStyleFile {
 impl From<ParaStyle> for ParaStyleFile {
     fn from(p: ParaStyle) -> Self {
         let align_auto = p.justify == Justify::Auto;
-        let align = match p.justify {
-            Justify::Auto if p.direction == Some(ParaDirection::RightToLeft) => Justify::Right,
-            Justify::Auto => Justify::Left,
-            j => j,
+        let (align, align_last) = match p.justify {
+            Justify::Auto if p.direction == Some(ParaDirection::RightToLeft) => (Align::Right, None),
+            Justify::Auto => (Align::Left, None),
+            j => j.split(),
         };
         let ParaStyle {
             left_indent,
@@ -431,6 +519,7 @@ impl From<ParaStyle> for ParaStyleFile {
         } = p;
         Self {
             align,
+            align_last,
             align_auto,
             left_indent,
             right_indent,
@@ -450,9 +539,16 @@ impl From<ParaStyle> for ParaStyleFile {
     }
 }
 
-impl From<ParaStyleFile> for ParaStyle {
-    fn from(f: ParaStyleFile) -> Self {
-        let justify = if f.align_auto { Justify::Auto } else { f.align };
+impl TryFrom<ParaStyleFile> for ParaStyle {
+    type Error = String;
+    fn try_from(f: ParaStyleFile) -> Result<Self, String> {
+        let justify = match Justify::join(f.align, f.align_last) {
+            _ if f.align_auto => Justify::Auto,
+            Some(j) => j,
+            None => {
+                return Err(format!("alignLast places a justified paragraph's last line: give it with align \"justify\", not \"{}\"", f.align.id()));
+            }
+        };
         let ParaStyleFile {
             left_indent,
             right_indent,
@@ -470,7 +566,7 @@ impl From<ParaStyleFile> for ParaStyle {
             kinsoku,
             ..
         } = f;
-        Self {
+        Ok(Self {
             justify,
             left_indent,
             right_indent,
@@ -486,7 +582,7 @@ impl From<ParaStyleFile> for ParaStyle {
             leading_model,
             burasagari,
             kinsoku,
-        }
+        })
     }
 }
 

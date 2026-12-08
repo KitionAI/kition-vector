@@ -89,6 +89,7 @@ pub(crate) const CHAR_KEYS: &[&str] = &[
 /// [`PARA`]` + key`.
 pub(crate) const PARA_KEYS: &[&str] = &[
     "align",
+    "alignLast",
     "alignAuto",
     "leftIndent",
     "rightIndent",

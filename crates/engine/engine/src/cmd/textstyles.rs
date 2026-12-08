@@ -178,6 +178,10 @@ fn with_attrs<T: Serialize + DeserializeOwned>(base: &T, attrs: &Map<String, Val
         }
         m.insert(k.clone(), v.clone());
     }
+    // A new alignment without its own `alignLast` drops the old one (it goes with `justify` only).
+    if attrs.contains_key("align") && !attrs.contains_key("alignLast") {
+        m.remove("alignLast");
+    }
     serde_json::from_value(Value::Object(m)).map_err(|e| bad(cmd, e.to_string()))
 }
 
@@ -190,6 +194,10 @@ fn restyle<T: Serialize + DeserializeOwned + Clone>(cur: &T, old: &Map<String, V
         if old.get(k).is_none_or(|o| m.get(k) == Some(o)) {
             m.insert(k.clone(), v.clone());
         }
+    }
+    // `alignLast` goes with a justified paragraph only.
+    if m.get("align").is_some_and(|a| a != "justify") {
+        m.remove("alignLast");
     }
     serde_json::from_value(Value::Object(m)).unwrap_or_else(|_| cur.clone())
 }

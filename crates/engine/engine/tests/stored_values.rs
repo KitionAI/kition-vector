@@ -451,7 +451,7 @@ fn every_feature() -> (Document, Vec<String>) {
             "kind": {"kind": "text", "vertical": true,
                      "textKind": {"kind": "onPath", "path": {"subpaths": [{"anchors": [{"p": [0, 700]}, {"p": [200, 700]}], "closed": false}]}, "start": 0.1, "end": 0.9},
                      "xf": [1, 0, 0, 1, 0, 0], "runs": [{"text": "Raised words", "style": style}],
-                     "para": {"align": "justifyAll", "alignAuto": true, "hyphenate": true, "tabs": [{"position": 40, "align": "decimal", "leader": "."}],
+                     "para": {"align": "justify", "alignLast": "justify", "alignAuto": true, "hyphenate": true, "tabs": [{"position": 40, "align": "decimal", "leader": "."}],
                               "direction": "rightToLeft", "mojikumi": "lineEndHalf", "burasagari": "standard", "kinsoku": "soft", "leadingModel": "emBoxTop"},
                      "pathEffect": "skew", "pathAlign": "center", "pathSpacing": 2}
         },

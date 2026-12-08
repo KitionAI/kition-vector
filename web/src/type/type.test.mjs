@@ -43,7 +43,8 @@ test('character attributes go to the selected characters, else the whole type, e
 test('paragraph attributes go to the paragraphs the selection or the caret touches', () => {
   assert.deepEqual(paragraphStep(editing(3, 3), { align: 'center' }), { command: 'text.setStyle', params: { id: 7, start: 3, end: 3, align: 'center' } })
   assert.deepEqual(paragraphStep(NO_TYPING, { spaceBefore: 12 }), { command: 'text.setFormat', params: { spaceBefore: 12 } })
-  assert.deepEqual([...ALIGNMENTS], ['left', 'center', 'right', 'justify', 'justifyCenter', 'justifyRight', 'justifyAll'])
+  assert.deepEqual(ALIGNMENTS.map((a) => a.key), ['left', 'center', 'right', 'justify-left', 'justify-center', 'justify-right', 'justify-justify'])
+  assert.deepEqual(ALIGNMENTS[6], { key: 'justify-justify', align: 'justify', alignLast: 'justify' })
 })
 
 test('paint labels read as paints; byte offsets as the engine counts them', () => {

@@ -21,7 +21,7 @@ import { usePaintPicker } from '../panels/usePaint'
 import { useLive } from '../panels/useLive'
 import { selectedNodes, type VectorInfo } from '../vector'
 import { FontPicker, useStyles } from './FontPicker'
-import { ALIGNMENTS, characterStep, labelPaint, paragraphStep, typeRequest, type CharacterStyle } from './typing'
+import { ALIGNMENTS, alignmentKey, characterStep, labelPaint, paragraphStep, typeRequest, type CharacterStyle } from './typing'
 
 /** Whether the selection holds type (a type object, or a group with some). */
 export function selectsText(info: VectorInfo) {
@@ -201,7 +201,15 @@ export function CharacterPanel({ info }: { info: VectorInfo }) {
   )
 }
 
-const ALIGN_ICONS = { left: AlignLeft, center: AlignCenter, right: AlignRight, justify: JustifyLeft, justifyCenter: JustifyCenter, justifyRight: JustifyRight, justifyAll: JustifyAll } as const
+const ALIGN_ICONS = {
+  left: AlignLeft,
+  center: AlignCenter,
+  right: AlignRight,
+  'justify-left': JustifyLeft,
+  'justify-center': JustifyCenter,
+  'justify-right': JustifyRight,
+  'justify-justify': JustifyAll,
+} as const
 
 /**
  * The Paragraph panel: the seven alignments, left, right and first-line
@@ -214,7 +222,7 @@ export function ParagraphPanel({ info }: { info: VectorInfo }) {
   const { selected, setParagraph, cancelScrub } = useTypeSetters(info)
   const para = info.typing.paragraph
   // "auto" (new type's) aligns to the start of each paragraph's direction: left for most text.
-  const align = para?.align === 'auto' ? 'left' : (para?.align ?? null)
+  const active = alignmentKey(para?.align ?? null, para?.alignLast ?? null)
   const number = (key: 'leftIndent' | 'rightIndent' | 'firstLineIndent' | 'spaceBefore' | 'spaceAfter', label: string, title: string, testId: string) => (
     <PanelNumber
       label={label}
@@ -235,8 +243,8 @@ export function ParagraphPanel({ info }: { info: VectorInfo }) {
       <PanelSection title={t('type.paragraphTitle')} testId="vector-paragraph">
         {selected ? null : <p className="vector-hint">{t('type.selectTypeHint')}</p>}
         <div className="vector-type-align" role="group" aria-label={t('para.alignment')}>
-          {ALIGNMENTS.map((value) => (
-            <IconButton key={value} icon={ALIGN_ICONS[value]} label={t(`para.align.${value}`)} aria-pressed={align === value} data-active={align === value || undefined} disabled={readOnly || !selected} onClick={() => setParagraph({ align: value })} data-testid={`vector-para-align-${value}`} />
+          {ALIGNMENTS.map(({ key, ...params }) => (
+            <IconButton key={key} icon={ALIGN_ICONS[key]} label={t(`para.align.${key}`)} aria-pressed={active === key} data-active={active === key || undefined} disabled={readOnly || !selected} onClick={() => setParagraph(params)} data-testid={`vector-para-align-${key}`} />
           ))}
         </div>
         <div className="vector-fields">

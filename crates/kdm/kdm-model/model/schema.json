@@ -127,7 +127,8 @@
             "position": { "expand": "after", "type": "CharPosition" },
             "smallCaps": { "expand": "after", "unit": "ratio", "description": "Of the type size." },
             "charAlign": { "expand": "after", "values": ["romanBaseline", "emBoxTop", "emBoxCenter", "emBoxBottom", "icfTop", "icfBottom"] },
-            "paraAlign": { "expand": "none", "values": ["auto", "left", "center", "right", "justify", "justifyCenter", "justifyRight", "justifyAll"] },
+            "paraAlign": { "expand": "none", "values": ["auto", "left", "center", "right", "justify"] },
+            "paraAlignLast": { "expand": "none", "values": ["left", "center", "right", "justify"] },
             "paraAlignAuto": { "expand": "none", "kind": "boolean" },
             "paraLeftIndent": { "expand": "none", "unit": "px" },
             "paraRightIndent": { "expand": "none", "unit": "px" },
@@ -345,7 +346,8 @@
             "position": { "expand": "after", "type": "CharPosition" },
             "smallCaps": { "expand": "after", "unit": "ratio", "description": "Of the type size." },
             "charAlign": { "expand": "after", "values": ["romanBaseline", "emBoxTop", "emBoxCenter", "emBoxBottom", "icfTop", "icfBottom"] },
-            "paraAlign": { "expand": "none", "values": ["auto", "left", "center", "right", "justify", "justifyCenter", "justifyRight", "justifyAll"] },
+            "paraAlign": { "expand": "none", "values": ["auto", "left", "center", "right", "justify"] },
+            "paraAlignLast": { "expand": "none", "values": ["left", "center", "right", "justify"] },
             "paraAlignAuto": { "expand": "none", "kind": "boolean" },
             "paraLeftIndent": { "expand": "none", "unit": "px" },
             "paraRightIndent": { "expand": "none", "unit": "px" },
@@ -753,7 +755,8 @@
     },
     "ParaAttrs": {
       "members": {
-        "align": { "values": ["auto", "left", "center", "right", "justify", "justifyCenter", "justifyRight", "justifyAll"], "default": "left" },
+        "align": { "values": ["auto", "left", "center", "right", "justify"], "default": "left" },
+        "alignLast": { "values": ["left", "center", "right", "justify"], "optional": true, "description": "Where a justified paragraph's last line goes (align justify only)." },
         "alignAuto": { "kind": "boolean", "default": false },
         "leftIndent": { "unit": "px", "default": 0 },
         "rightIndent": { "unit": "px", "default": 0 },
@@ -1413,7 +1416,7 @@
     },
     "RasterEffects": {
       "members": {
-        "colorModel": { "values": ["document", "grayscale", "bitmap"] },
+        "colorMode": { "values": ["document", "grayscale", "bitmap"] },
         "background": { "values": ["transparent", "white"] },
         "antiAlias": { "kind": "boolean" },
         "clippingMask": { "kind": "boolean" },

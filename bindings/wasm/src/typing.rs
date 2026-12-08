@@ -3,7 +3,7 @@
 //! the page gives the Type tool beyond keys and typed text (`Type:` keys, [`REQUEST`]): an input
 //! method's marked text, a new click count, a styled copy, and what new type is set in.
 
-use kition_vector_doc::{CharStyle, Document, Justify, NodeId, NodeKind, ParaStyle, Selection, TextObject};
+use kition_vector_doc::{CharStyle, Document, NodeId, NodeKind, ParaStyle, Selection, TextObject};
 use kition_vector_engine::Session;
 use kition_vector_geom::Point;
 use serde_json::{Map, Value, json};
@@ -173,18 +173,9 @@ fn character(style: &CharStyle) -> Map<String, Value> {
 
 /// A paragraph style as the Paragraph panel names its fields (`text.setFormat` and `text.setStyle`'s `align`).
 fn paragraph(style: &ParaStyle) -> Map<String, Value> {
-    let align = match style.justify {
-        Justify::Auto => "auto",
-        Justify::Left => "left",
-        Justify::Center => "center",
-        Justify::Right => "right",
-        Justify::JustifyLeft => "justify",
-        Justify::JustifyCenter => "justifyCenter",
-        Justify::JustifyRight => "justifyRight",
-        Justify::JustifyAll => "justifyAll",
-    };
-    let json = json!({
-        "align": align,
+    let (align, last) = style.justify.split();
+    let mut json = json!({
+        "align": align.id(),
         "leftIndent": style.left_indent,
         "rightIndent": style.right_indent,
         "firstLineIndent": style.first_line_indent,
@@ -192,6 +183,9 @@ fn paragraph(style: &ParaStyle) -> Map<String, Value> {
         "spaceAfter": style.space_after,
         "hyphenate": style.hyphenate,
     });
+    if let Some(last) = last {
+        json["alignLast"] = json!(last.id());
+    }
     json.as_object().cloned().unwrap_or_default()
 }
 

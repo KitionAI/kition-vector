@@ -160,7 +160,7 @@ fn auto_height_x_composer() {
         assert_tight(&s, id, composer);
     }
     s.execute("text.setFormat", &json!({"ids": [id.0], "composer": "singleLine"})).unwrap();
-    s.execute("text.setStyle", &json!({"id": id.0, "align": "justifyAll"})).unwrap();
+    s.execute("text.setStyle", &json!({"id": id.0, "align": "justify", "alignLast": "justify"})).unwrap();
     assert!(text(&s, id).paragraph_styles().iter().all(|p| p.composer == Composer::SingleLine && p.justify == Justify::JustifyAll));
     assert_tight(&s, id, "justified");
 }
@@ -289,7 +289,7 @@ fn every_feature_saves_and_reopens() {
     s.execute("text.insertInline", &json!({"id": id.0, "at": 0, "symbol": "Tap", "scale": 0.8, "shift": 0.5})).unwrap();
     let flavor = text(&s, id).plain_text().find('\n').unwrap() + 1;
     s.execute("text.setFormat", &json!({"ids": [id.0], "spaceBefore": 8, "composer": "singleLine", "start": flavor, "end": flavor})).unwrap();
-    s.execute("text.setStyle", &json!({"id": id.0, "align": "justifyAll", "start": flavor, "end": flavor})).unwrap();
+    s.execute("text.setStyle", &json!({"id": id.0, "align": "justify", "alignLast": "justify", "start": flavor, "end": flavor})).unwrap();
     s.execute("text.setStyle", &json!({"id": id.0, "tracking": 20})).unwrap();
     let t = text(&s, id);
     let l = lay(&t);

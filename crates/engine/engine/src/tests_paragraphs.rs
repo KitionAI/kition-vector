@@ -172,7 +172,7 @@ fn threaded_frames_keep_each_paragraphs_style() {
     assert_eq!(all.iter().filter(|j| **j == Justify::Center).count(), 1);
     assert_eq!(all.last(), Some(&Justify::Right));
     // Restyling the paragraph that continues into frame b (its first) sticks after the re-flow.
-    s.execute("text.setStyle", &json!({"id": b, "align": "justifyAll", "start": 0, "end": 0})).unwrap();
+    s.execute("text.setStyle", &json!({"id": b, "align": "justify", "alignLast": "justify", "start": 0, "end": 0})).unwrap();
     assert_eq!(justs(&s, b)[0], Justify::JustifyAll);
     assert_eq!(*justs(&s, a).last().unwrap(), Justify::JustifyAll, "the paragraph's part in frame a follows");
 }
@@ -203,4 +203,37 @@ fn ranged_set_format_sets_direction_mojikumi_and_leading_model_per_paragraph() {
     // No range: every paragraph.
     s.execute("text.setFormat", &json!({"ids": [id], "direction": "auto"})).unwrap();
     assert!(text(&s, id).paragraph_styles().iter().all(|p| p.direction.is_none()));
+}
+
+/// Paragraph alignment is `align` and, justified, `alignLast` (where the last line goes): a
+/// justified paragraph without it ends left, `alignLast` goes with `justify` only, and a paragraph
+/// style reads both back so they write back unchanged.
+#[test]
+fn align_and_align_last_name_the_paragraph_alignment() {
+    let mut s = session();
+    let id = area(&mut s, "one\ntwo");
+    s.execute("text.setStyle", &json!({"id": id, "align": "justify"})).unwrap();
+    assert_eq!(justs(&s, id), [Justify::JustifyLeft, Justify::JustifyLeft]);
+    s.execute("text.setStyle", &json!({"id": id, "align": "justify", "alignLast": "center", "start": 0, "end": 0})).unwrap();
+    assert_eq!(justs(&s, id), [Justify::JustifyCenter, Justify::JustifyLeft]);
+    for bad in [
+        json!({"id": id, "alignLast": "center"}),
+        json!({"id": id, "align": "left", "alignLast": "center"}),
+        json!({"id": id, "align": "justifyAll"}),
+        json!({"id": id, "align": "justify", "alignLast": "all"}),
+    ] {
+        let e = s.execute("text.setStyle", &bad).unwrap_err().to_string();
+        assert!(e.contains("align"), "{bad}: {e}");
+    }
+    // A paragraph style made from the first paragraph reads both, and they write back unchanged.
+    s.execute("paraStyle.new", &json!({"name": "Last centred", "id": id, "start": 0})).unwrap();
+    let attrs = s.doc().unwrap().doc.para_styles.iter().find(|d| d.name == "Last centred").unwrap().attrs.clone();
+    assert_eq!((attrs["align"].as_str(), attrs["alignLast"].as_str()), (Some("justify"), Some("center")));
+    s.execute("paraStyle.setAttrs", &json!({"name": "Last centred", "attrs": attrs})).unwrap();
+    let back = s.doc().unwrap().doc.para_styles.iter().find(|d| d.name == "Last centred").unwrap().attrs.clone();
+    assert_eq!(back, attrs);
+    // Another alignment drops alignLast.
+    s.execute("paraStyle.setAttrs", &json!({"name": "Last centred", "attrs": {"align": "right"}})).unwrap();
+    let after = s.doc().unwrap().doc.para_styles.iter().find(|d| d.name == "Last centred").unwrap().attrs.clone();
+    assert!(after.get("alignLast").is_none() && after["align"] == "right", "{after:?}");
 }

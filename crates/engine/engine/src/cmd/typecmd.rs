@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use kition_vector_doc::{AreaFit, Document, Justify, Node, NodeId, NodeKind, TextObject};
+use kition_vector_doc::{Align, AlignLast, AreaFit, Document, Justify, Node, NodeId, NodeKind, TextObject};
 use kition_vector_geom::{Affine, PathData, Vec2};
 use serde_json::{Value, json};
 
@@ -69,7 +69,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Character",
             [],
             None,
-            "{ids?|id?, fontFamily?, fontStyle?, fontSize?: px, leading?: px|\"auto\", tracking?: 1/1000 em, align?: \"auto\" (the start of each paragraph's direction)|\"left\"|\"center\"|\"right\"|\"justify\" (the last line left)|\"justifyCenter\"|\"justifyRight\"|\"justifyAll\" (the paragraph alignment), fill?: colour, features?: [\"dlig\", \"-liga\", …] OpenType, start?: byte, end?: byte} (with a range: the character attributes style that range and align the paragraphs it touches; without: all the text)",
+            "{ids?|id?, fontFamily?, fontStyle?, fontSize?: px, leading?: px|\"auto\", tracking?: 1/1000 em, align?: \"auto\" (the start of each paragraph's direction)|\"left\"|\"center\"|\"right\"|\"justify\" (the paragraph alignment), alignLast?: \"left\" (default)|\"center\"|\"right\"|\"justify\" (with align \"justify\": where the last line goes), fill?: colour, features?: [\"dlig\", \"-liga\", …] OpenType, start?: byte, end?: byte} (with a range: the character attributes style that range and align the paragraphs it touches; without: all the text)",
             has_doc,
             set_style
         ),
@@ -379,22 +379,35 @@ fn set_text(s: &mut Session, p: &Value) -> Result<Value> {
     Ok(json!({ "ids": ids.iter().map(|i| i.0).collect::<Vec<_>>() }))
 }
 
-/// The words `align` takes, as a paragraph style stores them (`justify`: justified, the last line
-/// left).
-const ALIGN_WORDS: [&str; 8] = ["auto", "left", "center", "right", "justify", "justifyCenter", "justifyRight", "justifyAll"];
-
-fn align_param(v: &str) -> Option<Justify> {
-    Some(match v {
-        "auto" => Justify::Auto,
-        "left" => Justify::Left,
-        "center" => Justify::Center,
-        "right" => Justify::Right,
-        "justify" => Justify::JustifyLeft,
-        "justifyCenter" => Justify::JustifyCenter,
-        "justifyRight" => Justify::JustifyRight,
-        "justifyAll" => Justify::JustifyAll,
-        _ => return None,
-    })
+/// `align` and `alignLast` of `p`, as a paragraph style stores them: `None` when neither is given.
+/// `alignLast` (where a justified paragraph's last line goes) goes with `align: "justify"`.
+fn align_params(p: &Value, cmd: &str) -> Result<Option<Justify>> {
+    let word = |key: &str| p.get(key).filter(|v| !v.is_null()).map(|v| v.as_str().unwrap_or_default());
+    let align = match word("align") {
+        Some(a) => Some(
+            Align::ALL
+                .into_iter()
+                .find(|w| w.id() == a)
+                .ok_or_else(|| bad(cmd, format!("`align` must be one of {}, not `{a}`", listed(Align::ALL.map(Align::id)))))?,
+        ),
+        None => None,
+    };
+    let last = match word("alignLast") {
+        Some(l) => Some(
+            AlignLast::ALL
+                .into_iter()
+                .find(|w| w.id() == l)
+                .ok_or_else(|| bad(cmd, format!("`alignLast` must be one of {}, not `{l}`", listed(AlignLast::ALL.map(AlignLast::id)))))?,
+        ),
+        None => None,
+    };
+    match (align, last) {
+        (None, None) => Ok(None),
+        (None, Some(_)) => Err(bad(cmd, "`alignLast` places a justified paragraph's last line: give it with `align: \"justify\"`")),
+        (Some(a), last) => Justify::join(a, last).map(Some).ok_or_else(|| {
+            bad(cmd, format!("`alignLast` places a justified paragraph's last line: give it with `align: \"justify\"`, not `{}`", a.id()))
+        }),
+    }
 }
 
 fn set_style(s: &mut Session, p: &Value) -> Result<Value> {
@@ -411,10 +424,7 @@ fn set_style(s: &mut Session, p: &Value) -> Result<Value> {
         Some(_) => Some(Some(len_param(p, "leading").ok_or_else(|| bad(C, "leading must be a number or \"auto\""))?.clamp(0.1, 5000.0))),
     };
     let tracking = num_param(p, "tracking");
-    let justify = match str_param(p, "align") {
-        Some(j) => Some(align_param(j).ok_or_else(|| bad(C, format!("`align` must be one of {}, not `{j}`", listed(ALIGN_WORDS))))?),
-        None => None,
-    };
+    let justify = align_params(p, C)?;
     let fill = match p.get("fill") {
         None | Some(Value::Null) => None,
         Some(Value::String(n)) if n.eq_ignore_ascii_case("none") => Some(kition_vector_color::Paint::None),
