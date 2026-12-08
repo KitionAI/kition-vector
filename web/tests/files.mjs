@@ -375,7 +375,7 @@ try {
   await kit.getByTestId('vector-control-file.save').click()
   const native = await until(async () => ((await file('Badge.kvector'))?.bytes.length ?? 0) > 0, 100)
   await shot('files-saved-native')
-  step('Save on a drawing read from SVG writes Badge.kvector beside it and leaves the SVG as it was', native && saveLabel.includes('.kvector') && (await text('Badge.svg')) === svgMarkup && (await text('Badge.kvector')).includes('"kvector"'), JSON.stringify({ saveLabel, toast: await toast() }))
+  step('Save on a drawing read from SVG writes Badge.kvector beside it and leaves the SVG as it was', native && saveLabel.includes('.kvector') && (await text('Badge.svg')) === svgMarkup && (await text('Badge.kvector')).includes('application/vnd.kition.vector+zip'), JSON.stringify({ saveLabel, toast: await toast() }))
 
   // Open a drawing under a different file name from its embedded title.
   await page.evaluate(() => window.devHost.open('brand/Logo.kvector', window.devHost.files.get('Sample.kvector').bytes.slice(0)))
@@ -383,11 +383,11 @@ try {
   await kit.locator('.kui-app[data-ready]').waitFor()
   await kit.getByTestId('vector-menu-File').click()
   await kit.getByTestId('vector-cmd-file.saveCopy').click()
-  const copy = await until(async () => (await text('brand/Logo copy.kvector')).includes('"kvector"'))
+  const copy = await until(async () => (await text('brand/Logo copy.kvector')).includes('application/vnd.kition.vector+zip'))
   step('Save a Copy writes brand/Logo copy.kvector beside the open drawing', copy && (await file('brand/Logo.kvector')).version === 1)
   await kit.locator('.kui-app').focus()
   await page.keyboard.press(`${primary}+Alt+KeyS`)
-  const secondCopy = await until(async () => (await text('brand/Logo copy 2.kvector')).includes('"kvector"'))
+  const secondCopy = await until(async () => (await text('brand/Logo copy 2.kvector')).includes('application/vnd.kition.vector+zip'))
   step('the copy shortcut reports the name chosen by the host', secondCopy && (await toast()).includes('Logo copy 2.kvector'))
 
   await run('artboard.setProps', { id: (await details()).artboards[0].id, name: 'Front' })

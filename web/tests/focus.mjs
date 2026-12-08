@@ -16,7 +16,9 @@ const errors = []
 page.on('pageerror', (error) => errors.push(error.message))
 const details = async () => (await page.evaluate(async () => window.devHost.connection().ai.inspect())).details
 const selected = async () => (await details()).selection.length
-const paths = async () => JSON.stringify((await details()).layers).split('"kind":"Path"').length - 1
+// Plain paths: kind `path` that is neither a live shape nor a guide.
+const countPaths = (nodes) => nodes.reduce((total, node) => total + (node.kind === 'path' && !node.live && node.guide !== true ? 1 : 0) + countPaths(node.children ?? []), 0)
+const paths = async () => countPaths((await details()).layers)
 const until = async (name, check) => {
   for (let attempt = 0; attempt < 100; attempt += 1) {
     if (await check().catch(() => false)) {

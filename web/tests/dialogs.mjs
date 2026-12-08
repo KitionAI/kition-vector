@@ -254,8 +254,8 @@ try {
   await shot('new-document-dialog')
   await kit.getByTestId('vector-dialog-ok').click()
   await closed()
-  const written = await until(async () => (await page.evaluate(() => window.devHost.files.get('Poster.kvector')?.bytes?.byteLength ?? 0)) > 0, 100)
-  step('Create writes Poster.kvector beside the drawing and says so', written && (await toast()).includes('Poster.kvector'), await toast())
+  const written = await until(async () => (await page.evaluate(() => window.devHost.files.get('Poster.svg')?.bytes?.byteLength ?? 0)) > 0, 100)
+  step('Create writes Poster.svg beside the drawing and says so', written && (await toast()).includes('Poster.svg'), await toast())
 } catch (error) {
   failures += 1
   console.log(`FAIL ${which} ${error instanceof Error ? error.message.split('\n').slice(0, 4).join(' | ') : String(error)}`)

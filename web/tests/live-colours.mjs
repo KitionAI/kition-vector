@@ -76,7 +76,7 @@ try {
       peer.receiveLive(BigInt(seq), new Uint8Array(batch.changes))
       await connection.live.accept(seq, batch.changes)
     }
-    const { id: label } = await window.remote('text.add', { x: 360, y: 300, text: 'Vector', size: 30 })
+    const { id: label } = await window.remote('text.add', { x: 360, y: 300, text: 'Vector', fontSize: 30 })
     const { nodes } = JSON.parse(peer.collaborationScene())
     const key = local => nodes.find(n => n.local === local)?.id
     return { layer: key(layer), target: key(target), neighbour: key(neighbour), label: key(label), localLabel: label }

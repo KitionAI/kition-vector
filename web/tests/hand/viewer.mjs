@@ -188,7 +188,7 @@ try {
   const scale = (await viewport()).zoom
   await drag(at, 24 * scale, 0)
   const reading = await byId('vector-status').textContent()
-  const distance = /^D: ([\d.]+) pt/.exec(reading)
+  const distance = /^D: ([\d.]+) px/.exec(reading)
   assert.ok(distance && Math.abs(Number(distance[1]) - 24) < 1, reading)
   await tool.selectOption('hand')
   const handX = (await viewport()).x
