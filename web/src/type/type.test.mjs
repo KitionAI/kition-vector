@@ -11,7 +11,7 @@ import { caretHidden, BLINK_MS } from './caret.ts'
 import { canvasKey } from '../canvas/keys.ts'
 import { CATALOGS, PHRASES } from '../strings.ts'
 
-const editing = (start, end) => typingOf({ editing: 7, start, end, composing: false, caret: [1, 2, 1, 14], newType: {}, character: { fontSize: 12, leading: 'auto', kerning: 'auto', fill: '#ff0000' }, paragraph: { justify: 'auto' } })
+const editing = (start, end) => typingOf({ editing: 7, start, end, composing: false, caret: [1, 2, 1, 14], newType: {}, character: { fontSize: 12, leading: 'auto', kerning: 'auto', fill: '#ff0000' }, paragraph: { align: 'auto' } })
 
 test('typing as the engine reports it, and nothing for anything else', () => {
   const t = editing(2, 5)
@@ -41,9 +41,9 @@ test('character attributes go to the selected characters, else the whole type, e
 })
 
 test('paragraph attributes go to the paragraphs the selection or the caret touches', () => {
-  assert.deepEqual(paragraphStep(editing(3, 3), { justify: 'center' }), { command: 'text.setStyle', params: { id: 7, start: 3, end: 3, justify: 'center' } })
+  assert.deepEqual(paragraphStep(editing(3, 3), { align: 'center' }), { command: 'text.setStyle', params: { id: 7, start: 3, end: 3, align: 'center' } })
   assert.deepEqual(paragraphStep(NO_TYPING, { spaceBefore: 12 }), { command: 'text.setFormat', params: { spaceBefore: 12 } })
-  assert.deepEqual([...ALIGNMENTS], ['left', 'center', 'right', 'justifyLeft', 'justifyCenter', 'justifyRight', 'justifyAll'])
+  assert.deepEqual([...ALIGNMENTS], ['left', 'center', 'right', 'justify', 'justifyCenter', 'justifyRight', 'justifyAll'])
 })
 
 test('paint labels read as paints; byte offsets as the engine counts them', () => {

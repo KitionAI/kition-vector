@@ -128,7 +128,7 @@ fn everything_session() -> Session {
     let words = id_of(&exec(&mut s, "text.add", json!({"x": 20, "y": 520, "text": "Styled words", "fontSize": 16})));
     exec(&mut s, "charStyle.new", json!({"name": "Emphasis", "attrs": {"fontSize": 24.0, "fontStyle": "Bold"}}));
     exec(&mut s, "charStyle.apply", json!({"name": "Emphasis", "id": words.0}));
-    exec(&mut s, "paraStyle.new", json!({"name": "Head", "attrs": {"justify": "center", "spaceAfter": 8.0}}));
+    exec(&mut s, "paraStyle.new", json!({"name": "Head", "attrs": {"align": "center", "spaceAfter": 8.0}}));
     exec(&mut s, "paraStyle.apply", json!({"name": "Head", "id": words.0}));
     let dot = ellipse(&mut s, 0.0, 0.0, 6.0, 6.0);
     select(&mut s, &[dot]);
@@ -298,7 +298,7 @@ fn a_path_text_gradient_and_image_are_stored_as_the_rules_give() {
     strong["fill"] = json!({"kind": "solid", "color": rgb(1, 0, 0)});
     let mut end = strong.clone();
     for (mark, value) in [
-        ("paraJustify", json!("left")),
+        ("paraAlign", json!("left")),
         ("paraLeftIndent", json!(0)),
         ("paraRightIndent", json!(0)),
         ("paraFirstLineIndent", json!(0)),
@@ -451,7 +451,7 @@ fn every_feature() -> (Document, Vec<String>) {
             "kind": {"kind": "text", "vertical": true,
                      "textKind": {"kind": "onPath", "path": {"subpaths": [{"anchors": [{"p": [0, 700]}, {"p": [200, 700]}], "closed": false}]}, "start": 0.1, "end": 0.9},
                      "xf": [1, 0, 0, 1, 0, 0], "runs": [{"text": "Raised words", "style": style}],
-                     "para": {"justify": "justifyAll", "justifyAuto": true, "hyphenate": true, "tabs": [{"position": 40, "align": "decimal", "leader": "."}],
+                     "para": {"align": "justifyAll", "alignAuto": true, "hyphenate": true, "tabs": [{"position": 40, "align": "decimal", "leader": "."}],
                               "direction": "rightToLeft", "mojikumi": "lineEndHalf", "burasagari": "standard", "kinsoku": "soft", "leadingModel": "emBoxTop"},
                      "pathEffect": "skew", "pathAlign": "center", "pathSpacing": 2}
         },

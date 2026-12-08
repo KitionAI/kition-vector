@@ -35,7 +35,7 @@ export type CharacterStyle = {
 
 /** The paragraph attributes the Paragraph panel shows; null where the paragraphs differ. */
 export type ParagraphStyle = {
-  justify: string | null
+  align: string | null
   leftIndent: number | null
   rightIndent: number | null
   firstLineIndent: number | null
@@ -112,7 +112,7 @@ function paragraphOf(raw: unknown): ParagraphStyle | null {
   if (!raw || typeof raw !== 'object') return null
   const r = raw as Record<string, unknown>
   return {
-    justify: str(r.justify),
+    align: str(r.align),
     leftIndent: num(r.leftIndent),
     rightIndent: num(r.rightIndent),
     firstLineIndent: num(r.firstLineIndent),
@@ -191,11 +191,11 @@ export function characterStep(typing: Typing, selectedText: boolean, values: Rec
 
 /**
  * What sets paragraph attributes `values`: the paragraphs the selection (or the caret) of the type
- * being edited touches, else every paragraph of the selected type objects. `justify` goes through
+ * being edited touches, else every paragraph of the selected type objects. `align` goes through
  * `text.setStyle`, the others through `text.setFormat`.
  */
 export function paragraphStep(typing: Typing, values: Record<string, unknown>): Step {
-  const command = 'justify' in values ? 'text.setStyle' : 'text.setFormat'
+  const command = 'align' in values ? 'text.setStyle' : 'text.setFormat'
   if (typing.editing !== null) return { command, params: { id: typing.editing, start: typing.start, end: typing.end, ...values } }
   return { command, params: values }
 }
@@ -225,8 +225,8 @@ export const typeRequest = (request: Record<string, unknown>) => `Type:${JSON.st
 /** The leading choices the Character panel offers (points). */
 export const SIZES = [6, 7, 8, 9, 10, 11, 12, 14, 18, 21, 24, 36, 48, 60, 72] as const
 
-/** The Paragraph panel's seven alignments, in the panel's order, with `text.setStyle`'s `justify` names. */
-export const ALIGNMENTS = ['left', 'center', 'right', 'justifyLeft', 'justifyCenter', 'justifyRight', 'justifyAll'] as const
+/** The Paragraph panel's seven alignments, in the panel's order, with `text.setStyle`'s `align` names. */
+export const ALIGNMENTS = ['left', 'center', 'right', 'justify', 'justifyCenter', 'justifyRight', 'justifyAll'] as const
 
 /** Change Case's choices (`text.changeCase`'s `mode`). */
 export const CASES = ['upper', 'lower', 'title', 'sentence'] as const

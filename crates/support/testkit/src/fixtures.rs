@@ -135,7 +135,7 @@ pub fn rich_session() -> Session {
         "text.add",
         json!({"x": 20, "y": 360, "text": "Heading\nBody one\tx\nBody two", "fontSize": 9, "area": {"width": 160, "height": 36}}),
     ));
-    exec(&mut s, "text.setStyle", json!({"id": para, "justify": "center", "start": 0, "end": 0}));
+    exec(&mut s, "text.setStyle", json!({"id": para, "align": "center", "start": 0, "end": 0}));
     exec(&mut s, "text.setFormat", json!({"ids": [para], "spaceBefore": 3, "firstLineIndent": 6, "start": 9, "end": 9}));
     exec(&mut s, "text.tabs.set", json!({"ids": [para], "stops": [{"position": 80, "align": "right"}], "start": 9, "end": 9}));
     exec(&mut s, "layer.new", json!({"name": "Top"}));

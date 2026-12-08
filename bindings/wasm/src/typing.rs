@@ -171,20 +171,20 @@ fn character(style: &CharStyle) -> Map<String, Value> {
     json.as_object().cloned().unwrap_or_default()
 }
 
-/// A paragraph style as the Paragraph panel names its fields (`text.setFormat` and `text.setStyle`'s `justify`).
+/// A paragraph style as the Paragraph panel names its fields (`text.setFormat` and `text.setStyle`'s `align`).
 fn paragraph(style: &ParaStyle) -> Map<String, Value> {
-    let justify = match style.justify {
+    let align = match style.justify {
         Justify::Auto => "auto",
         Justify::Left => "left",
         Justify::Center => "center",
         Justify::Right => "right",
-        Justify::JustifyLeft => "justifyLeft",
+        Justify::JustifyLeft => "justify",
         Justify::JustifyCenter => "justifyCenter",
         Justify::JustifyRight => "justifyRight",
         Justify::JustifyAll => "justifyAll",
     };
     let json = json!({
-        "justify": justify,
+        "align": align,
         "leftIndent": style.left_indent,
         "rightIndent": style.right_indent,
         "firstLineIndent": style.first_line_indent,

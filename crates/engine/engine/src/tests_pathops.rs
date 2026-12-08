@@ -361,14 +361,14 @@ fn set_style_size_changes_bounds() {
     let mut s = session();
     let t = text(&mut s, "Hello", 12.0);
     let b0 = bounds(&s, t);
-    s.execute("text.setStyle", &json!({"fontSize": 24, "justify": "center", "fill": "#ff0000", "leading": "auto"})).unwrap();
+    s.execute("text.setStyle", &json!({"fontSize": 24, "align": "center", "fill": "#ff0000", "leading": "auto"})).unwrap();
     let b1 = bounds(&s, t);
     assert!(b1.width() > b0.width() * 1.8, "{b0:?} → {b1:?}");
     let NodeKind::Text(tx) = node(&s, t).kind else { panic!() };
     assert_eq!(tx.first_style().size, 24.0);
     assert_eq!(tx.para.justify, kition_vector_doc::Justify::Center);
     assert_eq!(tx.first_style().fill, Paint::solid(Color::rgb(1.0, 0.0, 0.0)));
-    assert!(s.execute("text.setStyle", &json!({"justify": "diagonal"})).is_err());
+    assert!(s.execute("text.setStyle", &json!({"align": "diagonal"})).is_err());
     assert!(s.execute("text.setStyle", &json!({})).is_err());
 }
 

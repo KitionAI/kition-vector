@@ -242,11 +242,11 @@ try {
   await kit.getByTestId('vector-dock').getByText(locale === 'zh-CN' ? '段落' : 'Paragraph', { exact: true }).click()
   await until(async () => (await kit.getByTestId('vector-paragraph-panel').count()) === 1)
   await kit.getByTestId('vector-para-align-center').click()
-  await until(async () => (await typing()).paragraph?.justify === 'center')
+  await until(async () => (await typing()).paragraph?.align === 'center')
   await kit.getByTestId('vector-para-space-before').fill('12')
   await kit.getByTestId('vector-para-space-before').press('Enter')
   await until(async () => (await typing()).paragraph?.spaceBefore === 12)
-  step('the Paragraph panel aligns centre and sets space before', (await typing()).paragraph?.justify === 'center' && (await typing()).paragraph?.spaceBefore === 12, JSON.stringify((await typing()).paragraph))
+  step('the Paragraph panel aligns centre and sets space before', (await typing()).paragraph?.align === 'center' && (await typing()).paragraph?.spaceBefore === 12, JSON.stringify((await typing()).paragraph))
   await shot('paragraph')
 
   // ---------- Load Font File…: a font from the workspace, through the host ----------

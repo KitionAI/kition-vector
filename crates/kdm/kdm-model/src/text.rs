@@ -10,7 +10,7 @@
 //!   typed after a character takes its look, and two people formatting overlapping ranges with
 //!   different attributes both keep theirs;
 //! - each break carries its paragraph's attributes, one mark per attribute as [`ParaStyle`]
-//!   serializes it, prefixed `para` (`paraJustify`, `paraLeftIndent`, …), `expand: "none"`;
+//!   serializes it, prefixed `para` (`paraAlign`, `paraLeftIndent`, …), `expand: "none"`;
 //! - an inline graphic is its object replacement character ([`INLINE_CHAR`]) with the `inline`
 //!   mark holding its [`InlineArt`] (`expand: "none"`).
 //!
@@ -88,8 +88,8 @@ pub(crate) const CHAR_KEYS: &[&str] = &[
 /// The paragraph attributes ([`ParaStyle`]'s fields as it serializes them), each the mark
 /// [`PARA`]` + key`.
 pub(crate) const PARA_KEYS: &[&str] = &[
-    "justify",
-    "justifyAuto",
+    "align",
+    "alignAuto",
     "leftIndent",
     "rightIndent",
     "firstLineIndent",

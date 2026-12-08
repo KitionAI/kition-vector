@@ -201,7 +201,7 @@ export function CharacterPanel({ info }: { info: VectorInfo }) {
   )
 }
 
-const ALIGN_ICONS = { left: AlignLeft, center: AlignCenter, right: AlignRight, justifyLeft: JustifyLeft, justifyCenter: JustifyCenter, justifyRight: JustifyRight, justifyAll: JustifyAll } as const
+const ALIGN_ICONS = { left: AlignLeft, center: AlignCenter, right: AlignRight, justify: JustifyLeft, justifyCenter: JustifyCenter, justifyRight: JustifyRight, justifyAll: JustifyAll } as const
 
 /**
  * The Paragraph panel: the seven alignments, left, right and first-line
@@ -214,7 +214,7 @@ export function ParagraphPanel({ info }: { info: VectorInfo }) {
   const { selected, setParagraph, cancelScrub } = useTypeSetters(info)
   const para = info.typing.paragraph
   // "auto" (new type's) aligns to the start of each paragraph's direction: left for most text.
-  const justify = para?.justify === 'auto' ? 'left' : (para?.justify ?? null)
+  const align = para?.align === 'auto' ? 'left' : (para?.align ?? null)
   const number = (key: 'leftIndent' | 'rightIndent' | 'firstLineIndent' | 'spaceBefore' | 'spaceAfter', label: string, title: string, testId: string) => (
     <PanelNumber
       label={label}
@@ -236,7 +236,7 @@ export function ParagraphPanel({ info }: { info: VectorInfo }) {
         {selected ? null : <p className="vector-hint">{t('type.selectTypeHint')}</p>}
         <div className="vector-type-align" role="group" aria-label={t('para.alignment')}>
           {ALIGNMENTS.map((value) => (
-            <IconButton key={value} icon={ALIGN_ICONS[value]} label={t(`para.align.${value}`)} aria-pressed={justify === value} data-active={justify === value || undefined} disabled={readOnly || !selected} onClick={() => setParagraph({ justify: value })} data-testid={`vector-para-align-${value}`} />
+            <IconButton key={value} icon={ALIGN_ICONS[value]} label={t(`para.align.${value}`)} aria-pressed={align === value} data-active={align === value || undefined} disabled={readOnly || !selected} onClick={() => setParagraph({ align: value })} data-testid={`vector-para-align-${value}`} />
           ))}
         </div>
         <div className="vector-fields">

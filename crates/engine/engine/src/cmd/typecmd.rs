@@ -69,7 +69,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Character",
             [],
             None,
-            "{ids?|id?, fontFamily?, fontStyle?, fontSize?: px, leading?: px|\"auto\", tracking?: 1/1000 em, justify?: \"auto\" (the start of each paragraph's direction)|\"left\"|\"center\"|\"right\"|\"justifyAll\", fill?: colour, features?: [\"dlig\", \"-liga\", …] OpenType, start?: byte, end?: byte} (with a range: the character attributes style that range and justify the paragraphs it touches; without: all the text)",
+            "{ids?|id?, fontFamily?, fontStyle?, fontSize?: px, leading?: px|\"auto\", tracking?: 1/1000 em, align?: \"auto\" (the start of each paragraph's direction)|\"left\"|\"center\"|\"right\"|\"justify\" (the last line left)|\"justifyCenter\"|\"justifyRight\"|\"justifyAll\" (the paragraph alignment), fill?: colour, features?: [\"dlig\", \"-liga\", …] OpenType, start?: byte, end?: byte} (with a range: the character attributes style that range and align the paragraphs it touches; without: all the text)",
             has_doc,
             set_style
         ),
@@ -379,16 +379,17 @@ fn set_text(s: &mut Session, p: &Value) -> Result<Value> {
     Ok(json!({ "ids": ids.iter().map(|i| i.0).collect::<Vec<_>>() }))
 }
 
-/// The words `justify` takes, as a paragraph style stores them.
-const JUSTIFY_WORDS: [&str; 8] = ["auto", "left", "center", "right", "justifyLeft", "justifyCenter", "justifyRight", "justifyAll"];
+/// The words `align` takes, as a paragraph style stores them (`justify`: justified, the last line
+/// left).
+const ALIGN_WORDS: [&str; 8] = ["auto", "left", "center", "right", "justify", "justifyCenter", "justifyRight", "justifyAll"];
 
-fn justify_param(v: &str) -> Option<Justify> {
+fn align_param(v: &str) -> Option<Justify> {
     Some(match v {
         "auto" => Justify::Auto,
         "left" => Justify::Left,
         "center" => Justify::Center,
         "right" => Justify::Right,
-        "justifyLeft" => Justify::JustifyLeft,
+        "justify" => Justify::JustifyLeft,
         "justifyCenter" => Justify::JustifyCenter,
         "justifyRight" => Justify::JustifyRight,
         "justifyAll" => Justify::JustifyAll,
@@ -410,8 +411,8 @@ fn set_style(s: &mut Session, p: &Value) -> Result<Value> {
         Some(_) => Some(Some(len_param(p, "leading").ok_or_else(|| bad(C, "leading must be a number or \"auto\""))?.clamp(0.1, 5000.0))),
     };
     let tracking = num_param(p, "tracking");
-    let justify = match str_param(p, "justify") {
-        Some(j) => Some(justify_param(j).ok_or_else(|| bad(C, format!("`justify` must be one of {}, not `{j}`", listed(JUSTIFY_WORDS))))?),
+    let justify = match str_param(p, "align") {
+        Some(j) => Some(align_param(j).ok_or_else(|| bad(C, format!("`align` must be one of {}, not `{j}`", listed(ALIGN_WORDS))))?),
         None => None,
     };
     let fill = match p.get("fill") {
@@ -705,7 +706,7 @@ mod area_tests {
         s.execute("edit.undo", &json!({})).unwrap();
         assert_eq!(para(&s).kinsoku, Kinsoku::Hard);
         // Documents from before it read as Hard.
-        let old: kition_vector_doc::ParaStyle = serde_json::from_value(json!({"justify": "left"})).unwrap();
+        let old: kition_vector_doc::ParaStyle = serde_json::from_value(json!({"align": "left"})).unwrap();
         assert_eq!(old.kinsoku, Kinsoku::Hard);
     }
 
@@ -735,7 +736,7 @@ mod area_tests {
         s.execute("edit.undo", &json!({})).unwrap();
         s.execute("edit.undo", &json!({})).unwrap();
         assert_eq!(para(&s).burasagari, Burasagari::Standard);
-        let old: kition_vector_doc::ParaStyle = serde_json::from_value(json!({"justify": "left"})).unwrap();
+        let old: kition_vector_doc::ParaStyle = serde_json::from_value(json!({"align": "left"})).unwrap();
         assert_eq!(old.burasagari, Burasagari::None);
     }
 
@@ -886,7 +887,7 @@ mod area_tests {
         // Saved only when set; documents from before it read as None.
         let json = serde_json::to_value(para(&s)).unwrap();
         assert_eq!(json["mojikumi"], "lineEndHalf");
-        let old: kition_vector_doc::ParaStyle = serde_json::from_value(json!({"justify": "left"})).unwrap();
+        let old: kition_vector_doc::ParaStyle = serde_json::from_value(json!({"align": "left"})).unwrap();
         assert_eq!(old.mojikumi, Mojikumi::None);
         assert!(serde_json::to_value(&old).unwrap().get("mojikumi").is_none());
     }

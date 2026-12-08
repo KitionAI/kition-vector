@@ -690,7 +690,7 @@ const ROWS: ReadonlyArray<readonly [string, string, string]> = [
   ['para.align.left', 'Align left', '左对齐'],
   ['para.align.center', 'Align center', '居中对齐'],
   ['para.align.right', 'Align right', '右对齐'],
-  ['para.align.justifyLeft', 'Justify with last line aligned left', '两端对齐，末行左对齐'],
+  ['para.align.justify', 'Justify with last line aligned left', '两端对齐，末行左对齐'],
   ['para.align.justifyCenter', 'Justify with last line aligned center', '两端对齐，末行居中对齐'],
   ['para.align.justifyRight', 'Justify with last line aligned right', '两端对齐，末行右对齐'],
   ['para.align.justifyAll', 'Justify all lines', '全部两端对齐'],

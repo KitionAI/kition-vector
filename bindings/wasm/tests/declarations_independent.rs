@@ -3732,10 +3732,10 @@ const ROWS: &[Row] = &[
     // text.fitHeadline: text among ids/selection (descendants), point type silently skipped; tracks the first paragraph to fill the frame.
     r("text.fitHeadline", r#"{"ids":["$TA"]}"#, &["$TA"], "", &[("$TA", "data", false)]),
     r("text.fitHeadline", r#"{}"#, &["$TA", "$T"], "selection", &[("$TA", "data", false), ("$T", "data.kind", false)]),
-    // text.setStyle: text among ids/id/selection (descendants); sets the given character attributes (all runs or start..end) and justify of touched paragraphs; prefs missing-glyph protection on font change.
+    // text.setStyle: text among ids/id/selection (descendants); sets the given character attributes (all runs or start..end) and the align of touched paragraphs; prefs missing-glyph protection on font change.
     r("text.setStyle", r#"{"ids":["$T"],"fontSize":24}"#, &[], "", &[("$T", "data", false)]),
     r("text.setStyle", r#"{"fontFamily":"Arial"}"#, &["$T"], "mode,selection", &[("$T", "data", false)]),
-    r("text.setStyle", r#"{"id":"$TA","start":0,"end":2,"justify":"center"}"#, &[], "", &[("$TA", "data", false)]),
+    r("text.setStyle", r#"{"id":"$TA","start":0,"end":2,"align":"center"}"#, &[], "", &[("$TA", "data", false)]),
     r(
         "text.setStyle",
         r#"{"ids":["$L1"],"tracking":50}"#,
@@ -3960,7 +3960,7 @@ const ROWS: &[Row] = &[
     // paraStyle.setAttrs: the style's attrs replaced; users follow (overrides kept).
     r(
         "paraStyle.setAttrs",
-        r#"{"name":"Para 1","attrs":{"justify":"center"}}"#,
+        r#"{"name":"Para 1","attrs":{"align":"center"}}"#,
         &[],
         "",
         &[

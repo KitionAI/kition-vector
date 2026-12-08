@@ -56,7 +56,7 @@ fn inspect_reports_the_type_edited_and_its_attributes() {
     assert_eq!(shown["editing"], Value::Null);
     assert_eq!(shown["caret"], Value::Null);
     assert_eq!(shown["character"]["fontSize"], json!(24.0));
-    assert_eq!(shown["paragraph"]["justify"], "auto");
+    assert_eq!(shown["paragraph"]["align"], "auto");
     // "world" at 36: the object's sizes differ (null, named in `mixed`).
     run(&mut doc, "text.setRangeStyle", json!({ "id": id, "start": 6, "end": 11, "fontSize": 36 }));
     let shown = typing(&doc);

@@ -85,7 +85,7 @@ fn every_appearance_attribute_copies_the_whole_stack() {
 fn type_picks_up_font_and_size() {
     let mut s = session();
     let src = id_of(s.execute("text.add", &json!({"x": 10, "y": 300, "text": "Source"})).unwrap());
-    s.execute("text.setStyle", &json!({"fontFamily": "Inter", "fontSize": 30, "tracking": 50, "justify": "center", "fill": "#00ff00"})).unwrap();
+    s.execute("text.setStyle", &json!({"fontFamily": "Inter", "fontSize": 30, "tracking": 50, "align": "center", "fill": "#00ff00"})).unwrap();
     let dst = id_of(s.execute("text.add", &json!({"x": 10, "y": 400, "text": "Target"})).unwrap());
     let style = |s: &Session, id| match &node(s, id).kind {
         NodeKind::Text(t) => (t.first_style(), t.para.justify),

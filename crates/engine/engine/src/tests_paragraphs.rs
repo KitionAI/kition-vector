@@ -33,7 +33,7 @@ fn ranged_paragraph_commands_touch_only_their_paragraphs() {
     let mut s = session();
     let id = area(&mut s, "one\ntwo\nthree");
     // A caret in "two" (byte 5): only the second paragraph.
-    s.execute("text.setStyle", &json!({"id": id, "justify": "center", "start": 5, "end": 5})).unwrap();
+    s.execute("text.setStyle", &json!({"id": id, "align": "center", "start": 5, "end": 5})).unwrap();
     assert_eq!(justs(&s, id), [Justify::Auto, Justify::Center, Justify::Auto]);
     // A selection from "one" into "two": both.
     s.execute("text.setFormat", &json!({"ids": [id], "spaceBefore": 9, "leftIndent": 4, "start": 1, "end": 5})).unwrap();
@@ -50,7 +50,7 @@ fn ranged_paragraph_commands_touch_only_their_paragraphs() {
     let lay = kition_vector_text::layout(kition_vector_text::FontDb::global(), &t);
     assert!(lay.lines[1].x0 > lay.lines[0].x0 + 20.0, "the centred line sits right of the left one");
     // No range: every paragraph (as before).
-    s.execute("text.setStyle", &json!({"id": id, "justify": "right"})).unwrap();
+    s.execute("text.setStyle", &json!({"id": id, "align": "right"})).unwrap();
     assert_eq!(justs(&s, id), [Justify::Right; 3]);
     // Undo steps back through the ranged edits.
     s.execute("edit.undo", &json!({})).unwrap();
@@ -61,7 +61,7 @@ fn ranged_paragraph_commands_touch_only_their_paragraphs() {
     assert_eq!(s.execute("text.tabs.get", &json!({"ids": [id]})).unwrap()["stops"], json!([]));
     // Junk ranges are errors, not panics.
     assert!(s.execute("text.setFormat", &json!({"ids": [id], "spaceAfter": 1, "start": -3})).is_err());
-    assert!(s.execute("text.setStyle", &json!({"id": id, "justify": "left", "end": "x"})).is_err());
+    assert!(s.execute("text.setStyle", &json!({"id": id, "align": "left", "end": "x"})).is_err());
     s.execute("text.setFormat", &json!({"ids": [id], "spaceAfter": 1, "start": 1_000_000, "end": u64::MAX})).unwrap();
     assert_eq!(text(&s, id).para_at(2).space_after, 1.0, "past the end: the last paragraph");
 }
@@ -70,7 +70,7 @@ fn ranged_paragraph_commands_touch_only_their_paragraphs() {
 fn editing_splits_and_merges_paragraph_styles() {
     let mut s = session();
     let id = area(&mut s, "one\ntwo\nthree");
-    s.execute("text.setStyle", &json!({"id": id, "justify": "center", "start": 5, "end": 5})).unwrap();
+    s.execute("text.setStyle", &json!({"id": id, "align": "center", "start": 5, "end": 5})).unwrap();
     // A break inside "two": both halves keep its style.
     s.execute("text.editRange", &json!({"id": id, "start": 5, "end": 5, "insert": "\n"})).unwrap();
     assert_eq!(text(&s, id).plain_text(), "one\nt\nwo\nthree");
@@ -98,8 +98,8 @@ fn return_in_the_type_tool_continues_the_paragraph_it_splits() {
     let mut s = session();
     let v = ViewInfo::default();
     let id = s.execute("text.add", &json!({"x": 100, "y": 100, "text": "one\ntwo", "fontSize": 20})).unwrap()["id"].as_u64().unwrap();
-    s.execute("text.setStyle", &json!({"id": id, "justify": "right", "start": 0, "end": 0})).unwrap();
-    s.execute("text.setStyle", &json!({"id": id, "justify": "center", "start": 5, "end": 5})).unwrap();
+    s.execute("text.setStyle", &json!({"id": id, "align": "right", "start": 0, "end": 0})).unwrap();
+    s.execute("text.setStyle", &json!({"id": id, "align": "center", "start": 5, "end": 5})).unwrap();
     s.select_tool("type", v).unwrap();
     // Click into the first line (right-aligned: it ends at the origin), then End and Return.
     let lay = kition_vector_text::layout(kition_vector_text::FontDb::global(), &text(&s, id));
@@ -124,7 +124,7 @@ fn paragraph_style_applies_to_one_paragraph() {
     let id = area(&mut s, "Title\nBody text");
     // The second paragraph keeps new type's attributes, whatever they are.
     let body = text(&s, id).para_at(1).clone();
-    s.execute("paraStyle.new", &json!({"name": "Head", "attrs": {"justify": "center", "spaceAfter": 8.0}})).unwrap();
+    s.execute("paraStyle.new", &json!({"name": "Head", "attrs": {"align": "center", "spaceAfter": 8.0}})).unwrap();
     s.execute("paraStyle.apply", &json!({"name": "Head", "id": id, "start": 2, "end": 2})).unwrap();
     let t = text(&s, id);
     assert_eq!(t.para_at(0).style_name.as_deref(), Some("Head"));
@@ -134,14 +134,14 @@ fn paragraph_style_applies_to_one_paragraph() {
     assert_eq!(list["styles"][1]["uses"], 1, "one paragraph uses it");
     assert_eq!(list["styles"][0]["uses"], 1, "the other is Normal");
     // Redefining updates that paragraph only; renaming follows it.
-    s.execute("paraStyle.setAttrs", &json!({"name": "Head", "attrs": {"justify": "right"}})).unwrap();
+    s.execute("paraStyle.setAttrs", &json!({"name": "Head", "attrs": {"align": "right"}})).unwrap();
     assert_eq!(justs(&s, id), [Justify::Right, Justify::Auto]);
     s.execute("paraStyle.rename", &json!({"name": "Head", "to": "Heading"})).unwrap();
     assert_eq!(text(&s, id).para_at(0).style_name.as_deref(), Some("Heading"));
     // New from the selection reads the caret's paragraph.
     s.execute("paraStyle.new", &json!({"name": "From body", "id": id, "start": 8})).unwrap();
     let defs = &s.doc().unwrap().doc.para_styles;
-    assert_eq!(defs.iter().find(|d| d.name == "From body").unwrap().attrs["justify"], "auto");
+    assert_eq!(defs.iter().find(|d| d.name == "From body").unwrap().attrs["align"], "auto");
 }
 
 #[test]
@@ -157,9 +157,9 @@ fn threaded_frames_keep_each_paragraphs_style() {
     // Centre the second paragraph (in frame b) and right-align the third.
     let tb = text(&s, b).plain_text();
     let second = tb.find("Second").unwrap();
-    s.execute("text.setStyle", &json!({"id": b, "justify": "center", "start": second, "end": second})).unwrap();
+    s.execute("text.setStyle", &json!({"id": b, "align": "center", "start": second, "end": second})).unwrap();
     let third = text(&s, b).plain_text().find("Third").unwrap();
-    s.execute("text.setStyle", &json!({"id": b, "justify": "right", "start": third, "end": third})).unwrap();
+    s.execute("text.setStyle", &json!({"id": b, "align": "right", "start": third, "end": third})).unwrap();
     assert_eq!(justs(&s, b), [Justify::Auto, Justify::Center, Justify::Right]);
     // Typing in the first frame re-flows the story: the styles move with their paragraphs.
     s.execute("text.editRange", &json!({"id": a, "start": 0, "end": 0, "insert": "More words at the start of the story. "})).unwrap();
@@ -172,7 +172,7 @@ fn threaded_frames_keep_each_paragraphs_style() {
     assert_eq!(all.iter().filter(|j| **j == Justify::Center).count(), 1);
     assert_eq!(all.last(), Some(&Justify::Right));
     // Restyling the paragraph that continues into frame b (its first) sticks after the re-flow.
-    s.execute("text.setStyle", &json!({"id": b, "justify": "justifyAll", "start": 0, "end": 0})).unwrap();
+    s.execute("text.setStyle", &json!({"id": b, "align": "justifyAll", "start": 0, "end": 0})).unwrap();
     assert_eq!(justs(&s, b)[0], Justify::JustifyAll);
     assert_eq!(*justs(&s, a).last().unwrap(), Justify::JustifyAll, "the paragraph's part in frame a follows");
 }

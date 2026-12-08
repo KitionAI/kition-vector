@@ -453,7 +453,7 @@ fn convert_area_point_keeps_text_in_place_for_every_alignment() {
             )
             .unwrap();
         let id = NodeId(r["id"].as_u64().unwrap());
-        s.execute("text.setStyle", &json!({"ids": [id.0], "justify": j})).unwrap();
+        s.execute("text.setStyle", &json!({"ids": [id.0], "align": j})).unwrap();
         let before = first_glyph_doc_pos(&obj(&s, id));
         s.execute("text.convertToPointType", &json!({"ids": [id.0]})).unwrap();
         let t = obj(&s, id);
@@ -549,17 +549,17 @@ fn automatic_alignment_updates_during_edits_and_can_be_overridden() {
             assert!(l.lines[0].x1.abs() < 1e-6);
         }
     }
-    s.execute("text.setStyle", &json!({"id": id.0, "justify": "center"})).unwrap();
+    s.execute("text.setStyle", &json!({"id": id.0, "align": "center"})).unwrap();
     s.execute("text.editRange", &json!({"id": id.0, "start": 0, "end": 7, "insert": "שלום"})).unwrap();
     assert_eq!(obj(&s, id).para.justify, kition_vector_doc::Justify::Center);
-    s.execute("text.setStyle", &json!({"id": id.0, "justify": "auto"})).unwrap();
+    s.execute("text.setStyle", &json!({"id": id.0, "align": "auto"})).unwrap();
     let t = obj(&s, id);
     assert!(kition_vector_text::layout(db, &t).lines[0].x1.abs() < 1e-6);
     let restored: TextObject = serde_json::from_value(serde_json::to_value(&t).unwrap()).unwrap();
     assert_eq!(restored.para.justify, kition_vector_doc::Justify::Auto);
     // Legacy documents with explicit alignment retain that choice.
     let mut legacy = serde_json::to_value(t).unwrap();
-    legacy["para"].as_object_mut().unwrap().remove("justifyAuto");
-    legacy["para"]["justify"] = json!("left");
+    legacy["para"].as_object_mut().unwrap().remove("alignAuto");
+    legacy["para"]["align"] = json!("left");
     assert_eq!(serde_json::from_value::<TextObject>(legacy).unwrap().para.justify, kition_vector_doc::Justify::Left);
 }
