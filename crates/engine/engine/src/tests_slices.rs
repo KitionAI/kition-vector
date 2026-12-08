@@ -173,7 +173,7 @@ fn slice_options_set_read_and_undo_in_one_step() {
     let o = run(
         &mut s,
         "object.slice.options",
-        json!({"kind": "noImage", "name": " cell ", "text": " <b>Hi</b>", "background": {"kind": "color", "color": "#FF0000"}, "align": "center", "verticalAlign": "bottom"}),
+        json!({"kind": "noImage", "name": " cell ", "text": " <b>Hi</b>", "background": {"kind": "color", "color": {"rgb": "#FF0000"}}, "align": "center", "verticalAlign": "bottom"}),
     );
     assert_eq!(
         o,

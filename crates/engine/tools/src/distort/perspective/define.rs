@@ -74,8 +74,8 @@ pub(super) fn half() -> f64 {
     50.0
 }
 
-/// A gridline colour: stored, read and answered as the shared `kdm.Color` `{"rgb": "#RRGGBB"}`;
-/// a command may give the shorthand `"#RRGGBB"`.
+/// A gridline colour: given, stored, read and answered as the shared `kdm.Color` `{"rgb": "#RRGGBB"}`
+/// only; a bare `"#RRGGBB"` string is refused.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Rgb(pub [u8; 3]);
 
@@ -90,9 +90,9 @@ impl<'de> Deserialize<'de> for Rgb {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         use serde::de::Error as _;
         match serde_json::Value::deserialize(d)? {
-            serde_json::Value::String(s) if s.starts_with('#') => {
-                Self::parse(&s).ok_or_else(|| D::Error::custom(format!("`{s}` isn't a #RRGGBB colour")))
-            }
+            serde_json::Value::String(s) => Err(D::Error::custom(format!(
+                "a gridline colour (leftColor, rightColor, groundColor) is a kdm.Color object: write {{\"rgb\": \"{s}\"}}, not the string \"{s}\""
+            ))),
             v => match kition_vector_color::Color::deserialize(v).map_err(D::Error::custom)? {
                 c @ kition_vector_color::Color::Rgb { .. } => {
                     let [r, g, b] = c.to_rgb_uncalibrated().map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8);
@@ -504,7 +504,7 @@ mod tests {
         ] {
             assert!(d.merged(&bad).is_err(), "{bad}");
         }
-        assert_eq!(d.merged(&json!({"units": "millimeters", "leftColor": "#00ff00"})).unwrap().units, "millimeters");
+        assert_eq!(d.merged(&json!({"units": "millimeters", "leftColor": {"rgb": "#00ff00"}})).unwrap().units, "millimeters");
         assert!(d.merged(&json!({"leftColor": "green"})).is_err());
     }
 

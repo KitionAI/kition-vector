@@ -140,13 +140,17 @@ unlocked into it, or the object under it moved out, refuses them; a change elsew
 With nothing selected, a colleague's delete of an object anywhere refuses them too (the kit
 cannot tell whether it lay under the point): give them `on`, or inspect again.
 - A colour is a `kdm.Color`: `{"rgb": "#RRGGBB"}`, `{"cmyk": [c, m, y, k]}`, `{"gray": level}` or
-  `{"lab": [l, a, b]}`. A paint's colour takes only the object: `paint.setFill`, `paint.setStroke`,
-  `appearance.setItem`, `livePaint.fill`, `livePaint.strokeEdge`, `shapeBuilder.merge`'s `fill`,
-  `paint.sampleColor`, a gradient stop's and a freeform point's `color`, the swatch commands'
-  `color` and `colors` (`swatch.new`, `swatch.newGroup`, `swatch.edit`, `swatch.editGroup`) and an
-  effect's `color`: a bare `"#RRGGBB"` string is refused with how to write it. A fill or stroke reads as the
-  stored paint: `{"kind": "solid", "color": {"rgb": "#FF0000"}}`, `{"kind": "none"}`, a gradient or a
-  pattern.
+  `{"lab": [l, a, b]}`, and every command that takes a colour takes only the object: the paint
+  commands, gradient stops, freeform and mesh points, swatches and effects, the type colours
+  (`text.add`'s `color`, `text.setStyle`'s `fill`, `text.setRangeStyle`'s `fill` and `stroke`), the
+  colour queries and themes (`color.harmony`, `color.convert`, `color.gamutCheck`,
+  `colorTheme.save`), Recolor Artwork's new colours (`recolor.apply`'s `to` and `groupColors`),
+  `library.add`, `symbol.adjust`, `object.vectorHalftone`, a slice's background, `file.setup`'s
+  `gridColors` and the perspective grid's colours. A bare `"#RRGGBB"` string is refused with how
+  to write it. A fill or stroke reads as the stored paint: `{"kind": "solid", "color": {"rgb":
+  "#FF0000"}}`, `{"kind": "none"}`, a gradient or a pattern; a colour a query answers is a
+  `kdm.Color` too. Recolor Artwork's `from` matches colours by their keys (`"cmyk 0 100 100 0"`,
+  as `recolor.colors` lists them) or by the `"#rrggbb"` they show as.
 
 ## Workflow
 
@@ -169,7 +173,7 @@ cannot tell whether it lay under the point): give them `on`, or inspect again.
 ```json
 vector_run {"path": "Badge.kvector", "steps": [
   {"command": "shape.rectangle", "params": {"x": 10, "y": 10, "width": 180, "height": 80, "radius": 12}},
-  {"command": "text.add", "params": {"x": 100, "y": 58, "text": "Kition", "fontSize": 28, "color": "#ffffff"}}
+  {"command": "text.add", "params": {"x": 100, "y": 58, "text": "Kition", "fontSize": 28, "color": {"rgb": "#ffffff"}}}
 ]}
 ```
 

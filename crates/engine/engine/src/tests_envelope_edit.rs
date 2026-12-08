@@ -98,7 +98,10 @@ fn mesh_commands_edit_mesh_envelopes() {
     assert!((mesh(&s, e).3[i][0] - Vec2::new(40.0, 0.0)).hypot() < 1e-9);
     s.execute("object.mesh.deletePoint", &json!({"id": e.0, "index": i})).unwrap();
     assert_eq!(mesh(&s, e).0, 1);
-    assert!(s.execute("object.mesh.setPointColor", &json!({"id": e.0, "index": 0, "color": "#ff0000"})).is_err(), "envelope points have no colour");
+    assert!(
+        s.execute("object.mesh.setPointColor", &json!({"id": e.0, "index": 0, "color": {"rgb": "#ff0000"}})).is_err(),
+        "envelope points have no colour"
+    );
     // One undo step per edit.
     s.execute("edit.undo", &json!({})).unwrap();
     assert_eq!(mesh(&s, e).0, 2);

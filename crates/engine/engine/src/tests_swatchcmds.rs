@@ -236,7 +236,7 @@ fn rgb_documents_keep_colours_as_given_and_edits_keep_the_source_model() {
     // Recolor Artwork keeps the replaced colour's model.
     run(&mut s, "select.set", json!({"ids": [b.0]}));
     let hex = Color::cmyk(0.0, 1.0, 0.0, 0.0).to_hex();
-    run(&mut s, "recolor.apply", json!({"map": {hex: "#00ff00"}}));
+    run(&mut s, "recolor.apply", json!({"map": {hex: {"rgb": "#00ff00"}}}));
     assert!(matches!(fill(&s, b).color(), Some(Color::Cmyk { .. })));
     // Blending ends of different models gives the document's model.
     let c = rect_filled(&mut s, json!({"color": {"rgb": "#808080"}}));

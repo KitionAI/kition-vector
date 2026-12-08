@@ -65,7 +65,9 @@ fn set_range_style_splits_runs() {
     let mut s = session();
     let id = text(&mut s, "Hello brave world");
     let w0 = obj(&s, id).cached_bounds.unwrap().width();
-    let r = s.execute("text.setRangeStyle", &json!({"id": id.0, "start": 6, "end": 11, "fontSize": 40, "fill": "#ff0000", "tracking": 50})).unwrap();
+    let r = s
+        .execute("text.setRangeStyle", &json!({"id": id.0, "start": 6, "end": 11, "fontSize": 40, "fill": {"rgb": "#ff0000"}, "tracking": 50}))
+        .unwrap();
     assert_eq!(r["runs"], json!(3));
     let t = obj(&s, id);
     assert_eq!(t.runs[1].text, "brave");

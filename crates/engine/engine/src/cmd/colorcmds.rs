@@ -113,7 +113,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Color Guide",
             [],
             None,
-            "{color, rule: complementary|complementary2|splitComplementary|leftComplement|rightComplement|analogous|analogous2|monochromatic|shades|triad|triad2|triad3|tetrad|tetrad2|tetrad3|compound|compound2|highContrast|highContrast2|highContrast3|pentagram, steps?: 1..20 (4), variation?: \"tintsShades\"|\"warmCool\"|\"vividMuted\", amount?: ratio 0..1 (0.5; how far the outermost steps go), limitTo?: string (a swatch library id or name, or \"document\" for the document's swatches: every colour snaps to its nearest colour there, ΔE 2000)} the Color Guide for a base colour → {rule, colors: [kdm.Color, the base first, in its own colour model], grid: [per colour, 2·steps+1 variations from shades/cool/muted to tints/warm/vivid with the colour itself in the centre]}",
+            "{color: kdm.Color ({rgb: \"#RRGGBB\"}, {cmyk: [c, m, y, k]}, …; a bare \"#RRGGBB\" string is refused), rule: complementary|complementary2|splitComplementary|leftComplement|rightComplement|analogous|analogous2|monochromatic|shades|triad|triad2|triad3|tetrad|tetrad2|tetrad3|compound|compound2|highContrast|highContrast2|highContrast3|pentagram, steps?: 1..20 (4), variation?: \"tintsShades\"|\"warmCool\"|\"vividMuted\", amount?: ratio 0..1 (0.5; how far the outermost steps go), limitTo?: string (a swatch library id or name, or \"document\" for the document's swatches: every colour snaps to its nearest colour there, ΔE 2000)} the Color Guide for a base colour → {rule, colors: [kdm.Color, the base first, in its own colour model], grid: [per colour, 2·steps+1 variations from shades/cool/muted to tints/warm/vivid with the colour itself in the centre]}",
             always,
             harmony
         ),
@@ -513,7 +513,7 @@ fn blend(s: &mut Session, order: BlendOrder) -> Result<Value> {
 
 fn harmony(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "color.harmony";
-    let base = p.get("color").and_then(color_value).ok_or_else(|| bad(C, "missing or invalid `color`"))?;
+    let base = color_req(p, "color", C)?;
     let rule = str_param(p, "rule").ok_or_else(|| bad(C, "missing `rule`"))?;
     let rule = Harmony::from_id(rule).ok_or_else(|| {
         let ids: Vec<String> = Harmony::ALL.iter().map(|h| h.id()).collect();

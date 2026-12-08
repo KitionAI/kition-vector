@@ -320,3 +320,52 @@ fn stop_swatch_and_item_colours_are_kdm_colors_not_strings() {
     s.execute("swatch.newGroup", &json!({"name": "Group", "colors": [{"rgb": "#123456"}]})).unwrap();
     refused(&mut s, "swatch.editGroup", json!({"group": "Group", "colors": ["#123456"]}));
 }
+
+#[test]
+fn text_guide_recolor_and_object_colours_are_kdm_colors_not_strings() {
+    let mut s = session();
+    let id = rect(&mut s);
+    let refused = |s: &mut Session, cmd: &str, p: Value| {
+        let e = s.execute(cmd, &p).unwrap_err().to_string();
+        assert!(e.contains(r##"{"rgb": "#123456"}"##) && e.contains("not the string"), "{cmd} {p}: {e}");
+    };
+    // Type.
+    refused(&mut s, "text.add", json!({"x": 10, "y": 200, "text": "Hi", "color": "#123456"}));
+    refused(&mut s, "text.addInPath", json!({"path": id.0, "text": "Hi", "color": "#123456"}));
+    let text = s.execute("text.add", &json!({"x": 10, "y": 200, "text": "Hi", "color": {"rgb": "#123456"}})).unwrap()["id"].as_u64().unwrap();
+    refused(&mut s, "text.setStyle", json!({"ids": [text], "fill": "#123456"}));
+    s.execute("text.setStyle", &json!({"ids": [text], "fill": {"rgb": "#123456"}})).unwrap();
+    refused(&mut s, "text.setRangeStyle", json!({"id": text, "fill": "#123456"}));
+    refused(&mut s, "text.setRangeStyle", json!({"id": text, "stroke": "#123456"}));
+    s.execute("text.setRangeStyle", &json!({"id": text, "fill": {"rgb": "#123456"}, "stroke": "none"})).unwrap();
+    // The colour queries and themes.
+    refused(&mut s, "color.harmony", json!({"color": "#123456", "rule": "triad"}));
+    refused(&mut s, "color.convert", json!({"color": "#123456", "to": "cmyk"}));
+    refused(&mut s, "color.gamutCheck", json!({"colors": [{"rgb": "#ffffff"}, "#123456"]}));
+    refused(&mut s, "colorTheme.save", json!({"colors": ["#123456"]}));
+    refused(&mut s, "colorTheme.save", json!({"color": "#123456", "rule": "triad"}));
+    // Recolor Artwork and its readouts.
+    s.execute("select.set", &json!({"ids": [id.0]})).unwrap();
+    refused(&mut s, "recolor.apply", json!({"map": [{"from": ["rgb 0 0 0"], "to": "#123456"}]}));
+    refused(&mut s, "recolor.apply", json!({"map": {"rgb 0 0 0": "#123456"}}));
+    refused(&mut s, "recolor.randomize", json!({"map": [{"from": ["rgb 0 0 0"], "to": "#123456"}]}));
+    s.execute("swatch.newGroup", &json!({"name": "Theme", "colors": [{"rgb": "#ffffff"}]})).unwrap();
+    refused(&mut s, "recolor.apply", json!({"map": [], "group": "Theme", "groupColors": ["#123456"]}));
+    let listed = s.execute("recolor.colors", &json!({})).unwrap();
+    assert!(listed["colors"].as_array().unwrap().iter().all(|c| c["color"].is_object() && c.get("hex").is_none()), "{listed}");
+    let reduced = s.execute("recolor.reduce", &json!({})).unwrap();
+    assert!(reduced["map"].as_array().unwrap().iter().all(|row| row["to"].is_object()), "{reduced}");
+    assert!(s.execute("color.convert", &json!({"color": {"rgb": "#123456"}, "to": "cmyk"})).unwrap().get("hex").is_none());
+    // Libraries, meshes, symbols, halftones, slices, the document setup and the perspective grid.
+    refused(&mut s, "library.add", json!({"kind": "fillColor", "color": "#123456"}));
+    refused(&mut s, "object.mesh.setPointColor", json!({"id": id.0, "index": 0, "color": "#123456"}));
+    refused(&mut s, "object.mesh.addLine", json!({"id": id.0, "x": 20, "y": 20, "color": "#123456"}));
+    refused(&mut s, "symbol.adjust", json!({"tool": "stain", "points": [[20, 20]], "color": "#123456"}));
+    refused(&mut s, "object.vectorHalftone", json!({"color": "#123456"}));
+    refused(&mut s, "file.setup", json!({"gridColors": ["#123456", {"rgb": "#ffffff"}]}));
+    refused(&mut s, "perspective.grid.define", json!({"leftColor": "#123456"}));
+    s.execute("object.slice.make", &json!({})).unwrap();
+    s.execute("select.object.slices", &json!({})).unwrap();
+    refused(&mut s, "object.slice.options", json!({"kind": "noImage", "background": {"kind": "color", "color": "#123456"}}));
+    s.execute("object.slice.options", &json!({"kind": "noImage", "background": {"kind": "color", "color": {"rgb": "#123456"}}})).unwrap();
+}

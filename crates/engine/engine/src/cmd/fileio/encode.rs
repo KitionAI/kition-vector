@@ -280,14 +280,22 @@ fn ratio_percent(amount: Option<f64>) -> u8 {
     (r * 100.0).round() as u8
 }
 
-/// A raster background: `transparent` (or null), `white`, `black` or a colour (a
-/// `kdm.Color` or `"#RRGGBB"`, as [`color_value`] reads it) → opaque RGB, `None` = transparent.
+/// A raster background: `transparent` (or null), `white`, `black` or a colour (a `kdm.Color`
+/// object, or the `"#RRGGBB"` the shared export dialog's colour field and the stored web export
+/// settings write) → opaque RGB, `None` = transparent.
 pub(crate) fn background(v: &Value) -> std::result::Result<Option<[u8; 3]>, String> {
     match v {
         Value::Null => Ok(None),
         Value::String(s) if s == "transparent" => Ok(None),
         Value::String(s) if s == "white" => Ok(Some([255; 3])),
         Value::String(s) if s == "black" => Ok(Some([0; 3])),
+        Value::String(s) => kition_vector_color::Color::from_hex(s)
+            .filter(|_| s.len() == 7)
+            .map(|c| {
+                let [r, g, b, _] = c.to_rgba8(1.0);
+                Some([r, g, b])
+            })
+            .ok_or_else(|| format!("background `{s}`: transparent, white, black or a colour such as {{\"rgb\": \"#ff8800\"}}")),
         other => color_value(other)
             .map(|c| {
                 let [r, g, b, _] = c.to_rgba8(1.0);

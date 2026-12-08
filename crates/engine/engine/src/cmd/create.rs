@@ -58,7 +58,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Create Text",
             [],
             None,
-            "{x, y, text, vertical?: bool = false, fontSize?: px, fontFamily?: string, fontStyle?, color?, area?: {width, height, fit?: none|autoHeight|shrinkText, fitMinScale?: ratio}, placeholder?: bool (fill it with placeholder text instead, as the Type tools do with prefs placeholderText), leadingModel?: \"romanBaseline\"|\"emBoxTop\", charAlign?: \"romanBaseline\"|\"emBoxTop\"|\"emBoxCenter\"|\"emBoxBottom\"|\"icfTop\"|\"icfBottom\" (default: emBoxTop and emBoxCenter while the interface is in Japanese, else romanBaseline)} → {id}; new area type gets Auto Size (fit autoHeight) when the autoSizeAreaType preference is on",
+            "{x, y, text, vertical?: bool = false, fontSize?: px, fontFamily?: string, fontStyle?, color?: kdm.Color ({rgb: \"#RRGGBB\"}, {cmyk: [c, m, y, k]}, …; a bare \"#RRGGBB\" string is refused), area?: {width, height, fit?: none|autoHeight|shrinkText, fitMinScale?: ratio}, placeholder?: bool (fill it with placeholder text instead, as the Type tools do with prefs placeholderText), leadingModel?: \"romanBaseline\"|\"emBoxTop\", charAlign?: \"romanBaseline\"|\"emBoxTop\"|\"emBoxCenter\"|\"emBoxBottom\"|\"icfTop\"|\"icfBottom\" (default: emBoxTop and emBoxCenter while the interface is in Japanese, else romanBaseline)} → {id}; new area type gets Auto Size (fit autoHeight) when the autoSizeAreaType preference is on",
             has_doc,
             text_create
         ),
@@ -436,7 +436,7 @@ fn text_create(s: &mut Session, p: &Value) -> Result<Value> {
     let x = f64_req(p, "x", "text.add")?;
     let y = f64_req(p, "y", "text.add")?;
     let text = str_param(p, "text").unwrap_or("");
-    let mut t = TextObject::point(Point::new(x, y), text, new_type_style(s, p));
+    let mut t = TextObject::point(Point::new(x, y), text, new_type_style(s, p, "text.add")?);
     t.vertical = p.get("vertical").and_then(Value::as_bool).unwrap_or(false);
     t.para = new_type_para();
     new_type_alignment(s, p, "text.add", &mut t)?;
@@ -510,7 +510,7 @@ pub(crate) fn new_area_fit(s: &Session, p: &Value, c: &str) -> Result<kition_vec
 
 /// The character style new type gets: `fontSize`, `fontFamily`, `fontStyle` and `color` from `p`, else the
 /// defaults, filled with the current fill unless that is None or white (black then).
-pub(crate) fn new_type_style(s: &Session, p: &Value) -> CharStyle {
+pub(crate) fn new_type_style(s: &Session, p: &Value, c: &str) -> Result<CharStyle> {
     let mut style = CharStyle::default();
     if let Some(sz) = p.get("fontSize").and_then(Value::as_f64) {
         style.size = sz.clamp(0.1, 1296.0);
@@ -521,12 +521,12 @@ pub(crate) fn new_type_style(s: &Session, p: &Value) -> CharStyle {
     if let Some(f) = str_param(p, "fontStyle") {
         style.font_style = f.to_string();
     }
-    style.fill = match p.get("color").and_then(color_value) {
+    style.fill = match color_opt(p, "color", c)? {
         Some(c) => kition_vector_color::Paint::solid(c),
         None if !s.paint.fill.is_none() && s.paint.fill != kition_vector_color::Paint::solid(kition_vector_color::Color::WHITE) => {
             s.paint.fill.clone()
         }
         None => kition_vector_color::Paint::solid(kition_vector_color::Color::BLACK),
     };
-    style
+    Ok(style)
 }

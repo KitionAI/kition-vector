@@ -21,7 +21,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Artwork Colors",
             [],
             None,
-            "{} → {colors: [{key: colour identity (\"rgb 255 0 0\", \"cmyk 0 100 100 0\", \"gray 40\", \"lab 55 60 -40\"), hex, count, swatch?: the global swatch it is linked to}]} unique colours used by the selection (fills, strokes, gradient stops, text, mesh points and the tiles of pattern fills and strokes), most used first",
+            "{} → {colors: [{key: colour identity (\"rgb 255 0 0\", \"cmyk 0 100 100 0\", \"gray 40\", \"lab 55 60 -40\"; what recolor.apply's `from` takes), color: kdm.Color, count, swatch?: the global swatch it is linked to}]} unique colours used by the selection (fills, strokes, gradient stops, text, mesh points and the tiles of pattern fills and strokes), most used first",
             has_selection,
             colors
         ),
@@ -30,7 +30,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Recolor Artwork",
             ["Edit", "Edit Colors"],
             None,
-            "{map: rows [{from: [colour keys (recolor.colors) or \"#rrggbb\" (every colour shown as that hex)], to: colour (kdm.Color, \"#RRGGBB\" or a key) | null, exclude?: false (the row's colours are kept)}] | {\"key or #rrggbb\": colour, …} (one row per colour), method?: \"exact\" (default)|\"preserveTints\"|\"scaleTints\"|\"tintsShades\"|\"hueShift\" (how a row's colours take its new colour, relative to the row's darkest, average or most saturated colour), limitTo?: string (a swatch library id or name, or \"document\" for the document's swatches: new colours snap to its nearest colour), group?: string (a colour group, rewritten with groupColors), groupColors?: [colour] (default: the rows' new colours, in order, excluded rows left out), rename?: the group's new name, includeImages?: true, includePatterns?: true} recolour the selection (gradients, text, meshes, image pixels and pattern tiles included; each new colour keeps the model of the one it replaces) and the group, as one undo step → {changed}",
+            "{map: rows [{from: [colour keys (recolor.colors) or \"#rrggbb\" (every colour shown as that hex) or kdm.Color], to: kdm.Color (an object such as {rgb: \"#RRGGBB\"} or {cmyk: [c, m, y, k]}; a string is refused) | null, exclude?: false (the row's colours are kept)}] | {\"key or #rrggbb\": kdm.Color, …} (one row per colour), method?: \"exact\" (default)|\"preserveTints\"|\"scaleTints\"|\"tintsShades\"|\"hueShift\" (how a row's colours take its new colour, relative to the row's darkest, average or most saturated colour), limitTo?: string (a swatch library id or name, or \"document\" for the document's swatches: new colours snap to its nearest colour), group?: string (a colour group, rewritten with groupColors), groupColors?: [kdm.Color] (default: the rows' new colours, in order, excluded rows left out), rename?: the group's new name, includeImages?: true, includePatterns?: true} recolour the selection (gradients, text, meshes, image pixels and pattern tiles included; each new colour keeps the model of the one it replaces) and the group, as one undo step → {changed}",
             has_doc,
             apply
         ),
@@ -39,7 +39,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Reduce Colors",
             [],
             None,
-            "{colors?: n (rows; default: one per colour, with the tints of a global swatch in its row), method?: as recolor.apply (default scaleTints, which picks each row's colour), preserve?: {white?: true, black?: true, grays?: false} (left out of the rows), limitTo?: as recolor.apply (new colours snap to it)} group the selection's colours into rows of similar colours (k-means in Lab, weighted by use) → {map: [{from: [keys, the row's colour first], to: key}], preserved: [keys], method}",
+            "{colors?: n (rows; default: one per colour, with the tints of a global swatch in its row), method?: as recolor.apply (default scaleTints, which picks each row's colour), preserve?: {white?: true, black?: true, grays?: false} (left out of the rows), limitTo?: as recolor.apply (new colours snap to it)} group the selection's colours into rows of similar colours (k-means in Lab, weighted by use) → {map: [{from: [keys, the row's colour first], to: kdm.Color}], preserved: [keys], method}",
             has_selection,
             reduce
         ),
@@ -48,7 +48,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Randomize Colors",
             [],
             None,
-            "{map: rows as recolor.apply, order?: true (shuffle the new colours among the rows that aren't excluded), saturationBrightness?: false (random saturation and brightness, hue kept), seed?: 0} → {map: the rows with their new colours as keys}",
+            "{map: rows as recolor.apply, order?: true (shuffle the new colours among the rows that aren't excluded), saturationBrightness?: false (random saturation and brightness, hue kept), seed?: 0} → {map: the rows with their new colours (`to`: kdm.Color, left out when the row has none)}",
             always,
             randomize
         ),
@@ -113,7 +113,7 @@ fn colors(s: &mut Session, _: &Value) -> Result<Value> {
     let v: Vec<Value> = used_colors(&st.doc, &st.selection.objects)
         .iter()
         .map(|u| {
-            let mut v = json!({"key": key_str(&u.color), "hex": u.color.to_hex(), "count": u.count});
+            let mut v = json!({"key": key_str(&u.color), "color": u.color, "count": u.count});
             if let Some(w) = &u.swatch {
                 v["swatch"] = json!(w);
             }
@@ -174,7 +174,7 @@ fn reduce(s: &mut Session, p: &Value) -> Result<Value> {
                 from[..=i].rotate_right(1);
             }
             let to = palette.as_ref().map_or(key, |pl| pl.nearest(key));
-            json!({"from": from.iter().map(key_str).collect::<Vec<_>>(), "to": key_str(&to)})
+            json!({"from": from.iter().map(key_str).collect::<Vec<_>>(), "to": to})
         })
         .collect();
     Ok(json!({"map": map, "preserved": kept.iter().map(|u| key_str(&u.color)).collect::<Vec<_>>(), "method": method.id()}))
@@ -195,7 +195,7 @@ impl Match {
             }
             return Color::from_hex(s).map(|c| Match::Hex(c.to_hex()));
         }
-        color_value(v).map(|c| Match::Key(ColorKey::of(&c)))
+        color_of(v).ok().map(|c| Match::Key(ColorKey::of(&c)))
     }
     fn color(&self) -> Color {
         match self {
@@ -231,7 +231,7 @@ fn parse_rows(p: &Value, cmd: &str) -> Result<Vec<Row>> {
     let new = |v: Option<&Value>| -> Result<Option<Color>> {
         match v {
             None | Some(Value::Null) => Ok(None),
-            Some(v) => color_value(v).map(Some).ok_or_else(|| bad(cmd, format!("bad new colour {v}"))),
+            Some(v) => color_param(v, "to").map(Some).map_err(|e| bad(cmd, e)),
         }
     };
     let cur = |v: &Value| Match::of(v).ok_or_else(|| bad(cmd, format!("bad current colour {v}")));
@@ -302,13 +302,13 @@ fn apply(s: &mut Session, p: &Value) -> Result<Value> {
     let f = |c: Color| map.map(c);
     let scope = Scope { fill: true, stroke: true, ..Scope::of(p) };
     let label = if ids.is_empty() { "Edit Color Group" } else { "Recolor Artwork" };
-    let new: Vec<Color> = match p.get("groupColors").and_then(Value::as_array) {
-        Some(cs) => cs
+    let new: Vec<Color> = match p.get("groupColors").filter(|v| !v.is_null()) {
+        Some(Value::Array(cs)) => cs
             .iter()
-            .map(|v| {
-                color_value(v).map(|c| palette.as_ref().map_or(c, |pl| pl.nearest(c))).ok_or_else(|| bad(C, format!("bad colour {v} in groupColors")))
-            })
+            .enumerate()
+            .map(|(i, v)| color_param(v, &format!("groupColors[{i}]")).map(|c| palette.as_ref().map_or(c, |pl| pl.nearest(c))).map_err(|e| bad(C, e)))
             .collect::<Result<_>>()?,
+        Some(v) => return Err(bad(C, format!("`groupColors` is an array of kdm.Color objects, not {v}"))),
         None => rows.iter().filter_map(Row::new_color).collect(),
     };
     let rename = str_param(p, "rename");
@@ -339,7 +339,10 @@ fn randomize(_: &mut Session, p: &Value) -> Result<Value> {
         .iter()
         .map(|r| {
             let to = if r.new_color().is_some() { news.next() } else { r.to };
-            let mut row = json!({"from": r.from.iter().map(Match::to_json).collect::<Vec<_>>(), "to": to.as_ref().map(key_str)});
+            let mut row = json!({"from": r.from.iter().map(Match::to_json).collect::<Vec<_>>()});
+            if let Some(to) = to {
+                row["to"] = json!(to);
+            }
             if r.exclude {
                 row["exclude"] = json!(true);
             }

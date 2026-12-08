@@ -57,7 +57,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Convert Color",
             [],
             None,
-            "{color, to: \"rgb\"|\"cmyk\"|\"grayscale\"|\"lab\", intent?} → {color (the converted colour, a kdm.Color a command takes back), model, values, hex, lab: [L,a,b], outOfGamut, deltaE}",
+            "{color: kdm.Color ({rgb: \"#RRGGBB\"}, {cmyk: [c, m, y, k]}, …; a bare \"#RRGGBB\" string is refused), to: \"rgb\"|\"cmyk\"|\"grayscale\"|\"lab\", intent?} → {color (the converted colour, a kdm.Color a command takes back), model, values, lab: [L,a,b], outOfGamut, deltaE}",
             always,
             convert_color
         ),
@@ -66,7 +66,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Gamut Warning",
             [],
             None,
-            "{ids?, colors?: [color]} colours that can't be printed in the working CMYK (selection, or the whole document when nothing is selected) → {checked, outOfGamut: [{hex, deltaE, count}]}",
+            "{ids?, colors?: [kdm.Color] (a bare \"#RRGGBB\" string is refused)} colours that can't be printed in the working CMYK (selection, or the whole document when nothing is selected) → {checked, outOfGamut: [{color: kdm.Color, deltaE, count}]}",
             has_doc,
             gamut_check
         ),
@@ -342,7 +342,7 @@ fn values(c: &Color) -> Vec<f32> {
 
 fn convert_color(_: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "color.convert";
-    let col = p.get("color").and_then(color_value).ok_or_else(|| bad(C, "missing or invalid `color`"))?;
+    let col = color_req(p, "color", C)?;
     let c = cms::active();
     let intent = intent_param(p, C)?.unwrap_or(c.settings().intent);
     let lab = c.lab(&col);
@@ -359,7 +359,6 @@ fn convert_color(_: &mut Session, p: &Value) -> Result<Value> {
         "color": converted,
         "model": model,
         "values": vals,
-        "hex": col.to_hex(),
         "lab": [lab.l, lab.a, lab.b],
         "outOfGamut": de > cms::GAMUT_THRESHOLD,
         "deltaE": de,
@@ -367,9 +366,13 @@ fn convert_color(_: &mut Session, p: &Value) -> Result<Value> {
 }
 
 fn gamut_check(s: &mut Session, p: &Value) -> Result<Value> {
+    const C: &str = "color.gamutCheck";
     let mut cols: Vec<Color> = vec![];
-    if let Some(a) = p.get("colors").and_then(Value::as_array) {
-        cols.extend(a.iter().filter_map(color_value));
+    if let Some(v) = p.get("colors").filter(|v| !v.is_null()) {
+        let a = v.as_array().ok_or_else(|| bad(C, format!("`colors` is an array of kdm.Color objects, not {v}")))?;
+        for (i, c) in a.iter().enumerate() {
+            cols.push(color_param(c, &format!("colors[{i}]")).map_err(|e| bad(C, e))?);
+        }
     } else {
         let st = s.doc()?;
         let ids = targets(s, p)?;
@@ -393,16 +396,18 @@ fn gamut_check(s: &mut Session, p: &Value) -> Result<Value> {
         }
     }
     let c = cms::active();
-    let mut out: BTreeMap<String, (f32, usize)> = BTreeMap::new();
+    // One entry per colour (as it reads back), in the order of its sRGB `#RRGGBB`.
+    let mut out: BTreeMap<(String, String), (Color, f32, usize)> = BTreeMap::new();
     for col in &cols {
         let de = c.gamut_error(col);
         if de > cms::GAMUT_THRESHOLD {
-            out.entry(col.to_hex()).or_insert((de, 0)).1 += 1;
+            let key = (col.to_hex(), serde_json::to_string(col).unwrap_or_default());
+            out.entry(key).or_insert((*col, de, 0)).2 += 1;
         }
     }
     Ok(json!({
         "checked": cols.len(),
-        "outOfGamut": out.iter().map(|(h, (de, n))| json!({"hex": h, "deltaE": de, "count": n})).collect::<Vec<_>>(),
+        "outOfGamut": out.values().map(|(col, de, n)| json!({"color": col, "deltaE": de, "count": n})).collect::<Vec<_>>(),
     }))
 }
 

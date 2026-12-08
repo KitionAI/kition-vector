@@ -21,37 +21,37 @@ fn themes_save_list_edit_and_delete() {
     assert!(names(&mut s).is_empty());
     assert!(s.execute("colorTheme.delete", &json!({"name": "Theme 1"})).is_err(), "nothing to delete");
     // From colours, keeping each colour's model.
-    let r = run(&mut s, "colorTheme.save", json!({"colors": ["#ff0000", "cmyk 0 100 100 0", {"gray": 0.6}]}));
+    let r = run(&mut s, "colorTheme.save", json!({"colors": [{"rgb": "#ff0000"}, {"cmyk": [0, 1, 1, 0]}, {"gray": 0.6}]}));
     assert_eq!(r, json!({"name": "Theme 1", "count": 1}));
     let t = &run(&mut s, "colorTheme.list", json!({}))["themes"][0];
     assert_eq!(t["colors"], json!([{"rgb": "#FF0000"}, Color::cmyk(0.0, 1.0, 1.0, 0.0).to_kdm(), {"gray": 0.6}]));
     assert_eq!(t["colors"][1]["cmyk"].as_array().map(|c| c.iter().filter_map(Value::as_f64).collect::<Vec<_>>()), Some(vec![0.0, 1.0, 1.0, 0.0]));
     assert!(t.get("rule").is_none());
     // From a base colour and a harmony rule: its five colours, base first.
-    let r = run(&mut s, "colorTheme.save", json!({"color": "#3366cc", "rule": "triad", "name": " Sea "}));
+    let r = run(&mut s, "colorTheme.save", json!({"color": {"rgb": "#3366cc"}, "rule": "triad", "name": " Sea "}));
     assert_eq!(r["name"], "Sea");
     let t = &run(&mut s, "colorTheme.list", json!({}))["themes"][1];
     let want: Vec<_> = Harmony::Triad.theme(Color::from_hex("#3366cc").unwrap()).iter().map(Color::to_kdm).collect();
     assert_eq!(t["colors"], json!(want));
     assert_eq!(t["rule"], "triad");
     // Names stay unique (ignoring case); replace edits a theme in place, renaming it if asked.
-    assert!(s.execute("colorTheme.save", &json!({"colors": ["#000000"], "name": "sea"})).is_err());
-    run(&mut s, "colorTheme.save", json!({"colors": ["#111111", "#222222"], "replace": "Sea"}));
+    assert!(s.execute("colorTheme.save", &json!({"colors": [{"rgb": "#000000"}], "name": "sea"})).is_err());
+    run(&mut s, "colorTheme.save", json!({"colors": [{"rgb": "#111111"}, {"rgb": "#222222"}], "replace": "Sea"}));
     assert_eq!(names(&mut s), ["Theme 1", "Sea"]);
     assert_eq!(run(&mut s, "colorTheme.list", json!({}))["themes"][1]["colors"], json!([{"rgb": "#111111"}, {"rgb": "#222222"}]));
-    run(&mut s, "colorTheme.save", json!({"colors": ["#111111"], "replace": "Theme 1", "name": "Dark"}));
+    run(&mut s, "colorTheme.save", json!({"colors": [{"rgb": "#111111"}], "replace": "Theme 1", "name": "Dark"}));
     assert_eq!(names(&mut s), ["Dark", "Sea"]);
-    assert!(s.execute("colorTheme.save", &json!({"colors": ["#111111"], "replace": "Dark", "name": "Sea"})).is_err());
-    assert!(s.execute("colorTheme.save", &json!({"colors": ["#111111"], "replace": "Nope"})).is_err());
-    assert_eq!(run(&mut s, "colorTheme.save", json!({"colors": ["#123456"]}))["name"], "Theme 1", "the first free name");
+    assert!(s.execute("colorTheme.save", &json!({"colors": [{"rgb": "#111111"}], "replace": "Dark", "name": "Sea"})).is_err());
+    assert!(s.execute("colorTheme.save", &json!({"colors": [{"rgb": "#111111"}], "replace": "Nope"})).is_err());
+    assert_eq!(run(&mut s, "colorTheme.save", json!({"colors": [{"rgb": "#123456"}]}))["name"], "Theme 1", "the first free name");
     // Bad colours, counts and rules.
     for bad in [
         json!({"colors": []}),
-        json!({"colors": ["#000000", "#111111", "#222222", "#333333", "#444444", "#555555"]}),
+        json!({"colors": [{"rgb": "#000000"}, {"rgb": "#111111"}, {"rgb": "#222222"}, {"rgb": "#333333"}, {"rgb": "#444444"}, {"rgb": "#555555"}]}),
         json!({"colors": ["nope"]}),
-        json!({"color": "#ff0000"}),
-        json!({"color": "#ff0000", "rule": "square"}),
-        json!({"colors": ["#000000"], "name": "  "}),
+        json!({"color": {"rgb": "#ff0000"}}),
+        json!({"color": {"rgb": "#ff0000"}, "rule": "square"}),
+        json!({"colors": [{"rgb": "#000000"}], "name": "  "}),
         json!({}),
     ] {
         assert!(s.execute("colorTheme.save", &bad).is_err(), "{bad}");
@@ -64,7 +64,11 @@ fn themes_save_list_edit_and_delete() {
 #[test]
 fn themes_round_trip_with_the_preferences() {
     let mut s = Session::new();
-    run(&mut s, "colorTheme.save", json!({"colors": ["#ff8800", "cmyk 10 20 30 40", "lab 55 60 -40"], "rule": "analogous", "name": "Warm"}));
+    run(
+        &mut s,
+        "colorTheme.save",
+        json!({"colors": [{"rgb": "#ff8800"}, {"cmyk": [0.1, 0.2, 0.3, 0.4]}, {"lab": [55, 60, -40]}], "rule": "analogous", "name": "Warm"}),
+    );
     let saved = s.prefs.to_json();
     assert_eq!(saved["colorThemes"][0]["name"], "Warm");
     let back: Prefs = serde_json::from_value(saved).unwrap();
@@ -84,7 +88,7 @@ fn themes_round_trip_with_the_preferences() {
 #[test]
 fn add_to_swatches_makes_a_colour_group_in_one_step() {
     let mut s = Session::new();
-    run(&mut s, "colorTheme.save", json!({"color": "#cc3300", "rule": "splitComplementary", "name": "Tide"}));
+    run(&mut s, "colorTheme.save", json!({"color": {"rgb": "#cc3300"}, "rule": "splitComplementary", "name": "Tide"}));
     assert!(s.execute("colorTheme.addToSwatches", &json!({"name": "Tide"})).is_err(), "no document");
     run(&mut s, "file.new", json!({"width": 100, "height": 100}));
     let undo = s.doc().unwrap().history.undo.len();

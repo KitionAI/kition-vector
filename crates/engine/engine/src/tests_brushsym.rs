@@ -485,7 +485,7 @@ fn symbolism_adjustments() {
     assert!(bounds(&s, inst).width() > b.width() + 1.0);
     s.execute("symbol.adjust", &json!({"tool": "screen", "points": at, "intensity": 10})).unwrap();
     assert!(node(&s, inst).opacity < 1.0);
-    s.execute("symbol.adjust", &json!({"tool": "stain", "points": at, "color": "#ff0000", "intensity": 10})).unwrap();
+    s.execute("symbol.adjust", &json!({"tool": "stain", "points": at, "color": {"rgb": "#ff0000"}, "intensity": 10})).unwrap();
     let f = node(&s, inst).appearance.fill().cloned().unwrap();
     assert!(f.opacity > 0.0 && f.paint.color().unwrap().to_hex() == "#ff0000");
     s.execute("symbol.adjust", &json!({"tool": "shift", "points": [[c.x, c.y], [c.x + 20.0, c.y]], "intensity": 10})).unwrap();

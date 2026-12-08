@@ -100,8 +100,8 @@ fn compound_steps_stay_compound_paths() {
 #[test]
 fn text_moves_and_recolours_while_its_words_switch_halfway() {
     let mut s = session();
-    let a = id_of(&s.execute("text.add", &json!({"x": 0, "y": 100, "text": "Hi", "fontSize": 20, "color": "#000000"})).unwrap());
-    let b = id_of(&s.execute("text.add", &json!({"x": 200, "y": 100, "text": "Yo", "fontSize": 40, "color": "#ffffff"})).unwrap());
+    let a = id_of(&s.execute("text.add", &json!({"x": 0, "y": 100, "text": "Hi", "fontSize": 20, "color": {"rgb": "#000000"}})).unwrap());
+    let b = id_of(&s.execute("text.add", &json!({"x": 200, "y": 100, "text": "Yo", "fontSize": 40, "color": {"rgb": "#ffffff"}})).unwrap());
     let g = make(&mut s, &[a, b], 3);
     let st = steps(&s, g);
     let NodeKind::Text(t) = &st[2].kind else { panic!("a text step") };

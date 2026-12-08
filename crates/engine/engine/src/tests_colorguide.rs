@@ -22,7 +22,7 @@ fn names(v: &Value) -> Vec<String> {
 #[test]
 fn harmony_query_returns_the_group_and_its_grid() {
     let mut s = Session::new();
-    let r = s.execute("color.harmony", &json!({"color": "#ff0000", "rule": "triad", "steps": 2})).unwrap();
+    let r = s.execute("color.harmony", &json!({"color": {"rgb": "#ff0000"}, "rule": "triad", "steps": 2})).unwrap();
     assert_eq!(r["rule"], "triad");
     assert_eq!(hexes(&r["colors"]), ["#ff0000", "#00ff00", "#0000ff"], "the base comes first");
     let grid = r["grid"].as_array().unwrap();
@@ -37,17 +37,19 @@ fn harmony_query_returns_the_group_and_its_grid() {
     let lum = |h: &str| Color::from_hex(h).unwrap().to_rgb().iter().sum::<f32>();
     assert!(lum(&first[0]) < lum(&first[2]) && lum(&first[4]) > lum(&first[2]));
     // Other variations and amounts change the grid.
-    let r2 = s.execute("color.harmony", &json!({"color": "#ff0000", "rule": "splitComplementary", "variation": "vividMuted", "amount": 1})).unwrap();
+    let r2 = s
+        .execute("color.harmony", &json!({"color": {"rgb": "#ff0000"}, "rule": "splitComplementary", "variation": "vividMuted", "amount": 1}))
+        .unwrap();
     assert_eq!(r2["rule"], "splitComplementary");
     assert_eq!(r2["grid"][0].as_array().unwrap().len(), 9, "4 steps by default");
     // Every rule answers, base first.
     for h in kition_vector_color::harmony::Harmony::ALL {
-        let r = s.execute("color.harmony", &json!({"color": "#3366cc", "rule": h.id()})).unwrap();
+        let r = s.execute("color.harmony", &json!({"color": {"rgb": "#3366cc"}, "rule": h.id()})).unwrap();
         assert_eq!(r["colors"][0], json!({"rgb": "#3366CC"}), "{}", h.label());
     }
-    assert!(s.execute("color.harmony", &json!({"color": "#ff0000", "rule": "square"})).is_err());
+    assert!(s.execute("color.harmony", &json!({"color": {"rgb": "#ff0000"}, "rule": "square"})).is_err());
     assert!(s.execute("color.harmony", &json!({"rule": "triad"})).is_err());
-    assert!(s.execute("color.harmony", &json!({"color": "#ff0000", "rule": "triad", "variation": "loud"})).is_err());
+    assert!(s.execute("color.harmony", &json!({"color": {"rgb": "#ff0000"}, "rule": "triad", "variation": "loud"})).is_err());
 }
 
 #[test]

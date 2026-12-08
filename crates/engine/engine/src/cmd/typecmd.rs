@@ -69,7 +69,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Character",
             [],
             None,
-            "{ids?|id?, fontFamily?, fontStyle?, fontSize?: px, leading?: px|\"auto\", tracking?: 1/1000 em, align?: \"auto\" (the start of each paragraph's direction)|\"left\"|\"center\"|\"right\"|\"justify\" (the paragraph alignment), alignLast?: \"left\" (default)|\"center\"|\"right\"|\"justify\" (with align \"justify\": where the last line goes), fill?: colour, features?: [\"dlig\", \"-liga\", …] OpenType, start?: byte, end?: byte} (with a range: the character attributes style that range and align the paragraphs it touches; without: all the text)",
+            "{ids?|id?, fontFamily?, fontStyle?, fontSize?: px, leading?: px|\"auto\", tracking?: 1/1000 em, align?: \"auto\" (the start of each paragraph's direction)|\"left\"|\"center\"|\"right\"|\"justify\" (the paragraph alignment), alignLast?: \"left\" (default)|\"center\"|\"right\"|\"justify\" (with align \"justify\": where the last line goes), fill?: kdm.Color|\"none\" (a kdm.Color object such as {rgb: \"#RRGGBB\"}; a bare \"#RRGGBB\" string is refused), features?: [\"dlig\", \"-liga\", …] OpenType, start?: byte, end?: byte} (with a range: the character attributes style that range and align the paragraphs it touches; without: all the text)",
             has_doc,
             set_style
         ),
@@ -428,7 +428,7 @@ fn set_style(s: &mut Session, p: &Value) -> Result<Value> {
     let fill = match p.get("fill") {
         None | Some(Value::Null) => None,
         Some(Value::String(n)) if n.eq_ignore_ascii_case("none") => Some(kition_vector_color::Paint::None),
-        Some(v) => Some(kition_vector_color::Paint::solid(color_value(v).ok_or_else(|| bad(C, "bad fill colour"))?)),
+        Some(v) => Some(kition_vector_color::Paint::solid(color_param(v, "fill").map_err(|e| bad(C, e))?)),
     };
     let features = super::textedit::features_param(p, C)?;
     if font.is_none()

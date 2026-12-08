@@ -406,9 +406,8 @@ pub fn matrix_param(p: &Value, key: &str) -> Option<Affine> {
     }
     Some(Affine::new(c))
 }
-/// A colour a command is given: the shared `kdm.Color` a drawing stores and reads back
-/// (`{"rgb":"#RRGGBB"}`, `{"cmyk":[c, m, y, k]}`, `{"gray": level}`, `{"lab":[l, a, b]}`), its shorthand `"#RRGGBB"` (as every kit's commands
-/// take it), or a colour key as Recolor Artwork lists colours (`"cmyk 0 100 100 0"`).
+/// A colour a command is given or reads back: the shared `kdm.Color` object a drawing stores
+/// (`{"rgb":"#RRGGBB"}`, `{"cmyk":[c, m, y, k]}`, `{"gray": level}`, `{"lab":[l, a, b]}`).
 pub fn color_value(v: &Value) -> Option<Color> {
     color_of(v).ok()
 }
@@ -416,14 +415,11 @@ pub fn color_value(v: &Value) -> Option<Color> {
 /// [`color_value`], with why a value is refused.
 pub fn color_of(v: &Value) -> std::result::Result<Color, String> {
     match v {
-        Value::String(s) => hex_rgb(s)
-            .or_else(|| kition_vector_color::recolor::ColorKey::parse(s).map(|k| k.color()))
-            .ok_or_else(|| format!("`{s}` is not a #RRGGBB colour or a colour key")),
         Value::Object(_) => {
             let c: kition_vector_color::KdmColor = serde_json::from_value(v.clone()).map_err(|e| e.to_string())?;
             Color::from_kdm(&c)
         }
-        other => Err(format!("a colour is a kdm.Color such as {{\"rgb\":\"#FF0000\"}} or \"#RRGGBB\", not {other}")),
+        other => Err(format!("a colour is a kdm.Color object such as {{\"rgb\": \"#FF0000\"}} or {{\"cmyk\": [0, 1, 1, 0]}}, not {other}")),
     }
 }
 
@@ -440,14 +436,19 @@ pub(crate) fn color_param(v: &Value, key: &str) -> std::result::Result<Color, St
     }
 }
 
-/// The colour `#RRGGBB` names.
-fn hex_rgb(s: &str) -> Option<Color> {
-    let hex = s.strip_prefix('#')?;
-    if hex.len() != 6 || !hex.is_ascii() {
-        return None;
+/// The optional colour parameter `key` of `command` through [`color_param`]: absent or null is
+/// `None`, anything but a kdm.Color object is refused naming `key`.
+pub(crate) fn color_opt(p: &Value, key: &str, command: &str) -> Result<Option<Color>> {
+    match p.get(key).filter(|v| !v.is_null()) {
+        Some(v) => color_param(v, key).map(Some).map_err(|e| bad(command, e)),
+        None => Ok(None),
     }
-    let byte = |i: usize| hex.get(i..i + 2).and_then(|h| u8::from_str_radix(h, 16).ok());
-    Some(Color::rgb8(byte(0)?, byte(2)?, byte(4)?))
+}
+
+/// The required colour parameter `key` of `command` through [`color_param`].
+pub(crate) fn color_req(p: &Value, key: &str, command: &str) -> Result<Color> {
+    color_opt(p, key, command)?
+        .ok_or_else(|| bad(command, format!("missing `{key}`: a kdm.Color object such as {{\"rgb\": \"#FF0000\"}} or {{\"cmyk\": [0, 1, 1, 0]}}")))
 }
 
 /// Objects a command targets: explicit `ids` param or the selection.

@@ -81,7 +81,7 @@ fn mesh_colors(s: &Session, id: NodeId) -> Vec<Color> {
 fn mesh(s: &mut Session) -> NodeId {
     let a = rect(s, json!({"rgb": "#ff0000"}));
     s.execute("object.mesh.add", &json!({"rows": 1, "cols": 1})).unwrap();
-    s.execute("object.mesh.setPointColor", &json!({"id": a.0, "index": 0, "color": "#00ff00"})).unwrap();
+    s.execute("object.mesh.setPointColor", &json!({"id": a.0, "index": 0, "color": {"rgb": "#00ff00"}})).unwrap();
     s.execute("select.set", &json!({"ids": [a.0]})).unwrap();
     a
 }
@@ -169,7 +169,7 @@ fn invert_recolours_an_embedded_image() {
     let r = s.execute("edit.colors.invert", &json!({"includeImages": false})).unwrap();
     assert_eq!(r["changed"], 0);
     // Recolor maps exact pixel colours.
-    s.execute("recolor.apply", &json!({"map": {"#ff0000": "#000000"}})).unwrap();
+    s.execute("recolor.apply", &json!({"map": {"#ff0000": {"rgb": "#000000"}}})).unwrap();
     assert_eq!(pixels(&s, id)[..2], [[0, 0, 0, 255], [0, 255, 0, 255]]);
 }
 
@@ -204,7 +204,7 @@ fn recolor_writes_a_new_pattern_swatch() {
     let colors = s.execute("recolor.colors", &json!({})).unwrap();
     assert!(colors["colors"].as_array().unwrap().iter().any(|c| c["hex"] == "#ff0000"), "the tile's colours are listed: {colors}");
     let undo = s.doc().unwrap().history.undo.len();
-    s.execute("recolor.apply", &json!({"map": {"#ff0000": "#0000ff"}})).unwrap();
+    s.execute("recolor.apply", &json!({"map": {"#ff0000": {"rgb": "#0000ff"}}})).unwrap();
     assert_eq!(fill_pattern(&s, r), "Dots 2");
     assert_eq!(tile_fill(&s, "Dots 2"), "#0000ff");
     assert_eq!(tile_fill(&s, "Dots"), "#ff0000", "the original pattern is untouched");

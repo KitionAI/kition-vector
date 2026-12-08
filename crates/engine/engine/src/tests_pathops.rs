@@ -361,7 +361,7 @@ fn set_style_size_changes_bounds() {
     let mut s = session();
     let t = text(&mut s, "Hello", 12.0);
     let b0 = bounds(&s, t);
-    s.execute("text.setStyle", &json!({"fontSize": 24, "align": "center", "fill": "#ff0000", "leading": "auto"})).unwrap();
+    s.execute("text.setStyle", &json!({"fontSize": 24, "align": "center", "fill": {"rgb": "#ff0000"}, "leading": "auto"})).unwrap();
     let b1 = bounds(&s, t);
     assert!(b1.width() > b0.width() * 1.8, "{b0:?} → {b1:?}");
     let NodeKind::Text(tx) = node(&s, t).kind else { panic!() };

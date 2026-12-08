@@ -30,7 +30,7 @@ test('character attributes go to the selected characters, else the whole type, e
   // Characters selected in the type being edited: those only.
   assert.deepEqual(characterStep(editing(2, 5), true, { size: 36 }), { command: 'text.setRangeStyle', params: { id: 7, start: 2, end: 5, fontSize: 36 } })
   // A caret: all of its text.
-  assert.deepEqual(characterStep(editing(3, 3), true, { fill: '#ff0000' }), { command: 'text.setRangeStyle', params: { id: 7, fill: '#ff0000' } })
+  assert.deepEqual(characterStep(editing(3, 3), true, { fill: { rgb: '#ff0000' } }), { command: 'text.setRangeStyle', params: { id: 7, fill: { rgb: '#ff0000' } } })
   // Type objects selected: every one (text.setStyle's attributes, else text.setFormat's).
   assert.deepEqual(characterStep(NO_TYPING, true, { font: 'Lora' }), { command: 'text.setStyle', params: { fontFamily: 'Lora' } })
   assert.deepEqual(characterStep(NO_TYPING, true, { underline: true }), { command: 'text.setFormat', params: { underline: true } })
@@ -103,7 +103,7 @@ const typed = () => {
   const doc = sdk.VectorDocument.create('type.kvector', 600, 400)
   const execute = (command, params = {}) => JSON.parse(doc.execute(command, JSON.stringify(params)) || 'null')
   const inspect = () => JSON.parse(doc.inspect())
-  const id = execute('text.add', { x: 50, y: 100, text: 'Hello world', fontSize: 24, color: '#000000' }).id
+  const id = execute('text.add', { x: 50, y: 100, text: 'Hello world', fontSize: 24, color: { rgb: '#000000' } }).id
   doc.selectTool('type', 1)
   const [ox, oy] = inspect().origin
   for (const action of ['down', 'up']) doc.pointer(JSON.stringify({ action, x: 52 - ox, y: 95 - oy, mods: JSON.parse(NO_MODS), pressure: 1, zoom: 1 }))

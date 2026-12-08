@@ -411,7 +411,7 @@ fn a_mixed_scene_looks_the_same_flattened() {
         run(&mut s, "paint.setStroke", json!({"color": {"rgb": "#000000"}, "ids": [r]}));
         run(&mut s, "stroke.set", json!({"strokeWidth": 8, "ids": [r]}));
         run(&mut s, "transparency.set", json!({"ids": [r], "opacity": 0.6}));
-        let t = run(&mut s, "text.add", json!({"x": 40, "y": 170, "text": "Hi", "fontSize": 48, "color": "#e01010"}))["id"].clone();
+        let t = run(&mut s, "text.add", json!({"x": 40, "y": 170, "text": "Hi", "fontSize": 48, "color": {"rgb": "#e01010"}}))["id"].clone();
         run(&mut s, "transparency.set", json!({"ids": [t], "opacity": 0.7, "blend": "multiply"}));
         let e = run(&mut s, "shape.ellipse", json!({"x": 120, "y": 40, "width": 60, "height": 60}))["id"].clone();
         run(&mut s, "paint.setFill", json!({"color": {"rgb": "#20a040"}, "ids": [e]}));

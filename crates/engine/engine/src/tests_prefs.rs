@@ -645,7 +645,7 @@ world", "fontSize": 20}),
         )
         .unwrap();
     let src = NodeId(created["id"].as_u64().unwrap());
-    s.execute("text.setStyle", &json!({"fill": "#00ff00"})).unwrap();
+    s.execute("text.setStyle", &json!({"fill": {"rgb": "#00ff00"}})).unwrap();
     let NodeKind::Text(t) = &s.doc().unwrap().doc.node(src).unwrap().kind else { panic!("not type") };
     let [(a, _), (b, _)] = t.cached_baselines[..] else { panic!("two baselines: {:?}", t.cached_baselines) };
     let (first, second) = (t.xf * a, t.xf * b);

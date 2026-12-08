@@ -769,7 +769,7 @@
   }
  },
  "color.convert": {
-  "description": "Converts a colour to RGB, CMYK, grey or Lab through the working spaces and answers its values, hex and whether it is out of gamut.",
+  "description": "Converts a colour to RGB, CMYK, grey or Lab through the working spaces and answers its values and whether it is out of gamut.",
   "output": {
    "additionalProperties": true,
    "properties": {
@@ -777,9 +777,6 @@
      "type": "json"
     },
     "deltaE": {
-     "type": "json"
-    },
-    "hex": {
      "type": "json"
     },
     "lab": {
@@ -821,14 +818,15 @@
      "items": {
       "additionalProperties": true,
       "properties": {
+       "color": {
+        "additionalProperties": true,
+        "type": "object"
+       },
        "count": {
         "type": "number"
        },
        "deltaE": {
         "type": "number"
-       },
-       "hex": {
-        "type": "string"
        }
       },
       "type": "object"
@@ -921,7 +919,8 @@
   "params": {
    "colors": {
     "items": {
-     "type": "string"
+     "additionalProperties": true,
+     "type": "object"
     },
     "type": "array"
    },
@@ -2289,15 +2288,8 @@
      },
      {
       "items": {
-       "oneOf": [
-        {
-         "type": "string"
-        },
-        {
-         "additionalProperties": true,
-         "type": "object"
-        }
-       ]
+       "additionalProperties": true,
+       "type": "object"
       },
       "type": "array"
      }
@@ -5935,7 +5927,8 @@
   "description": "Converts the selected art into a vector halftone of dots, lines or shapes at a frequency and angle, mono or CMYK.",
   "params": {
    "color": {
-    "type": "string"
+    "additionalProperties": true,
+    "type": "object"
    },
    "frequency": {
     "type": "number"
@@ -6906,15 +6899,8 @@
     "type": "number"
    },
    "leftColor": {
-    "oneOf": [
-     {
-      "type": "string"
-     },
-     {
-      "additionalProperties": true,
-      "type": "object"
-     }
-    ]
+    "additionalProperties": true,
+    "type": "object"
    },
    "name": {
     "type": "string"
@@ -6923,15 +6909,8 @@
     "type": "number"
    },
    "rightColor": {
-    "oneOf": [
-     {
-      "type": "string"
-     },
-     {
-      "additionalProperties": true,
-      "type": "object"
-     }
-    ]
+    "additionalProperties": true,
+    "type": "object"
    },
    "thirdVp": {
     "items": {
@@ -9069,7 +9048,7 @@
   }
  },
  "recolor.colors": {
-  "description": "Answers the unique colours the selection uses (fills, strokes, gradient stops, text, meshes, pattern tiles) with their keys, hex values and use counts, most used first; feed the keys to recolor.apply.",
+  "description": "Answers the unique colours the selection uses (fills, strokes, gradient stops, text, meshes, pattern tiles) with their keys, colours (kdm.Color) and use counts, most used first; feed the keys to recolor.apply.",
   "output": {
    "additionalProperties": true,
    "properties": {
@@ -9077,11 +9056,12 @@
      "items": {
       "additionalProperties": true,
       "properties": {
+       "color": {
+        "additionalProperties": true,
+        "type": "object"
+       },
        "count": {
         "type": "number"
-       },
-       "hex": {
-        "type": "string"
        },
        "key": {
         "type": "string"

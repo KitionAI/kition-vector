@@ -247,7 +247,7 @@ fn slices_give_one_image_each_and_a_page() {
     run(
         &mut s,
         "object.slice.options",
-        json!({"kind": "noImage", "text": "<b>Hi</b>", "background": {"kind": "color", "color": "#ffffff"}, "align": "center"}),
+        json!({"kind": "noImage", "text": "<b>Hi</b>", "background": {"kind": "color", "color": {"rgb": "#ffffff"}}, "align": "center"}),
     );
     let f = files(&run(&mut s, "file.exportForWeb", json!({"output": "html"})));
     assert_eq!(f.len(), n);

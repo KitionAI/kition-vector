@@ -143,7 +143,7 @@ fn recolor_maps_fills_strokes_gradients() {
     let c = s.execute("recolor.colors", &json!({})).unwrap();
     let hexes: Vec<&str> = c["colors"].as_array().unwrap().iter().map(|v| v["hex"].as_str().unwrap()).collect();
     assert!(hexes.contains(&"#ff0000") && hexes.contains(&"#0000ff") && hexes.contains(&"#000000"));
-    s.execute("recolor.apply", &json!({"map": {"#FF0000": "#00ff00"}})).unwrap();
+    s.execute("recolor.apply", &json!({"map": {"#FF0000": {"rgb": "#00ff00"}}})).unwrap();
     let n = s.doc().unwrap().doc.node(NodeId(a)).unwrap().clone();
     match n.appearance.fill_paint() {
         kition_vector_color::Paint::Gradient(g) => assert_eq!(g.gradient.stops[0].color.to_hex(), "#00ff00"),

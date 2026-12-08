@@ -127,7 +127,7 @@ const EXTRA: &[(&str, &[(&str, Kind)])] = &[
     ("layer.reverse", &[("id", Kind::IndexOrName)]),
     ("layer.showAll", &[("on", Kind::Boolean)]),
     ("layer.template", &[("id", Kind::IndexOrName)]),
-    ("library.add", &[("color", Kind::String), ("item", Kind::String), ("id", Kind::IndexOrName), ("scope", Kind::String)]),
+    ("library.add", &[("color", Kind::Object), ("item", Kind::String), ("id", Kind::IndexOrName), ("scope", Kind::String)]),
     ("library.export", &[("dataBase64", Kind::String)]),
     ("library.get", &[("ids", Kind::Array), ("id", Kind::IndexOrName)]),
     ("linkedFile.list", &[("on", Kind::Boolean)]),

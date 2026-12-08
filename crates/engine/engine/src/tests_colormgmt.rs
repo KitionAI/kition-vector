@@ -122,10 +122,10 @@ fn gamut_check_flags_unprintable_colours() {
     rect(&mut s, 20.0, 0.0, 10.0, 10.0, json!({"rgb": "#cc9980"}));
     s.execute("select.set", &json!({"ids": []})).unwrap();
     let r = s.execute("color.gamutCheck", &json!({})).unwrap();
-    let hexes: Vec<&str> = r["outOfGamut"].as_array().unwrap().iter().map(|v| v["hex"].as_str().unwrap()).collect();
-    assert!(hexes.contains(&"#0000ff"), "{r}");
-    assert!(!hexes.contains(&"#cc9980"), "{r}");
-    let r = s.execute("color.gamutCheck", &json!({"colors": ["#00ff00", {"cmyk": [1, 0, 0, 0]}]})).unwrap();
+    let hexes: Vec<&str> = r["outOfGamut"].as_array().unwrap().iter().map(|v| v["color"]["rgb"].as_str().unwrap()).collect();
+    assert!(hexes.contains(&"#0000FF"), "{r}");
+    assert!(!hexes.contains(&"#CC9980"), "{r}");
+    let r = s.execute("color.gamutCheck", &json!({"colors": [{"rgb": "#00ff00"}, {"cmyk": [1, 0, 0, 0]}]})).unwrap();
     assert_eq!(r["checked"], 2);
     assert_eq!(r["outOfGamut"].as_array().unwrap().len(), 1);
 }
@@ -134,20 +134,21 @@ fn gamut_check_flags_unprintable_colours() {
 fn convert_query_and_intents() {
     let _g = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
     let mut s = session();
-    let q = |s: &mut Session, intent: &str| s.execute("color.convert", &json!({"color": "#0000ff", "to": "cmyk", "intent": intent})).unwrap();
+    let q =
+        |s: &mut Session, intent: &str| s.execute("color.convert", &json!({"color": {"rgb": "#0000ff"}, "to": "cmyk", "intent": intent})).unwrap();
     let p = q(&mut s, "perceptual");
     let r = q(&mut s, "relative");
     assert_ne!(p["values"], r["values"], "intents differ");
     assert_eq!(r["outOfGamut"], true);
-    let lab = s.execute("color.convert", &json!({"color": "#ff0000", "to": "lab"})).unwrap();
+    let lab = s.execute("color.convert", &json!({"color": {"rgb": "#ff0000"}, "to": "lab"})).unwrap();
     let l = lab["values"][0].as_f64().unwrap();
     assert!((l - 54.3).abs() < 1.0, "sRGB red L* (D50) ≈ 54.3: {lab}");
-    let g = s.execute("color.convert", &json!({"color": "#808080", "to": "grayscale"})).unwrap();
+    let g = s.execute("color.convert", &json!({"color": {"rgb": "#808080"}, "to": "grayscale"})).unwrap();
     assert!((g["values"][0].as_f64().unwrap() - 0.5).abs() < 0.02, "{g}");
     assert_eq!(g["model"], "grayscale", "{g}");
-    assert!(s.execute("color.convert", &json!({"color": "#808080", "to": "gray"})).is_err(), "one spelling: grayscale");
-    assert!(s.execute("color.convert", &json!({"color": "#808080", "to": "hsv"})).is_err());
-    assert!(s.execute("color.convert", &json!({"color": "#808080", "intent": "vivid"})).is_err());
+    assert!(s.execute("color.convert", &json!({"color": {"rgb": "#808080"}, "to": "gray"})).is_err(), "one spelling: grayscale");
+    assert!(s.execute("color.convert", &json!({"color": {"rgb": "#808080"}, "to": "hsv"})).is_err());
+    assert!(s.execute("color.convert", &json!({"color": {"rgb": "#808080"}, "intent": "vivid"})).is_err());
 }
 
 #[test]

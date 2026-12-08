@@ -2,6 +2,7 @@
 //! randomize; Edit Color Group.
 
 use kition_vector_color::Color;
+use kition_vector_color::recolor::ColorKey;
 use serde_json::{Value, json};
 
 use super::*;
@@ -99,13 +100,13 @@ fn scale_and_preserve_tints_keep_tint_ratios() {
     let row = &r["map"][0];
     assert_eq!(keys(&row["from"]), ["cmyk 0 100 100 0", "cmyk 0 40 40 0"], "the darkest colour leads the row");
     for method in ["scaleTints", "preserveTints"] {
-        run(&mut s, "recolor.apply", json!({"map": [{"from": row["from"], "to": "cmyk 100 50 0 0"}], "method": method}));
+        run(&mut s, "recolor.apply", json!({"map": [{"from": row["from"], "to": {"cmyk": [1, 0.5, 0, 0]}}], "method": method}));
         assert!(close(fill(&s, full), Color::cmyk(1.0, 0.5, 0.0, 0.0)), "{method}");
         assert!(close(fill(&s, tint), Color::cmyk(0.4, 0.2, 0.0, 0.0)), "{method}: {:?}", fill(&s, tint));
         run(&mut s, "edit.undo", json!({}));
     }
     // Exact makes both the new colour.
-    run(&mut s, "recolor.apply", json!({"map": [{"from": row["from"], "to": "cmyk 100 50 0 0"}]}));
+    run(&mut s, "recolor.apply", json!({"map": [{"from": row["from"], "to": {"cmyk": [1, 0.5, 0, 0]}}]}));
     assert!(close(fill(&s, tint), Color::cmyk(1.0, 0.5, 0.0, 0.0)));
 }
 
@@ -121,14 +122,14 @@ fn cmyk_colours_keep_their_identity_and_model() {
         run(&mut s, "recolor.colors", json!({}))["colors"].as_array().unwrap().iter().map(|c| c["key"].as_str().unwrap().to_string()).collect();
     assert_eq!(listed.len(), 2, "{listed:?}");
     assert!(listed.contains(&"cmyk 0 100 100 0".to_string()));
-    run(&mut s, "recolor.apply", json!({"map": {"cmyk 0 100 100 0": "cmyk 100 0 0 0"}}));
+    run(&mut s, "recolor.apply", json!({"map": {"cmyk 0 100 100 0": {"cmyk": [1, 0, 0, 0]}}}));
     assert_eq!(fill(&s, cmyk), Color::cmyk(1.0, 0.0, 0.0, 0.0), "exact CMYK values survive");
     assert!(matches!(fill(&s, rgb), Color::Rgb { .. }) && fill(&s, rgb).to_hex() == shown, "the RGB lookalike is untouched");
     // A new colour given in RGB still lands in CMYK.
-    run(&mut s, "recolor.apply", json!({"map": {"cmyk 100 0 0 0": "#00ff00"}, "method": "scaleTints"}));
+    run(&mut s, "recolor.apply", json!({"map": {"cmyk 100 0 0 0": {"rgb": "#00ff00"}}, "method": "scaleTints"}));
     assert!(matches!(fill(&s, cmyk), Color::Cmyk { .. }));
     // Hex keys still match every colour shown as that hex.
-    run(&mut s, "recolor.apply", json!({"map": {shown.as_str(): "#0000ff"}}));
+    run(&mut s, "recolor.apply", json!({"map": {shown.as_str(): {"rgb": "#0000ff"}}}));
     assert_eq!(fill(&s, rgb).to_hex(), "#0000ff");
 }
 
@@ -141,7 +142,7 @@ fn lab_colours_keep_their_identity_and_model() {
     let r = run(&mut s, "recolor.reduce", json!({}));
     let rows: Vec<Vec<String>> = r["map"].as_array().unwrap().iter().map(|row| keys(&row["from"])).collect();
     assert!(rows.contains(&vec!["lab 55 60 40".to_string()]) && rows.len() == 2, "{rows:?}");
-    run(&mut s, "recolor.apply", json!({"map": {"lab 55 60 40": "#00ff00"}, "method": "scaleTints"}));
+    run(&mut s, "recolor.apply", json!({"map": {"lab 55 60 40": {"rgb": "#00ff00"}}, "method": "scaleTints"}));
     assert!(matches!(fill(&s, lab), Color::Lab { .. }), "the Lab colour stays Lab");
     assert_eq!(fill(&s, lab).to_hex(), "#00ff00");
     assert!(matches!(fill(&s, rgb), Color::Rgb { .. }) && fill(&s, rgb).to_hex() != "#00ff00", "its RGB lookalike is untouched");
@@ -166,9 +167,9 @@ fn tints_of_a_global_swatch_share_its_row() {
     let map = r["map"].as_array().unwrap();
     assert_eq!(map.len(), 2, "the swatch and its tint in one row, the blue in another");
     let brand_row = map.iter().find(|row| row["from"].as_array().unwrap().len() == 2).unwrap();
-    assert_eq!(brand_row["to"], "cmyk 0 80 90 0", "the swatch's colour leads its row");
+    assert_eq!(ColorKey::of(&color_value(&brand_row["to"]).unwrap()).to_string(), "cmyk 0 80 90 0", "the swatch's colour leads its row: {brand_row}");
     let blue_row = map.iter().find(|row| row["from"][0] == "rgb 0 0 255").unwrap();
-    let rows = json!([{"from": brand_row["from"], "to": "cmyk 100 0 0 0"}, {"from": blue_row["from"], "to": null}]);
+    let rows = json!([{"from": brand_row["from"], "to": {"cmyk": [1, 0, 0, 0]}}, {"from": blue_row["from"], "to": null}]);
     run(&mut s, "recolor.apply", json!({"map": rows, "method": "scaleTints"}));
     assert!(close(fill(&s, tint), Color::cmyk(0.5, 0.0, 0.0, 0.0)), "{:?}", fill(&s, tint));
     assert_eq!(fill(&s, other).to_hex(), "#0000ff", "a row without a new colour is left alone");
@@ -186,8 +187,13 @@ fn limit_to_library_snaps_new_colours() {
         c.to_rgb().iter().all(|v| ((v * 5.0).round() - v * 5.0).abs() < 1e-3)
     };
     assert!(r["map"].as_array().unwrap().iter().all(|row| web(&row["to"])), "{r}");
-    run(&mut s, "recolor.apply", json!({"map": {"#f01020": "#f01020"}, "limitTo": "Web Safe 216"}));
-    let hexes: Vec<Value> = run(&mut s, "recolor.colors", json!({}))["colors"].as_array().unwrap().iter().map(|c| c["hex"].clone()).collect();
+    run(&mut s, "recolor.apply", json!({"map": {"#f01020": {"rgb": "#f01020"}}, "limitTo": "Web Safe 216"}));
+    let hexes: Vec<Value> = run(&mut s, "recolor.colors", json!({}))["colors"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| json!(color_value(&c["color"]).unwrap().to_hex()))
+        .collect();
     assert!(hexes.contains(&json!("#ff0033")) && !hexes.contains(&json!("#f01020")), "{hexes:?}");
     assert!(s.execute("recolor.reduce", &json!({"limitTo": "nope"})).is_err());
 }
@@ -197,7 +203,7 @@ fn methods_and_bad_params() {
     let mut s = session();
     rect(&mut s, json!({"rgb": "#ff0000"}));
     select_all(&mut s);
-    assert!(s.execute("recolor.apply", &json!({"map": {"#ff0000": "#00ff00"}, "method": "nope"})).is_err());
+    assert!(s.execute("recolor.apply", &json!({"map": {"#ff0000": {"rgb": "#00ff00"}}, "method": "nope"})).is_err());
     assert!(s.execute("recolor.apply", &json!({"map": {"#ff0000": "nonsense"}})).is_err());
     assert!(s.execute("recolor.apply", &json!({})).is_err());
     run(&mut s, "edit.deselectAll", json!({}));
@@ -208,16 +214,16 @@ fn methods_and_bad_params() {
 fn randomize_shuffles_new_colours_and_skips_excluded_rows() {
     let mut s = session();
     let map = json!([
-        {"from": ["rgb 255 0 0"], "to": "rgb 255 0 0"},
-        {"from": ["rgb 0 255 0"], "to": "rgb 0 255 0"},
-        {"from": ["rgb 0 0 255"], "to": "rgb 0 0 255", "exclude": true},
-        {"from": ["rgb 255 255 0"], "to": "rgb 255 255 0"},
+        {"from": ["rgb 255 0 0"], "to": {"rgb": "#FF0000"}},
+        {"from": ["rgb 0 255 0"], "to": {"rgb": "#00FF00"}},
+        {"from": ["rgb 0 0 255"], "to": {"rgb": "#0000FF"}, "exclude": true},
+        {"from": ["rgb 255 255 0"], "to": {"rgb": "#FFFF00"}},
     ]);
     let a = run(&mut s, "recolor.randomize", json!({"map": map, "seed": 4}));
     let b = run(&mut s, "recolor.randomize", json!({"map": map, "seed": 4}));
     assert_eq!(a, b, "deterministic");
     assert_eq!(a["map"][2], map[2], "an excluded row keeps its colour");
-    let mut tos: Vec<String> = [0, 1, 3].iter().map(|i| a["map"][*i]["to"].as_str().unwrap().to_string()).collect();
+    let mut tos: Vec<String> = [0, 1, 3].iter().map(|i| ColorKey::of(&color_value(&a["map"][*i]["to"]).unwrap()).to_string()).collect();
     tos.sort();
     assert_eq!(tos, ["rgb 0 255 0", "rgb 255 0 0", "rgb 255 255 0"], "a permutation");
     let sb = run(&mut s, "recolor.randomize", json!({"map": map, "order": false, "saturationBrightness": true}));
@@ -271,17 +277,17 @@ fn edit_group_relinks_art_and_apply_rewrites_the_group_with_the_art() {
     let plain = rect(&mut s, json!({"rgb": "#0000ff"}));
     run(&mut s, "select.set", json!({"ids": [plain.0]}));
     let undo = s.doc().unwrap().history.undo.len();
-    run(&mut s, "recolor.apply", json!({"map": [{"from": ["#0000ff"], "to": "#ffff00"}], "group": "Theme"}));
+    run(&mut s, "recolor.apply", json!({"map": [{"from": ["#0000ff"], "to": {"rgb": "#ffff00"}}], "group": "Theme"}));
     assert_eq!(s.doc().unwrap().history.undo.len(), undo + 1);
     assert_eq!(fill(&s, plain).to_hex(), "#ffff00");
     assert_eq!(s.doc().unwrap().doc.swatch(&name).unwrap().paint.color().unwrap().to_hex(), "#ffff00");
     // Without a selection, only the group.
     run(&mut s, "edit.deselectAll", json!({}));
-    run(&mut s, "recolor.apply", json!({"map": [{"from": ["#ffff00"], "to": "#ff00ff"}], "group": "Theme"}));
+    run(&mut s, "recolor.apply", json!({"map": [{"from": ["#ffff00"], "to": {"rgb": "#ff00ff"}}], "group": "Theme"}));
     assert_eq!(s.doc().unwrap().doc.swatch(&name).unwrap().paint.color().unwrap().to_hex(), "#ff00ff");
     assert_eq!(s.doc().unwrap().history.undo.last().unwrap().label, "Edit Color Group");
     // Explicit group colours.
-    run(&mut s, "recolor.apply", json!({"map": [], "group": "Theme", "groupColors": ["#010203", "cmyk 0 0 0 20"]}));
+    run(&mut s, "recolor.apply", json!({"map": [], "group": "Theme", "groupColors": [{"rgb": "#010203"}, {"cmyk": [0, 0, 0, 0.2]}]}));
     let g = s.doc().unwrap().doc.swatch_groups.iter().find(|g| g.name == "Theme").unwrap().clone();
     assert_eq!(g.swatches.iter().map(|w| w.paint.color().unwrap()).collect::<Vec<_>>(), [Color::rgb8(1, 2, 3), Color::cmyk(0.0, 0.0, 0.0, 0.2)]);
 }

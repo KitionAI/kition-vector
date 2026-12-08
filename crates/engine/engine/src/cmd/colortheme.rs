@@ -38,7 +38,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Save Theme",
             ["Window", "Color Themes"],
             None,
-            "{colors: [1–5 colours] | color + rule (a harmony rule id, see color.harmony: its 5-colour theme from that base colour, base first), rule?: the rule it was made with, name?: (default \"Theme N\"), replace?: a saved theme's name (overwrite that theme in place, e.g. after editing it; it may be renamed)} save a colour theme to the local theme library (the preferences) → {name, count: themes saved}",
+            "{colors: [1–5 kdm.Color] (objects such as {rgb: \"#RRGGBB\"}; a bare \"#RRGGBB\" string is refused) | color: kdm.Color + rule (a harmony rule id, see color.harmony: its 5-colour theme from that base colour, base first), rule?: the rule it was made with, name?: (default \"Theme N\"), replace?: a saved theme's name (overwrite that theme in place, e.g. after editing it; it may be renamed)} save a colour theme to the local theme library (the preferences) → {name, count: themes saved}",
             always,
             save
         ),
@@ -101,10 +101,10 @@ fn save(s: &mut Session, p: &Value) -> Result<Value> {
     };
     let colors: Vec<Color> = match (p.get("colors"), p.get("color")) {
         (Some(Value::Array(cs)), _) => {
-            cs.iter().map(|c| color_value(c).ok_or_else(|| bad(C, format!("invalid colour {c}")))).collect::<Result<_>>()?
+            cs.iter().enumerate().map(|(i, c)| color_param(c, &format!("colors[{i}]")).map_err(|e| bad(C, e))).collect::<Result<_>>()?
         }
         (None, Some(c)) => {
-            let base = color_value(c).ok_or_else(|| bad(C, "invalid `color`"))?;
+            let base = color_param(c, "color").map_err(|e| bad(C, e))?;
             rule.ok_or_else(|| bad(C, "`color` needs a `rule` to make the theme from"))?.theme(base)
         }
         _ => return Err(bad(C, "give `colors`, or `color` and `rule`")),

@@ -198,9 +198,12 @@ fn grid_colors(v: &Value) -> Result<GridColors> {
             .map(GridColors::Preset)
             .ok_or_else(|| bad(C, format!("unknown grid colours `{name}` (one of {})", GridColorPreset::ALL.map(GridColorPreset::id).join(", "))));
     }
-    match v.as_array().map(|a| a.iter().map(color_value).collect::<Option<Vec<_>>>()) {
-        Some(Some(c)) if c.len() == 2 => Ok(GridColors::Custom([c[0], c[1]])),
-        _ => Err(bad(C, "gridColors must be a preset word or two colours")),
+    match v.as_array().filter(|a| a.len() == 2) {
+        Some(a) => {
+            let c = |i: usize| color_param(&a[i], &format!("gridColors[{i}]")).map_err(|e| bad(C, e));
+            Ok(GridColors::Custom([c(0)?, c(1)?]))
+        }
+        None => Err(bad(C, "gridColors must be a preset word or two kdm.Color objects")),
     }
 }
 

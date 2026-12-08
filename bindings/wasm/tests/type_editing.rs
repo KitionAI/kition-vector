@@ -148,7 +148,8 @@ fn an_input_methods_marked_text_shows_in_place_and_its_commit_lands_once() {
 #[test]
 fn a_colour_given_to_selected_characters_colours_only_them() {
     let mut doc = VectorDocument::create("type.kvector", 600, 400).unwrap();
-    let id = run(&mut doc, "text.add", json!({ "x": 50, "y": 100, "text": "Hello world", "fontSize": 24, "color": "#000000" }))["id"].clone();
+    let id =
+        run(&mut doc, "text.add", json!({ "x": 50, "y": 100, "text": "Hello world", "fontSize": 24, "color": {"rgb": "#000000"} }))["id"].clone();
     doc.select_tool("type", 1.0).unwrap();
     press(&mut doc, PointerAction::Down, 52.0, 95.0);
     press(&mut doc, PointerAction::Up, 52.0, 95.0);

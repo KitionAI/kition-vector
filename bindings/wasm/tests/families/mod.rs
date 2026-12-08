@@ -105,7 +105,7 @@ pub fn writes(doc: &mut VectorDocument) -> Vec<Write> {
         ("guide.add", json!({"vertical":true,"pos":123.456}), None),
         ("livePaint.make", json!({"ids":[a, c]}), None),
         ("dataset.new", json!({"name":"Saved data"}), None),
-        ("recolor.apply", json!({"map":{"#000000":"#ff00ff"}}), sel(&[&a])),
+        ("recolor.apply", json!({"map":{"#000000":{"rgb":"#ff00ff"}}}), sel(&[&a])),
         ("file.setup", json!({"bleed":4.25}), None),
         ("shape.polygon", json!({"cx":500,"cy":300,"radius":20,"sides":7}), None),
         ("perspective.grid.set", json!({"cell":37.5,"horizon":211.25}), None),

@@ -1159,7 +1159,7 @@ const ROWS: &[Row] = &[
     r("object.mesh.movePoint", r#"{"id":"$E","index":0,"x":10,"y":10}"#, &[], "", &[("$E", "data.kind", false)]),
     // object.mesh.setPointColor: mesh by id; a point's colour/opacity.
     // UNSURE: no mesh in the fixture: error. Holds = the kind check.
-    r("object.mesh.setPointColor", r##"{"id":"$E","index":0,"color":"#ff0000"}"##, &[], "", &[("$E", "data.kind", false)]),
+    r("object.mesh.setPointColor", r##"{"id":"$E","index":0,"color":{"rgb": "#ff0000"}}"##, &[], "", &[("$E", "data.kind", false)]),
     // object.move: selected roots translated by dx,dy (containers with their children); prefs Scale Strokes/Corners and Transform Patterns; copy duplicates each above itself first.
     r("object.move", r#"{"dx":10,"dy":0}"#, &["$R"], "mode,selection", &[("$R", "data,appearance", false)]),
     r(
@@ -2164,17 +2164,17 @@ const ROWS: &[Row] = &[
     r("edit.duplicate", r#"{"dx":10,"dy":0}"#, &["$R"], "selection", &[("$R", "*", true)]),
     r("edit.duplicate", r#"{}"#, &["$G"], "selection", &[("$G", "*", true), ("children:$G", "-", false), ("$C1", "*", false), ("$C2", "*", false)]),
     // recolor.apply: selection.objects as they are; every colour of their subtrees mapped; limitTo "document" reads the document's swatches.
-    r("recolor.apply", r##"{"map":{"#ff0000":"#00ff00"}}"##, &["$R"], "selection", &[("$R", "appearance", false)]),
+    r("recolor.apply", r##"{"map":{"#ff0000":{"rgb":"#00ff00"}}}"##, &["$R"], "selection", &[("$R", "appearance", false)]),
     r(
         "recolor.apply",
-        r##"{"map":{"#ff0000":"#00ff00"}}"##,
+        r##"{"map":{"#ff0000":{"rgb":"#00ff00"}}}"##,
         &["$G"],
         "selection",
         &[("$G", "appearance", false), ("children:$G", "-", false), ("$C1", "appearance", false), ("$C2", "appearance", false)],
     ),
     r(
         "recolor.apply",
-        r##"{"map":{"#ff0000":"#00ff00"},"limitTo":"document"}"##,
+        r##"{"map":{"#ff0000":{"rgb":"#00ff00"}},"limitTo":"document"}"##,
         &["$R"],
         "selection",
         &[("$R", "appearance", false), ("drawing", "~swatches", false)],
@@ -4877,7 +4877,7 @@ const ROWS: &[Row] = &[
     // library.add: graphic = ids/selection roots copied whole with their resources (swatches, styles…); fillColor = `color`, else the first of ids/raw selection with a fill, else the session fill; charStyle = first selected text's attributes; into `library` else current (else new).
     r("library.add", r#"{"kind":"graphic"}"#, &["$R"], "mode,selection", &[("$R", "*", false), ("swatch:Brand", "*", false)]),
     r("library.add", r#"{"kind":"fillColor"}"#, &["$R"], "mode,selection", &[("$R", "appearance", false)]),
-    r("library.add", r##"{"kind":"fillColor","color":"#ff0000"}"##, &[], "mode", &[]),
+    r("library.add", r##"{"kind":"fillColor","color":{"rgb": "#ff0000"}}"##, &[], "mode", &[]),
     r("library.add", r#"{"kind":"charStyle"}"#, &["$T"], "mode,selection", &[("$T", "data", false)]),
     // library.use: colour = paint.setFill/setStroke on the selection (+defaults); charStyle = document style of that name compared (new one if it differs) and applied to the selected text; graphic = pasted at center (else artboard 0's centre) into the current layer.
     r("library.use", r#"{"kind":"fillColor","item":"Red"}"#, &["$R"], "mode,selection", &[("$R", "appearance", false)]),
@@ -4907,7 +4907,7 @@ const ROWS: &[Row] = &[
     // library.moveItem: item into a group of `library` else the current library; no document.
     r("library.moveItem", r#"{"kind":"fillColor","item":"Red","group":"Group"}"#, &[], "mode", &[]),
     // colorTheme.save: themes in the session preferences; no document.
-    r("colorTheme.save", r##"{"colors":["#ff0000"]}"##, &[], "mode", &[]),
+    r("colorTheme.save", r##"{"colors":[{"rgb": "#ff0000"}]}"##, &[], "mode", &[]),
     // colorTheme.delete: theme by name in the preferences; no document.
     r("colorTheme.delete", r#"{"name":"Theme 1"}"#, &[], "mode", &[]),
     // colorTheme.addToSwatches: theme from the preferences → swatch.newGroup with its colours (names created); no document premise.

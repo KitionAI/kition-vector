@@ -519,7 +519,7 @@ fn mesh_point_colour_move_and_undo() {
     let a = rect(&mut s, 0.0, 0.0, 100.0, 100.0);
     sel(&mut s, &[a]);
     s.execute("object.mesh.add", &json!({"rows": 1, "cols": 1})).unwrap();
-    s.execute("object.mesh.setPointColor", &json!({"id": a.0, "index": 3, "color": "#00ff00", "opacity": 0.5})).unwrap();
+    s.execute("object.mesh.setPointColor", &json!({"id": a.0, "index": 3, "color": {"rgb": "#00ff00"}, "opacity": 0.5})).unwrap();
     let m = mesh_of(&s, a);
     assert_eq!(m.points[3].color.to_hex(), "#00ff00");
     assert!((m.points[3].opacity - 0.5).abs() < 1e-6);
@@ -530,7 +530,7 @@ fn mesh_point_colour_move_and_undo() {
     s.execute("edit.undo", &json!({})).unwrap();
     s.execute("edit.undo", &json!({})).unwrap();
     assert_eq!(mesh_of(&s, a).points[3].p, Point::new(100.0, 100.0));
-    assert!(s.execute("object.mesh.setPointColor", &json!({"id": a.0, "index": 99, "color": "#000000"})).is_err());
+    assert!(s.execute("object.mesh.setPointColor", &json!({"id": a.0, "index": 99, "color": {"rgb": "#000000"}})).is_err());
 }
 
 #[test]
@@ -539,7 +539,7 @@ fn mesh_add_line_and_delete_point() {
     let a = rect(&mut s, 0.0, 0.0, 100.0, 100.0);
     sel(&mut s, &[a]);
     s.execute("object.mesh.add", &json!({"rows": 1, "cols": 1})).unwrap();
-    let r = s.execute("object.mesh.addLine", &json!({"id": a.0, "x": 40, "y": 70, "color": "#123456"})).unwrap();
+    let r = s.execute("object.mesh.addLine", &json!({"id": a.0, "x": 40, "y": 70, "color": {"rgb": "#123456"}})).unwrap();
     let i = r["index"].as_u64().unwrap() as usize;
     let m = mesh_of(&s, a);
     assert_eq!((m.rows, m.cols), (2, 2));

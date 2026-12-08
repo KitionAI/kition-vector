@@ -27,7 +27,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Character",
             [],
             None,
-            "{id? (default: the one selected type object), start?: byte, end?: byte (default: all text), fontFamily?, fontStyle?, fontSize?: px, leading?: px|\"auto\", tracking?, kerning?: 1/1000 em|\"auto\", baselineShift?: px, hScale?: ratio, vScale?: ratio, rotation?: deg (clockwise: from x+ toward y+), fill?: colour|\"none\", stroke?: colour|\"none\", strokeWidth?: px, strokeOptions?: {cap?, join?, miterLimit?, dash?, dashOffset?, alignDashes?} (as stroke.set: the character stroke), underline?, strikethrough?, allCaps?: bool, smallCaps?: bool, position?: \"normal\"|\"superscript\"|\"subscript\" (sizes from Document Setup), features?: [\"dlig\", \"-liga\", …], charAlign?: \"romanBaseline\"|\"emBoxTop\"|\"emBoxCenter\"|\"emBoxBottom\"|\"icfTop\"|\"icfBottom\"} style a character range (runs are split at the range ends) → {id, runs}",
+            "{id? (default: the one selected type object), start?: byte, end?: byte (default: all text), fontFamily?, fontStyle?, fontSize?: px, leading?: px|\"auto\", tracking?, kerning?: 1/1000 em|\"auto\", baselineShift?: px, hScale?: ratio, vScale?: ratio, rotation?: deg (clockwise: from x+ toward y+), fill?: kdm.Color|\"none\", stroke?: kdm.Color|\"none\" (a colour is a kdm.Color object such as {rgb: \"#RRGGBB\"}; a bare \"#RRGGBB\" string is refused), strokeWidth?: px, strokeOptions?: {cap?, join?, miterLimit?, dash?, dashOffset?, alignDashes?} (as stroke.set: the character stroke), underline?, strikethrough?, allCaps?: bool, smallCaps?: bool, position?: \"normal\"|\"superscript\"|\"subscript\" (sizes from Document Setup), features?: [\"dlig\", \"-liga\", …], charAlign?: \"romanBaseline\"|\"emBoxTop\"|\"emBoxCenter\"|\"emBoxBottom\"|\"icfTop\"|\"icfBottom\"} style a character range (runs are split at the range ends) → {id, runs}",
             has_doc,
             set_range_style
         ),
@@ -239,7 +239,7 @@ fn paint_param(p: &Value, k: &str, cmd: &str) -> Result<Option<Paint>> {
     match p.get(k) {
         None | Some(Value::Null) => Ok(None),
         Some(Value::String(n)) if n.eq_ignore_ascii_case("none") => Ok(Some(Paint::None)),
-        Some(v) => Ok(Some(Paint::solid(color_value(v).ok_or_else(|| bad(cmd, format!("bad {k} colour")))?))),
+        Some(v) => Ok(Some(Paint::solid(color_param(v, k).map_err(|e| bad(cmd, e))?))),
     }
 }
 
@@ -495,7 +495,7 @@ fn create_in_path(s: &mut Session, p: &Value) -> Result<Value> {
     if !on_path && !path.is_closed() && path.bounds().is_none_or(|b| b.width() < 1.0 || b.height() < 1.0) {
         return Err(bad(C, "area type needs a path that encloses an area"));
     }
-    let style = super::create::new_type_style(s, p);
+    let style = super::create::new_type_style(s, p, C)?;
     let text = str_param(p, "text").unwrap_or("").to_string();
     let start = match point_param(p, "at") {
         Some(at) if on_path => kition_vector_geom::ArcPath::new(path).fraction_at(at).unwrap_or(0.0),

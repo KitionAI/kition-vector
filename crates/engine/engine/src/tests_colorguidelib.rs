@@ -35,21 +35,21 @@ fn every_guide_colour_is_a_library_member() {
     for library in ["web-safe-216", "earth-tones"] {
         let members = library_hexes(&mut s, library);
         for rule in ["triad", "monochromatic", "highContrast3", "pentagram"] {
-            let r = s.execute("color.harmony", &json!({"color": "#3a7bd5", "rule": rule, "steps": 6, "limitTo": library})).unwrap();
+            let r = s.execute("color.harmony", &json!({"color": {"rgb": "#3a7bd5"}, "rule": rule, "steps": 6, "limitTo": library})).unwrap();
             let out = all_colours(&r);
             assert_eq!(out.len(), r["colors"].as_array().unwrap().len() * 14);
             assert!(out.iter().all(|h| members.contains(h)), "{library} {rule}: {out:?}");
         }
     }
     // A name works as well as an id; "" and no limit leave the colours free.
-    let by_name = s.execute("color.harmony", &json!({"color": "#3a7bd5", "rule": "triad", "limitTo": "Web Safe 216"})).unwrap();
-    let by_id = s.execute("color.harmony", &json!({"color": "#3a7bd5", "rule": "triad", "limitTo": "web-safe-216"})).unwrap();
+    let by_name = s.execute("color.harmony", &json!({"color": {"rgb": "#3a7bd5"}, "rule": "triad", "limitTo": "Web Safe 216"})).unwrap();
+    let by_id = s.execute("color.harmony", &json!({"color": {"rgb": "#3a7bd5"}, "rule": "triad", "limitTo": "web-safe-216"})).unwrap();
     assert_eq!(by_name, by_id);
-    let free = s.execute("color.harmony", &json!({"color": "#3a7bd5", "rule": "triad", "limitTo": ""})).unwrap();
+    let free = s.execute("color.harmony", &json!({"color": {"rgb": "#3a7bd5"}, "rule": "triad", "limitTo": ""})).unwrap();
     assert_eq!(free["colors"][0], json!({"rgb": "#3A7BD5"}));
     assert_ne!(by_id["colors"][0], json!({"rgb": "#3A7BD5"}), "a library without the base snaps it too");
-    assert!(s.execute("color.harmony", &json!({"color": "#3a7bd5", "rule": "triad", "limitTo": "nope"})).is_err());
-    assert!(s.execute("color.harmony", &json!({"color": "#3a7bd5", "rule": "triad", "limitTo": "document"})).is_err(), "no document");
+    assert!(s.execute("color.harmony", &json!({"color": {"rgb": "#3a7bd5"}, "rule": "triad", "limitTo": "nope"})).is_err());
+    assert!(s.execute("color.harmony", &json!({"color": {"rgb": "#3a7bd5"}, "rule": "triad", "limitTo": "document"})).is_err(), "no document");
 }
 
 #[test]
@@ -61,7 +61,7 @@ fn document_swatches_limit_the_guide_and_recolor() {
     s.execute("swatch.newGroup", &json!({"name": "Mine", "colors": [{"rgb": "#123456"}, {"rgb": "#fedcba"}]})).unwrap();
     let members = doc_hexes(&s);
     assert!(members.contains("#123456"), "colour groups count");
-    let r = s.execute("color.harmony", &json!({"color": "#103050", "rule": "splitComplementary", "limitTo": "document"})).unwrap();
+    let r = s.execute("color.harmony", &json!({"color": {"rgb": "#103050"}, "rule": "splitComplementary", "limitTo": "document"})).unwrap();
     assert!(all_colours(&r).iter().all(|h| members.contains(h)), "{r}");
     assert_eq!(r["colors"][0], json!({"rgb": "#123456"}), "the base snaps to the nearest swatch");
     // Recolor Artwork limits to the document's swatches the same way.

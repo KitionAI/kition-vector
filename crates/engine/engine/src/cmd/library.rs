@@ -503,7 +503,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Add to Library",
             [],
             None,
-            "{library?: id or name (default: the current library, made when there is none), kind: graphic|fillColor|strokeColor|charStyle|paraStyle, ids?: objects (default: the selection), name?} add an item from the selection: graphic: a copy of the objects with every resource they use; fillColor/strokeColor: the first selected object's solid fill/stroke colour (else the default fill/stroke); charStyle/paraStyle: the selected text's character/paragraph attributes (the Type tool's range, else the first selected text object). An item the library already has (same kind and contents) isn't added again → {library, kind, name, id?: graphic id, existing: bool}",
+            "{library?: id or name (default: the current library, made when there is none), kind: graphic|fillColor|strokeColor|charStyle|paraStyle, ids?: objects (default: the selection), color?: kdm.Color (fillColor/strokeColor: this colour instead of the selection's; a bare \"#RRGGBB\" string is refused), name?} add an item from the selection: graphic: a copy of the objects with every resource they use; fillColor/strokeColor: the first selected object's solid fill/stroke colour (else the default fill/stroke); charStyle/paraStyle: the selected text's character/paragraph attributes (the Type tool's range, else the first selected text object). An item the library already has (same kind and contents) isn't added again → {library, kind, name, id?: graphic id, existing: bool}",
             has_doc,
             add
         ),
@@ -791,7 +791,7 @@ fn thumbnail_png(doc: &kition_vector_doc::Document) -> Result<Option<Vec<u8>>> {
 fn color_of(s: &Session, p: &Value, stroke: bool, cmd: &str) -> Result<(String, Color)> {
     // A colour given (a swatch dropped on the panel).
     if let Some(c) = p.get("color").filter(|v| !v.is_null()) {
-        let color = color_value(c).ok_or_else(|| bad(cmd, "bad colour"))?;
+        let color = color_param(c, "color").map_err(|e| bad(cmd, e))?;
         return Ok((color.to_hex(), color));
     }
     let st = s.doc()?;

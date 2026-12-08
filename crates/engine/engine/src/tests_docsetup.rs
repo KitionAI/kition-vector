@@ -101,7 +101,7 @@ fn bad_values_are_rejected_and_change_nothing() {
         json!({"bleed": {"middle": 2}}),
         json!({"bleed": -1}),
         json!({"gridSize": "huge"}),
-        json!({"gridColors": ["#ffffff"]}),
+        json!({"gridColors": [{"rgb": "#ffffff"}]}),
         json!({"gridColors": "Plaid"}),
         json!({"gridColors": "Blue"}),
         json!({"language": "Klingon"}),
@@ -207,8 +207,11 @@ fn character_styles_follow_the_setup_sizes() {
 #[test]
 fn setup_survives_save_and_load() {
     let mut s = session();
-    s.execute("file.setup", &json!({"bleed": [9, 9, 18, 18], "gridColors": ["#ff0000", "#00ff00"], "language": "ja-JP", "exportText": "appearance"}))
-        .unwrap();
+    s.execute(
+        "file.setup",
+        &json!({"bleed": [9, 9, 18, 18], "gridColors": [{"rgb": "#ff0000"}, {"rgb": "#00ff00"}], "language": "ja-JP", "exportText": "appearance"}),
+    )
+    .unwrap();
     let d = &s.doc().unwrap().doc;
     let back = kdm_model::file::load(&kdm_model::file::save(d)).unwrap();
     assert_eq!(back.setup, d.setup);
