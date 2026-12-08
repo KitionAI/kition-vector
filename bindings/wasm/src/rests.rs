@@ -17194,7 +17194,7 @@ pub(crate) fn rest_for(id: &str, params: &serde_json::Value, kinds: &[&str]) -> 
 }
 
 /// The parameters a call gives but its targets (`ids`, `id`), each as its name, or `name=value`
-/// for a switch or a word, sorted.
+/// for a switch or a word (an artboard's id, `artboard:<n>`, is no word: its name), sorted.
 fn signature(params: &serde_json::Value) -> Vec<String> {
     use serde_json::Value;
     let mut out: Vec<String> = params
@@ -17204,6 +17204,7 @@ fn signature(params: &serde_json::Value) -> Vec<String> {
         .filter(|(key, _)| !matches!(key.as_str(), "ids" | "id"))
         .map(|(key, value)| match value {
             Value::Bool(on) => format!("{key}={on}"),
+            Value::String(id) if id.strip_prefix("artboard:").is_some_and(|n| n.parse::<u32>().is_ok()) => key.clone(),
             Value::String(word) => format!("{key}={word}"),
             _ => key.clone(),
         })
@@ -31542,7 +31543,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
     ),
     (
         "text.setStyle",
-        &["end", "justify=center", "start"],
+        &["align=center", "end", "start"],
         Rest {
             id: "text.setStyle",
             leaf: Some(&[]),
