@@ -30,7 +30,8 @@ Themes, layouts and every other parameter that takes one of a fixed list of valu
 | `align` | `topLeft`, `top`, `topRight`, `left`, `center`, `right`, `bottomLeft`, `bottom`, `bottomRight` | `linkedFile.placementOptions` |
 | `align` | `default`, `left`, `center`, `right` | `object.slice.options` |
 | `align` | `center`, `inside`, `outside` | `stroke.set` |
-| `align` | `auto`, `left`, `center`, `right`, `justify`, `justifyCenter`, `justifyRight`, `justifyAll` | `text.setStyle` |
+| `align` | `auto`, `left`, `center`, `right`, `justify` | `text.setStyle` |
+| `alignLast` | `left`, `center`, `right`, `justify` | `text.setStyle` |
 | `alignToPath` | `ascender`, `descender`, `center`, `baseline` | `text.pathOptions` |
 | `antiAlias` | `none`, `art`, `type` | `file.export`, `file.exportForScreens`, `file.exportForWeb`, `asset.export`, `asset.settings.set` |
 | `appearance` | `flat`, `center`, `edge` | `object.mesh.add` |
@@ -47,8 +48,8 @@ Themes, layouts and every other parameter that takes one of a fixed list of valu
 | `category` | `recent`, `saved`, `mobile`, `web`, `print`, `filmAndVideo`, `artAndIllustration`, `branding`, `social` | `file.newPresets` |
 | `categoryTickLength` | `none`, `short`, `full` | `graph.setType` |
 | `charAlign` | `romanBaseline`, `emBoxTop`, `emBoxCenter`, `emBoxBottom`, `icfTop`, `icfBottom` | `text.add`, `text.setRangeStyle`, `text.setFormat` |
+| `colorMode` | `document`, `grayscale`, `bitmap` | `object.rasterize`, `file.rasterEffectsSettings` |
 | `colorModel` | `rgb`, `cmyk`, `grayscale` | `file.export` |
-| `colorModel` | `document`, `grayscale`, `bitmap` | `object.rasterize`, `file.rasterEffectsSettings` |
 | `copies` | `3`, `5`, `7`, `9` | `pattern.options` |
 | `crop` | `crop`, `bounding`, `art`, `trim`, `bleed`, `media` | `file.place` |
 | `direction` | `auto`, `leftToRight`, `rightToLeft` | `text.setFormat` |
@@ -583,7 +584,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `file.render` (reads): Draws one artboard as a PNG picture for an agent to look at (the artboard the selection is on unless target names one), at a scale or fitted to a largest size; answers the picture as base64 with its pixel size. Changes nothing.
   - `maxSize` number, the most pixels of the picture's longer side, at least 16; the scale is lowered to fit
   - `scale` number, image pixels per drawing pixel, at most 16 (default 1)
-  - `target` object, what to draw: {artboard} (from 1)
+  - `target` object, what to draw: {artboard} (its id)
 - `command.batch` (writes): Runs a list of commands as one undo step and stops at the first error, rolling everything back; use it for multi-step edits that must succeed together.
   - `commands` object[], [{command, params}]
   - `label` string
@@ -1162,7 +1163,8 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `dy` number
   - `id` integer, object ID
 - `text.setStyle` (writes): Sets character style on type or a byte range of it: font, style, size, leading, tracking, justification, fill and OpenType features.
-  - `align` string, one of `auto` | `left` | `center` | `right` | `justify` | `justifyCenter` | `justifyRight` | `justifyAll`, the start of each paragraph's direction; the last line left; the paragraph alignment
+  - `align` string, one of `auto` | `left` | `center` | `right` | `justify`, the start of each paragraph's direction; the paragraph alignment
+  - `alignLast` string, one of `left` | `center` | `right` | `justify`, default; with align "justify": where the last line goes
   - `end` integer, 0 to 255
   - `features` string[]
   - `fill` string, a colour such as #rrggbb
@@ -1940,7 +1942,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `advanced` object, a ratio, 1: 100%; below 1 is accepted with a warning: fonts are always embedded as subsets; type as real, selectable and searchable text in embedded subset fonts with a ToUnicode map; fonts whose licence forbids embedding, or allows only whole fonts, stay outlines with a warning; true: every glyph as an outline; overprinting fills and strokes set /OP /op true, /OPM 1; white ones knock out with file.setup discardWhiteOverprint; they knock out
   - `bleed` object, the document's bleed, file.setup; px; art in the bleed is kept; each page: TrimBox = artboard, BleedBox = artboard + bleed, MediaBox = that + the marks' room, art clipped to the BleedBox
   - `compatibility` number, default `1.3`, no transparency: it is flattened with flattenerPreset; images keep no see-through pixels; default; choosing a standard sets its version: 1.7 for pdfA2b, 1.6 for pdfX4, 1.3 for pdfX1a and pdfX3, which write 1.4 as 1.3 too; pdfA2b refuses 1.3
-  - `compression` object, {color?, gray?: {downsample: none|average|subsample|bicubic, ppi: 300, abovePpi: 450, compression: none|zip|jpeg|jpeg2000|auto, quality: minimum|low|medium|high|maximum}, mono?: {downsample, ppi: 1200, abovePpi: 1800, compression: none|ccittG3|ccittG4|zip|runLength} (black-and-white images), compressText?: true} (images above abovePpi are resampled to ppi; auto keeps JPEGs JPEG, the others lossless; JPEG needs opaque images; none, jpeg2000, CCITT and runLength are written as ZIP with a warning); black-and-white images; images above abovePpi are resampled to ppi; auto keeps JPEGs JPEG, the others lossless; JPEG needs opaque images; none, jpeg2000, CCITT and runLength are written as ZIP with a warning
+  - `compression` object, {color?, grayscale?: {downsample: none|average|subsample|bicubic, ppi: 300, abovePpi: 450, compression: none|zip|jpeg|jpeg2000|auto, quality: minimum|low|medium|high|maximum}, mono?: {downsample, ppi: 1200, abovePpi: 1800, compression: none|ccittG3|ccittG4|zip|runLength} (black-and-white images), compressText?: true} (images above abovePpi are resampled to ppi; auto keeps JPEGs JPEG, the others lossless; JPEG needs opaque images; none, jpeg2000, CCITT and runLength are written as ZIP with a warning); black-and-white images; images above abovePpi are resampled to ppi; auto keeps JPEGs JPEG, the others lossless; JPEG needs opaque images; none, jpeg2000, CCITT and runLength are written as ZIP with a warning
   - `createLayers` json, each layer and sublayer but template layers as a PDF layer, an optional content group listed under its layer's: hidden layers off, non-printing ones /PrintState /OFF, locked ones locked; needs 1.5 or later; they reopen as layers; choosing pdfX1a or pdfX3 turns it off; they refuse it
   - `fastWebView` json, a linearised file: the first page shows while the rest downloads; it stays linearised when encrypted
   - `flattener` object
@@ -2214,7 +2216,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `path` file, one of several alternative parameters
   - `replace` boolean, default `false`, replace saved presets of the same names; else imported ones whose name is taken get a number
 - `print.tiling.set` (writes): Places the print tiling origin (the first page's imageable area) or resets it.
-  - `artboard` integer, 0-based: the artboard it is measured from; default the printed artboard containing origin, else the first; ignored with artboards: ignore; in one of several forms of the parameters
+  - `artboard` string, like artboard:<n>; the id of the artboard it is measured from, as file.inspect reads artboards[].id; default the printed artboard containing origin; ignored with artboards: ignore; in one of several forms of the parameters
   - `on` boolean, read by the command beside its listed parameters
   - `origin` number[], document point: the top-left corner of the first page's imageable area; in one of several forms of the parameters
   - `reset` boolean, default `true`, in one of several forms of the parameters
@@ -2528,12 +2530,11 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `ids` integer[], object IDs
   - `scope` string, one of `object` | `contents`
 - `object.rasterize` (writes): Replaces the selected objects with an embedded raster image at a resolution, background, anti-aliasing and colour model.
-  - `addAround` number, pixels; 0–1000; one of several alternative parameters
+  - `addAround` number, pixels; 0–1000
   - `antiAlias` string or boolean
   - `background` string
   - `clippingMask` boolean, a clip group with the art's outline
-  - `colorModel` string, one of `document` | `grayscale` | `bitmap`, the document's colour mode
-  - `padding` number, pixels; 0–1000; one of several alternative parameters
+  - `colorMode` string, one of `document` | `grayscale` | `bitmap`, the document's colour mode
   - `ppi` number
 - `object.addObjectMosaic` (writes): Builds a group of rectangles coloured by the selected image's tile colours (a mosaic), optionally deleting the image.
   - `columns` integer, default `10`
@@ -2690,7 +2691,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `edit.selectAll` (reads): Selects every unlocked, visible object (or all text while the Type tool edits) and answers the count.
   - `stops` array, read by the command beside its listed parameters
 - `select.allOnArtboard` (reads): Selects every object on the active (or given) artboard.
-  - `artboard` string, like artboard:<n>; an artboard's id, as file.inspect reads artboards[].id; default the first
+  - `artboard` string, like artboard:<n>; an artboard's id, as file.inspect reads artboards[].id; a person's menu: the Artboard tool's active artboard; an agent gives it
 - `edit.deselectAll` (reads): Clears the selection, deselecting every object, anchor and guide. No parameters.
 - `select.reselect` (reads): Repeats the last Select Same or Select Object command with the current selection.
   - `ids` array, read by the command beside its listed parameters
@@ -3402,7 +3403,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `antiAlias` boolean, off: hard edges
   - `background` string, one of `transparent` | `white`
   - `clippingMask` boolean, white background only under the art; Rasterize clips to the art
-  - `colorModel` string, one of `document` | `grayscale` | `bitmap`, the document's colour mode, RGB or CMYK; follows it when it changes
+  - `colorMode` string, one of `document` | `grayscale` | `bitmap`, the document's colour mode, RGB or CMYK; follows it when it changes
   - `high` json, 300; one of several alternative parameters
   - `medium` json, 150; one of several alternative parameters
   - `ppi` number, read by the command beside its listed parameters

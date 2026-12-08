@@ -368,8 +368,9 @@ tool id `` + `id`.
 | `leading` | after | number | pixels |
 | `overprintFill` | after | boolean |  |
 | `overprintStroke` | after | boolean |  |
-| `paraAlign` | none | one of `auto`, `left`, `center`, `right`, `justify`, `justifyCenter`, `justifyRight`, `justifyAll` |  |
+| `paraAlign` | none | one of `auto`, `left`, `center`, `right`, `justify` |  |
 | `paraAlignAuto` | none | boolean |  |
+| `paraAlignLast` | none | one of `left`, `center`, `right`, `justify` |  |
 | `paraBurasagari` | none | one of `none`, `standard`, `forced` |  |
 | `paraComposer` | none | one of `singleLine`, `everyLine` |  |
 | `paraDirection` | none | one of `leftToRight`, `rightToLeft` |  |
@@ -529,8 +530,9 @@ tool id `symbol:` + `key`.
 | `leading` | after | number | pixels |
 | `overprintFill` | after | boolean |  |
 | `overprintStroke` | after | boolean |  |
-| `paraAlign` | none | one of `auto`, `left`, `center`, `right`, `justify`, `justifyCenter`, `justifyRight`, `justifyAll` |  |
+| `paraAlign` | none | one of `auto`, `left`, `center`, `right`, `justify` |  |
 | `paraAlignAuto` | none | boolean |  |
+| `paraAlignLast` | none | one of `left`, `center`, `right`, `justify` |  |
 | `paraBurasagari` | none | one of `none`, `standard`, `forced` |  |
 | `paraComposer` | none | one of `singleLine`, `everyLine` |  |
 | `paraDirection` | none | one of `leftToRight`, `rightToLeft` |  |
@@ -1250,7 +1252,8 @@ Paragraph attributes. A paragraph style holds the attributes it sets.
 
 | Member | Value | Unit | Default | Meaning |
 | --- | --- | --- | --- | --- |
-| `align` | one of `auto`, `left`, `center`, `right`, `justify`, `justifyCenter`, `justifyRight`, `justifyAll` |  | `"left"` |  |
+| `align` | one of `auto`, `left`, `center`, `right`, `justify` |  | `"left"` |  |
+| `alignLast` | one of `left`, `center`, `right`, `justify` |  |  | Where a justified paragraph's last line goes (align justify only). |
 | `alignAuto` | boolean |  | `false` |  |
 | `leftIndent` | number | pixels | `0` |  |
 | `rightIndent` | number | pixels | `0` |  |
@@ -1495,7 +1498,7 @@ Document Raster Effects Settings besides the resolution.
 
 | Member | Value | Unit | Default | Meaning |
 | --- | --- | --- | --- | --- |
-| `colorModel` | one of `document`, `grayscale`, `bitmap` |  | required |  |
+| `colorMode` | one of `document`, `grayscale`, `bitmap` |  | required |  |
 | `background` | one of `transparent`, `white` |  | required |  |
 | `antiAlias` | boolean |  | required |  |
 | `clippingMask` | boolean |  | required |  |
@@ -1842,7 +1845,7 @@ is what the kit stores, its document id aside):
         },
         "printSetup": {},
         "rasterEffects": {
-          "addAround": 0, "antiAlias": true, "background": "transparent", "clippingMask": false, "colorModel": "document",
+          "addAround": 0, "antiAlias": true, "background": "transparent", "clippingMask": false, "colorMode": "document",
           "preserveSpotColors": true
         },
         "rasterEffectsPpi": 96,
