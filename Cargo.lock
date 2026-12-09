@@ -906,7 +906,7 @@ dependencies = [
 
 [[package]]
 name = "kdm-model"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "kition-kit",
  "kition-vector-doc",
@@ -1042,7 +1042,7 @@ dependencies = [
 
 [[package]]
 name = "kition-vector"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "image",
  "kdm-model",
@@ -1059,7 +1059,7 @@ dependencies = [
 
 [[package]]
 name = "kition-vector-affinity"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "crc32fast",
  "flate2",
@@ -1070,7 +1070,7 @@ dependencies = [
 
 [[package]]
 name = "kition-vector-brush"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "kition-vector-color",
  "kition-vector-doc",
@@ -1082,7 +1082,7 @@ dependencies = [
 
 [[package]]
 name = "kition-vector-cad"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "image",
  "kition-vector-brush",
@@ -1097,7 +1097,7 @@ dependencies = [
 
 [[package]]
 name = "kition-vector-color"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "kition-kdm",
  "kurbo 0.13.1",
@@ -1110,7 +1110,7 @@ dependencies = [
 
 [[package]]
 name = "kition-vector-doc"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "image",
  "jpeg-encoder",
@@ -1128,7 +1128,7 @@ dependencies = [
 
 [[package]]
 name = "kition-vector-effects"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "kition-vector-color",
  "kition-vector-doc",
@@ -1143,7 +1143,7 @@ dependencies = [
 
 [[package]]
 name = "kition-vector-engine"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "crc32fast",
  "flate2",
@@ -1180,7 +1180,7 @@ dependencies = [
 
 [[package]]
 name = "kition-vector-eps"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "flate2",
  "image",
@@ -1200,7 +1200,7 @@ dependencies = [
 
 [[package]]
 name = "kition-vector-format"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "kition-container",
  "kition-kit",
@@ -1209,7 +1209,7 @@ dependencies = [
 
 [[package]]
 name = "kition-vector-geom"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "kition-vector-testkit",
  "kurbo 0.13.1",
@@ -1220,7 +1220,7 @@ dependencies = [
 
 [[package]]
 name = "kition-vector-kit"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "image",
  "kdm-model",
@@ -1240,7 +1240,7 @@ dependencies = [
 
 [[package]]
 name = "kition-vector-metafile"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "image",
  "kition-vector-brush",
@@ -1254,7 +1254,7 @@ dependencies = [
 
 [[package]]
 name = "kition-vector-pathops"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "kition-vector-geom",
  "kition-vector-testkit",
@@ -1266,7 +1266,7 @@ dependencies = [
 
 [[package]]
 name = "kition-vector-pdf"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "aes",
  "flate2",
@@ -1294,7 +1294,7 @@ dependencies = [
 
 [[package]]
 name = "kition-vector-plugins"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "kition-vector-color",
  "kition-vector-doc",
@@ -1308,7 +1308,7 @@ dependencies = [
 
 [[package]]
 name = "kition-vector-render"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "flate2",
  "gif",
@@ -1332,7 +1332,7 @@ dependencies = [
 
 [[package]]
 name = "kition-vector-svg"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "flate2",
  "image",
@@ -1356,7 +1356,7 @@ dependencies = [
 
 [[package]]
 name = "kition-vector-testkit"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "image",
  "kdm-model",
@@ -1374,7 +1374,7 @@ dependencies = [
 
 [[package]]
 name = "kition-vector-text"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "harfrust 0.13.3",
  "kition-vector-doc",
@@ -1392,14 +1392,14 @@ dependencies = [
 
 [[package]]
 name = "kition-vector-three-d"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "kition-vector-geom",
 ]
 
 [[package]]
 name = "kition-vector-tools"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "image",
  "kition-vector-color",
@@ -1414,7 +1414,7 @@ dependencies = [
 
 [[package]]
 name = "kition-vector-trace"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "image",
  "kition-vector-geom",
@@ -2968,7 +2968,7 @@ checksum = "9440ea3e5aeabb0ac63af70daf835274065238cdd0cec83418f417eae38bacee"
 
 [[package]]
 name = "xtask"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde_json",
 ]

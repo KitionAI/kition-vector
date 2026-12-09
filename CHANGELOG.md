@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Version 0.2.0: Kition's vocabulary unification is an incompatible change, so every Kition
+  package moves from 0.1.x to 0.2.0 together. Protocol and format versions stay 1.
 - A `.kvector` is kition-sdk's Kition document file (`application/vnd.kition.vector+zip`): a ZIP of
   `mimetype`, `meta.json` and `content.json`, the drawing's replica content, read and written by
   `kition-container`. It holds no bytes: images, previews, placed documents' files and embedded ICC
