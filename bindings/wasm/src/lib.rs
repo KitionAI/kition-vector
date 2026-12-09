@@ -1646,7 +1646,7 @@ mod tests {
             ("view.drawMode", json!({ "mode": "behind" })),
             ("paint.toggleActive", json!({})),
             ("file.export", json!({ "format": "svg" })),
-            ("file.export", json!({ "format": "png", "scale": 2, "background": "white", "pages": "1" })),
+            ("file.export", json!({ "format": "png", "scale": 2, "background": {"rgb": "#FFFFFF"}, "pages": "1" })),
             ("file.export", json!({ "format": "pdf" })),
             ("file.export", json!({ "format": "eps" })),
             ("file.export", json!({ "format": "dxf" })),
@@ -1711,7 +1711,7 @@ mod tests {
     #[test]
     fn export_answers_the_file_without_a_path() {
         let mut doc = VectorDocument::open("Drawing.kvector", &fixture()).unwrap();
-        let answer = doc.execute("file.export", json!({ "format": "png", "scale": 2, "background": "white", "pages": "1" })).unwrap();
+        let answer = doc.execute("file.export", json!({ "format": "png", "scale": 2, "background": {"rgb": "#FFFFFF"}, "pages": "1" })).unwrap();
         assert!(answer["dataBase64"].as_str().is_some_and(|data| data.starts_with("iVBORw0KGgo")), "{answer}");
         let refused = doc.execute("file.export", json!({ "format": "svg", "path": "/tmp/x.svg" })).err().unwrap_or_default();
         assert!(refused.contains("path"), "{refused}");

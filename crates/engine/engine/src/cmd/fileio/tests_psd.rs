@@ -57,7 +57,7 @@ fn psd_writes_layers_groups_and_text_named_after_it() {
     assert_eq!(layers(&export(&mut s, json!({"colorModel": "grayscale"}))).0, 1);
 
     // A white background is a Background layer under the others.
-    let (_, count, names) = layers(&export(&mut s, json!({"background": "white"})));
+    let (_, count, names) = layers(&export(&mut s, json!({"background": {"rgb": "#FFFFFF"}})));
     assert_eq!((count, names[0].as_str()), (3, "Background"));
 
     // Hidden layers: left out, unless asked for.

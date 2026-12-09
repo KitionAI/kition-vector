@@ -38,7 +38,7 @@ fn png8_and_gif_export_palettes() {
     assert_eq!(img.get_pixel(5, 15).0, [255, 0, 0, 255]);
     assert_eq!(img.get_pixel(39, 0)[3], 0, "transparent where there is no art");
 
-    let gif = b64(&s.execute("file.export", &json!({"format": "gif", "background": "white", "dither": "none"})).unwrap());
+    let gif = b64(&s.execute("file.export", &json!({"format": "gif", "background": {"rgb": "#FFFFFF"}, "dither": "none"})).unwrap());
     assert_eq!(&gif[..6], b"GIF89a");
     let img = image::load_from_memory_with_format(&gif, image::ImageFormat::Gif).unwrap().to_rgba8();
     assert_eq!(img.get_pixel(5, 15).0, [255, 0, 0, 255]);

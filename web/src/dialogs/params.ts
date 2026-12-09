@@ -30,7 +30,8 @@ const ALTERNATIVE = /read by the command beside its listed parameters|one of sev
 export type ParamField =
   | { key: string; kind: 'slider'; min: number; max: number; softMax: number; decimals: number; initial: number }
   | { key: string; kind: 'number'; min: number; max: number; decimals: number; initial: number | null }
-  | { key: string; kind: 'choice'; options: readonly string[]; initial: string }
+  /** `sends`: what an option goes to the engine as, when not the word itself (a colour as a kdm.Color). */
+  | { key: string; kind: 'choice'; options: readonly string[]; initial: string; sends?: Readonly<Record<string, unknown>> }
   | { key: string; kind: 'check'; initial: boolean }
   /** `kdm`: the value is sent as a kdm.Color (`{rgb: '#rrggbb'}`), as an effect takes its colour. */
   | { key: string; kind: 'color'; initial: string; kdm?: boolean }
@@ -108,9 +109,21 @@ export function booleanFromNotes(notes: string | null | undefined, key: string):
   return match ? match[1] === 'true' : null
 }
 
+/** The colours a transparent-or-colour choice offers, as the kdm.Color each sends. */
+const BACKGROUND_COLORS: Readonly<Record<string, unknown>> = { white: { rgb: '#FFFFFF' }, black: { rgb: '#000000' } }
+
+/** Whether `node` takes `"transparent"` or a colour object (`oneOf` of those two). */
+function transparentOrColor(node: SchemaNode): boolean {
+  const branches = node.oneOf ?? []
+  return branches.length === 2 && branches.some((branch) => branch.type === 'string' && branch.enum?.length === 1 && branch.enum[0] === 'transparent') && branches.some((branch) => branch.type === 'object')
+}
+
 /** One key's field of `command`, or null when the dialog does not ask for it. */
 export function fieldFor(command: ParamsCommand, key: string, node: SchemaNode): ParamField | null {
   if (SHARED_KEYS.has(key) || ALTERNATIVE.test(node.description ?? '')) return null
+  // "transparent" or a colour (Rasterize's background): a choice of transparent, white and black,
+  // the colours sent as kdm.Color objects (the engine refuses a bare `#rrggbb`).
+  if (transparentOrColor(node)) return { key, kind: 'choice', options: ['transparent', 'white', 'black'], initial: 'transparent', sends: BACKGROUND_COLORS }
   if (node.enum?.length) {
     const options = realOptions(node.enum)
     if (options.length < 2) return null
@@ -130,7 +143,7 @@ export function fieldFor(command: ParamsCommand, key: string, node: SchemaNode):
   if (node.type === 'string') {
     if (/colou?r$/i.test(key)) return { key, kind: 'color', initial: typeof node.default === 'string' && /^#[0-9a-f]{6}$/i.test(node.default) ? node.default : '#000000' }
     if (isBlendKey(key)) return { key, kind: 'choice', options: BLEND_MODES, initial: typeof node.default === 'string' && BLEND_MODES.includes(node.default) ? node.default : 'normal' }
-    // A string whose notes list its words (`background?: transparent|white|black`) is a choice of them.
+    // A string whose notes list its words (`align?: left|center|right`) is a choice of them.
     const listed = command.params ? choicesFromNote(noteOf(command.params, key)) : []
     if (listed.length >= 2) return { key, kind: 'choice', options: listed, initial: typeof node.default === 'string' && listed.includes(node.default) ? node.default : listed[0] }
     return { key, kind: 'text', initial: typeof node.default === 'string' ? node.default : '' }
@@ -263,7 +276,7 @@ export function fits(field: ParamField, value: unknown): boolean {
   }
 }
 
-/** The command's parameters from the fields' values: an empty text or number leaves its key out (the engine's default); an effect's colour goes as a kdm.Color. */
+/** The command's parameters from the fields' values: an empty text or number leaves its key out (the engine's default); an effect's colour, and a choice's colour, goes as a kdm.Color. */
 export function paramsOf(fields: readonly ParamField[], values: ParamValues): Record<string, unknown> {
   const out: Record<string, unknown> = {}
   for (const field of fields) {
@@ -271,7 +284,8 @@ export function paramsOf(fields: readonly ParamField[], values: ParamValues): Re
     if (value === null || value === undefined) continue
     if (field.kind === 'text' && value === '') continue
     // An effect's colour is a kdm.Color object; the engine refuses a bare `#rrggbb` there.
-    out[field.key] = field.kind === 'color' && field.kdm ? { rgb: value } : value
+    if (field.kind === 'choice' && typeof value === 'string' && field.sends && value in field.sends) out[field.key] = field.sends[value]
+    else out[field.key] = field.kind === 'color' && field.kdm ? { rgb: value } : value
   }
   return out
 }

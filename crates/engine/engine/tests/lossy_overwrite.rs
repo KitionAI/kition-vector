@@ -99,7 +99,7 @@ fn the_other_ways_of_writing_a_file_ask_too() {
         // A PDF; the selection cropped to its bounds; one artboard as a PNG for office documents.
         ("file.export", json!({ "format": "pdf" })),
         ("file.export", json!({ "format": "eps", "ids": selected, "useArtboards": false })),
-        ("file.export", json!({ "format": "png", "dpi": 150, "background": "white", "pages": "1" })),
+        ("file.export", json!({ "format": "png", "dpi": 150, "background": {"rgb": "#FFFFFF"}, "pages": "1" })),
         ("file.print", json!({ "format": "pdf" })),
     ] {
         let mut p = params;

@@ -216,7 +216,7 @@ impl RasterOptions {
                 dither_amount: ratio_percent(self.dither_amount),
                 transparency: self.alpha_channel.unwrap_or(true),
                 matte: match &self.matte {
-                    Some(v) => background(v).map_err(|e| bad(C, format!("matte: {e}")))?,
+                    Some(v) => matte(v).map_err(|e| bad(C, format!("matte: {e}")))?,
                     None => Some([255; 3]),
                 },
             },
@@ -280,10 +280,28 @@ fn ratio_percent(amount: Option<f64>) -> u8 {
     (r * 100.0).round() as u8
 }
 
-/// A raster background: `transparent` (or null), `white`, `black` or a colour (a `kdm.Color`
-/// object, or the `"#RRGGBB"` the shared export dialog's colour field and the stored web export
-/// settings write) → opaque RGB, `None` = transparent.
+/// A raster background (`background` of an export or of `object.rasterize`): `"transparent"` (or
+/// null) or a colour, a `kdm.Color` object (`{"rgb": "#RRGGBB"}`, `{"cmyk": [c, m, y, k]}`, …)
+/// read through [`color_param`] → opaque RGB, `None` = transparent. A bare `"#RRGGBB"` is refused,
+/// saying how to write it as an object.
 pub(crate) fn background(v: &Value) -> std::result::Result<Option<[u8; 3]>, String> {
+    match v {
+        Value::Null => Ok(None),
+        Value::String(s) if s == "transparent" => Ok(None),
+        Value::String(s) if !s.starts_with('#') => {
+            Err(format!("`background` is \"transparent\" or a kdm.Color object such as {{\"rgb\": \"#FFFFFF\"}}, not \"{s}\""))
+        }
+        other => color_param(other, "background").map(|c| {
+            let [r, g, b, _] = c.to_rgba8(1.0);
+            Some([r, g, b])
+        }),
+    }
+}
+
+/// A PNG or GIF matte (`matte`, and the stored web export settings' matte): `transparent` (or
+/// null), `white`, `black` or a colour (a `kdm.Color` object, or `"#RRGGBB"`) → opaque RGB,
+/// `None` = none.
+pub(crate) fn matte(v: &Value) -> std::result::Result<Option<[u8; 3]>, String> {
     match v {
         Value::Null => Ok(None),
         Value::String(s) if s == "transparent" => Ok(None),

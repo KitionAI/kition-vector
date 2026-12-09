@@ -1145,7 +1145,20 @@
   },
   "params": {
    "background": {
-    "type": "string"
+    "description": "\"transparent\" or a colour, a kdm.Color object such as {\"rgb\": \"#FFFFFF\"} (a bare \"#RRGGBB\" string is refused); jpg: white when transparent; absent: the document's background",
+    "oneOf": [
+     {
+      "enum": [
+       "transparent"
+      ],
+      "type": "string"
+     },
+     {
+      "additionalProperties": true,
+      "description": "a kdm.Color: {\"rgb\": \"#RRGGBB\"}, {\"cmyk\": [c, m, y, k]}, {\"gray\": level} or {\"lab\": [l, a, b]}",
+      "type": "object"
+     }
+    ]
    },
    "interlaced": {
     "type": "boolean"
@@ -5463,7 +5476,20 @@
     ]
    },
    "background": {
-    "type": "string"
+    "description": "\"transparent\" or a colour, a kdm.Color object such as {\"rgb\": \"#FFFFFF\"} (a bare \"#RRGGBB\" string is refused); absent: the document's raster effects background",
+    "oneOf": [
+     {
+      "enum": [
+       "transparent"
+      ],
+      "type": "string"
+     },
+     {
+      "additionalProperties": true,
+      "description": "a kdm.Color: {\"rgb\": \"#RRGGBB\"}, {\"cmyk\": [c, m, y, k]}, {\"gray\": level} or {\"lab\": [l, a, b]}",
+      "type": "object"
+     }
+    ]
    },
    "ppi": {
     "type": "number"

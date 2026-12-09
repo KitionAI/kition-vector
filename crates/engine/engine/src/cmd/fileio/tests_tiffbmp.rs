@@ -58,14 +58,14 @@ fn tiff_options_reach_the_file() {
     let black = img.get_pixel(40, 20).0;
     assert!(black[3] == 255 && black[0] < 80, "{black:?}");
 
-    let mm = tiff(&mut s, json!({"byteOrder": "big", "lzw": false, "embedIcc": false, "background": "white", "dpi": 300}));
+    let mm = tiff(&mut s, json!({"byteOrder": "big", "lzw": false, "embedIcc": false, "background": {"rgb": "#FFFFFF"}, "dpi": 300}));
     assert_eq!(&mm[..4], b"MM\0*");
     let t = tags(&mm);
     assert_eq!((t[&259].2, t[&277].2, t[&296].2), (1, 3, 2), "uncompressed, opaque RGB, inches");
     assert!(!t.contains_key(&34675));
     let x_res = t[&282].2 as usize;
     assert_eq!(&mm[x_res..x_res + 8], [300u32.to_be_bytes(), 1u32.to_be_bytes()].concat(), "300/1 ppi");
-    assert!(tiff(&mut s, json!({"background": "white"})).len() < mm.len() / 3 * 4, "LZW is smaller");
+    assert!(tiff(&mut s, json!({"background": {"rgb": "#FFFFFF"}})).len() < mm.len() / 3 * 4, "LZW is smaller");
 
     // CMYK: four samples of ink; the black rectangle is black ink alone, the rest no ink.
     let cmyk = tiff(&mut s, json!({"colorModel": "cmyk", "lzw": false}));

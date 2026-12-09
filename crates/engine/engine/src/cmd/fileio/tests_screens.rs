@@ -184,7 +184,7 @@ fn format_settings_apply_to_their_rows_and_rows_win() {
     let px = |png: &[u8]| image::load_from_memory(png).unwrap().to_rgba8().get_pixel(1, 1).0;
     let r = export(
         &mut s,
-        json!({"settings": {"png": {"background": "black", "scale": 9, "artboard": 7}, "jpg": {"quality": 5}}, "formats": [{"format": "png"}, {"format": "png", "suffix": "-w", "background": "white"}, {"format": "jpg"}, {"format": "jpg", "quality": 100, "suffix": "-100"}]}),
+        json!({"settings": {"png": {"background": {"rgb": "#000000"}, "scale": 9, "artboard": 7}, "jpg": {"quality": 5}}, "formats": [{"format": "png"}, {"format": "png", "suffix": "-w", "background": {"rgb": "#FFFFFF"}}, {"format": "jpg"}, {"format": "jpg", "quality": 100, "suffix": "-100"}]}),
     );
     let f = files(&r);
     assert_eq!(px(&f[0].1), [0, 0, 0, 255], "the PNG settings' background");

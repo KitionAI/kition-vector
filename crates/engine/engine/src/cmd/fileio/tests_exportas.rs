@@ -128,7 +128,9 @@ fn export_bytes_answers_the_file_in_data_and_writes_none() {
     assert!(svg.get("data").is_none() && svg.get("path").is_none());
     let pdf = s.execute("file.export", &json!({"format": "pdf"})).unwrap();
     assert!(data(&pdf).starts_with(b"%PDF-"));
-    let png = s.execute("file.export", &json!({"format": "png", "useArtboards": true, "pages": "all", "scale": 2, "background": "white"})).unwrap();
+    let png = s
+        .execute("file.export", &json!({"format": "png", "useArtboards": true, "pages": "all", "scale": 2, "background": {"rgb": "#FFFFFF"}}))
+        .unwrap();
     assert!(data(&png).starts_with(b"\x89PNG"));
     let files = png["files"].as_array().expect("one file per artboard");
     assert_eq!(files.len(), 2);

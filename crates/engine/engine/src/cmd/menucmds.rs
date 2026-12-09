@@ -100,7 +100,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Rasterize…",
             ["Object"],
             None,
-            "{ppi?, background?: transparent|white|black|\"#rrggbb\", antiAlias?: none|art|type (text snapped to pixels)|bool, addAround?: px (0–1000), colorMode?: \"document\" (the document's colour mode)|\"grayscale\"|\"bitmap\", clippingMask?: bool (a clip group with the art's outline)} replace the selection with an embedded PNG image; each defaults to file.rasterEffectsSettings → {id (the image, or its clip group), width, height}",
+            "{ppi?, background?: \"transparent\"|kdm.Color ({rgb: \"#RRGGBB\"}, …; a bare \"#RRGGBB\" string is refused), antiAlias?: none|art|type (text snapped to pixels)|bool, addAround?: px (0–1000), colorMode?: \"document\" (the document's colour mode)|\"grayscale\"|\"bitmap\", clippingMask?: bool (a clip group with the art's outline)} replace the selection with an embedded PNG image; each defaults to file.rasterEffectsSettings → {id (the image, or its clip group), width, height}",
             has_selection,
             rasterize
         ),

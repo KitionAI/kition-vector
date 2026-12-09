@@ -504,7 +504,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `alphaChannel` boolean, default `true`, Formats: gif. Png with colors.
   - `alterPaths` boolean, default `false`, Formats: dxf.
   - `antiAlias` string, one of `none` | `art` | `type`, Formats: png, jpg, webp, gif, tiff, bmp, tga, psd. Art: smooth edges; type: text snapped to pixels.
-  - `background` string, Formats: png, jpg, webp, gif, tiff, bmp, tga, psd.
+  - `background` string or object, Formats: png, jpg, webp, gif, tiff, bmp, tga, psd. "transparent" or a colour, a kdm.Color object such as {"rgb": "#FFFFFF"} (a bare "#RRGGBB" string is refused); jpg: white when transparent; absent: the document's background.
   - `bleed` object, Formats: pdf, ai.
   - `byteOrder` string, one of `little` | `big`, Formats: tiff.
   - `cmykPostScript` boolean, default `true`, Formats: eps.
@@ -2534,7 +2534,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `object.rasterize` (writes): Replaces the selected objects with an embedded raster image at a resolution, background, anti-aliasing and colour model.
   - `addAround` number, pixels; 0–1000
   - `antiAlias` string or boolean
-  - `background` string
+  - `background` string or object, "transparent" or a colour, a kdm.Color object such as {"rgb": "#FFFFFF"} (a bare "#RRGGBB" string is refused); absent: the document's raster effects background
   - `clippingMask` boolean, a clip group with the art's outline
   - `colorMode` string, one of `document` | `grayscale` | `bitmap`, the document's colour mode
   - `ppi` number

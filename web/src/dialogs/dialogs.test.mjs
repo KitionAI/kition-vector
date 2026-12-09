@@ -61,6 +61,12 @@ test('the generic dialog reads ranges, defaults and choices from the schema and 
   assert.equal(ppi.kind, 'number')
   assert.equal(ppi.initial, null)
   assert.deepEqual(paramsOf([ppi], { lineArtPpi: null }), {})
+  // Rasterize's background, "transparent" or a kdm.Color: a choice whose colours go as kdm.Color objects.
+  const background = fieldFor({ id: 'object.rasterize' }, 'background', { oneOf: [{ type: 'string', enum: ['transparent'] }, { type: 'object' }] })
+  assert.deepEqual([background.kind, background.options, background.initial], ['choice', ['transparent', 'white', 'black'], 'transparent'])
+  assert.deepEqual(paramsOf([background], { background: 'white' }), { background: { rgb: '#FFFFFF' } })
+  assert.deepEqual(paramsOf([background], { background: 'black' }), { background: { rgb: '#000000' } })
+  assert.deepEqual(paramsOf([background], { background: 'transparent' }), { background: 'transparent' })
 })
 
 // The catalogue's defaults come in key order, as the engine's JSON map keeps them.

@@ -60,7 +60,7 @@ fn webp_is_lossless_and_says_so_when_lossy_is_asked_for() {
     let file = b64(&r);
     assert_eq!((&file[..4], &file[8..12], &file[12..16]), (&b"RIFF"[..], &b"WEBP"[..], &b"VP8L"[..]), "lossless bitstream");
     assert_eq!(r["warnings"], json!([]));
-    let r = s.execute("file.export", &json!({"format": "webp", "lossless": false, "quality": 60, "background": "black"})).unwrap();
+    let r = s.execute("file.export", &json!({"format": "webp", "lossless": false, "quality": 60, "background": {"rgb": "#000000"}})).unwrap();
     assert_eq!(&b64(&r)[12..16], b"VP8L");
     assert!(r["warnings"][0].as_str().unwrap().contains("lossless"), "{r}");
     assert_eq!(image::load_from_memory(&b64(&r)).unwrap().to_rgba8().get_pixel(29, 19).0, [0, 0, 0, 255]);
@@ -76,7 +76,7 @@ fn save_for_office_writes_a_png_at_the_resolution() {
         let side = |at: usize| u32::from_be_bytes(png[at..at + 4].try_into().unwrap());
         (side(16), side(20))
     };
-    let r = s.execute("file.export", &json!({"format": "png", "dpi": 150, "background": "white", "pages": "1"})).unwrap();
+    let r = s.execute("file.export", &json!({"format": "png", "dpi": 150, "background": {"rgb": "#FFFFFF"}, "pages": "1"})).unwrap();
     assert_eq!(size(&b64(&r)), (1275, 1650), "Letter at 150 ppi");
     let img = image::load_from_memory(&b64(&r)).unwrap().to_rgba8();
     assert_eq!(img.dimensions(), (1275, 1650));

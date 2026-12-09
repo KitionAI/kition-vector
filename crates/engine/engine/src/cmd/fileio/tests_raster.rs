@@ -47,13 +47,13 @@ fn png_options_resolution_background_interlace_and_anti_aliasing() {
     let scaled = png(&mut s, json!({"format": "png", "scale": 2}));
     assert_eq!(&png_chunk(&scaled, b"pHYs").unwrap()[..4], ((192.0f64 / 0.0254).round() as u32).to_be_bytes());
 
-    let white = rgba(&png(&mut s, json!({"format": "png", "background": "white"})));
+    let white = rgba(&png(&mut s, json!({"format": "png", "background": {"rgb": "#FFFFFF"}})));
     assert!(white.pixels().all(|p| p[3] == 255), "a white background has no alpha below 255");
     assert_eq!(white.get_pixel(0, 0).0, [255, 255, 255, 255]);
-    assert_eq!(rgba(&png(&mut s, json!({"format": "png", "background": "black"}))).get_pixel(0, 0).0, [0, 0, 0, 255]);
-    assert_eq!(rgba(&png(&mut s, json!({"format": "png", "background": "#3366cc"}))).get_pixel(0, 0).0, [0x33, 0x66, 0xcc, 255]);
+    assert_eq!(rgba(&png(&mut s, json!({"format": "png", "background": {"rgb": "#000000"}}))).get_pixel(0, 0).0, [0, 0, 0, 255]);
+    assert_eq!(rgba(&png(&mut s, json!({"format": "png", "background": {"rgb": "#3366cc"}}))).get_pixel(0, 0).0, [0x33, 0x66, 0xcc, 255]);
     assert_eq!(rgba(&png(&mut s, json!({"format": "png"}))).get_pixel(0, 0)[3], 0, "transparent by default");
-    assert_eq!(rgba(&png(&mut s, json!({"format": "jpg", "background": "black"}))).get_pixel(0, 0)[0], 0);
+    assert_eq!(rgba(&png(&mut s, json!({"format": "jpg", "background": {"rgb": "#000000"}}))).get_pixel(0, 0)[0], 0);
 
     let laced = png(&mut s, json!({"format": "png", "interlaced": true}));
     assert_eq!(laced[28], 1, "IHDR interlace method: Adam7");
@@ -66,6 +66,8 @@ fn png_options_resolution_background_interlace_and_anti_aliasing() {
     for bad in [
         json!({"antiAlias": "smooth"}),
         json!({"background": "plaid"}),
+        json!({"background": "white"}),
+        json!({"background": "#3366cc"}),
         json!({"interlaced": "yes"}),
         json!({"dpi": "high"}),
         json!({"dpi": 0}),
@@ -75,6 +77,9 @@ fn png_options_resolution_background_interlace_and_anti_aliasing() {
         p["format"] = json!("png");
         assert!(s.execute("file.export", &p).is_err(), "{bad}");
     }
+    // A bare "#rrggbb" is refused saying how to write it as a kdm.Color object.
+    let e = s.execute("file.export", &json!({"format": "png", "background": "#3366cc"})).unwrap_err().to_string();
+    assert!(e.contains("`background`") && e.contains(r##"{"rgb": "#3366cc"}"##), "{e}");
 }
 
 #[test]
@@ -99,11 +104,13 @@ fn screens_and_rasterize_take_anti_aliasing() {
     assert!(hard(&rgba(&doc.images[&im.key].bytes)));
     s.execute("edit.undo", &json!({})).unwrap();
     s.execute("select.set", &json!({"ids": [id]})).unwrap();
-    s.execute("object.rasterize", &json!({"ppi": 72, "background": "black"})).unwrap();
+    s.execute("object.rasterize", &json!({"ppi": 72, "background": {"rgb": "#000000"}})).unwrap();
     let doc = &s.doc().unwrap().doc;
     let kition_vector_doc::NodeKind::Image(im) = &doc.layers[0].children().unwrap()[0].kind else { panic!("rasterized to an image") };
     assert_eq!(rgba(&doc.images[&im.key].bytes).get_pixel(0, 0).0, [0, 0, 0, 255]);
     assert!(s.execute("object.rasterize", &json!({"antiAlias": "fuzzy"})).is_err());
+    let e = s.execute("object.rasterize", &json!({"background": "black"})).unwrap_err().to_string();
+    assert!(e.contains("`background`") && e.contains("kdm.Color"), "a colour is a kdm.Color object: {e}");
 }
 
 #[test]
@@ -131,7 +138,7 @@ fn screens_rows_with_a_resolution_name_their_scale() {
 #[test]
 fn a_300_ppi_export_places_back_at_its_physical_size() {
     let mut s = session(96.0, 48.0, 1);
-    let png = b64(&s.execute("file.export", &json!({"format": "png", "dpi": 300, "background": "white"})).unwrap());
+    let png = b64(&s.execute("file.export", &json!({"format": "png", "dpi": 300, "background": {"rgb": "#FFFFFF"}})).unwrap());
     assert_eq!(rgba(&png).dimensions(), (300, 150));
     assert_eq!(super::ppi::resolution(&png), Some((300.0, 300.0)), "the place reader reads the writer's pHYs");
     let r = s.execute("file.place", &json!({"name": "art.png", "dataBase64": kition_vector_format::base64_encode(&png)})).unwrap();
@@ -145,14 +152,14 @@ fn the_document_background_is_the_default_export_background() {
     let png = |s: &mut Session, p: Value| rgba(&b64(&s.execute("file.export", &p).unwrap()));
     assert_eq!(png(&mut s, json!({"format": "png"})).get_pixel(0, 0).0, [255, 255, 255, 255], "a white document exports opaque");
     assert_eq!(png(&mut s, json!({"format": "png", "background": "transparent"})).get_pixel(0, 0)[3], 0, "the option wins");
-    assert_eq!(png(&mut s, json!({"format": "webp", "background": "black"})).get_pixel(0, 0).0, [0, 0, 0, 255]);
+    assert_eq!(png(&mut s, json!({"format": "webp", "background": {"rgb": "#000000"}})).get_pixel(0, 0).0, [0, 0, 0, 255]);
 }
 
 #[test]
 fn an_image_opens_at_the_size_its_resolution_declares() {
     let mut s = session(96.0, 48.0, 1);
-    let hi = b64(&s.execute("file.export", &json!({"format": "png", "dpi": 300, "background": "white"})).unwrap());
-    let lo = b64(&s.execute("file.export", &json!({"format": "png", "background": "white"})).unwrap());
+    let hi = b64(&s.execute("file.export", &json!({"format": "png", "dpi": 300, "background": {"rgb": "#FFFFFF"}})).unwrap());
+    let lo = b64(&s.execute("file.export", &json!({"format": "png", "background": {"rgb": "#FFFFFF"}})).unwrap());
     let lo = super::ppi::with_png_resolution(&lo, (96.0, 96.0));
     for (png, w, h, what) in [(hi, 96.0, 48.0, "300 ppi: 300 x 150 px is 1 x 0.5 in"), (lo, 96.0, 48.0, "96 ppi: 1 px = 1 drawing pixel")] {
         s.execute("file.open", &json!({"name": "art.png", "dataBase64": kition_vector_format::base64_encode(&png)})).unwrap();

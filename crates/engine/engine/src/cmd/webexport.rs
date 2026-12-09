@@ -500,7 +500,7 @@ impl WebSettings {
 
     /// The matte as RGB (`None`: none).
     pub fn matte_rgb(&self) -> std::result::Result<Option<[u8; 3]>, String> {
-        super::fileio::background(&json!(self.matte)).map_err(|e| format!("matte: {e}"))
+        super::fileio::matte(&json!(self.matte)).map_err(|e| format!("matte: {e}"))
     }
 
     /// The JSON the commands return (and presets store).

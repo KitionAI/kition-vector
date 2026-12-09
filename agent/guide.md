@@ -146,7 +146,8 @@ cannot tell whether it lay under the point): give them `on`, or inspect again.
   colour queries and themes (`color.harmony`, `color.convert`, `color.gamutCheck`,
   `colorTheme.save`), Recolor Artwork's new colours (`recolor.apply`'s `to` and `groupColors`),
   `library.add`, `symbol.adjust`, `object.vectorHalftone`, a slice's background, `file.setup`'s
-  `gridColors` and the perspective grid's colours. A bare `"#RRGGBB"` string is refused with how
+  `gridColors`, the perspective grid's colours, and the `background` of `file.export`,
+  `file.exportForScreens` and `object.rasterize` (or `"transparent"`). A bare `"#RRGGBB"` string is refused with how
   to write it. A fill or stroke reads as the stored paint: `{"kind": "solid", "color": {"rgb":
   "#FF0000"}}`, `{"kind": "none"}`, a gradient or a pattern; a colour a query answers is a
   `kdm.Color` too. Recolor Artwork's `from` matches colours by their keys (`"cmyk 0 100 100 0"`,
