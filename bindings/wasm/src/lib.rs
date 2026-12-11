@@ -454,17 +454,18 @@ impl VectorDocument {
 /// sentence `Formats: png, jpg.` (from the engine's own check, which refuses it for the others).
 /// `colors` has no default: given, it makes a PNG indexed.
 /// `under` with its object ids written as the drawing's tool ids, as the guard matches them
-/// against what others changed: a node (an object or a layer) `shape:<n>`, a graphic style
-/// `style:<key>` (the schema's prefix; the editor's declarations name it `graphicStyle:<key>`).
-fn typed_under(mut under: kition_kit::Under) -> kition_kit::Under {
-    fn typed(v: &mut Value) {
+/// against what others changed: a layer `layer:<n>`, any other node `shape:<n>` (the schema's
+/// `prefixBy` on `data.kind`, the ids an agent reads), a graphic style `style:<key>` (the schema's
+/// prefix; the editor's declarations name it `graphicStyle:<key>`).
+fn typed_under(doc: &kition_vector_doc::Document, mut under: kition_kit::Under) -> kition_kit::Under {
+    let typed = |v: &mut Value| {
         let n = v.as_u64().or_else(|| v.as_str().and_then(|t| t.parse().ok()));
         if let Some(n) = n {
-            *v = json!(format!("shape:{n}"));
+            *v = json!(kition_vector_engine::agent::ids::node(doc, kition_vector_doc::NodeId(n)));
         } else if let Some(key) = v.as_str().and_then(|t| t.strip_prefix("graphicStyle:")) {
             *v = json!(format!("style:{key}"));
         }
-    }
+    };
     under.objects.iter_mut().for_each(typed);
     for w in &mut under.within {
         typed(&mut w.parent);
@@ -1046,7 +1047,7 @@ impl KitDocument for VectorDocument {
                     None => answer = Some(more),
                 }
             }
-            return Ok(answer.map(typed_under));
+            return Ok(answer.map(|under| typed_under(&state.doc, under)));
         }
         // The selection an earlier step of the run made, with the one before the run ([`pass`]).
         let mut selection = state.selection.objects.clone();

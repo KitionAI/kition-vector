@@ -9,10 +9,9 @@
 //! - (b) the other program changes an unrelated object: the write applies, and the file holds both
 //!   changes.
 //!
-//! A layer is `layer:<n>` in everything the kit reads and takes, while the premise guard names it
-//! by the drawing's tool id, `shape:<n>` (one KDM type, `Node`, one prefix: the SDK has no prefix
-//! chosen by a field of the object). [`guarded_layer`] is that form; the kit's premise answers name
-//! layers by it, so the guard matches them.
+//! A layer is `layer:<n>` in everything the kit reads and takes, and the premise guard names it the
+//! same (the schema's `Node` takes `layer:` by `data.kind`, `toolId.prefixBy`): a conflict on a
+//! layer names `layer:<n>`, and the kit's premise answers name layers so, or they would hold nothing.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
 
 use std::collections::BTreeMap;
@@ -79,17 +78,6 @@ fn name_on_disk(file: &Path, id: u64) -> Value {
     let mut doc = VectorDocument::open(BASE, &std::fs::read(file).unwrap()).unwrap();
     doc.execute("file.node", json!({ "id": id })).map_or(Value::Null, |node| node["name"].clone())
 }
-
-/// A layer as the premise guard names it: the drawing's tool id (see the module's notes).
-fn guarded_layer(n: u64) -> String {
-    format!("shape:{n}")
-}
-
-/// Writes refused, but not as a conflict, after the other program's change: a sublayer's parent
-/// only has to exist, and its deletion is seen by the kit's check of `parent` (`layer:<n>`), since
-/// the guard names the deleted layer `shape:<n>` and so matches no parameter of the step. It
-/// becomes a conflict once the SDK names a layer `layer:<n>` (a prefix chosen by the node's kind).
-const NOT_AS_CONFLICT: &[&str] = &["layer.new sublayer"];
 
 /// What the agent reads of the base drawing: objects and layers by name, and the typed ids of its
 /// artboards, swatch, graphic style and symbol.
@@ -192,31 +180,31 @@ fn cases(i: &Ids) -> Vec<Case> {
             name: "shape.rectangle",
             step: step("shape.rectangle", json!({ "parent": i.layer("L2"), "frame": frame(500.0, 500.0), "corners": 2 })),
             same: locked(l2),
-            on: guarded_layer(l2),
+            on: i.layer("L2"),
         },
         Case {
             name: "path.add",
             step: step("path.add", json!({ "parent": i.layer("L2"), "d": "M 500 500 L 520 500 L 510 520 Z" })),
             same: locked(l2),
-            on: guarded_layer(l2),
+            on: i.layer("L2"),
         },
         Case {
             name: "text.add",
             step: step("text.add", json!({ "parent": i.layer("L2"), "at": [500, 500], "text": "New" })),
             same: locked(l2),
-            on: guarded_layer(l2),
+            on: i.layer("L2"),
         },
         Case {
             name: "symbol.place",
             step: step("symbol.place", json!({ "parent": i.layer("L2"), "symbol": i.symbol })),
             same: locked(l2),
-            on: guarded_layer(l2),
+            on: i.layer("L2"),
         },
         Case {
             name: "image.place",
             step: step("image.place", json!({ "parent": i.layer("L2"), "path": "pic.png", "frame": frame(500.0, 500.0) })),
             same: locked(l2),
-            on: guarded_layer(l2),
+            on: i.layer("L2"),
         },
         Case {
             name: "object.setProps name",
@@ -322,25 +310,25 @@ fn cases(i: &Ids) -> Vec<Case> {
             name: "layer.new sublayer",
             step: step("layer.new", json!({ "name": "Mine", "parent": i.layer("L2") })),
             same: vec![("layer.delete", json!({ "ids": [l2] }))],
-            on: guarded_layer(l2),
+            on: i.layer("L2"),
         },
         Case {
             name: "layer.setProps",
             step: step("layer.setProps", json!({ "ids": [i.layer("L2")], "name": "Mine" })),
             same: vec![("layer.setProps", json!({ "ids": [l2], "name": "Theirs" }))],
-            on: guarded_layer(l2),
+            on: i.layer("L2"),
         },
         Case {
             name: "layer.move",
             step: step("layer.move", json!({ "ids": [i.layer("L3")], "before": i.layer("L2") })),
             same: vec![("node.move", json!({ "id": l3, "parent": null, "index": 0 }))],
-            on: guarded_layer(l3),
+            on: i.layer("L3"),
         },
         Case {
             name: "layer.delete",
             step: step("layer.delete", json!({ "ids": [i.layer("L3")] })),
             same: vec![("layer.setProps", json!({ "ids": [l3], "name": "Theirs" }))],
-            on: guarded_layer(l3),
+            on: i.layer("L3"),
         },
         Case { name: "swatch.new", step: step("swatch.new", json!({ "name": "Mine", "color": red })), same: vec![], on: String::new() },
         Case {
@@ -497,11 +485,6 @@ async fn each_kept_write_is_refused_after_a_change_of_what_it_reads_and_applies_
             let theirs = std::fs::read(&file).unwrap();
             match ws.call("vector_run", json!({ "path": path, "basis": basis, "steps": [case.step] })).await {
                 Ok(ran) => failures.push(format!("{} (a): applied over another's change of what it reads: {ran}", case.name)),
-                Err(refused) if NOT_AS_CONFLICT.contains(&case.name) => {
-                    if !refused["error"]["message"].as_str().is_some_and(|m| m.contains("the drawing has no layer")) {
-                        failures.push(format!("{} (a): not refused naming the deleted layer: {refused}", case.name));
-                    }
-                }
                 Err(refused) => {
                     let named = refused["conflicts"].as_array().into_iter().flatten().any(|c| c["id"].as_str() == Some(case.on.as_str()));
                     if refused["error"]["code"] != "conflict" || !named {

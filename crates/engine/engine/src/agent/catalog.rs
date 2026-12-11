@@ -23,6 +23,14 @@ fn req(mut node: Value) -> Value {
     node
 }
 
+/// A parameter besides the targets that names an object by its typed id (`"x-khp-role": "object"`):
+/// the premise guard reads its id, so a write whose `parent` another writer deleted is a conflict
+/// naming it.
+fn object(mut node: Value) -> Value {
+    node["x-khp-role"] = json!("object");
+    node
+}
+
 fn shape_ids(what: &str) -> Value {
     req(
         json!({ "type": "array", "items": { "description": "a `shape:…` id, as \"shape:4\"" }, "description": format!("{what}: `shape:…` ids, as vector_inspect reads them") }),
@@ -56,7 +64,9 @@ fn point(what: &str) -> Value {
 }
 
 fn parent() -> Value {
-    json!({ "description": "where the new object goes, on top of what it holds: a layer's `layer:…` id or a group's `shape:…` id (left out: the top layer)" })
+    object(
+        json!({ "description": "where the new object goes, on top of what it holds: a layer's `layer:…` id or a group's `shape:…` id (left out: the top layer)" }),
+    )
 }
 
 fn fills() -> Value {
@@ -160,7 +170,7 @@ pub fn kept() -> Vec<Kept> {
             id: "symbol.place",
             title: "Place Symbol",
             description: "Places an instance of the symbol `symbol`, filling `frame` (left out: the symbol's own size at the first artboard's centre). Answers {id}.".into(),
-            schema: json!({ "symbol": req(json!({ "description": "a `symbol:…` id, as vector_inspect reads `symbols`" })), "parent": parent(), "frame": frame("the instance's box"), "name": name() }),
+            schema: json!({ "symbol": req(object(json!({ "description": "a `symbol:…` id, as vector_inspect reads `symbols`" }))), "parent": parent(), "frame": frame("the instance's box"), "name": name() }),
             mutates: true,
         },
         Kept {
@@ -248,8 +258,8 @@ pub fn kept() -> Vec<Kept> {
             description: "Moves the objects `ids` into `parent` (a layer or a group), just behind the object `before` (left out: on top of what it holds), keeping where they are on the canvas.".into(),
             schema: json!({
                 "ids": shape_ids("the objects"),
-                "parent": req(json!({ "description": "a layer's `layer:…` id or a group's `shape:…` id" })),
-                "before": json!({ "description": "a `shape:…` id in `parent`: the moved objects go just behind it" }),
+                "parent": req(object(json!({ "description": "a layer's `layer:…` id or a group's `shape:…` id" }))),
+                "before": object(json!({ "description": "a `shape:…` id in `parent`: the moved objects go just behind it" })),
             }),
             mutates: true,
         },
@@ -277,7 +287,7 @@ pub fn kept() -> Vec<Kept> {
             schema: json!({
                 "ids": shape_ids("the objects"),
                 "edge": req(json!({ "type": "string", "enum": ["left", "center", "right", "top", "middle", "bottom"] })),
-                "artboard": json!({ "description": "an `artboard:…` id: align to it instead" }),
+                "artboard": object(json!({ "description": "an `artboard:…` id: align to it instead" })),
             }),
             mutates: true,
         },
@@ -360,7 +370,7 @@ pub fn kept() -> Vec<Kept> {
             description: "Adds a layer on top of the layers, or of what `parent` holds (a sublayer). Answers {id}.".into(),
             schema: json!({
                 "name": json!({ "type": "string", "description": "its name (left out: \"Layer <n>\")" }),
-                "parent": json!({ "description": "a `layer:…` id: the new layer is a sublayer of it" }),
+                "parent": object(json!({ "description": "a `layer:…` id: the new layer is a sublayer of it" })),
                 "color": json!({ "description": "the layer's selection colour, a kdm.Color" }),
             }),
             mutates: true,
@@ -384,8 +394,8 @@ pub fn kept() -> Vec<Kept> {
             description: "Moves the layers `ids` into `parent` (a layer; left out: the top level), just behind the layer `before` (left out: on top).".into(),
             schema: json!({
                 "ids": req(json!({ "type": "array", "items": { "description": "a `layer:…` id" }, "description": "`layer:…` ids" })),
-                "parent": json!({ "description": "a `layer:…` id" }),
-                "before": json!({ "description": "a `layer:…` id beside the new place: the moved layers go just behind it" }),
+                "parent": object(json!({ "description": "a `layer:…` id" })),
+                "before": object(json!({ "description": "a `layer:…` id beside the new place: the moved layers go just behind it" })),
             }),
             mutates: true,
         },
@@ -433,7 +443,7 @@ pub fn kept() -> Vec<Kept> {
             id: "graphicStyle.apply",
             title: "Apply Graphic Style",
             description: "Gives the objects `ids` the look of the graphic style `style` and links them to it.".into(),
-            schema: json!({ "ids": shape_ids("the objects"), "style": req(json!({ "description": "a `style:…` id" })) }),
+            schema: json!({ "ids": shape_ids("the objects"), "style": req(object(json!({ "description": "a `style:…` id" }))) }),
             mutates: true,
         },
         Kept {

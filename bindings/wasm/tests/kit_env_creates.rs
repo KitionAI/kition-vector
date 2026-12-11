@@ -155,19 +155,19 @@ fn a_node_goes_only_into_an_object_that_holds_others() {
     // A rounded rectangle: a live rectangle with eight anchors.
     let rounded = |n: &&Value| n["live"]["kind"] == "rectangle" && n["anchors"] == 8;
     let rectangle = inspected["layers"][0]["children"].as_array().unwrap().iter().find(rounded).unwrap()["id"].as_u64().unwrap();
-    let into = |parent: u64| {
+    let into = |parent: String| {
         json!({"ops":[
-            {"op":"create","type":"Node","in":"root.nodes","parent":format!("shape:{parent}"),"ref":"$new","fields":{"hidden":false,"locked":false}},
-            {"op":"tree.move","target":"root","field":"nodes","item":"$new","parent":format!("shape:{parent}")}
+            {"op":"create","type":"Node","in":"root.nodes","parent":parent,"ref":"$new","fields":{"hidden":false,"locked":false}},
+            {"op":"tree.move","target":"root","field":"nodes","item":"$new","parent":parent}
         ]})
     };
-    match Exchange::new().batch(&mut doc, &into(rectangle), false) {
+    match Exchange::new().batch(&mut doc, &into(format!("shape:{rectangle}")), false) {
         Err(error) => assert!(error.message.contains("holds no objects"), "{}", error.message),
         Ok(answer) => panic!("a node made inside a rectangle was taken: {answer}"),
     }
     // Into the layer it is taken, and kept by the saved file.
     let mut doc = VectorDocument::open("Into.kvector", &file).unwrap();
-    let answer = Exchange::new().batch(&mut doc, &into(1), false).unwrap();
+    let answer = Exchange::new().batch(&mut doc, &into("layer:1".to_owned()), false).unwrap();
     let id: u64 = answer["refs"]["$new"].as_str().unwrap().trim_start_matches("shape:").parse().unwrap();
     let mut reopened = VectorDocument::open("Into.kvector", &doc.save(None).unwrap()).unwrap();
     assert!(reopened.execute("file.node", json!({"id": id})).is_ok());
