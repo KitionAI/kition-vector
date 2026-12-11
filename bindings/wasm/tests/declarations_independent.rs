@@ -3258,6 +3258,8 @@ const ROWS: &[Row] = &[
     // file.rasterEffectsSettings: copies ppi and the raster settings, applies the given keys, writes both back whole when they differ; colorMode reads the colour mode. No params: query.
     // Pinned after review: rasterfx.rs:114-125 now writes only the keys given (resolution: settings.rasterEffectsPpi).
     p("file.rasterEffectsSettings", r#"{"resolution":"high"}"#, &[], "", &[("drawing", "settings.rasterEffectsPpi", false)]),
+    // One raster option (issue-settings-keys): antiAlias alone, beside another writer's clippingMask.
+    p("file.rasterEffectsSettings", r#"{"antiAlias":false}"#, &[], "", &[("drawing", "settings.rasterEffects.antiAlias", false)]),
     // Pinned after review: rasterfx.rs:114-126 now writes only the keys given (colorMode, checked against the colour mode).
     p(
         "file.rasterEffectsSettings",
@@ -3510,6 +3512,8 @@ const ROWS: &[Row] = &[
     // print.setup: the stored print settings with `settings` over them, stored whole when they differ. No settings: query.
     // Pinned after review: print.rs:92-98 now stores only the settings given over the stored ones (settings.printSetup.copies).
     p("print.setup", r#"{"settings":{"copies":2}}"#, &[], "", &[("drawing", "settings.printSetup.copies", false)]),
+    // One print option (issue-settings-keys): collate alone, beside another writer's copies.
+    p("print.setup", r#"{"settings":{"collate":false}}"#, &[], "", &[("drawing", "settings.printSetup.collate", false)]),
     // file.print: prints the whole document with the stored print settings and `settings` over them; prefs flattener presets.
     r(
         "file.print",

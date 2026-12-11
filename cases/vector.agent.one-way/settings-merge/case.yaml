@@ -1,0 +1,16 @@
+format: 1
+id: vector.agent.one-way/settings-merge
+feature: vector.agent.one-way
+intent: >-
+  On the editor's path, a drawing that takes another program's change of one setting of a settings
+  group (Document Setup's language or units, a raster effects option, the print copies) and then
+  writes another setting of that group (the bleed, antiAlias, collate, the tiling origin) saves both;
+  the agent's tools no longer run these commands.
+layer: gate
+source: {kind: synthetic, from: kition-plan decisions-batch2.md section 6 (2026-12-11), license: Apache-2.0}
+input: []
+steps:
+  - cargo-test: {package: kition-vector-kit, test: settings_merge}
+expected:
+  - {actual: exit, compare: exit, value: 0}
+since: "2026-12-11"

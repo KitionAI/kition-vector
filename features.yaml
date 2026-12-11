@@ -18,7 +18,7 @@ features:
     priority: P0
     status: has
     paths: [crates/engine/engine/src/agent, bindings/wasm/src/lib.rs, bindings/wasm/src/hosting.rs, kit.json, agent/guide.md, bindings/headless/tests/one_way.rs]
-    cases: [vector.agent.one-way/start-example, vector.agent.one-way/start-budget, vector.agent.one-way/written-forms, vector.agent.one-way/closed-commands, vector.agent.one-way/typed-ids, vector.agent.one-way/read-write, vector.agent.one-way/basis-corpus, vector.agent.one-way/save-unchanged]
+    cases: [vector.agent.one-way/start-example, vector.agent.one-way/start-budget, vector.agent.one-way/written-forms, vector.agent.one-way/closed-commands, vector.agent.one-way/typed-ids, vector.agent.one-way/read-write, vector.agent.one-way/basis-corpus, vector.agent.one-way/save-unchanged, vector.agent.one-way/settings-merge]
     since: "2026-12-11"
   - id: vector.agent.observe
     title: An agent reads the drawing and acts on what it finds
