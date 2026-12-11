@@ -74,7 +74,7 @@ fn every_list_of_the_drawing_takes_a_create_as_kit_env_makes_it() {
         let mut op = json!({"op":"create","type":ty,"in":format!("root.{field}"),"at":0,"fields":fields});
         if ty == "Node" {
             // Into the first layer (a tree: the node goes last among its children).
-            op["parent"] = json!("shape:1");
+            op["parent"] = json!("layer:1");
             op.as_object_mut().unwrap().remove("at");
         }
         let receipt = match exchange.batch(&mut doc, &json!({"ops":[op]}), false) {
@@ -133,7 +133,7 @@ fn a_batch_elsewhere_leaves_the_table_digests_alone() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/dusk-poster.kvector");
     let mut doc = VectorDocument::open("Digest.kvector", &std::fs::read(path).unwrap()).unwrap();
     let before = doc.derived(&[], &[]).unwrap();
-    let op = json!({"op":"create","type":"Node","in":"root.nodes","parent":"shape:1","fields":{"hidden":false,"locked":false}});
+    let op = json!({"op":"create","type":"Node","in":"root.nodes","parent":"layer:1","fields":{"hidden":false,"locked":false}});
     Exchange::new().batch(&mut doc, &json!({"ops":[op]}), false).unwrap();
     let after = doc.derived(&[], &[]).unwrap();
     assert_eq!(before[0].values["graphicStyles"], after[0].values["graphicStyles"]);
