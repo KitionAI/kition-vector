@@ -1,0 +1,13 @@
+format: 1
+id: vector.agent.one-way/start-budget
+feature: vector.agent.one-way
+intent: >-
+  The guide's start section stays within 3,500 characters and names the typed ids, frame, fills, strokes and as; the guide teaches no selection, no vector_batch, no vector_query and no command.batch.
+layer: gate
+source: {kind: synthetic, from: kition-plan standards/agent-interface.md section 4, license: Apache-2.0}
+input: []
+steps:
+  - cargo-test: {package: kition-vector, test: one_way, filter: the_start_section_stays_within_its_budget}
+expected:
+  - {actual: exit, compare: exit, value: 0}
+since: "2026-12-11"

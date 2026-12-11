@@ -1,0 +1,13 @@
+format: 1
+id: vector.agent.one-way/basis-corpus
+feature: vector.agent.one-way
+intent: >-
+  On the kit's own drawings (the conformance fixture, the example poster, the editor's sample), two runs of two steps each with basis are not refused.
+layer: gate
+source: {kind: synthetic, from: kition-plan standards/agent-interface.md section 4, license: Apache-2.0}
+input: []
+steps:
+  - cargo-test: {package: kition-vector, test: one_way, filter: two_runs_of_two_steps_with_basis_are_not_refused_on_the_corpus}
+expected:
+  - {actual: exit, compare: exit, value: 0}
+since: "2026-12-11"

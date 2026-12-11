@@ -1,0 +1,13 @@
+format: 1
+id: vector.agent.one-way/save-unchanged
+feature: vector.agent.one-way
+intent: >-
+  A drawing of the corpus opened and saved is the same bytes, and an agent's write of a value as it was read keeps every object's id.
+layer: gate
+source: {kind: synthetic, from: kition-plan standards/agent-interface.md section 4, license: Apache-2.0}
+input: []
+steps:
+  - cargo-test: {package: kition-vector, test: one_way, filter: a_drawing_saves_unchanged_and_keeps_its_ids}
+expected:
+  - {actual: exit, compare: exit, value: 0}
+since: "2026-12-11"

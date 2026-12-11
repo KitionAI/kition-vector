@@ -1,0 +1,13 @@
+format: 1
+id: vector.agent.one-way/start-example
+feature: vector.agent.one-way
+intent: >-
+  Every call in the agent guide runs as written through the kits' tools, starting from a new drawing, and answers what the guide shows: the start example draws a card, a sun with a radial gradient and a title, and groups them by the names its steps gave them.
+layer: gate
+source: {kind: synthetic, from: kition-plan standards/agent-interface.md section 4, license: Apache-2.0}
+input: []
+steps:
+  - cargo-test: {package: kition-vector, test: one_way, filter: every_example_in_the_guide_runs_as_written}
+expected:
+  - {actual: exit, compare: exit, value: 0}
+since: "2026-12-11"

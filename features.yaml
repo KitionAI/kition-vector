@@ -12,6 +12,14 @@ features:
     paths: [bindings/wasm/src, crates/kdm/kdm-model/src, crates/kdm/kdm-model/model/schema.json, bindings/headless/tests]
     cases: [regressions/issue-object-params, regressions/issue-agent-context, regressions/issue-write-places, regressions/issue-outside-rewrite, regressions/issue-table-check, regressions/issue-structural-moves, regressions/issue-duplicate-names, regressions/issue-saved-families, regressions/issue-preference-modes, regressions/issue-resource-identity, regressions/issue-premises-join, regressions/issue-point-picks, regressions/issue-macro-rows, regressions/issue-svg-saved, regressions/issue-env-creates, regressions/issue-declarations-read, regressions/issue-read-classes, regressions/issue-run-selection, regressions/issue-swatch-tints, regressions/issue-group-membership-basis, regressions/issue-id-values, regressions/issue-named-objects-and-params, regressions/issue-explicit-ids-roots, regressions/issue-region-paint-mark, regressions/issue-small-param-checks, regressions/issue-named-targets, regressions/issue-agent-locked-layer, regressions/issue-batch-write, regressions/issue-artboard-index, regressions/issue-param-defaults, regressions/issue-run-writes, regressions/issue-path-commands-scope, regressions/issue-expand-all-or-nothing, regressions/issue-pattern-brush-renames, regressions/issue-set-spot, regressions/issue-settings-keys, regressions/issue-given-objects, regressions/issue-selection-picks, regressions/issue-command-contents, regressions/issue-restored-state, regressions/issue-region-paint-files, regressions/issue-image-trace-object, regressions/issue-node-parent, regressions/issue-params-used-or-refused, regressions/issue-clean-reread]
     since: "2026-11-17"
+  - id: vector.agent.one-way
+    title: "An agent has one way per thing: typed ids, a small set of commands, one form per value"
+    dimension: [ai, function]
+    priority: P0
+    status: has
+    paths: [crates/engine/engine/src/agent, bindings/wasm/src/lib.rs, bindings/wasm/src/hosting.rs, kit.json, agent/guide.md, bindings/headless/tests/one_way.rs]
+    cases: [vector.agent.one-way/start-example, vector.agent.one-way/start-budget, vector.agent.one-way/written-forms, vector.agent.one-way/closed-commands, vector.agent.one-way/typed-ids, vector.agent.one-way/read-write, vector.agent.one-way/basis-corpus, vector.agent.one-way/save-unchanged]
+    since: "2026-12-11"
   - id: vector.agent.observe
     title: An agent reads the drawing and acts on what it finds
     dimension: [ai]

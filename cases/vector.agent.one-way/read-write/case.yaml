@@ -1,0 +1,13 @@
+format: 1
+id: vector.agent.one-way/read-write
+feature: vector.agent.one-way
+intent: >-
+  Every object vector_inspect reads (its frame, fills, strokes with gradients, dashes and arrowheads, corners, path data and text runs), written back with object.setProps, object.transform and text.style, reads the same.
+layer: gate
+source: {kind: synthetic, from: kition-plan standards/agent-interface.md section 4, license: Apache-2.0}
+input: []
+steps:
+  - cargo-test: {package: kition-vector, test: one_way, filter: each_object_read_written_back_reads_the_same}
+expected:
+  - {actual: exit, compare: exit, value: 0}
+since: "2026-12-11"

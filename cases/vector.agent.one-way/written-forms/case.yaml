@@ -1,0 +1,13 @@
+format: 1
+id: vector.agent.one-way/written-forms
+feature: vector.agent.one-way
+intent: >-
+  Each command offered to an agent lists exactly the members it takes; each listed member is taken, an unlisted one is refused naming it, and every member of a fill, a stroke, a gradient, a frame and a text style is taken while a member of another form (kind, offset, strokeWidth, butt, a #hex string, w/h) is refused. Every command the kit has is offered or kept for a person.
+layer: gate
+source: {kind: synthetic, from: kition-plan standards/agent-interface.md section 4, license: Apache-2.0}
+input: []
+steps:
+  - cargo-test: {package: kition-vector, test: one_way, filter: each_command_offered_lists_exactly_the_members_it_takes}
+expected:
+  - {actual: exit, compare: exit, value: 0}
+since: "2026-12-11"

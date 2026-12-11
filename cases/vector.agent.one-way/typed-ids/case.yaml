@@ -1,0 +1,13 @@
+format: 1
+id: vector.agent.one-way/typed-ids
+feature: vector.agent.one-way
+intent: >-
+  An agent reads shape:, layer: and artboard: ids and no editor state; a bare number, a numeric string, a layer where an object goes, an unknown id, a missing ids or a step's on is refused naming the form; a diagnostic's target and fix name the object as the commands take it, and the fix runs as given.
+layer: gate
+source: {kind: synthetic, from: kition-plan standards/agent-interface.md section 4, license: Apache-2.0}
+input: []
+steps:
+  - cargo-test: {package: kition-vector, test: one_way, filter: ids_are_typed_everywhere_and_nothing_else_names_an_object}
+expected:
+  - {actual: exit, compare: exit, value: 0}
+since: "2026-12-11"
