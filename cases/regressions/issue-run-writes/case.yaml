@@ -1,7 +1,7 @@
 format: 1
 id: regressions/issue-run-writes
 feature: vector.agent.premises
-intent: A step that acts on what an earlier write of the same run selected (a fill of the group arrange.group just made) rests on what that write leaves (the group's members), and an agent's new art rests on the layer it will go into, or none when the current layer is locked or hidden and the call will be refused.
+intent: A step that acts on what an earlier write of the same run selected (a fill of the group arrange.group just made, by the selection it left) is refused for an agent, which names the new group with as (decision 2026-12-11), and the file is unchanged; an agent's new art rests on the layer it will go into, or none when that layer is locked or hidden and the call will be refused.
 layer: gate
 dimension: data-safety
 source: {kind: synthetic, from: a review of what the agent tools' writes rest on, license: Apache-2.0}

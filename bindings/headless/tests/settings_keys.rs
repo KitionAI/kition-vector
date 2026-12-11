@@ -1,8 +1,11 @@
-//! issue-settings-keys: a command that changes one setting of a
-//! settings group (Document Setup's bleed, the Properties' author, one raster effects option, one
-//! print option, the tiling origin) rests on that setting only. Another program rewrites the
-//! `.kvector` file, changing another setting of the same group, between the agent's observe and its
-//! write: the agent's write applies and the saved file keeps both changes.
+//! issue-settings-keys: a command that changes one setting of a settings group (Document Setup's
+//! bleed, the Properties' author, one raster effects option, one print option, the tiling origin)
+//! rests on that setting only. Another program rewrites the `.kvector` file, changing another
+//! setting of the same group, between the agent's observe and its write. `file.properties`, which an
+//! agent runs: its write applies and the saved file keeps both changes. The others are the
+//! person's (decision 2026-12-11): the agent's call is refused naming the one way and the file is
+//! unchanged; the merge of both settings is asserted on the editor's path by
+//! `bindings/wasm/tests/settings_merge.rs`.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
 
 use std::path::{Path, PathBuf};
@@ -100,28 +103,38 @@ async fn both_kept(what: &str, theirs: (&str, Value), mine: (&str, Value), query
     f.shutdown().await;
 }
 
-#[tokio::test(flavor = "multi_thread")]
-async fn document_setup_bleed_beside_their_language() {
-    both_kept(
-        "file.setup bleed after their language",
-        ("file.setup", json!({"language": "de-DE"})),
-        ("file.setup", json!({"bleed": 9})),
-        "file.setup",
-        |v| v["language"] == "de-DE" && v["bleed"][0] == 9.0,
-    )
-    .await;
+/// The colleague runs `theirs`, then the agent's `mine` with the basis from before it: a setting
+/// only the person's editor changes (`kit.json`'s `agent.editorOnly`, decision 2026-12-11), so it
+/// is refused naming the one way, and the file stays as the colleague left it. The merge of the
+/// two settings on the editor's path is `bindings/wasm/tests/settings_merge.rs`.
+async fn refused_for_an_agent(what: &str, theirs: (&str, Value), mine: (&str, Value)) {
+    let f = Fixture::new();
+    let seen = f.call("inspect", json!({})).await.unwrap_or_else(|e| panic!("inspect: {e}"));
+    let basis = seen["revision"].as_str().unwrap().to_owned();
+    colleague(&f.file(), &[theirs]);
+    let before = std::fs::read(f.file()).unwrap();
+    let step = json!({"command": mine.0, "params": mine.1});
+    match f.call("run", json!({"basis": basis, "steps": [step]})).await {
+        Err(refused) => {
+            assert_eq!(refused["error"]["code"], "unknown-command", "{what}: {refused}");
+            assert!(refused.to_string().contains("vector_create makes a drawing, vector_run saves it"), "{what}: names the kept way: {refused}");
+        }
+        Ok(ran) => panic!("{what}: ran for an agent: {ran}"),
+    }
+    assert_eq!(std::fs::read(f.file()).unwrap(), before, "{what}: the file is unchanged");
+    f.shutdown().await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn document_setup_bleed_beside_their_units() {
-    both_kept(
-        "file.setup bleed after their units",
-        ("file.setup", json!({"units": "millimeters"})),
-        ("file.setup", json!({"bleed": 9})),
-        "file.setup",
-        |v| v["units"] == "millimeters" && v["bleed"][0] == 9.0,
-    )
-    .await;
+async fn document_setup_bleed_after_their_language_is_refused_for_an_agent() {
+    refused_for_an_agent("file.setup bleed after their language", ("file.setup", json!({"language": "de-DE"})), ("file.setup", json!({"bleed": 9})))
+        .await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn document_setup_bleed_after_their_units_is_refused_for_an_agent() {
+    refused_for_an_agent("file.setup bleed after their units", ("file.setup", json!({"units": "millimeters"})), ("file.setup", json!({"bleed": 9})))
+        .await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -137,37 +150,31 @@ async fn file_info_author_beside_their_title() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn raster_effects_anti_alias_beside_their_clipping_mask() {
-    both_kept(
+async fn raster_effects_anti_alias_after_their_clipping_mask_is_refused_for_an_agent() {
+    refused_for_an_agent(
         "file.rasterEffectsSettings antiAlias after their clippingMask",
         ("file.rasterEffectsSettings", json!({"clippingMask": true})),
         ("file.rasterEffectsSettings", json!({"antiAlias": false})),
-        "file.rasterEffectsSettings",
-        |v| v["clippingMask"] == true && v["antiAlias"] == false,
     )
     .await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn print_setup_collate_beside_their_copies() {
-    both_kept(
+async fn print_setup_collate_after_their_copies_is_refused_for_an_agent() {
+    refused_for_an_agent(
         "print.setup collate after their copies",
         ("print.setup", json!({"settings": {"copies": 3}})),
         ("print.setup", json!({"settings": {"collate": false}})),
-        "print.setup",
-        |v| v["settings"]["copies"] == 3 && v["settings"]["collate"] == false,
     )
     .await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn print_tiling_origin_beside_their_copies() {
-    both_kept(
+async fn print_tiling_origin_after_their_copies_is_refused_for_an_agent() {
+    refused_for_an_agent(
         "print.tiling.set after their copies",
         ("print.setup", json!({"settings": {"copies": 3}})),
         ("print.tiling.set", json!({"origin": [30, 30]})),
-        "print.setup",
-        |v| v["settings"]["copies"] == 3 && v["settings"]["tileOrigin"]["placed"] == true,
     )
     .await;
 }

@@ -1,7 +1,7 @@
 format: 1
 id: regressions/issue-run-selection
 feature: vector.agent.premises
-intent: A step that acts on the selection an earlier step of the same run made (select.set, then symbol.breakLink without on) rests on what that step selects; another program's redefinition of the symbol of the selected instance refuses the run, an unrelated fill does not.
+intent: "An agent has no selection: a run that selects (select.set) and then breaks the link of what it selected is refused at its first step, naming the ids a command takes itself, and the file is unchanged; the selection premise of symbol.breakLink stays asserted on the editor's path by declarations_independent."
 layer: gate
 dimension: data-safety
 source: {kind: synthetic, from: a review of what the agent tools' writes rest on, license: Apache-2.0}

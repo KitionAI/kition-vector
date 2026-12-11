@@ -1,7 +1,7 @@
 format: 1
 id: regressions/issue-read-classes
 feature: vector.agent.premises
-intent: For each class the independent reading found, another program rewrites the file between the agent's observe and its write; a change the write rests on refuses it (a group's member, a member's compound, the guides, a sibling's restack, another layer's visibility, an instance's symbol, a path moved under a Liquify brush, a batch step's object, a copied object's name, the artboard aligned to) and an unrelated one does not; and a write the guard refused for nothing now applies (a group after a member's fill, a fill by swatch name after the swatches were reordered, Unite after the back object was restacked, a fill after a style link was broken).
+intent: For each class the independent reading found, another program rewrites the file between the agent's observe and its write; a change the write rests on refuses it (a group's member, a sibling's restack, a copied object's name, the artboard aligned to, a swatch's tint swatches) and an unrelated one does not; a write the guard refused for nothing now applies (a group after a member's fill, a fill by swatch id after the swatches were reordered, a union after the back object was restacked, a fill after the style link broke). The classes whose command an agent no longer runs (slices from guides, Hide Others, Rasterize, Liquify, command.batch, a release by a member in on) are refused for the agent naming the one way, the file unchanged; their premises stay asserted on the editor's path by declarations_independent.
 layer: gate
 dimension: data-safety
 source: {kind: synthetic, from: a review of what the agent tools' writes rest on, license: Apache-2.0}

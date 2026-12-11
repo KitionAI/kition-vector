@@ -184,6 +184,27 @@ async fn refused_then_applied(
     f.shutdown().await;
 }
 
+/// After `theirs`, the agent's `step` in a form an agent no longer uses (`kit.json`'s
+/// `agent.editorOnly`, decision 2026-12-11) is refused before anything runs, the refusal names
+/// `instead`, and the file is as the colleague left it.
+async fn refused_for_an_agent(
+    what: &str,
+    theirs: impl Fn(&std::collections::BTreeMap<String, u64>) -> Vec<(&'static str, Value)>,
+    step: impl Fn(&std::collections::BTreeMap<String, u64>) -> Value,
+    instead: &str,
+) {
+    let f = Fixture::new();
+    let (names, basis) = f.inspect().await;
+    f.colleague(&theirs(&names));
+    let before = std::fs::read(f.workspace.join(FILE)).unwrap();
+    match f.write(&basis, step(&names)).await {
+        Err(refused) => assert!(refused.to_string().contains(instead), "{what}: the refusal names `{instead}`: {refused}"),
+        Ok(ran) => panic!("{what}: ran for an agent: {ran}"),
+    }
+    assert_eq!(std::fs::read(f.workspace.join(FILE)).unwrap(), before, "{what}: the file is unchanged");
+    f.shutdown().await;
+}
+
 /// After `unrelated` (a change the step does not rest on, which the guard held before) the
 /// agent's `step` applies.
 async fn applies_after(
@@ -229,26 +250,28 @@ async fn a_write_on_a_group_rests_on_what_the_group_holds() {
     .await;
 }
 
-/// The root of a member: releasing a compound path by one of its members reads the whole.
+/// The root of a member: releasing a compound path by one of its members (a step's `on`) is no
+/// way an agent names objects; it names the compound path in `ids`.
 #[tokio::test(flavor = "multi_thread")]
-async fn a_write_on_a_member_rests_on_its_root() {
-    refused_then_applied(
+async fn a_release_by_a_member_in_on_is_refused_for_an_agent() {
+    refused_for_an_agent(
         "compound release by a member after the compound's rename",
         |n| vec![("object.setProps", json!({"ids": [n["CP"]], "name": "Theirs"}))],
-        |n| vec![fill(n["R5"], "#ff0000")],
         |n| json!({"command": "object.compoundPath.release", "on": [n["K0"]], "params": {}}),
+        "`on` names a range inside an object here",
     )
     .await;
 }
 
-/// The drawing's own fields: slices made from the guides read the guides.
+/// The drawing's own fields: slices made from the guides read the guides. Slices are the
+/// person's; for an agent the command is refused.
 #[tokio::test(flavor = "multi_thread")]
-async fn a_write_from_the_drawings_settings_rests_on_them() {
-    refused_then_applied(
+async fn slices_from_guides_are_refused_for_an_agent() {
+    refused_for_an_agent(
         "slices from guides after a guide added",
         |_| vec![("guide.add", json!({"vertical": true, "pos": 250}))],
-        |n| vec![("object.setProps", json!({"ids": [n["R5"]], "name": "Theirs"}))],
         |_| json!({"command": "object.slice.fromGuides", "params": {}}),
+        "vector_commands lists what an agent runs",
     )
     .await;
 }
@@ -266,50 +289,53 @@ async fn a_restack_rests_on_where_its_object_is_among_its_siblings() {
     .await;
 }
 
-/// The other layers: Hide Others writes their visibility.
+/// The other layers: Hide Others writes their visibility. An agent hides layers by naming them.
 #[tokio::test(flavor = "multi_thread")]
-async fn hide_others_rests_on_the_other_layers() {
-    refused_then_applied(
+async fn hide_others_is_refused_for_an_agent_naming_layer_set_props() {
+    refused_for_an_agent(
         "hide others after another showed and hid a layer",
         |n| vec![("layer.setProps", json!({"ids": [n["Top"]], "hidden": true}))],
-        |n| vec![("layer.setProps", json!({"ids": [n["Top"]], "name": "Top 2"}))],
         |n| json!({"command": "layer.hideOthers", "params": {"ids": [n["R2"]]}}),
+        "layer.setProps {ids, hidden?, locked?}",
     )
     .await;
 }
 
 /// A value naming another object: rasterizing a symbol instance draws its symbol's art.
+/// Rasterizing is the person's; for an agent it is refused.
 #[tokio::test(flavor = "multi_thread")]
-async fn an_instance_rests_on_its_symbol() {
-    refused_then_applied(
+async fn rasterizing_an_instance_is_refused_for_an_agent() {
+    refused_for_an_agent(
         "rasterize an instance after its symbol was redefined",
         |n| vec![("select.set", json!({"ids": [n["R6"]]})), ("symbol.update", json!({"name": "Sym"}))],
-        |n| vec![fill(n["R5"], "#ff0000")],
         |n| json!({"command": "object.rasterize", "on": [n["S"]], "params": {"ppi": 72}}),
+        "vector_commands lists what an agent runs",
     )
     .await;
 }
 
-/// What lies under a brush: Liquify with nothing selected distorts the paths under it.
+/// What lies under a brush: Liquify with nothing selected distorts the paths under it. A pointer
+/// gesture of the person's editor; for an agent it is refused.
 #[tokio::test(flavor = "multi_thread")]
-async fn a_liquify_stroke_rests_on_what_is_under_it() {
-    refused_then_applied(
+async fn a_liquify_stroke_is_refused_for_an_agent() {
+    refused_for_an_agent(
         "liquify after another moved a path under the brush",
         |n| vec![("select.set", json!({"ids": [n["R5"]]})), ("object.move", json!({"dx": -110, "dy": 0}))],
-        |n| vec![("select.set", json!({"ids": [n["R7"]]})), ("object.move", json!({"dx": 0, "dy": 200}))],
         |_| json!({"command": "object.liquify", "params": {"tool": "bloat", "points": [[110, 30]]}}),
+        "vector_commands lists what an agent runs",
     )
     .await;
 }
 
-/// A parameter resolved elsewhere: a batch's steps name objects in their own parameters.
+/// A parameter resolved elsewhere: a batch's steps name objects in their own parameters. An
+/// agent's several steps are one vector_run; `command.batch` is refused.
 #[tokio::test(flavor = "multi_thread")]
-async fn a_batch_rests_on_what_its_steps_rest_on() {
-    refused_then_applied(
+async fn a_command_batch_is_refused_for_an_agent_naming_vector_run_steps() {
+    refused_for_an_agent(
         "a batch's rename after another renamed the object",
         |n| vec![("object.setProps", json!({"ids": [n["R2"]], "name": "Theirs"}))],
-        |n| vec![("object.setProps", json!({"ids": [n["R5"]], "name": "Theirs"}))],
         |n| json!({"command": "command.batch", "params": {"commands": [{"command": "object.setProps", "params": {"ids": [n["R2"]], "name": "Mine"}}]}}),
+        "vector_run steps, with `as`",
     )
     .await;
 }
@@ -353,26 +379,31 @@ fn editor_state_the_handlers_read_is_declared() {
 
 /// The run's own selection: a step that acts on the selection an earlier step of the same run made
 /// rests on what that step selects, not on the selection before the run.
+/// An agent has no selection: a run that selects, then breaks the link of what it selected, is
+/// refused at its first step, naming the ids a command takes itself.
 #[tokio::test(flavor = "multi_thread")]
-async fn a_step_on_the_selection_an_earlier_step_made_rests_on_it() {
-    refused_then_applied(
+async fn a_step_on_the_selection_an_earlier_step_made_is_refused_for_an_agent() {
+    refused_for_an_agent(
         "break link of what the run selected after the symbol was redefined",
         |n| vec![("select.set", json!({"ids": [n["R6"]]})), ("symbol.update", json!({"name": "Sym"}))],
-        |n| vec![fill(n["R5"], "#ff0000")],
         |n| json!([{"command": "select.set", "params": {"ids": [n["S"]]}}, {"command": "symbol.breakLink", "params": {}}]),
+        "an agent has no selection",
     )
     .await;
 }
 
 /// A step that acts on what an earlier write of the same run selected (the group `arrange.group`
 /// just made) rests on what that write would leave: a fill of the new group paints its members.
+/// A step on what an earlier write of the same run selected (a fill of the group
+/// `arrange.group` just made, by the selection it left) is no way an agent names objects: the
+/// run is refused before anything runs. (An agent names the new group with `as`.)
 #[tokio::test(flavor = "multi_thread")]
-async fn a_step_on_what_an_earlier_write_selected_rests_on_it() {
-    refused_then_applied(
+async fn a_step_on_what_an_earlier_write_selected_is_refused_for_an_agent() {
+    refused_for_an_agent(
         "fill of the group the run made after a member's fill",
         |n| vec![fill(n["R2"], "#00ff00")],
-        |n| vec![fill(n["R5"], "#00ff00")],
         |n| json!([{"command": "arrange.group", "on": [n["R2"], n["R3"]], "params": {}}, {"command": "paint.setFill", "params": {"color": {"rgb": "#ff0000"}}}]),
+        "use object.setProps {ids, fills?",
     )
     .await;
 }

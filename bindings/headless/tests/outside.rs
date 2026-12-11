@@ -326,10 +326,11 @@ async fn s6_a_parent_moved_refuses_a_members_move_and_not_its_rename() {
 
 // ---- 7. A name swap and a rename away, for a write by name ----
 
-/// Swatches are looked up by name: the colleague renames the swatch the agent's fill names; the
-/// fill by that name is refused (`relocated` or `deleted`), never applied with another swatch.
+/// Swatches were looked up by name: the colleague renames the swatch the agent's fill names. An
+/// agent no longer fills by a swatch's name (`paint.setFill {swatch: name}`): the call is refused
+/// naming `object.setProps` and its fill lists, and the file stays as the colleague left it.
 #[tokio::test(flavor = "multi_thread")]
-async fn s7_a_swatch_renamed_away_refuses_a_fill_by_its_name() {
+async fn s7_a_fill_by_a_swatch_name_is_refused_for_an_agent() {
     let f = Fixture::new();
     let (details, basis) = f.inspect().await;
     let mine = ids_by_name(&details)["R2"];
@@ -337,14 +338,11 @@ async fn s7_a_swatch_renamed_away_refuses_a_fill_by_its_name() {
     let (_, basis2) = f.inspect().await;
     let _ = basis;
     f.colleague(&[("swatch.edit", json!({"name":"Brand","newName":"Old Brand"})), ("swatch.new", json!({"name":"Brand","color":{"rgb":"#ff00ff"}}))]);
-    let answer = f.call("run", json!({"basis": basis2, "steps": [{"command":"paint.setFill","params":{"ids":[mine],"swatch":"Brand"}}]})).await;
-    match &answer {
-        Err(refused) => {
-            assert_eq!(refused["error"]["code"], "conflict", "{refused}");
-            println!("s7: fill by a swapped swatch name: refused {}", refused["conflicts"]);
-        }
-        Ok(ran) => panic!("a fill by a name another swatch took was applied: {ran}"),
-    }
+    let before = std::fs::read(f.file()).unwrap();
+    let refused = f.refused("run", json!({"basis": basis2, "steps": [{"command":"paint.setFill","params":{"ids":[mine],"swatch":"Brand"}}]})).await;
+    assert_eq!(refused["error"]["code"], "unknown-command", "{refused}");
+    assert!(refused.to_string().contains("use object.setProps {ids, fills?"), "{refused}");
+    assert_eq!(std::fs::read(f.file()).unwrap(), before, "the file is unchanged");
     f.shutdown().await;
 }
 
@@ -498,35 +496,32 @@ async fn s12_an_object_added_or_deleted_elsewhere_leaves_a_group_alone() {
 
 // ---- 13. A text style by name ----
 
-/// A character style is its own object (`charStyle:Emphasis`): a colleague's edit of another
-/// style leaves the agent's edit of `Emphasis` alone; an edit of `Emphasis` itself refuses it.
+/// A character style is its own object (`charStyle:Emphasis`); character styles are the
+/// person's. After a colleague's edit of another style, the agent's edit of `Emphasis` is refused
+/// naming `text.style`, and the file stays as the colleague left it.
 #[tokio::test(flavor = "multi_thread")]
-async fn s13_a_text_style_edit_rests_on_that_style_only() {
+async fn s13_a_character_style_edit_is_refused_for_an_agent() {
     let f = Fixture::new();
     f.colleague(&[("charStyle.new", json!({"name":"Emphasis"})), ("charStyle.new", json!({"name":"Quiet"}))]);
     let (_, basis) = f.inspect().await;
     f.colleague(&[("charStyle.setAttrs", json!({"name":"Quiet","attrs":{"fontSize":9}}))]);
+    let before = std::fs::read(f.file()).unwrap();
     let mine = json!({"command":"charStyle.setAttrs","params":{"name":"Emphasis","attrs":{"fontSize":18}}});
-    let ran = f.ok("run", json!({"basis": basis, "steps": [mine]})).await;
-    let (_, basis) = f.inspect().await;
-    let _ = ran;
-    f.colleague(&[("charStyle.setAttrs", json!({"name":"Emphasis","attrs":{"fontSize":30}}))]);
-    let refused = f
-        .refused("run", json!({"basis": basis, "steps": [{"command":"charStyle.setAttrs","params":{"name":"Emphasis","attrs":{"fontSize":12}}}]}))
-        .await;
-    assert_eq!(refused["error"]["code"], "conflict", "{refused}");
-    println!("s13: a style edit after another style's edit: applied; after its own: refused {}", refused["conflicts"]);
+    let refused = f.refused("run", json!({"basis": basis, "steps": [mine]})).await;
+    assert_eq!(refused["error"]["code"], "unknown-command", "{refused}");
+    assert!(refused.to_string().contains("text.style {id, range?, style}"), "{refused}");
+    assert_eq!(std::fs::read(f.file()).unwrap(), before, "the file is unchanged");
     f.shutdown().await;
 }
 
 // ---- 15. A named entry's identity ----
 
 /// A swatch's tool id is its persistent identity (`swatch:<uid>`), the name an input: the agent
-/// that made `Brand` still reaches it by that id after the colleague renamed it, a write by the
-/// name `Brand` is refused `relocated` after that rename, and applies after a rename of another
-/// swatch.
+/// that made `Brand` still reaches it by that id after the colleague renamed it. An agent names a
+/// swatch only by that id: a write by the name `Brand` is refused, before and after the rename,
+/// and the file stays as the colleague left it.
 #[tokio::test(flavor = "multi_thread")]
-async fn s15_a_renamed_swatch_keeps_its_tool_id_and_its_old_name_refuses() {
+async fn s15_a_renamed_swatch_keeps_its_tool_id_and_a_write_by_name_is_refused_for_an_agent() {
     let f = Fixture::new();
     let made = f.ok("run", json!({"steps": [{"command":"swatch.new","params":{"name":"Brand","color":{"rgb":"#123456"}}}, {"command":"swatch.new","params":{"name":"Other","color":{"rgb":"#654321"}}}]})).await;
     let created = made["changes"]["created"].as_array().cloned().unwrap_or_default();
@@ -536,71 +531,76 @@ async fn s15_a_renamed_swatch_keeps_its_tool_id_and_its_old_name_refuses() {
         .and_then(|item| id_text(&item["id"]))
         .unwrap_or_else(|| panic!("Brand created: {made}"));
     assert!(brand.starts_with("swatch:") && brand != "swatch:Brand", "the tool id is no name: {brand}");
-    // Another swatch renamed: the edit by name applies.
+    // Another swatch renamed: the edit by name is refused (an agent names the swatch by its id).
     let (_, basis) = f.inspect().await;
     f.colleague(&[("swatch.edit", json!({"name":"Other","newName":"Elsewhere"}))]);
-    f.ok("run", json!({"basis": basis, "steps": [{"command":"swatch.edit","params":{"name":"Brand","color":{"rgb":"#0000ff"}}}]})).await;
-    // That swatch renamed: the edit by its old name is refused.
+    let before = std::fs::read(f.file()).unwrap();
+    let refused =
+        f.refused("run", json!({"basis": basis, "steps": [{"command":"swatch.edit","params":{"name":"Brand","color":{"rgb":"#0000ff"}}}]})).await;
+    assert!(refused.to_string().contains("`id` is required"), "{refused}");
+    assert_eq!(std::fs::read(f.file()).unwrap(), before, "the file is unchanged");
+    // That swatch renamed: the edit by its old name is refused the same way.
     let (_, basis) = f.inspect().await;
     f.colleague(&[("swatch.edit", json!({"name":"Brand","newName":"Brand Blue"}))]);
+    let before = std::fs::read(f.file()).unwrap();
     let refused =
         f.refused("run", json!({"basis": basis, "steps": [{"command":"swatch.edit","params":{"name":"Brand","color":{"rgb":"#ff0000"}}}]})).await;
-    assert_eq!(refused["error"]["code"], "conflict", "{refused}");
-    let reasons: Vec<&str> = refused["conflicts"].as_array().into_iter().flatten().filter_map(|c| c["reason"].as_str()).collect();
-    assert!(reasons.contains(&"relocated"), "{refused}");
+    assert!(refused.to_string().contains("`id` is required"), "{refused}");
+    assert_eq!(std::fs::read(f.file()).unwrap(), before, "the file is unchanged");
     // The id the agent holds still names it.
-    let set = f.ok("batch", json!({"ops":[{"op":"set","target":brand,"field":"name","value":"Brand Green"}]})).await;
+    let (_, basis) = f.inspect().await;
+    let set = f.ok("run", json!({"basis": basis, "steps": [{"command":"swatch.edit","params":{"id":brand,"name":"Brand Green"}}]})).await;
     let changed = ids(&set["changes"]["changed"]);
     assert!(changed.contains(&brand), "{set}");
     let doc = VectorDocument::open(FILE, &std::fs::read(f.file()).unwrap()).unwrap();
     let saved = serde_json::to_value(kdm_model::file::load(&doc.save(None).unwrap()).unwrap()).unwrap();
     let names: Vec<&str> = saved["swatches"].as_array().unwrap().iter().filter_map(|s| s["name"].as_str()).collect();
     assert!(names.contains(&"Brand Green") && !names.contains(&"Brand Blue"), "{names:?}");
-    println!("s15: rename of another swatch: applied; of Brand: refused {}; set by {brand}: applied", refused["conflicts"]);
+    println!("s15: a write by name: refused; set by {brand}: applied");
     f.shutdown().await;
 }
 
 // ---- 16. Two premises on one object ----
 
-/// A layer write without ids acts on the current layer, which is also the layer new art goes
-/// into: two premises on one object, which the pinned SDK would keep only the last of (the
-/// insertion layer's: shown, unlocked, a layer). Joined, the name the write sets is still held:
-/// the colleague's rename of the layer refuses the agent's rename, and a colleague's change of
-/// another layer does not.
+/// A layer write without ids acted on the current layer. An agent names the layers it writes:
+/// after the colleague's rename of the layer, the agent's rename without `ids` is refused (`ids` is
+/// required), and the file stays as the colleague left it.
 #[tokio::test(flavor = "multi_thread")]
-async fn s16_a_layer_rename_without_ids_holds_the_name_it_sets() {
+async fn s16_a_layer_rename_without_ids_is_refused_for_an_agent() {
     let f = Fixture::new();
     let (details, basis) = f.inspect().await;
-    let layer = details["layers"][0]["id"].as_u64().unwrap_or_else(|| panic!("a layer: {details}"));
+    let layer: u64 = details["layers"][0]["id"]
+        .as_str()
+        .and_then(|id| id.strip_prefix("layer:"))
+        .and_then(|n| n.parse().ok())
+        .unwrap_or_else(|| panic!("a layer: {details}"));
     f.colleague(&[("layer.setProps", json!({"ids":[layer],"name":"Theirs"}))]);
+    let before = std::fs::read(f.file()).unwrap();
     let refused = f.refused("run", json!({"basis": basis, "steps": [{"command":"layer.setProps","params":{"name":"Mine"}}]})).await;
-    assert_conflict(&refused, layer, "changed");
-    let (_, basis) = f.inspect().await;
-    f.colleague(&[("layer.new", json!({"name":"Other"}))]);
-    f.ok("run", json!({"basis": basis, "steps": [{"command":"layer.setProps","params":{"name":"Mine"}}]})).await;
-    println!("s16: layer rename without ids after the colleague's rename: refused {}", refused["conflicts"]);
+    assert!(refused.to_string().contains("`ids` is required"), "{refused}");
+    assert_eq!(std::fs::read(f.file()).unwrap(), before, "the file is unchanged");
     f.shutdown().await;
 }
 
 // ---- 17. Commands that pick their objects by a stroke ----
 
-/// `path.knife` with nothing selected cuts every closed path under its stroke. The stroke here
-/// crosses R2 alone. Refused when the colleague moved another object into the stroke or R2 out
-/// of it; applied after a move or a recolour elsewhere and after a new object elsewhere. A delete
-/// elsewhere is refused: the journal keeps no geometry of a deleted object (the drawing has no
-/// `position` field or derived bounds), so whether it was under the stroke is not known.
+/// `path.knife` with nothing selected cuts every closed path under its stroke: a pointer gesture
+/// of the person's editor. After each of the colleague's changes (another moved into the stroke,
+/// the cut one out, moves, a recolour, a new object or a delete elsewhere) the agent's knife is
+/// refused, naming the one way it writes a path (`object.setProps {ids: [one id], d}`), and the
+/// file stays as the colleague left it; so is a knife given what it cuts in `on`.
 #[tokio::test(flavor = "multi_thread")]
-async fn s17_a_knife_by_stroke_follows_what_is_under_it() {
+async fn s17_a_knife_is_refused_for_an_agent_naming_the_path_write() {
     let knife = json!({"command":"path.knife","params":{"points":[[110,0],[110,60]]}});
-    let cases: [(&str, &str, Option<&str>); 6] = [
-        ("another moved in", "R5", Some("relocated")),
-        ("the cut one moved out", "R2", Some("relocated")),
-        ("another moved elsewhere", "R7", None),
-        ("another recoloured", "R7", None),
-        ("a new one elsewhere", "", None),
-        ("another deleted", "R7", Some("refused")),
+    let cases: [(&str, &str); 6] = [
+        ("another moved in", "R5"),
+        ("the cut one moved out", "R2"),
+        ("another moved elsewhere", "R7"),
+        ("another recoloured", "R7"),
+        ("a new one elsewhere", ""),
+        ("another deleted", "R7"),
     ];
-    for (what, name, expected) in cases {
+    for (what, name) in cases {
         let f = Fixture::new();
         let (details, basis) = f.inspect().await;
         let names = ids_by_name(&details);
@@ -614,31 +614,22 @@ async fn s17_a_knife_by_stroke_follows_what_is_under_it() {
             _ => ("edit.delete", json!({"ids":[id]})),
         };
         f.colleague(&[("select.set", json!({"ids": if id == 0 { vec![] } else { vec![id] }})), change, ("edit.deselectAll", json!({}))]);
-        let answer = f.call("run", json!({"basis": basis, "steps": [knife.clone()]})).await;
-        match (expected, &answer) {
-            (None, Ok(_)) => println!("s17: knife after {what}: applied"),
-            (Some("refused"), Err(refused)) => {
-                assert_eq!(refused["error"]["code"], "conflict", "{what}: {refused}");
-                println!("s17: knife after {what}: refused {}", refused["conflicts"]);
-            }
-            (Some(reason), Err(refused)) => {
-                assert_eq!(refused["error"]["code"], "conflict", "{what}: {refused}");
-                let reasons: Vec<&str> = refused["conflicts"].as_array().into_iter().flatten().filter_map(|c| c["reason"].as_str()).collect();
-                assert!(reasons.contains(&reason), "{what}: {refused}");
-                println!("s17: knife after {what}: refused {}", refused["conflicts"]);
-            }
-            _ => panic!("s17: knife after {what}: expected {expected:?}, got {answer:?}"),
-        }
+        let before = std::fs::read(f.file()).unwrap();
+        let refused = f.refused("run", json!({"basis": basis, "steps": [knife.clone()]})).await;
+        assert!(refused.to_string().contains("object.setProps {ids: [one id], d}"), "{what}: {refused}");
+        assert_eq!(std::fs::read(f.file()).unwrap(), before, "{what}: the file is unchanged");
         f.shutdown().await;
     }
-    // Given what it cuts (`on`), a delete elsewhere leaves the knife alone.
+    // Given what it cuts (`on`), after a delete elsewhere: refused the same way.
     let f = Fixture::new();
     let (details, basis) = f.inspect().await;
     let names = ids_by_name(&details);
     f.colleague(&[("edit.delete", json!({"ids":[names["R7"]]}))]);
+    let before = std::fs::read(f.file()).unwrap();
     let on = json!({"command":"path.knife","on":[names["R2"]],"params":{"points":[[110,0],[110,60]]}});
-    f.ok("run", json!({"basis": basis, "steps": [on]})).await;
-    println!("s17: knife on R2 after another deleted: applied");
+    let refused = f.refused("run", json!({"basis": basis, "steps": [on]})).await;
+    assert!(refused.to_string().contains("object.setProps {ids: [one id], d}"), "{refused}");
+    assert_eq!(std::fs::read(f.file()).unwrap(), before, "the file is unchanged");
     f.shutdown().await;
 }
 

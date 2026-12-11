@@ -1,7 +1,7 @@
 format: 1
 id: regressions/issue-premises-join
 feature: vector.agent.premises
-intent: Premises a call states on one object are joined before the guard sees them (the pinned SDK keeps only the last); a layer renamed without ids, which is also the insertion layer, still holds the name it sets, so a colleague's rename of that layer refuses it.
+intent: Premises a call states on one object are joined before the guard sees them; a layer rename without ids, which acted on the current layer, is refused for an agent (an agent names its layers, decision 2026-12-11) and leaves the file as the other program left it.
 layer: gate
 dimension: data-safety
 source: {kind: synthetic, from: a review of what the agent tools' writes rest on, license: Apache-2.0}
