@@ -30,6 +30,6 @@ expected:
       details.artboards: { count: 1 }
 solution:
   - tool: vector_run
-    args: { path: stray.kvector, steps: [{ command: select.set, params: { ids: [4] } }, { command: object.move, params: { dx: -500, dy: 0 } }] }
+    args: { path: stray.kvector, steps: [{ command: object.transform, params: { ids: ["shape:4"], dx: -500, dy: 0 } }] }
 since: "2026-11-17"
 timeout_s: 600

@@ -74,7 +74,7 @@ fn every_list_of_the_drawing_takes_a_create_as_kit_env_makes_it() {
         let mut op = json!({"op":"create","type":ty,"in":format!("root.{field}"),"at":0,"fields":fields});
         if ty == "Node" {
             // Into the first layer (a tree: the node goes last among its children).
-            op["parent"] = json!("1");
+            op["parent"] = json!("shape:1");
             op.as_object_mut().unwrap().remove("at");
         }
         let receipt = match exchange.batch(&mut doc, &json!({"ops":[op]}), false) {
@@ -133,7 +133,7 @@ fn a_batch_elsewhere_leaves_the_table_digests_alone() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/dusk-poster.kvector");
     let mut doc = VectorDocument::open("Digest.kvector", &std::fs::read(path).unwrap()).unwrap();
     let before = doc.derived(&[], &[]).unwrap();
-    let op = json!({"op":"create","type":"Node","in":"root.nodes","parent":"1","fields":{"hidden":false,"locked":false}});
+    let op = json!({"op":"create","type":"Node","in":"root.nodes","parent":"shape:1","fields":{"hidden":false,"locked":false}});
     Exchange::new().batch(&mut doc, &json!({"ops":[op]}), false).unwrap();
     let after = doc.derived(&[], &[]).unwrap();
     assert_eq!(before[0].values["graphicStyles"], after[0].values["graphicStyles"]);
@@ -157,8 +157,8 @@ fn a_node_goes_only_into_an_object_that_holds_others() {
     let rectangle = inspected["layers"][0]["children"].as_array().unwrap().iter().find(rounded).unwrap()["id"].as_u64().unwrap();
     let into = |parent: u64| {
         json!({"ops":[
-            {"op":"create","type":"Node","in":"root.nodes","parent":parent.to_string(),"ref":"$new","fields":{"hidden":false,"locked":false}},
-            {"op":"tree.move","target":"root","field":"nodes","item":"$new","parent":parent.to_string()}
+            {"op":"create","type":"Node","in":"root.nodes","parent":format!("shape:{parent}"),"ref":"$new","fields":{"hidden":false,"locked":false}},
+            {"op":"tree.move","target":"root","field":"nodes","item":"$new","parent":format!("shape:{parent}")}
         ]})
     };
     match Exchange::new().batch(&mut doc, &into(rectangle), false) {
@@ -168,7 +168,7 @@ fn a_node_goes_only_into_an_object_that_holds_others() {
     // Into the layer it is taken, and kept by the saved file.
     let mut doc = VectorDocument::open("Into.kvector", &file).unwrap();
     let answer = Exchange::new().batch(&mut doc, &into(1), false).unwrap();
-    let id: u64 = answer["refs"]["$new"].as_str().unwrap().parse().unwrap();
+    let id: u64 = answer["refs"]["$new"].as_str().unwrap().trim_start_matches("shape:").parse().unwrap();
     let mut reopened = VectorDocument::open("Into.kvector", &doc.save(None).unwrap()).unwrap();
     assert!(reopened.execute("file.node", json!({"id": id})).is_ok());
 }

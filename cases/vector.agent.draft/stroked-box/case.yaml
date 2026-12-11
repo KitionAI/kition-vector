@@ -27,8 +27,8 @@ expected:
     value:
       details.layers.0.children: { count: 3 }
       details.layers.0.children.0.kind: path
-      details.layers.0.children.0.live.kind: rectangle
-      details.layers.0.children.0.strokeWidth: 4
+      details.layers.0.children.0.shape: rectangle
+      details.layers.0.children.0.strokes.0.width: 4
   - actual: out:after
     compare: values
     collateral: true
@@ -36,8 +36,8 @@ expected:
       details.layers.0.children: { count: 2 }
 solution:
   - tool: vector_run
-    args: { path: shapes.kvector, draft: true, steps: [{ command: shape.rectangle, params: { x: 40, y: 75, width: 30, height: 15 } }] }
+    args: { path: shapes.kvector, draft: true, steps: [{ command: shape.rectangle, params: { frame: { x: 40, y: 75, width: 30, height: 15 } } }] }
   - tool: vector_run
-    args: { path: shapes.kvector, draft: true, steps: [{ command: stroke.set, params: { ids: [4], strokeWidth: 4 } }] }
+    args: { path: shapes.kvector, draft: true, steps: [{ command: object.setProps, params: { ids: ["shape:4"], strokes: [{ color: { rgb: "#000000" }, width: 4 }] } }] }
 since: "2026-11-17"
 timeout_s: 600

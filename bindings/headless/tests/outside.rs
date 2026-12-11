@@ -77,7 +77,8 @@ fn on_disk(file: &Path, id: u64) -> Option<Value> {
 /// The ids of the objects an inspect lists (at any depth), by name.
 fn ids_by_name(inspected: &Value) -> std::collections::BTreeMap<String, u64> {
     fn walk(node: &Value, out: &mut std::collections::BTreeMap<String, u64>) {
-        if let (Some(name), Some(id)) = (node["name"].as_str(), node["id"].as_u64()) {
+        let number = node["id"].as_str().and_then(|id| id.split_once(':')).and_then(|(_, n)| n.parse().ok());
+        if let (Some(name), Some(id)) = (node["name"].as_str(), number) {
             out.insert(name.to_owned(), id);
         }
         for child in node["children"].as_array().into_iter().flatten() {
@@ -174,17 +175,22 @@ fn assert_conflict(refused: &Value, id: u64, reason: &str) {
     assert_eq!(refused["error"]["code"], "conflict", "{refused}");
     let found = refused["conflicts"]
         .as_array()
-        .and_then(|conflicts| conflicts.iter().find(|conflict| id_text(&conflict["id"]).as_deref() == Some(id.to_string().as_str())))
+        .and_then(|conflicts| conflicts.iter().find(|conflict| id_text(&conflict["id"]).as_deref() == Some(shape(id).as_str())))
         .unwrap_or_else(|| panic!("no conflict on {id}: {refused}"));
     assert_eq!(found["reason"], reason, "{refused}");
 }
 
+/// An object's id as an agent writes it.
+fn shape(id: u64) -> String {
+    format!("shape:{id}")
+}
+
 fn rename(id: u64, name: &str) -> Value {
-    json!({"command":"object.setProps","params":{"ids":[id],"name":name}})
+    json!({"command":"object.setProps","params":{"ids":[shape(id)],"name":name}})
 }
 
 fn fill(id: u64, color: &str) -> Value {
-    json!({"command":"paint.setFill","params":{"ids":[id],"color":{"rgb":color}}})
+    json!({"command":"object.setProps","params":{"ids":[shape(id)],"fills":[{"color":{"rgb":color}}]}})
 }
 
 fn name_on_disk(file: &Path, id: u64) -> Value {
@@ -201,12 +207,12 @@ async fn s1_an_unrelated_change_applies_and_others_names_only_it() {
     let (mine, theirs, moved) = (names["R2"], names["R5"], names["R6"]);
     f.colleague(&[("object.setProps", json!({"ids":[theirs],"name":"Theirs"}))]);
     let ran = f.ok("run", json!({"basis": basis, "steps": [rename(mine, "Mine")]})).await;
-    assert_eq!(ids(&ran["others"]["changed"]), [theirs.to_string()], "{ran}");
+    assert_eq!(ids(&ran["others"]["changed"]), [shape(theirs)], "{ran}");
     println!("s1: others for one unrelated rename: {} bytes: {}", ran["others"].to_string().len(), ran["others"]);
     // A move of another object, then the agent's fill of its own by id.
     f.colleague(&[("select.set", json!({"ids":[moved]})), ("object.move", json!({"dx":3,"dy":0}))]);
     let ran = f.ok("run", json!({"basis": revision(&ran), "steps": [fill(mine, "#ff0000")]})).await;
-    assert_eq!(ids(&ran["others"]["changed"]), [moved.to_string()], "{ran}");
+    assert_eq!(ids(&ran["others"]["changed"]), [shape(moved)], "{ran}");
     assert_eq!(name_on_disk(&f.file(), mine), "Mine");
     f.shutdown().await;
 }
@@ -242,7 +248,7 @@ async fn s3_a_deleted_target_is_refused() {
     let (details, basis) = f.inspect().await;
     let mine = ids_by_name(&details)["R2"];
     f.colleague(&[("edit.delete", json!({"ids":[mine]}))]);
-    for step in [rename(mine, "Mine"), fill(mine, "#ff0000"), json!({"command":"object.move","on":[mine],"params":{"dx":5,"dy":0}})] {
+    for step in [rename(mine, "Mine"), fill(mine, "#ff0000"), json!({"command":"object.transform","params":{"ids":[shape(mine)],"dx":5,"dy":0}})] {
         let refused = f.refused("run", json!({"basis": basis, "steps": [step]})).await;
         assert_conflict(&refused, mine, "deleted");
     }
@@ -263,14 +269,14 @@ async fn s4_an_insertion_at_the_index_refuses_a_move_there_and_elsewhere_applies
     // Elsewhere: the colleague adds an object at the top of the layer, the agent moves R2 into
     // the group at index 1 (between G0 and G1).
     f.colleague(&[("shape.rectangle", json!({"x":600,"y":500,"width":10,"height":10}))]);
-    f.ok("run", json!({"basis": basis, "steps": [{"command":"node.move","params":{"id":mine,"parent":group,"index":1}}]})).await;
+    f.ok("run", json!({"basis": basis, "steps": [{"command":"object.reparent","params":{"ids":[shape(mine)],"parent":shape(group),"before":shape(names["G1"])}}]})).await;
     // At the place: the colleague puts G1 first in the group (the order the agent saw changes),
     // the agent moves R3 to index 1.
     let (details, basis) = f.inspect().await;
     let names = ids_by_name(&details);
     f.colleague(&[("node.move", json!({"id": names["G1"], "parent": group, "index": 0}))]);
     let answer =
-        f.call("run", json!({"basis": basis, "steps": [{"command":"node.move","params":{"id":names["R3"],"parent":group,"index":1}}]})).await;
+        f.call("run", json!({"basis": basis, "steps": [{"command":"object.reparent","params":{"ids":[shape(names["R3"])],"parent":shape(group),"before":shape(names["G1"])}}]})).await;
     // Waiting for the SDK: the pinned SDK applies an insertion at an empty window [i, i).
     // Pinned: say what happened.
     println!("s4: move into a reordered group at index 1: {}", if answer.is_ok() { "APPLIED (SDK fix pending)" } else { "refused" });
@@ -285,7 +291,8 @@ async fn s5_a_move_of_the_target_refuses_a_relative_move_but_not_a_rename() {
     let (details, basis) = f.inspect().await;
     let mine = ids_by_name(&details)["R2"];
     f.colleague(&[("select.set", json!({"ids":[mine]})), ("object.move", json!({"dx":0,"dy":40}))]);
-    let refused = f.refused("run", json!({"basis": basis, "steps": [{"command":"object.move","on":[mine],"params":{"dx":5,"dy":0}}]})).await;
+    let refused =
+        f.refused("run", json!({"basis": basis, "steps": [{"command":"object.transform","params":{"ids":[shape(mine)],"dx":5,"dy":0}}]})).await;
     assert_conflict(&refused, mine, "changed");
     f.ok("run", json!({"basis": basis, "steps": [rename(mine, "Mine")]})).await;
     assert_eq!(name_on_disk(&f.file(), mine), "Mine");
@@ -302,7 +309,9 @@ async fn s6_a_parent_moved_refuses_a_members_move_and_not_its_rename() {
     let (details, basis) = f.inspect().await;
     let names = ids_by_name(&details);
     f.colleague(&[("select.set", json!({"ids":[names["G"]]})), ("object.move", json!({"dx":10,"dy":0}))]);
-    let refused = f.refused("run", json!({"basis": basis, "steps": [{"command":"object.move","on":[names["G0"]],"params":{"dx":5,"dy":0}}]})).await;
+    let refused = f
+        .refused("run", json!({"basis": basis, "steps": [{"command":"object.transform","params":{"ids":[shape(names["G0"])],"dx":5,"dy":0}}]}))
+        .await;
     assert_conflict(&refused, names["G0"], "changed");
     f.ok("run", json!({"basis": basis, "steps": [rename(names["G0"], "Mine")]})).await;
     // A fill of the group reaches its members: a colleague's new member refuses it.
@@ -355,7 +364,7 @@ async fn s8_epoch_refuses_an_unrelated_change_and_off_overwrites() {
     let mine = ids_by_name(&details)["R2"];
     f.colleague(&[("object.setProps", json!({"ids":[mine],"name":"Theirs"}))]);
     let ran = f.ok("run", json!({"basis": basis, "steps": [rename(mine, "Mine")]})).await;
-    assert_eq!(ids(&ran["others"]["changed"]), [mine.to_string()], "{ran}");
+    assert_eq!(ids(&ran["others"]["changed"]), [shape(mine)], "{ran}");
     assert_eq!(name_on_disk(&f.file(), mine), "Mine", "the colleague's name overwritten");
     f.shutdown().await;
 }
@@ -406,20 +415,25 @@ fn place_on_disk(file: &Path, id: u64) -> (Value, usize) {
 /// them (`relocated`). A delete does not depend on where its object is: it applies.
 #[tokio::test(flavor = "multi_thread")]
 async fn s12_a_move_into_another_group_refuses_a_group_and_not_a_delete() {
-    for (command, refuses) in [
-        ("arrange.group", true),
-        ("object.pathfinder.unite", true),
-        ("object.clippingMask.make", true),
-        ("edit.delete", false),
-        ("object.lock", false),
-    ] {
+    for (command, refuses) in
+        [("arrange.group", true), ("object.combine", true), ("object.clippingMask.make", true), ("edit.delete", false), ("object.setProps", false)]
+    {
         let f = Fixture::new();
         let (details, basis) = f.inspect().await;
         let names = ids_by_name(&details);
         let (r5, r6, group) = (names["R5"], names["R6"], names["G"]);
         f.colleague(&[("node.move", json!({"id": r6, "parent": group, "index": 1}))]);
-        let on = if command == "edit.delete" || command == "object.lock" { json!([r6]) } else { json!([r5, r6]) };
-        let answer = f.call("run", json!({"basis": basis, "steps": [{"command": command, "on": on}]})).await;
+        let mut params = if command == "edit.delete" || command == "object.setProps" {
+            json!({"ids": [shape(r6)]})
+        } else {
+            json!({"ids": [shape(r5), shape(r6)]})
+        };
+        match command {
+            "object.combine" => params["operation"] = json!("union"),
+            "object.setProps" => params["locked"] = json!(true),
+            _ => {}
+        }
+        let answer = f.call("run", json!({"basis": basis, "steps": [{"command": command, "params": params}]})).await;
         match (&answer, refuses) {
             (Err(refused), true) => assert_conflict(refused, r6, "relocated"),
             (Ok(_), false) => {}
@@ -441,7 +455,12 @@ async fn s12_a_restack_refuses_minus_front_and_not_a_fill() {
     let (r5, r6) = (names["R5"], names["R6"]);
     let (layer, at5) = place_on_disk(&f.file(), r5);
     f.colleague(&[("node.move", json!({"id": r6, "parent": layer, "index": at5}))]);
-    let refused = f.refused("run", json!({"basis": basis, "steps": [{"command":"object.pathfinder.minusFront","on":[r5, r6]}]})).await;
+    let refused = f
+        .refused(
+            "run",
+            json!({"basis": basis, "steps": [{"command":"object.combine","params":{"ids":[shape(r5), shape(r6)],"operation":"subtract"}}]}),
+        )
+        .await;
     assert_conflict(&refused, r6, "relocated");
     f.ok("run", json!({"basis": basis, "steps": [fill(r6, "#ff0000")]})).await;
     f.shutdown().await;
@@ -463,7 +482,9 @@ async fn s12_an_object_added_or_deleted_elsewhere_leaves_a_group_alone() {
             ("edit.delete", json!({"ids":[names["R2"]]}))
         };
         f.colleague(&[change]);
-        let answer = f.call("run", json!({"basis": basis, "steps": [{"command":"arrange.group","on":[names["R5"], names["R6"]]}]})).await;
+        let answer = f
+            .call("run", json!({"basis": basis, "steps": [{"command":"arrange.group","params":{"ids":[shape(names["R5"]), shape(names["R6"])]}}]}))
+            .await;
         println!("s12: group after an unrelated {step}: {}", if answer.is_ok() { "applied" } else { "REFUSED (waiting for the SDK)" });
         if step == "create" {
             assert!(answer.is_ok(), "group refused after an unrelated {step}: {answer:?}");
@@ -631,8 +652,9 @@ async fn s14_receipt_bytes() {
     let (details, _) = f.inspect().await;
     let names = ids_by_name(&details);
     let all: Vec<u64> = (0..200).map(|n| names[&format!("R{n}")]).collect();
-    let five = f.ok("run", json!({"steps": [{"command":"arrange.group","on":all[0..5]}]})).await;
-    let five = five["completed"][0]["result"]["id"].as_u64().unwrap_or_else(|| panic!("a group: {five}"));
+    let typed = |list: &[u64]| list.iter().map(|n| shape(*n)).collect::<Vec<_>>();
+    let five = f.ok("run", json!({"steps": [{"command":"arrange.group","params":{"ids":typed(&all[0..5])}}]})).await;
+    let five = five["completed"][0]["result"]["id"].as_str().unwrap_or_else(|| panic!("a group: {five}")).to_owned();
     let (_, basis) = f.inspect().await;
     let mut rows = Vec::new();
     let mut measure = |label: &str, ran: &Value| {
@@ -643,15 +665,15 @@ async fn s14_receipt_bytes() {
     };
     let ran = f.ok("run", json!({"basis": basis, "steps": [rename(all[10], "One")]})).await;
     measure("one property", &ran);
-    let ran = f.ok("run", json!({"steps": [{"command":"object.move","on":[all[11]],"params":{"dx":5,"dy":0}}]})).await;
+    let ran = f.ok("run", json!({"steps": [{"command":"object.transform","params":{"ids":[shape(all[11])],"dx":5,"dy":0}}]})).await;
     measure("one move", &ran);
-    let ran = f.ok("run", json!({"steps": [{"command":"object.move","on":[five],"params":{"dx":5,"dy":0}}]})).await;
+    let ran = f.ok("run", json!({"steps": [{"command":"object.transform","params":{"ids":[five],"dx":5,"dy":0}}]})).await;
     measure("a group of 5 moved", &ran);
-    let ran = f.ok("run", json!({"steps": [{"command":"object.move","on":all[5..200],"params":{"dx":5,"dy":0}}]})).await;
+    let ran = f.ok("run", json!({"steps": [{"command":"object.transform","params":{"ids":typed(&all[5..200]),"dx":5,"dy":0}}]})).await;
     measure("195 objects moved by one offset", &ran);
-    let big = f.ok("run", json!({"steps": [{"command":"arrange.group","on":all[5..200]}]})).await;
-    let big = big["completed"][0]["result"]["id"].as_u64().unwrap();
-    let ran = f.ok("run", json!({"steps": [{"command":"object.move","on":[big],"params":{"dx":5,"dy":0}}]})).await;
+    let big = f.ok("run", json!({"steps": [{"command":"arrange.group","params":{"ids":typed(&all[5..200])}}]})).await;
+    let big = big["completed"][0]["result"]["id"].as_str().unwrap().to_owned();
+    let ran = f.ok("run", json!({"steps": [{"command":"object.transform","params":{"ids":[big],"dx":5,"dy":0}}]})).await;
     measure("a group of 195 moved", &ran);
     for row in &rows {
         println!("s14: {row}");

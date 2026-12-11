@@ -6,6 +6,7 @@
 //! reduce to commands, so every gesture is journaled and replayable.
 #![forbid(unsafe_code)]
 
+pub mod agent;
 pub mod cmd;
 pub mod editor_state;
 pub mod file_access;

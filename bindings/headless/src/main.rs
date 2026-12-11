@@ -19,6 +19,8 @@ const VOLATILE: &[&str] = kition_vector_kit::EDITOR_STATE;
 fn main() -> std::process::ExitCode {
     // What kition-headless's `set_hosting` says once the kit pins a kition-sdk that has it.
     kition_vector_kit::hosting::set_files_only();
+    // An agent reaches the drawing through this process: it serves the agent's face.
+    kition_vector_kit::hosting::serve_agents();
     let kit = match KitInfo::from_manifest(include_str!("../../../kit.json"), SANDBOXED, VOLATILE) {
         Ok(kit) => kit,
         Err(error) => {

@@ -164,7 +164,7 @@ fn fixture(code: &str) -> VectorDocument {
 
 fn edit() -> Value {
     json!({ "steps": [
-        { "command": "shape.rectangle", "params": { "x": 40, "y": 60, "width": 30, "height": 20 } },
+        { "command": "shape.rectangle", "params": { "frame": { "x": 40, "y": 60, "width": 30, "height": 20 } } },
     ] })
 }
 

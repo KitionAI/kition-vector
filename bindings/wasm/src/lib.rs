@@ -311,6 +311,26 @@ impl VectorDocument {
             }
         }
         self.pass.reset();
+        // The agent's face (the headless kit): an offered command runs as one engine call in its
+        // one form; a person's command is not run for an agent.
+        if hosting::agent_face() && !matches!(command, "edit.undo" | "edit.redo") {
+            let for_agent = origin.is_some_and(|o| o.kind == kition_kit::kdm::OriginKind::Agent);
+            if kition_vector_engine::agent::catalog::is_kept(command) {
+                let call = kition_vector_engine::agent::wrap(command, params);
+                let answer = match origin {
+                    Some(origin) => self.session.execute_as(kition_vector_engine::agent::CALL, &call, origin),
+                    None => self.session.execute(kition_vector_engine::agent::CALL, &call),
+                }
+                .map_err(engine_error);
+                self.after_command();
+                return answer;
+            }
+            if for_agent && !kition_vector_engine::agent::catalog::PASSTHROUGH.contains(&command) {
+                return Err(format!(
+                    "unknown-command: `{command}` is a command of the person's editor; vector_commands lists the commands an agent runs"
+                ));
+            }
+        }
         self.refuse_unknown(command, &params)?;
         let answer = match origin {
             Some(origin) => self.session.execute_as(command, &params, origin),
@@ -433,6 +453,88 @@ impl VectorDocument {
 /// parameter that does not apply to every format of `exports` names those it applies to in a
 /// sentence `Formats: png, jpg.` (from the engine's own check, which refuses it for the others).
 /// `colors` has no default: given, it makes a PNG indexed.
+/// `under` with its object ids written as the drawing's tool ids (`shape:<n>`), as the guard
+/// matches them against what others changed.
+fn typed_under(mut under: kition_kit::Under) -> kition_kit::Under {
+    fn typed(v: &mut Value) {
+        let n = v.as_u64().or_else(|| v.as_str().and_then(|t| t.parse().ok()));
+        if let Some(n) = n {
+            *v = json!(format!("shape:{n}"));
+        }
+    }
+    under.objects.iter_mut().for_each(typed);
+    for w in &mut under.within {
+        typed(&mut w.parent);
+    }
+    for o in &mut under.orders {
+        typed(&mut o.parent);
+        o.objects.iter_mut().for_each(typed);
+    }
+    for p in &mut under.premises {
+        typed(&mut p.id);
+    }
+    for c in &mut under.content {
+        typed(&mut c.id);
+    }
+    under
+}
+
+/// The commands as an agent is offered them ([`kition_vector_engine::agent::catalog`]): each
+/// offered command in its one form, with nothing read from the editor's state; the others stay
+/// listed for the host, and `kit.json`'s `agent.editorOnly` keeps them from an agent.
+fn agent_face(commands: &mut Vec<KitCommand>) {
+    for kept in kition_vector_engine::agent::catalog::kept() {
+        // Undo and redo keep the engine's own entry: the tools pass their `scope` themselves.
+        if matches!(kept.id, "edit.undo" | "edit.redo") {
+            continue;
+        }
+        let notation = format!(
+            "{{{}}}",
+            kept.schema
+                .as_object()
+                .map(|m| m.iter().map(|(k, v)| if v["required"] == true { k.clone() } else { format!("{k}?") }).collect::<Vec<_>>().join(", "))
+                .unwrap_or_default()
+        );
+        let at = commands.iter().position(|c| c.id == kept.id);
+        let command = match at {
+            Some(at) => &mut commands[at],
+            None => {
+                commands.push(KitCommand { id: kept.id.to_owned(), enabled: true, ..Default::default() });
+                let last = commands.len() - 1;
+                &mut commands[last]
+            }
+        };
+        // An offered command reads no selection: it can run whenever the drawing is open.
+        let enabled = true;
+        // The objects it acts on, for the premise guard: `ids` or `id` when they take `shape:` ids
+        // (the drawing's tool ids). `kit.json`'s `agent.on: "ranges"` keeps `on` from filling them.
+        let names_shapes = |key: &str| {
+            let node = &kept.schema[key];
+            node.is_object()
+                && (node["items"]["description"].as_str().is_some_and(|d| d.contains("`shape:"))
+                    || node["description"].as_str().is_some_and(|d| d.contains("a `shape:")))
+        };
+        let targets = if names_shapes("ids") {
+            Some("ids")
+        } else if names_shapes("id") {
+            Some("id")
+        } else {
+            None
+        };
+        *command = KitCommand {
+            id: kept.id.to_owned(),
+            title: kept.title.to_owned(),
+            description: kept.description,
+            params: Some(notation),
+            schema: Some(kept.schema),
+            mutates: kept.mutates,
+            enabled,
+            targets,
+            ..Default::default()
+        };
+    }
+}
+
 fn export_schema(commands: &mut [KitCommand]) {
     use kition_vector_engine::cmd::fileio::{EXPORTS, export_parameter_formats};
     let Some(Some(Value::Object(schema))) = commands.iter_mut().find(|command| command.id == "file.export").map(|command| command.schema.as_mut())
@@ -700,6 +802,9 @@ impl KitDocument for VectorDocument {
 
     /// The drawing as JSON: artboards, layer tree with bounds, selection, history.
     fn inspect(&self) -> Result<Value, String> {
+        if hosting::agent_face() {
+            return Ok(kition_vector_engine::agent::read::read(self.active()?));
+        }
         let mut inspected = self.peek("file.inspect")?;
         let can_undo = inspected.get("history").and_then(Value::as_array).is_some_and(|history| !history.is_empty());
         let can_redo = inspected.get("redo").and_then(Value::as_array).is_some_and(|redo| !redo.is_empty());
@@ -759,6 +864,9 @@ impl KitDocument for VectorDocument {
             address::apply(command);
         }
         kition_kit::files::declare(&mut commands, files::FILES);
+        if hosting::agent_face() {
+            agent_face(&mut commands);
+        }
         // Served to an agent by a host that owns every file: what needs a folder of its own goes.
         if hosting::files_only() {
             commands.retain(|command| !gate::HOSTED_OFF.contains(&command.id.as_str()));
@@ -870,6 +978,12 @@ impl KitDocument for VectorDocument {
     /// `on`, object ids as the inspect lists them, becomes the selection. The drawing has no
     /// current part or time an agent sets: every command that acts on an artboard takes it.
     fn set_context(&mut self, context: &kition_kit::CallContext) -> Result<(), String> {
+        if hosting::agent_face() && !context.is_empty() {
+            return Err(format!(
+                "invalid-params: a step names what it acts on in its command's own parameters (`ids`, `id`, `parent`, an artboard's `id`), not in `{}`",
+                context.given().join("`, `")
+            ));
+        }
         if context.part.is_some() {
             return Err("invalid-params: Kition Vector has no current part; give the command its `artboard`".to_owned());
         }
@@ -904,6 +1018,20 @@ impl KitDocument for VectorDocument {
 
     fn under(&self, command: &str, params: &Value) -> Result<Option<kition_kit::Under>, String> {
         let state = self.active()?;
+        if hosting::agent_face() {
+            // An offered call's premises are its engine form's ([`kition_vector_engine::agent::engine_form`]),
+            // named by the drawing's tool ids.
+            let Some(form) = kition_vector_engine::agent::engine_form(&state.doc, command, params) else { return Ok(None) };
+            let editor = place::Editor {
+                doc: &state.doc,
+                selection: &form.selection,
+                subjects: &form.selection,
+                rows: Vec::new(),
+                insertion: form.insertion,
+                clipboard: Vec::new(),
+            };
+            return Ok(place::under(&editor, form.command, &form.params).map(typed_under));
+        }
         // The selection an earlier step of the run made, with the one before the run ([`pass`]).
         let mut selection = state.selection.objects.clone();
         for id in self.pass.selected().unwrap_or_default() {
@@ -928,6 +1056,11 @@ impl KitDocument for VectorDocument {
     /// What a picking command's point or stroke named at `basis` ([`place::covered`]).
     fn covered(&self, command: &str, params: &Value, objects: &[kition_kit::CoveredAsk]) -> Result<Option<kition_kit::CoveredAt>, String> {
         let state = self.active()?;
+        if hosting::agent_face() {
+            // No offered command picks by a point.
+            let _ = (command, params, objects);
+            return Ok(None);
+        }
         let mut selection = state.selection.objects.clone();
         for id in self.pass.asked_selection().unwrap_or_default() {
             if !selection.contains(&id) {

@@ -68,7 +68,7 @@ fn a_rename_keeps_the_tool_id_and_the_saved_file_tells_the_same() {
     let file = saved();
     for (ty, prefix, command, params) in [
         ("Swatch", "swatch:", "swatch.edit", json!({"name":"Brand","newName":"Brand Blue"})),
-        ("GraphicStyle", "graphicStyle:", "graphicStyle.rename", json!({"name":"Style","to":"Look"})),
+        ("GraphicStyle", "style:", "graphicStyle.rename", json!({"name":"Style","to":"Look"})),
         ("CharStyle", "charStyle:", "charStyle.rename", json!({"name":"Emphasis","to":"Strong"})),
         ("ParaStyle", "paraStyle:", "paraStyle.rename", json!({"name":"Emphasis","to":"Body"})),
         ("Pattern", "pattern:", "pattern.options", json!({"name":"Dots","newName":"Spots"})),

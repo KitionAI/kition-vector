@@ -292,6 +292,10 @@ pub fn command_specs() -> &'static [CommandSpec] {
 }
 
 pub fn find_command(id: &str) -> Option<&'static CommandSpec> {
+    // An agent's call runs as one hidden command (one undo step); it is never listed.
+    if id == crate::agent::CALL {
+        return Some(&crate::agent::SPEC);
+    }
     command_specs().iter().find(|c| c.id == id)
 }
 

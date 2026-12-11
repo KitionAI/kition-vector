@@ -34,6 +34,6 @@ expected:
       details.layers.0.children: { count: 2 }
 solution:
   - tool: vector_run
-    args: { path: shapes.kvector, steps: [{ command: artboard.new, params: { name: Back, frame: { width: 200, height: 100 } } }] }
+    args: { path: shapes.kvector, steps: [{ command: artboard.new, params: { name: Back, frame: { x: 220, y: 0, width: 200, height: 100 } } }] }
 since: "2026-11-17"
 timeout_s: 600

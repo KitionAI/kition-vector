@@ -170,7 +170,7 @@ fn node_ids_survive_replica_and_file_reopens() {
     let saved = doc.save(None).unwrap();
     let mut reopened = VectorDocument::open("Ids.kvector", &saved).unwrap();
     let mut exchange = Exchange::new();
-    let loaded = exchange.batch(&mut reopened, &json!({"ops":[],"load":[{"target":b.to_string(),"fields":["id","name"]}]}), false).unwrap();
+    let loaded = exchange.batch(&mut reopened, &json!({"ops":[],"load":[{"target":format!("shape:{b}"),"fields":["id","name"]}]}), false).unwrap();
     assert_eq!(loaded["loaded"][0]["fields"]["id"], b);
     let ids: Vec<Value> = reopened.inspect().unwrap()["layers"].as_array().unwrap().iter().map(|n| n["id"].clone()).collect();
     assert!(!ids.is_empty());

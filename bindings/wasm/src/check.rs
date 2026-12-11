@@ -15,7 +15,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use kition_kit::diagnostics::{Diagnostic, Severity, Target};
 use kition_vector_doc::{Document, Node, NodeKind};
 use kition_vector_geom::Rect;
-use serde_json::json;
+use serde_json::{Value, json};
 
 /// At most this many diagnostics of one code; the rest are counted in one `vector.truncated`.
 pub const PER_CODE: usize = 100;
@@ -120,14 +120,14 @@ pub fn check(doc: &Document, has_font: &mut dyn FnMut(&str) -> bool, can_draw: &
             NodeKind::Group { children, .. } if children.is_empty() => found.push(
                 Diagnostic::new("vector.empty-group", Severity::Info, format!("{name} is an empty group."))
                     .on(on(id))
-                    .fix("edit.delete", Some(json!({ "ids": [id] }))),
+                    .fix("edit.delete", Some(json!({ "ids": [object(id)] }))),
             ),
             NodeKind::Text(text) => {
                 if text.runs.iter().all(|run| run.text.trim().is_empty() && run.inline.is_none()) {
                     found.push(
                         Diagnostic::new("vector.empty-text", Severity::Info, format!("{name} is a text object without text."))
                             .on(on(id))
-                            .fix("edit.delete", Some(json!({ "ids": [id] }))),
+                            .fix("edit.delete", Some(json!({ "ids": [object(id)] }))),
                     );
                 }
                 // One diagnostic per family, on the first object that uses it.
@@ -140,7 +140,7 @@ pub fn check(doc: &Document, has_font: &mut dyn FnMut(&str) -> bool, can_draw: &
                 found.push(
                     Diagnostic::new("vector.stray-point", Severity::Info, format!("{name} is a path with a single point: it paints nothing."))
                         .on(on(id))
-                        .fix("edit.delete", Some(json!({ "ids": [id] }))),
+                        .fix("edit.delete", Some(json!({ "ids": [object(id)] }))),
                 )
             }
             _ => {}
@@ -243,7 +243,13 @@ impl Found {
 /// The object a finding is about: its id as the drawing's objects are known (`file.inspect`'s `id`,
 /// the id `set` and the commands take), with no path of its own.
 fn on(id: u64) -> Target {
-    Target { object_id: Some(id.to_string().into()), ..Target::default() }
+    Target { object_id: Some(object(id).as_str().map_or_else(|| id.to_string(), str::to_owned).into()), ..Target::default() }
+}
+
+/// An object as a finding names it: the agent's `shape:<n>` where the headless kit serves agents
+/// ([`crate::hosting::agent_face`]), else the engine's number.
+fn object(id: u64) -> Value {
+    if crate::hosting::agent_face() { json!(kition_vector_engine::agent::ids::shape(kition_vector_doc::NodeId(id))) } else { json!(id) }
 }
 
 fn label(node: &Node) -> String {
@@ -332,7 +338,10 @@ mod tests {
         let id = rect(&mut drawing, 500.0, 10.0);
         let found = check(doc_of(&drawing), &mut |_| true, &mut |_| true);
         assert_eq!(found.iter().map(|d| d.code.as_str()).collect::<Vec<_>>(), ["vector.off-artboard"]);
-        assert_eq!((found[0].target.object_id.as_ref().and_then(|id| id.as_str()), found[0].target.path.as_deref()), (Some(id.to_string().as_str()), None));
+        assert_eq!(
+            (found[0].target.object_id.as_ref().and_then(|id| id.as_str()), found[0].target.path.as_deref()),
+            (Some(id.to_string().as_str()), None)
+        );
         doc_mut(&mut drawing).artboards.clear();
         assert_eq!(codes(&drawing), ["vector.no-artboard"]);
     }

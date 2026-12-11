@@ -28,3 +28,18 @@ pub fn set_files_only() {
 pub fn files_only() -> bool {
     FILES_ONLY.load(Ordering::SeqCst)
 }
+
+static AGENT_FACE: AtomicBool = AtomicBool::new(false);
+
+/// Says this process serves its documents to agents through the kits' tools (`kition-vector`,
+/// the headless kit): a document then lists, runs and reads the agent's face of the drawing
+/// ([`kition_vector_engine::agent`]): typed ids, the offered commands in their one form, the
+/// read in the same names. The person's editor (the page) never turns it on.
+pub fn serve_agents() {
+    AGENT_FACE.store(true, Ordering::SeqCst);
+}
+
+/// Whether this process serves the agent's face ([`serve_agents`]).
+pub fn agent_face() -> bool {
+    AGENT_FACE.load(Ordering::SeqCst)
+}

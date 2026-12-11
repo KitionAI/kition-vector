@@ -94,7 +94,8 @@ fn colleague(file: &Path, steps: &[(&str, Value)]) {
 /// The ids of the objects (and layers) an inspect lists, by name.
 fn ids_by_name(inspected: &Value) -> std::collections::BTreeMap<String, u64> {
     fn walk(node: &Value, out: &mut std::collections::BTreeMap<String, u64>) {
-        if let (Some(name), Some(id)) = (node["name"].as_str(), node["id"].as_u64()) {
+        let number = node["id"].as_str().and_then(|id| id.split_once(':')).and_then(|(_, n)| n.parse().ok());
+        if let (Some(name), Some(id)) = (node["name"].as_str(), number) {
             out.insert(name.to_owned(), id);
         }
         for child in node["children"].as_array().into_iter().flatten() {
@@ -199,6 +200,17 @@ async fn applies_after(
     f.shutdown().await;
 }
 
+/// An object's id as an agent writes it.
+fn shape(id: u64) -> String {
+    format!("shape:{id}")
+}
+
+/// The `swatch:` id of the swatch named `name`, as vector_inspect reads it.
+async fn swatch_id(f: &Fixture, name: &str) -> Value {
+    let seen = f.call("inspect", json!({})).await.unwrap();
+    seen["details"]["swatches"].as_array().unwrap().iter().find(|s| s["name"] == name).unwrap()["id"].clone()
+}
+
 fn fill(id: u64, color: &str) -> (&'static str, Value) {
     ("paint.setFill", json!({"ids": [id], "color": {"rgb": color}}))
 }
@@ -212,7 +224,7 @@ async fn a_write_on_a_group_rests_on_what_the_group_holds() {
         "compound of a group after a member's fill",
         |n| vec![fill(n["G0"], "#ff0000")],
         |n| vec![fill(n["R5"], "#ff0000")],
-        |n| json!({"command": "object.compoundPath.make", "on": [n["G"], n["R1"]], "params": {}}),
+        |n| json!({"command": "object.compoundPath.make", "params": {"ids": [shape(n["G"]), shape(n["R1"])]}}),
     )
     .await;
 }
@@ -249,7 +261,7 @@ async fn a_restack_rests_on_where_its_object_is_among_its_siblings() {
         "bring forward after a sibling restacked",
         |n| vec![("select.set", json!({"ids": [n["R3"]]})), ("arrange.sendToBack", json!({}))],
         |n| vec![fill(n["R5"], "#ff0000")],
-        |n| json!({"command": "arrange.bringForward", "on": [n["R2"]], "params": {}}),
+        |n| json!({"command": "arrange.bringForward", "params": {"ids": [shape(n["R2"])]}}),
     )
     .await;
 }
@@ -306,10 +318,10 @@ async fn a_batch_rests_on_what_its_steps_rest_on() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_copying_move_rests_on_every_field_of_what_it_copies() {
     refused_then_applied(
-        "move with copy after a rename",
+        "duplicate after a rename",
         |n| vec![("object.setProps", json!({"ids": [n["R2"]], "name": "Theirs"}))],
         |n| vec![("object.setProps", json!({"ids": [n["R5"]], "name": "Theirs"}))],
-        |n| json!({"command": "object.move", "on": [n["R2"]], "params": {"dx": 0, "dy": 100, "copy": true}}),
+        |n| json!({"command": "edit.duplicate", "params": {"ids": [shape(n["R2"])], "offset": [0, 100]}}),
     )
     .await;
 }
@@ -321,7 +333,7 @@ async fn aligning_to_the_artboard_rests_on_the_artboards() {
         "align to the artboard after it was resized",
         |_| vec![("artboard.setProps", json!({"id": "artboard:1", "frame": {"width": 700}}))],
         |n| vec![fill(n["R5"], "#ff0000")],
-        |n| json!({"command": "object.align", "on": [n["R2"]], "params": {"horizontal": "right", "to": "artboard"}}),
+        |n| json!({"command": "arrange.align", "params": {"ids": [shape(n["R2"])], "edge": "right", "artboard": "artboard:1"}}),
     )
     .await;
 }
@@ -369,13 +381,24 @@ async fn a_step_on_what_an_earlier_write_selected_rests_on_it() {
 /// swatch table.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_swatch_edit_rests_on_its_tint_swatches() {
-    refused_then_applied(
-        "edit of Brand after its tint swatch was renamed",
-        |_| vec![("swatch.edit", json!({"name": "Brand 40%", "newName": "Light"}))],
-        |_| vec![("swatch.edit", json!({"name": "Other", "newName": "Elsewhere"}))],
-        |_| json!({"command": "swatch.edit", "params": {"name": "Brand", "color": {"rgb": "#ff0000"}}}),
-    )
-    .await;
+    // The agent names Brand by its `swatch:` id, as vector_inspect reads it.
+    let f = Fixture::new();
+    let (_, basis) = f.inspect().await;
+    let id = swatch_id(&f, "Brand").await;
+    f.colleague(&[("swatch.edit", json!({"name": "Brand 40%", "newName": "Light"}))]);
+    match f.write(&basis, json!({"command": "swatch.edit", "params": {"id": id, "color": {"rgb": "#ff0000"}}})).await {
+        Err(refused) => assert_eq!(refused["error"]["code"], "conflict", "{refused}"),
+        Ok(ran) => panic!("edit of Brand after its tint swatch was renamed landed: {ran}"),
+    }
+    f.shutdown().await;
+    let f = Fixture::new();
+    let (_, basis) = f.inspect().await;
+    let id = swatch_id(&f, "Brand").await;
+    f.colleague(&[("swatch.edit", json!({"name": "Other", "newName": "Elsewhere"}))]);
+    if let Err(refused) = f.write(&basis, json!({"command": "swatch.edit", "params": {"id": id, "color": {"rgb": "#ff0000"}}})).await {
+        panic!("edit of Brand refused for a change it does not rest on: {refused}");
+    }
+    f.shutdown().await;
 }
 
 // ---- Refusals no change needs: held more than the handler reads ----
@@ -387,7 +410,7 @@ async fn m1_a_restack_does_not_rest_on_its_objects_paint() {
     applies_after(
         "bring forward after the object's fill",
         |n| vec![fill(n["R2"], "#ff0000")],
-        |n| json!({"command": "arrange.bringForward", "on": [n["R2"]], "params": {}}),
+        |n| json!({"command": "arrange.bringForward", "params": {"ids": [shape(n["R2"])]}}),
     )
     .await;
 }
@@ -413,10 +436,14 @@ async fn m5_a_group_rests_on_where_its_objects_are_and_merges_their_edits() {
             f.colleague(&[(theirs.0, params)]);
         }
         let ran = f
-            .write(&basis, json!({"command": "arrange.group", "on": [r2, r3], "params": {}}))
+            .write(&basis, json!({"command": "arrange.group", "params": {"ids": [shape(r2), shape(r3)]}}))
             .await
             .unwrap_or_else(|e| panic!("group after a {what}: {e}"));
-        let group = ran["changes"]["created"].as_array().and_then(|c| c.first()).and_then(|c| c["id"].as_u64()).unwrap_or_else(|| panic!("{ran}"));
+        let group = ran["completed"][0]["result"]["id"]
+            .as_str()
+            .and_then(|id| id.strip_prefix("shape:"))
+            .and_then(|n| n.parse::<u64>().ok())
+            .unwrap_or_else(|| panic!("{ran}"));
         let mut doc = VectorDocument::open(FILE, &std::fs::read(f.workspace.join(FILE)).unwrap()).unwrap();
         let saved = doc.execute("file.node", json!({"id": group})).unwrap();
         let members: Vec<Value> = saved["kind"]["children"].as_array().unwrap().clone();
@@ -433,7 +460,7 @@ async fn m5_a_group_rests_on_where_its_objects_are_and_merges_their_edits() {
     let f = Fixture::new();
     let (n, basis) = f.inspect().await;
     f.colleague(&[("node.move", json!({"id": n["R2"], "parent": n["G"], "index": 0}))]);
-    match f.write(&basis, json!({"command": "arrange.group", "on": [n["R2"], n["R3"]], "params": {}})).await {
+    match f.write(&basis, json!({"command": "arrange.group", "params": {"ids": [shape(n["R2"]), shape(n["R3"])]}})).await {
         Err(refused) => assert_eq!(refused["error"]["code"], "conflict", "{refused}"),
         Ok(ran) => panic!("group after a member was moved into another group: {ran}"),
     }
@@ -443,12 +470,17 @@ async fn m5_a_group_rests_on_where_its_objects_are_and_merges_their_edits() {
 /// A write by swatch name rests on that swatch, not on where it is in the table.
 #[tokio::test(flavor = "multi_thread")]
 async fn m2_a_fill_by_name_does_not_rest_on_the_swatch_order() {
-    applies_after(
-        "fill by swatch name after the swatches were reordered",
-        |_| vec![("swatch.move", json!({"name": "Other", "to": 0}))],
-        |n| json!({"command": "paint.setFill", "params": {"ids": [n["R2"]], "swatch": "Brand"}}),
-    )
-    .await;
+    // The agent names the swatch by its `swatch:` id, as vector_inspect reads it.
+    let f = Fixture::new();
+    let (n, basis) = f.inspect().await;
+    let brand = swatch_id(&f, "Brand").await;
+    f.colleague(&[("swatch.move", json!({"name": "Other", "to": 0}))]);
+    if let Err(refused) =
+        f.write(&basis, json!({"command": "object.setProps", "params": {"ids": [shape(n["R2"])], "fills": [{"swatch": brand}]}})).await
+    {
+        panic!("fill by swatch after the swatches were reordered: refused for a change it does not rest on: {refused}");
+    }
+    f.shutdown().await;
 }
 
 /// A Pathfinder result goes where the frontmost object was: where the others are is no premise.
@@ -457,7 +489,7 @@ async fn m3_pathfinder_rests_on_where_its_frontmost_object_is_only() {
     applies_after(
         "unite after the back object was sent to the back",
         |n| vec![("select.set", json!({"ids": [n["R2"]]})), ("arrange.sendToBack", json!({}))],
-        |n| json!({"command": "object.pathfinder.unite", "on": [n["R2"], n["R3"]], "params": {}}),
+        |n| json!({"command": "object.combine", "params": {"ids": [shape(n["R2"]), shape(n["R3"])], "operation": "union"}}),
     )
     .await;
 }
@@ -468,7 +500,7 @@ async fn m4_a_fill_does_not_rest_on_the_graphic_style_link() {
     applies_after(
         "fill after another broke the object's style link",
         |n| vec![("graphicStyle.breakLink", json!({"ids": [n["R4"]]}))],
-        |n| json!({"command": "paint.setFill", "params": {"ids": [n["R4"]], "color": {"rgb": "#ff0000"}}}),
+        |n| json!({"command": "object.setProps", "params": {"ids": [shape(n["R4"])], "fills": [{"color": {"rgb": "#ff0000"}}]}}),
     )
     .await;
 }

@@ -86,7 +86,7 @@
     },
     "Node": {
       "batchOps": { "*": { "direct": true } },
-      "toolId": { "field": "id" },
+      "toolId": { "field": "id", "prefix": "shape:" },
       "label": "name",
       "fields": {
         "id": { "kind": "integer", "readOnly": true, "optional": true },
@@ -195,7 +195,7 @@
     },
     "GraphicStyle": {
       "batchOps": { "*": { "direct": true } },
-      "toolId": { "field": "key", "prefix": "graphicStyle:" },
+      "toolId": { "field": "key", "prefix": "style:" },
       "label": "name",
       "fields": {
         "key": { "kind": "string", "readOnly": true, "optional": true },

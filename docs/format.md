@@ -135,9 +135,9 @@ or an agent does not read them:
 ## What can be linked to
 
 The kit declares no `view` members of its own yet: a link names the drawing. The objects its tools
-name by tool id are a node (its `id`, a number), an artboard (`artboard:<id>`), a swatch, swatch
+name by tool id are a node (`shape:<id>`), an artboard (`artboard:<id>`), a swatch, swatch
 group, graphic style, character or paragraph style, symbol or pattern (`swatch:<key>`,
-`swatchGroup:<key>`, `graphicStyle:<key>`, `charStyle:<key>`, `paraStyle:<key>`, `symbol:<key>`,
+`swatchGroup:<key>`, `style:<key>`, `charStyle:<key>`, `paraStyle:<key>`, `symbol:<key>`,
 `pattern:<key>`), a slice and an export asset (their `id`).
 
 ## Round trip
@@ -295,7 +295,7 @@ tool id `charStyle:` + `key`.
 
 ### `GraphicStyle`
 
-tool id `graphicStyle:` + `key`.
+tool id `style:` + `key`.
 
 | Field | Kind | Value | Notes |
 | --- | --- | --- | --- |
@@ -336,7 +336,7 @@ read-only (kept as read).
 
 ### `Node`
 
-tool id `` + `id`.
+tool id `shape:` + `id`.
 
 | Field | Kind | Value | Notes |
 | --- | --- | --- | --- |
