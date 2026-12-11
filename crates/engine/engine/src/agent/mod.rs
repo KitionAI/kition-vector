@@ -79,6 +79,31 @@ pub fn call(s: &mut Session, command: &str, params: &Value) -> Result<Value> {
     result
 }
 
+/// The engine forms of an offered call ([`engine_form`]), one for each engine step that rests on
+/// something of its own: `layer.move` moves each layer as one `node.move`.
+pub fn engine_forms(doc: &kition_vector_doc::Document, command: &str, params: &Value) -> Option<Vec<EngineForm>> {
+    if command != "layer.move" {
+        return engine_form(doc, command, params).map(|form| vec![form]);
+    }
+    let list = ids::parse_layers(doc, command, params).ok()?;
+    let parent = params.get("parent").map(|v| ids::parse_layer(doc, command, "parent", v)).transpose().ok()?;
+    let before = params.get("before").map(|v| ids::parse_layer(doc, command, "before", v)).transpose().ok()?;
+    let index = match before {
+        Some(b) => doc.position(b).map(|(_, i, _)| i).unwrap_or(0),
+        None => doc.children(parent).map_or(0, Vec::len),
+    };
+    Some(
+        list.into_iter()
+            .map(|id| EngineForm {
+                command: "node.move",
+                params: json!({ "id": id.0, "parent": parent.map(|p| p.0), "index": index }),
+                selection: vec![],
+                insertion: None,
+            })
+            .collect(),
+    )
+}
+
 /// The engine's own form of an offered call, for the premises a basis write rests on: the engine
 /// command it runs, its parameters with engine ids, the objects it runs on as its selection, and
 /// where new art goes. `None` for a call that names nothing the engine can tell more of (the
@@ -198,11 +223,68 @@ pub fn engine_form(doc: &kition_vector_doc::Document, command: &str, params: &Va
             }
             Some(EngineForm { command: "swatch.edit", params: p, selection: vec![], insertion: None })
         }
+        // Passed through: the engine's own form (the settings it writes, `setting_fields`).
+        "file.properties" => Some(EngineForm { command: "file.properties", params: params.clone(), selection: vec![], insertion: None }),
+        // The named resources by their names, as the engine's own commands take them.
+        "swatch.delete" | "graphicStyle.delete" => {
+            let list = params.get("ids")?.as_array()?;
+            let names: Option<Vec<String>> = list
+                .iter()
+                .map(|v| {
+                    if command == "swatch.delete" { ids::parse_swatch(doc, command, "ids", v) } else { ids::parse_style(doc, command, "ids", v) }.ok()
+                })
+                .collect();
+            let p = if command == "swatch.delete" { json!({ "names": names?, "unlink": true }) } else { json!({ "names": names? }) };
+            Some(EngineForm {
+                command: if command == "swatch.delete" { "swatch.delete" } else { "graphicStyle.delete" },
+                params: p,
+                selection: vec![],
+                insertion: None,
+            })
+        }
+        "symbol.delete" => {
+            let name = ids::parse_symbol(doc, command, "id", params.get("id")?).ok()?;
+            Some(EngineForm {
+                command: "symbol.delete",
+                params: json!({ "name": name, "expandInstances": true }),
+                selection: vec![],
+                insertion: None,
+            })
+        }
+        "layer.setProps" => {
+            let list = ids::parse_layers(doc, command, params).ok()?;
+            let mut p = params.clone();
+            p["ids"] = numbers(&list);
+            Some(EngineForm { command: "layer.setProps", params: p, selection: vec![], insertion: None })
+        }
+        "layer.delete" => {
+            let list = ids::parse_layers(doc, command, params).ok()?;
+            Some(EngineForm { command: "layer.delete", params: json!({ "ids": numbers(&list) }), selection: vec![], insertion: None })
+        }
+        "layer.new" => {
+            let mut p = json!({});
+            for key in ["name", "color"] {
+                if let Some(v) = params.get(key) {
+                    p[key] = v.clone();
+                }
+            }
+            match params.get("parent") {
+                Some(v) => {
+                    p["parent"] = json!(ids::parse_layer(doc, command, "parent", v).ok()?.0);
+                    Some(EngineForm { command: "layer.newSublayer", params: p, selection: vec![], insertion: None })
+                }
+                None => {
+                    p["top"] = json!(true);
+                    Some(EngineForm { command: "layer.new", params: p, selection: vec![], insertion: None })
+                }
+            }
+        }
         "artboard.setProps" | "artboard.delete" => {
             let engine: &'static str = if command == "artboard.delete" { "artboard.delete" } else { "artboard.setProps" };
             Some(EngineForm { command: engine, params: params.clone(), selection: vec![], insertion: None })
         }
-        "shape.rectangle" | "shape.ellipse" | "shape.polygon" | "shape.star" | "shape.line" | "path.add" | "text.add" | "symbol.place" => {
+        "shape.rectangle" | "shape.ellipse" | "shape.polygon" | "shape.star" | "shape.line" | "path.add" | "text.add" | "symbol.place"
+        | "image.place" => {
             let parent = match params.get("parent") {
                 Some(v) => ids::parse_parent(doc, command, "parent", v).ok()?,
                 None => doc.layers.last()?.id,

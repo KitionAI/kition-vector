@@ -328,6 +328,70 @@ fn style_text(s: &mut Session, cmd: &str, id: NodeId, (a, b): (usize, usize), st
     })
 }
 
+/// Sets paragraph attributes (`text.paragraph`'s `style`) of the paragraphs of text `id` that
+/// bytes `range` touch (`None`: every paragraph).
+fn paragraph_text(s: &mut Session, cmd: &str, id: NodeId, range: Option<(usize, usize)>, style: &Value) -> Result<()> {
+    use kition_vector_doc::{Align, AlignLast, Justify};
+    let Some(o) = style.as_object() else { return Err(bad(cmd, format!("`style` is {style}: {}", catalog::PARAGRAPH_FORM))) };
+    let allowed = ["align", "alignLast", "indentLeft", "indentRight", "indentFirstLine"];
+    if let Some(k) = o.keys().find(|k| !allowed.contains(&k.as_str())) {
+        return Err(bad(cmd, format!("`style.{k}` is not a member: a paragraph style is {}", catalog::PARAGRAPH_FORM)));
+    }
+    let word = |k: &str, words: &[&str]| -> Result<Option<String>> {
+        match o.get(k) {
+            None => Ok(None),
+            Some(Value::String(w)) if words.contains(&w.as_str()) => Ok(Some(w.clone())),
+            Some(v) => Err(bad(cmd, format!("`style.{k}` is {v}: one of {}", words.join(", ")))),
+        }
+    };
+    let align = word("align", &Align::ALL.map(Align::id))?;
+    let last = word("alignLast", &AlignLast::ALL.map(AlignLast::id))?;
+    let align = align.and_then(|w| Align::ALL.into_iter().find(|a| a.id() == w));
+    let last = last.and_then(|w| AlignLast::ALL.into_iter().find(|a| a.id() == w));
+    const MAX: f64 = 1296.0;
+    let left = paint::number(cmd, o, "indentLeft", "style.indentLeft", -MAX, MAX)?;
+    let right = paint::number(cmd, o, "indentRight", "style.indentRight", -MAX, MAX)?;
+    let first = paint::number(cmd, o, "indentFirstLine", "style.indentFirstLine", -MAX, MAX)?;
+    s.edit("Paragraph", |d, _| {
+        let Some(NodeKind::Text(t)) = d.node_mut(id).map(|n| &mut n.kind) else { return Err(crate::EngineError::NoNode(id)) };
+        let span = range.map(|(a, b)| t.paragraphs_in(a, b));
+        let mut refused = None;
+        t.edit_paras(span, |para| {
+            if align.is_some() || last.is_some() {
+                let (now, now_last) = para.justify.split();
+                let a = align.unwrap_or(now);
+                // A justified paragraph keeps where its last line goes unless it is given.
+                let l = match (align, last) {
+                    (_, Some(l)) => Some(l),
+                    (Some(Align::Justify) | None, None) => now_last,
+                    (Some(_), None) => None,
+                };
+                match Justify::join(a, l) {
+                    Some(j) => para.justify = j,
+                    None => refused = Some(a),
+                }
+            }
+            if let Some(v) = left {
+                para.left_indent = v;
+            }
+            if let Some(v) = right {
+                para.right_indent = v;
+            }
+            if let Some(v) = first {
+                para.first_line_indent = v;
+            }
+        });
+        if let Some(a) = refused {
+            return Err(bad(
+                cmd,
+                format!("`style.alignLast` places a justified paragraph's last line: give it with `align: \"justify\"`, not `{}`", a.id()),
+            ));
+        }
+        crate::cmd::typecmd::refresh_bounds(t);
+        Ok(())
+    })
+}
+
 fn answer_ids(doc: &kition_vector_doc::Document, list: &[NodeId]) -> Value {
     json!(list.iter().map(|id| ids::node(doc, *id)).collect::<Vec<_>>())
 }
@@ -438,6 +502,50 @@ pub fn run(s: &mut Session, cmd: &str, p: &Value) -> Result<Value> {
                     Ok(())
                 })?;
             }
+            Ok(json!({ "id": ids::shape(id) }))
+        }
+        "image.place" => {
+            let parent = insertion(s, cmd, p)?;
+            let path = match p.get("path") {
+                Some(Value::String(path)) if !path.trim().is_empty() => path.clone(),
+                Some(v) => return Err(bad(cmd, format!("`path` is {v}: a picture file of the workspace, as \"pictures/logo.png\""))),
+                None => return Err(bad(cmd, "`path` is missing: a picture file of the workspace, as \"pictures/logo.png\"")),
+            };
+            let extension = path.rsplit('/').next().and_then(|file| file.rsplit_once('.')).map(|(_, e)| e.to_ascii_lowercase());
+            if !extension.as_deref().is_some_and(|e| catalog::IMAGE_FILES.contains(&e)) {
+                return Err(bad(cmd, format!("`path` is {path}: it takes a PNG, JPEG, GIF, WebP, TIFF or BMP file")));
+            }
+            let f = p.get("frame").map(|f| frame(cmd, f, "frame", false, true)).transpose()?;
+            let name = match p.get("name") {
+                None => None,
+                Some(Value::String(n)) => Some(n.clone()),
+                Some(v) => return Err(bad(cmd, format!("`name` is {v}: a string"))),
+            };
+            let (isolation, mode) = (s.doc()?.isolation, s.draw_mode);
+            s.doc_mut()?.isolation = Some(parent);
+            s.draw_mode = crate::DrawMode::Normal;
+            // Read through the host, which lends a file of the workspace only; placed from its bytes.
+            let bytes = crate::cmd::fileio::read_file(&path);
+            let made = bytes.and_then(|bytes| {
+                let name = path.rsplit('/').next().unwrap_or(&path).to_owned();
+                step(s, "file.place", json!({ "name": name, "dataBase64": kition_vector_format::base64_encode(&bytes), "link": false }))
+            });
+            s.doc_mut()?.isolation = isolation;
+            s.draw_mode = mode;
+            let made = made.map_err(|e| bad(cmd, format!("`path` is {path}: {e}")))?;
+            let id = ids_in(&made["ids"]).first().copied().ok_or_else(|| bad(cmd, "no image was placed"))?;
+            if !matches!(s.doc()?.doc.node(id).map(|n| &n.kind), Some(NodeKind::Image(_))) {
+                return Err(bad(cmd, format!("`path` is {path}: not a picture; it takes a PNG, JPEG, GIF, WebP, TIFF or BMP file")));
+            }
+            if let Some(f) = f {
+                set_frame(s, id, f)?;
+            }
+            s.edit("Name", |d, _| {
+                if let Some(node) = d.node_mut(id) {
+                    node.name = name.filter(|n| !n.is_empty());
+                }
+                Ok(())
+            })?;
             Ok(json!({ "id": ids::shape(id) }))
         }
         "object.setProps" => {
@@ -795,6 +903,14 @@ pub fn run(s: &mut Session, cmd: &str, p: &Value) -> Result<Value> {
             let range = byte_range(cmd, p, &text)?;
             let style = p.get("style").ok_or_else(|| bad(cmd, format!("`style` is missing: {}", catalog::TEXT_STYLE_FORM)))?;
             style_text(s, cmd, id, range, style)?;
+            Ok(json!({}))
+        }
+        "text.paragraph" => {
+            let id = ids::parse_one(&doc, cmd, &Value::Object(p.clone()))?;
+            let text = text_of(s, cmd, id)?;
+            let range = if p.contains_key("range") { Some(byte_range(cmd, p, &text)?) } else { None };
+            let style = p.get("style").ok_or_else(|| bad(cmd, format!("`style` is missing: {}", catalog::PARAGRAPH_FORM)))?;
+            paragraph_text(s, cmd, id, range, style)?;
             Ok(json!({}))
         }
         "artboard.new" => {

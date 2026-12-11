@@ -453,13 +453,16 @@ impl VectorDocument {
 /// parameter that does not apply to every format of `exports` names those it applies to in a
 /// sentence `Formats: png, jpg.` (from the engine's own check, which refuses it for the others).
 /// `colors` has no default: given, it makes a PNG indexed.
-/// `under` with its object ids written as the drawing's tool ids (`shape:<n>`), as the guard
-/// matches them against what others changed.
+/// `under` with its object ids written as the drawing's tool ids, as the guard matches them
+/// against what others changed: a node (an object or a layer) `shape:<n>`, a graphic style
+/// `style:<key>` (the schema's prefix; the editor's declarations name it `graphicStyle:<key>`).
 fn typed_under(mut under: kition_kit::Under) -> kition_kit::Under {
     fn typed(v: &mut Value) {
         let n = v.as_u64().or_else(|| v.as_str().and_then(|t| t.parse().ok()));
         if let Some(n) = n {
             *v = json!(format!("shape:{n}"));
+        } else if let Some(key) = v.as_str().and_then(|t| t.strip_prefix("graphicStyle:")) {
+            *v = json!(format!("style:{key}"));
         }
     }
     under.objects.iter_mut().for_each(typed);
@@ -866,6 +869,11 @@ impl KitDocument for VectorDocument {
         kition_kit::files::declare(&mut commands, files::FILES);
         if hosting::agent_face() {
             agent_face(&mut commands);
+            // The agent's picture: a workspace file the host lends (`kition-vector`'s SANDBOXED).
+            kition_kit::files::declare(
+                &mut commands,
+                &[kition_kit::files::FileParam::read("image.place", "path", kition_vector_engine::agent::catalog::IMAGE_FILES)],
+            );
         }
         // Served to an agent by a host that owns every file: what needs a folder of its own goes.
         if hosting::files_only() {
@@ -1021,16 +1029,24 @@ impl KitDocument for VectorDocument {
         if hosting::agent_face() {
             // An offered call's premises are its engine form's ([`kition_vector_engine::agent::engine_form`]),
             // named by the drawing's tool ids.
-            let Some(form) = kition_vector_engine::agent::engine_form(&state.doc, command, params) else { return Ok(None) };
-            let editor = place::Editor {
-                doc: &state.doc,
-                selection: &form.selection,
-                subjects: &form.selection,
-                rows: Vec::new(),
-                insertion: form.insertion,
-                clipboard: Vec::new(),
-            };
-            return Ok(place::under(&editor, form.command, &form.params).map(typed_under));
+            let Some(forms) = kition_vector_engine::agent::engine_forms(&state.doc, command, params) else { return Ok(None) };
+            let mut answer: Option<kition_kit::Under> = None;
+            for form in forms {
+                let editor = place::Editor {
+                    doc: &state.doc,
+                    selection: &form.selection,
+                    subjects: &form.selection,
+                    rows: Vec::new(),
+                    insertion: form.insertion,
+                    clipboard: Vec::new(),
+                };
+                let Some(more) = place::under(&editor, form.command, &form.params) else { continue };
+                match answer.as_mut() {
+                    Some(answer) => place::join(answer, more),
+                    None => answer = Some(more),
+                }
+            }
+            return Ok(answer.map(typed_under));
         }
         // The selection an earlier step of the run made, with the one before the run ([`pass`]).
         let mut selection = state.selection.objects.clone();

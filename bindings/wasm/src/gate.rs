@@ -26,9 +26,14 @@ use serde_json::Value;
 pub const HOSTED_OFF: &[&str] = &["file.recovery.list", "file.recovery.save"];
 
 /// Commands that name a file only when given one: without their file parameters they answer
-/// bytes for the host to write (`file.export` without `path`), so only a call that passes one
-/// is refused.
-const FILES_WHEN_GIVEN: &[&str] = &["file.export"];
+/// bytes for the host to write (`file.export` without `path`) or take the bytes themselves
+/// (`file.place` with `dataBase64`, as `image.place` runs it), so only a call that passes one is
+/// refused.
+const FILES_WHEN_GIVEN: &[&str] = &["file.export", "file.place"];
+
+/// Commands whose file parameter is read only through the host, which lends a file of the
+/// workspace and nothing else (`file_access::host_read`): never refused for naming a file.
+const LENT: &[&str] = &["image.place"];
 
 /// What the gate knows of a command: its parameter schema, and whether it names files.
 struct Known {
@@ -72,7 +77,8 @@ pub fn may_run(command: &str, params: &Value) -> Result<(), String> {
         ));
     }
     let Some(known) = KNOWN.get().and_then(|known| known.get(command)) else { return Ok(()) };
-    let names_files = known.names_files && (!FILES_WHEN_GIVEN.contains(&command) || gives_a_file(known.schema.as_ref(), params));
+    let names_files =
+        known.names_files && !LENT.contains(&command) && (!FILES_WHEN_GIVEN.contains(&command) || gives_a_file(known.schema.as_ref(), params));
     if !protocol_id(command) || names_files {
         return Err(format!(
             "`{command}` is not available to the agent: it names files by path, and the host opens, saves, places and exports documents (KHP A28, A29). file.export without a path answers an export's bytes"

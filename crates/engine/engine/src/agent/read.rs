@@ -3,7 +3,7 @@
 //! (px), a point `[x, y]`, a path its SVG `d`, paints are `fills` and `strokes` ([`super::paint`]),
 //! text ranges count Unicode scalar values. No editor state (selection, tool, current layer).
 
-use kition_vector_doc::{CharStyle, Document, LiveShape, Node, NodeKind, TextKind};
+use kition_vector_doc::{CharStyle, Document, LiveShape, Node, NodeKind, ParaStyle, TextKind};
 use serde_json::{Map, Value, json};
 
 use super::{ids, paint};
@@ -131,6 +131,22 @@ pub fn style_json(doc: &Document, s: &CharStyle) -> Value {
     Value::Object(m)
 }
 
+/// A paragraph's style as `text.paragraph` takes it: its alignment, and its indents that are not 0.
+pub fn paragraph_json(p: &ParaStyle) -> Value {
+    let (align, last) = p.justify.split();
+    let mut m = Map::new();
+    m.insert("align".into(), json!(align.id()));
+    if let Some(last) = last {
+        m.insert("alignLast".into(), json!(last.id()));
+    }
+    for (key, v) in [("indentLeft", p.left_indent), ("indentRight", p.right_indent), ("indentFirstLine", p.first_line_indent)] {
+        if v != 0.0 {
+            m.insert(key.into(), fine(v));
+        }
+    }
+    Value::Object(m)
+}
+
 /// One object as an agent reads it, with what it holds (top of the stack first).
 pub fn node(doc: &Document, n: &Node) -> Value {
     let mut v = Map::new();
@@ -218,6 +234,20 @@ pub fn node(doc: &Document, n: &Node) -> Value {
                 })
                 .collect();
             v.insert("runs".into(), json!(runs));
+            // Each paragraph (the text between line breaks) with its style, as `text.paragraph` takes it.
+            let mut start = 0usize;
+            let paragraphs: Vec<Value> = t
+                .plain_text()
+                .split('\n')
+                .enumerate()
+                .map(|(i, part)| {
+                    let end = start + part.chars().count();
+                    let paragraph = json!({ "range": { "start": start, "end": end }, "style": paragraph_json(t.para_at(i)) });
+                    start = end + 1;
+                    paragraph
+                })
+                .collect();
+            v.insert("paragraphs".into(), json!(paragraphs));
         }
         _ => {}
     }

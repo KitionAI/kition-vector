@@ -85,6 +85,15 @@ fn text_style() -> Value {
     json!({ "type": "object", "x-khp-type": "vector.TextStyle", "description": format!("character style {TEXT_STYLE_FORM}, as vector_inspect reads a run's `style`; a member left out keeps its value") })
 }
 
+pub const PARAGRAPH_FORM: &str = "{align?: auto|left|center|right|justify (auto: as the paragraph's direction starts), alignLast?: left|center|right|justify (a justified paragraph's last line, only with align: justify), indentLeft? (px), indentRight? (px), indentFirstLine? (px from indentLeft; negative: a hanging indent)}";
+
+fn paragraph_style() -> Value {
+    json!({ "type": "object", "x-khp-type": "vector.ParagraphStyle", "description": format!("paragraph style {PARAGRAPH_FORM}, as vector_inspect reads a paragraph's `style`; a member left out keeps its value") })
+}
+
+/// The picture files `image.place` takes, by extension.
+pub const IMAGE_FILES: &[&str] = &["png", "jpg", "jpeg", "gif", "webp", "tif", "tiff", "bmp"];
+
 const NEW_LOOK: &str = "Left out, `fills` is [] and `strokes` is one black 1 px stroke; the person's current paint and preferences play no part.";
 
 fn create(id: &'static str, title: &'static str, what: &str, extra: &[(&str, Value)]) -> Kept {
@@ -152,6 +161,18 @@ pub fn kept() -> Vec<Kept> {
             title: "Place Symbol",
             description: "Places an instance of the symbol `symbol`, filling `frame` (left out: the symbol's own size at the first artboard's centre). Answers {id}.".into(),
             schema: json!({ "symbol": req(json!({ "description": "a `symbol:…` id, as vector_inspect reads `symbols`" })), "parent": parent(), "frame": frame("the instance's box"), "name": name() }),
+            mutates: true,
+        },
+        Kept {
+            id: "image.place",
+            title: "Place Image",
+            description: "Places the picture in the workspace file `path` (PNG, JPEG, GIF, WebP, TIFF or BMP; relative to the drawing's folder) as an image object carrying its pixels, filling `frame` (left out: its own size at the first artboard's centre). Answers {id}.".into(),
+            schema: json!({
+                "path": req(json!({ "type": "string", "description": "the picture's file: a path in the workspace, relative to the drawing's folder, as \"pictures/logo.png\"" })),
+                "parent": parent(),
+                "frame": frame("the image's box"),
+                "name": name(),
+            }),
             mutates: true,
         },
         Kept {
@@ -303,6 +324,13 @@ pub fn kept() -> Vec<Kept> {
             title: "Character Style",
             description: "Styles the characters `range` of the text object `id` (left out: all of it): each member of `style` given is set, each left out keeps its value.".into(),
             schema: json!({ "id": shape_id("the text object"), "range": range(), "style": req(text_style()) }),
+            mutates: true,
+        },
+        Kept {
+            id: "text.paragraph",
+            title: "Paragraph",
+            description: "Styles the paragraphs of the text object `id` that `range` touches (left out: every paragraph): each member of `style` given is set, each left out keeps its value.".into(),
+            schema: json!({ "id": shape_id("the text object"), "range": range(), "style": req(paragraph_style()) }),
             mutates: true,
         },
         Kept {

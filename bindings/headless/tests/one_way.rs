@@ -565,3 +565,111 @@ async fn a_drawing_saves_unchanged_and_keeps_its_ids() {
     }
     ws.close().await;
 }
+
+// A picture by path, and paragraphs.
+
+fn png(width: u32, height: u32) -> Vec<u8> {
+    let mut out = Vec::new();
+    image::RgbaImage::from_pixel(width, height, image::Rgba([200, 40, 60, 255]))
+        .write_to(&mut std::io::Cursor::new(&mut out), image::ImageFormat::Png)
+        .unwrap();
+    out
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_picture_is_placed_from_a_workspace_file_in_the_members_image_place_lists() {
+    let ws = Workspace::new("picture");
+    ws.ok("vector_create", json!({ "path": "Plan.svg" })).await;
+    std::fs::create_dir_all(ws.dir.join("pics")).unwrap();
+    ws.write("pics/logo.png", &png(40, 20));
+    ws.write("notes.txt", b"not a picture");
+    ws.write("fake.png", b"not a picture either");
+    let frame = json!({ "x": 10, "y": 20, "width": 80, "height": 40, "rotation": 30 });
+    let placed = ws.step("Plan.svg", "image.place", json!({ "path": "pics/logo.png", "parent": "layer:1", "frame": frame, "name": "Logo" })).await;
+    let id = placed["id"].as_str().unwrap_or_else(|| panic!("{placed}")).to_owned();
+    assert!(id.starts_with("shape:"), "{placed}");
+    let read = ws.inspect("Plan.svg").await;
+    let image = objects(&read).into_iter().find(|o| o["id"] == id.as_str()).unwrap();
+    assert_eq!((image["kind"].as_str(), image["name"].as_str()), (Some("image"), Some("Logo")), "{image}");
+    for (member, want) in [("x", 10.0), ("y", 20.0), ("width", 80.0), ("height", 40.0), ("rotation", 30.0)] {
+        let got = image["frame"][member].as_f64().unwrap_or_default();
+        assert!((got - want).abs() < 1e-3, "frame.{member}: {image}");
+    }
+    // Left out: its own size; the top layer.
+    let natural = ws.step("Plan.svg", "image.place", json!({ "path": "pics/logo.png" })).await;
+    let natural = objects(&ws.inspect("Plan.svg").await).into_iter().find(|o| o["id"] == natural["id"]).unwrap();
+    assert!(natural["frame"]["width"].as_f64().unwrap() > 0.0 && natural.get("name").is_none(), "{natural}");
+    // The image reads and writes as every object does.
+    ws.step("Plan.svg", "object.transform", json!({ "ids": [id], "frame": image["frame"] })).await;
+    assert_eq!(objects(&ws.inspect("Plan.svg").await).into_iter().find(|o| o["id"] == id.as_str()).unwrap()["frame"], image["frame"]);
+    // What it does not take, refused before anything is written.
+    let before = ws.read("Plan.svg");
+    for (params, says) in [
+        (json!({ "path": "notes.txt" }), ".png"),
+        (json!({ "path": "fake.png" }), "not an image"),
+        (json!({ "path": "../outside.png" }), "workspace"),
+        (json!({ "path": "pics/missing.png" }), "missing.png"),
+        (json!({ "path": "pics/logo.png", "zzz": 1 }), "zzz"),
+        (json!({ "path": "pics/logo.png", "frame": { "x": 0, "y": 0, "width": 4, "height": 4, "w": 4 } }), "`frame.w`"),
+        (json!({ "path": "pics/logo.png", "parent": "shape:99999" }), "parent"),
+        (json!({}), "path"),
+    ] {
+        let refused = ws.step_refused("Plan.svg", "image.place", params.clone()).await;
+        assert!(refused.contains(says), "{params}: {refused}");
+    }
+    assert_eq!(ws.read("Plan.svg"), before, "nothing written");
+    ws.close().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn paragraphs_take_their_alignment_and_indents_and_read_back_as_written() {
+    let ws = Workspace::new("paragraphs");
+    ws.ok("vector_create", json!({ "path": "Plan.svg" })).await;
+    let id = ws.step("Plan.svg", "text.add", json!({ "frame": { "x": 10, "y": 10, "width": 200, "height": 120 }, "text": "One\nTwo\nThree" })).await
+        ["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let text = |read: &Value| objects(read).into_iter().find(|o| o["id"] == id.as_str()).unwrap();
+    let start = text(&ws.inspect("Plan.svg").await);
+    let ranges: Vec<Value> = start["paragraphs"].as_array().unwrap().iter().map(|p| p["range"].clone()).collect();
+    assert_eq!(
+        ranges,
+        [json!({ "start": 0, "end": 3 }), json!({ "start": 4, "end": 7 }), json!({ "start": 8, "end": 13 })],
+        "one paragraph between line breaks: {start}"
+    );
+    // Every member, on the second paragraph only.
+    let style = json!({ "align": "justify", "alignLast": "center", "indentLeft": 10.0, "indentRight": 5.0, "indentFirstLine": -8.0 });
+    ws.step("Plan.svg", "text.paragraph", json!({ "id": id, "range": { "start": 5, "end": 5 }, "style": style })).await;
+    let read = text(&ws.inspect("Plan.svg").await);
+    assert_eq!(read["paragraphs"][1]["style"], style, "{read}");
+    assert_eq!(read["paragraphs"][0]["style"], start["paragraphs"][0]["style"], "the first stays: {read}");
+    assert_eq!(read["paragraphs"][2]["style"], start["paragraphs"][2]["style"], "the last stays: {read}");
+    // A member left out keeps its value; no range: every paragraph.
+    ws.step("Plan.svg", "text.paragraph", json!({ "id": id, "style": { "align": "right" } })).await;
+    let read = text(&ws.inspect("Plan.svg").await);
+    for paragraph in read["paragraphs"].as_array().unwrap() {
+        assert_eq!(paragraph["style"]["align"], "right", "{read}");
+    }
+    assert_eq!(read["paragraphs"][1]["style"]["indentLeft"], 10.0, "{read}");
+    // Each one read, written back, reads the same.
+    for paragraph in read["paragraphs"].as_array().unwrap() {
+        ws.step("Plan.svg", "text.paragraph", json!({ "id": id, "range": paragraph["range"], "style": paragraph["style"] })).await;
+    }
+    assert_eq!(text(&ws.inspect("Plan.svg").await)["paragraphs"], read["paragraphs"]);
+    // What it does not take.
+    let before = ws.read("Plan.svg");
+    for (params, says) in [
+        (json!({ "id": id, "style": { "spaceBefore": 4 } }), "`style.spaceBefore` is not a member"),
+        (json!({ "id": id, "style": { "align": "middle" } }), "`style.align`"),
+        (json!({ "id": id, "style": { "align": "left", "alignLast": "center" } }), "`style.alignLast`"),
+        (json!({ "id": id, "style": { "indentLeft": "10" } }), "`style.indentLeft`"),
+        (json!({ "id": id, "range": { "start": 0, "end": 99 }, "style": { "align": "left" } }), "`range`"),
+        (json!({ "id": id }), "`style`"),
+    ] {
+        let refused = ws.step_refused("Plan.svg", "text.paragraph", params.clone()).await;
+        assert!(refused.contains(says), "{params}: {refused}");
+    }
+    assert_eq!(ws.read("Plan.svg"), before, "nothing written");
+    ws.close().await;
+}

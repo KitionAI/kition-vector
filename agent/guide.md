@@ -2,9 +2,10 @@
 
 The Vector kit opens, edits and checks vector drawings: an SVG carrying the drawing's editing data
 (what Kition creates, saved as itself) or a `.kvector`; other SVG, AI and EPS files open as imports
-and save as `.kvector`. An agent draws shapes and paths, sets text, paints fills and strokes with
-colours, gradients and swatches, groups, stacks, aligns and combines objects, works with layers,
-artboards, graphic styles and symbols, checks the drawing and exports it to SVG, PDF or PNG.
+and save as `.kvector`. An agent draws shapes and paths, places pictures, sets text and aligns and
+indents its paragraphs, paints fills and strokes with colours, gradients and swatches, groups,
+stacks, aligns and combines objects, works with layers, artboards, graphic styles and symbols,
+checks the drawing and exports it to SVG, PDF or PNG.
 
 <!-- agent-start -->
 ## Start here
@@ -81,7 +82,7 @@ your draft of the drawing and leave the file as it is; only the person merges or
 | `gradient` | `{kind?: linear\|radial, stops: [{position: 0..1, color, opacity?, midpoint?: 0.13..0.87}], angle?}` fitted to the object, or with `from: [x, y], to: [x, y]` (and for radial `aspect?`, `focal?: [x, y]`) placed in the drawing |
 | `corners` | a rectangle's corner radii: one number, or `{topLeft, topRight, bottomRight, bottomLeft}` |
 | `blend` | `normal`, `multiply`, `screen`, `overlay`, `darken`, `lighten`, `colorDodge`, `colorBurn`, `hardLight`, `softLight`, `difference`, `exclusion`, `hue`, `saturation`, `color`, `luminosity` |
-| Text | `text` (its characters), `at` (point text: where the first baseline starts) or `frame` (area text), `runs: [{range: {start, end}, style}]`; a range counts Unicode characters from 0, end excluded; `style` is `{fontFamily?, fontStyle?, fontSize?, leading?, tracking?, fill?, stroke?, strokeWidth?, underline?, strikethrough?}` with `fill` and `stroke` one paint each |
+| Text | `text` (its characters), `at` (point text: where the first baseline starts) or `frame` (area text), `runs: [{range: {start, end}, style}]`; a range counts Unicode characters from 0, end excluded; `style` is `{fontFamily?, fontStyle?, fontSize?, leading?, tracking?, fill?, stroke?, strokeWidth?, underline?, strikethrough?}` with `fill` and `stroke` one paint each; `paragraphs: [{range, style}]`, one between line breaks, `style` `{align: auto\|left\|center\|right\|justify, alignLast?: left\|center\|right\|justify (justified only), indentLeft?, indentRight?, indentFirstLine?}` in px (`indentFirstLine` from `indentLeft`, negative: hanging) |
 
 A colour is a `kdm.Color` object: `{"rgb": "#RRGGBB"}`, `{"cmyk": [c, m, y, k]}` (0 to 1),
 `{"gray": level}` or `{"lab": [l, a, b]}`. A new object without `fills` has none and without
@@ -93,6 +94,7 @@ no part in what you write.
 | To | Command |
 |---|---|
 | Draw | `shape.rectangle`, `shape.ellipse`, `shape.polygon`, `shape.star` `{parent?, frame, …, fills?, strokes?, name?}`; `shape.line {from, to}`; `path.add {d}`; `text.add {text, at \| frame, style?}`; `symbol.place {symbol, frame?}` → `{id}` |
+| Place a picture | `image.place {path, parent?, frame?, name?}` → `{id}`: a PNG, JPEG, GIF, WebP, TIFF or BMP file of the workspace, relative to the drawing's folder, carried in the drawing; left out, `frame` is its own size at the first artboard's centre |
 | Change | `object.setProps {ids, name?, hidden?, locked?, opacity?, blend?, fills?, strokes?, corners?, d?}` |
 | Move, size, turn, mirror | `object.transform {ids, frame}` (one id) or `{ids, dx?, dy?}` or `{ids, rotateBy}` or `{ids, scaleX?, scaleY?}` or `{ids, flipH?, flipV?}` |
 | Stack and move between layers | `arrange.bringToFront`, `arrange.bringForward`, `arrange.sendBackward`, `arrange.sendToBack {ids}`; `object.reparent {ids, parent, before?}` |
@@ -101,7 +103,7 @@ no part in what you write.
 | Combine | `object.combine {ids, operation}` → `{ids}` |
 | Clip, holes | `object.clippingMask.make {ids}` → `{id}` (the topmost clips the others), `object.clippingMask.release {ids}`; `object.compoundPath.make {ids}` → `{id}`, `object.compoundPath.release {ids}` → `{ids}` |
 | Delete, copy | `edit.delete {ids}`; `edit.duplicate {ids, offset?}` → `{ids}` |
-| Text | `text.setText {id, text, range?}`; `text.style {id, range?, style}` |
+| Text | `text.setText {id, text, range?}`; `text.style {id, range?, style}` (characters); `text.paragraph {id, range?, style}` (the paragraphs `range` touches: alignment and indents) |
 | Artboards | `artboard.new {frame, name?}` → `{id}`; `artboard.setProps {id, name?, frame?}`; `artboard.delete {id}` |
 | Layers | `layer.new {name?, parent?, color?}` → `{id}`; `layer.setProps {ids, …}`; `layer.move {ids, parent?, before?}`; `layer.delete {ids}` |
 | Swatches, styles, symbols | `swatch.new {color \| gradient}` → `{id}`, `swatch.edit`, `swatch.delete`; `graphicStyle.new {id}` → `{id}`, `graphicStyle.apply {ids, style}`, `graphicStyle.delete`; `symbol.new {ids}` → `{id, instance}`, `symbol.breakLink`, `symbol.delete` |
@@ -139,7 +141,7 @@ Every code the kit reports is on the [checks page](/kits/vector/checks/).
 
 | Code | Severity | What to do |
 |---|---|---|
-| `vector.missing-image` | error | The image's pixels are gone: place the picture again or delete the object |
+| `vector.missing-image` | error | The image's pixels are gone: place the picture again with `image.place {path}` or delete the object |
 | `vector.missing-symbol` | error | The instance names a symbol the drawing lacks: delete the instance |
 | `vector.no-artboard` | warning | Add an artboard around the art: `artboard.new {frame}` |
 | `vector.missing-graphic-style` | warning | Apply an existing graphic style: `graphicStyle.apply {ids, style}` |
