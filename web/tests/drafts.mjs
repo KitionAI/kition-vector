@@ -37,7 +37,7 @@ const until = async (check, message) => {
 const host = (what, work, arg) =>
   Promise.race([page.evaluate(work, arg), new Promise((_, reject) => setTimeout(() => reject(new Error(`${what} did not answer in 20 s`)), 20000))])
 /** The drawing as the editor answers it (`ai/inspect`). */
-const details = async () => (await host('ai/inspect', async () => window.devHost.connection().ai.inspect({ context: {} }))).details
+const details = async () => (await host('ai/inspect', async () => window.devHost.connection().ai.inspect({ origin: 'system' }))).details
 const layers = async () => (await details()).layers
 /** Every object id of the drawing, through layers and groups. */
 const ids = async () => {

@@ -26,7 +26,7 @@ const until = async (check, tries = 60) => {
   }
   return false
 }
-const inspect = () => page.evaluate(async () => window.devHost.connection().ai.inspect({ context: {} }))
+const inspect = () => page.evaluate(async () => window.devHost.connection().ai.inspect({ origin: 'system' }))
 const details = async () => (await inspect()).details
 
 try {

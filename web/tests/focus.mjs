@@ -14,7 +14,7 @@ const app = kit.locator('.kui-app')
 const origin = `http://127.0.0.1:${server.httpServer.address().port}`
 const errors = []
 page.on('pageerror', (error) => errors.push(error.message))
-const details = async () => (await page.evaluate(async () => window.devHost.connection().ai.inspect({ context: {} }))).details
+const details = async () => (await page.evaluate(async () => window.devHost.connection().ai.inspect({ origin: 'system' }))).details
 const selected = async () => (await details()).selection.length
 // Plain paths: kind `path` that is neither a live shape nor a guide.
 const countPaths = (nodes) => nodes.reduce((total, node) => total + (node.kind === 'path' && !node.live && node.guide !== true ? 1 : 0) + countPaths(node.children ?? []), 0)

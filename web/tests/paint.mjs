@@ -50,7 +50,7 @@ try {
   const shot = async (name) => {
     if (shots) await page.screenshot({ path: `${shots}/${name}.png` })
   }
-  const details = async () => (await page.evaluate(async () => window.devHost.connection().ai.inspect({ context: {} }))).details
+  const details = async () => (await page.evaluate(async () => window.devHost.connection().ai.inspect({ origin: 'system' }))).details
   const run = async (command, params = {}) => (await page.evaluate(([c, p]) => window.devHost.connection().ai.run([{ command: c, params: p }], false, { origin: 'system' }), [command, params])).completed?.[0]?.result
   const nodes = async () => (await details()).layers.flatMap((layer) => layer.children)
   /** Channel `at` (0 red, 1 green, 2 blue) of an RGB `kdm.Color`, 0–255. */
@@ -161,7 +161,7 @@ try {
       }
       return null
     }
-    return find((await window.devHost.connection().ai.inspect({ context: {} })).details.layers)?.strokeOptions?.dash ?? null
+    return find((await window.devHost.connection().ai.inspect({ origin: 'system' })).details.layers)?.strokeOptions?.dash ?? null
   }, ellipse.id)
   step('Dashed line and a dash of 4: one step each, the pattern is [4, 12]', dashed && (await steps()) === before + 2 && JSON.stringify(dashInspect) === '[4,12]', JSON.stringify({ dashInspect, now: await steps(), before }))
 

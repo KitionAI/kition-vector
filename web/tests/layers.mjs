@@ -123,7 +123,7 @@ try {
     }
     return false
   }
-  const details = async () => (await page.evaluate(async () => window.devHost.connection().ai.inspect({ context: {} }))).details
+  const details = async () => (await page.evaluate(async () => window.devHost.connection().ai.inspect({ origin: 'system' }))).details
   const run = async (command, params = {}) => (await page.evaluate(([c, p]) => window.devHost.connection().ai.run([{ command: c, params: p }], false, { origin: 'system' }), [command, params])).completed?.[0]?.result
   const layers = async () => (await details()).layers
   const childrenOf = async (id) => (await layers()).find((layer) => layer.id === id)?.children ?? []

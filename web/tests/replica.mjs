@@ -37,7 +37,7 @@ const until = async (check, tries = 100) => {
   return false
 }
 const PATH = 'Sample.kvector'
-const details = async () => (await page.evaluate(async () => window.devHost.connection().ai.inspect({ context: {} }))).details
+const details = async () => (await page.evaluate(async () => window.devHost.connection().ai.inspect({ origin: 'system' }))).details
 /** Every object of the drawing, id → fill, through nested groups. */
 const objects = async () => {
   const out = {}
@@ -87,7 +87,7 @@ try {
   await until(async () => (await objects())[rect.id] === '#ff0000')
   const after = await objects()
   step('the outside change shows', after[rect.id] === '#ff0000', String(after[rect.id]))
-  step('the drawing opens clean', (await page.evaluate(async () => window.devHost.connection().ai.inspect({ context: {} }))).dirty === false)
+  step('the drawing opens clean', (await page.evaluate(async () => window.devHost.connection().ai.inspect({ origin: 'system' }))).dirty === false)
   step(
     'every object keeps its id',
     JSON.stringify(Object.keys(after).sort()) === JSON.stringify(Object.keys(before).sort()),

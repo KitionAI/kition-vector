@@ -21,7 +21,7 @@ try {
   await page.waitForFunction(() => document.querySelector('#status').textContent.includes(' open in '), null, { timeout: 60000 })
   assert(await page.evaluate(() => window.devHost.connection().capabilities.includes('live-editing')), 'Vector announces ordered live editing to the host')
   const kit = page.frameLocator('#kit')
-  const inspect = () => page.evaluate(async () => (await window.devHost.connection().ai.inspect({ context: {} })).details)
+  const inspect = () => page.evaluate(async () => (await window.devHost.connection().ai.inspect({ origin: 'system' })).details)
   await page.evaluate(async () => {
     const mod = await import('/engine/kition_vector_kit.js')
     await mod.default()

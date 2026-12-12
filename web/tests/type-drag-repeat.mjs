@@ -91,7 +91,7 @@ async function round(browser, which) {
       }
       return false
     }
-    const details = async () => (await page.evaluate(async () => window.devHost.connection().ai.inspect({ context: {} }))).details
+    const details = async () => (await page.evaluate(async () => window.devHost.connection().ai.inspect({ origin: 'system' }))).details
     const run = async (command, params = {}) => (await page.evaluate(([c, p]) => window.devHost.connection().ai.run([{ command: c, params: p }], false, { origin: 'system' }), [command, params])).completed?.[0]?.result
     const batch = (steps) => page.evaluate((s) => window.devHost.connection().ai.run(s, false, { origin: 'system' }), steps)
     const nodes = async () => (await details()).layers.flatMap((layer) => layer.children)
