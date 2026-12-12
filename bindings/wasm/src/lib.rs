@@ -735,6 +735,15 @@ impl KitDocument for VectorDocument {
         self.active().map(|state| check::check(&state.doc, &mut |family| fonts.has_family(family), &mut |c| fonts.can_draw(c))).unwrap_or_default()
     }
 
+    /// The check as an agent reads it, in the headless kit and through the person's editor alike:
+    /// each object by its typed id (`shape:<n>`) in its target and its fix ([`check::check_as`]).
+    fn agent_check(&self) -> Vec<kition_kit::diagnostics::Diagnostic> {
+        let fonts = kition_vector_text::FontDb::global();
+        self.active()
+            .map(|state| check::check_as(&state.doc, &mut |family| fonts.has_family(family), &mut |c| fonts.can_draw(c), true))
+            .unwrap_or_default()
+    }
+
     /// Opens a `.kvector` drawing, or SVG, PDF, AI, or EPS: `name`'s extension picks the format.
     /// An SVG carrying the drawing's editing data opens as the drawing that data holds, and its
     /// save writes such an SVG again.

@@ -75,8 +75,17 @@ pub fn catalogue_json() -> serde_json::Value {
 
 /// Everything worth fixing in the drawing, errors first. `has_font` says whether a family can be
 /// drawn here and `can_draw` whether some font here has a character (the engine's font database).
+/// Objects are named as the process reads them: the agent's `shape:<n>` where the headless kit
+/// serves agents ([`crate::hosting::agent_face`]), else the engine's number.
 pub fn check(doc: &Document, has_font: &mut dyn FnMut(&str) -> bool, can_draw: &mut dyn FnMut(char) -> bool) -> Vec<Diagnostic> {
-    let mut found = Found::default();
+    check_as(doc, has_font, can_draw, crate::hosting::agent_face())
+}
+
+/// [`check`], each object named as an agent reads it (`shape:<n>`, in its target and its fix) when
+/// `agent`: what an agent reads in the headless kit and through the person's editor
+/// (`KitDocument::agent_check`) alike; else by the engine's number, as the person's editor reads it.
+pub fn check_as(doc: &Document, has_font: &mut dyn FnMut(&str) -> bool, can_draw: &mut dyn FnMut(char) -> bool, agent: bool) -> Vec<Diagnostic> {
+    let mut found = Found { agent, ..Found::default() };
     if doc.artboards.is_empty() {
         found.push(Diagnostic::new(
             "vector.no-artboard",
@@ -105,7 +114,7 @@ pub fn check(doc: &Document, has_font: &mut dyn FnMut(&str) -> bool, can_draw: &
                             Severity::Error,
                             format!("{name} shows an image the drawing does not hold, so it draws nothing."),
                         )
-                        .on(on(id)),
+                        .on(on(id, agent)),
                     );
                 }
             }
@@ -115,19 +124,19 @@ pub fn check(doc: &Document, has_font: &mut dyn FnMut(&str) -> bool, can_draw: &
                     Severity::Error,
                     format!("{name} is an instance of the symbol \"{symbol}\", which the drawing does not define."),
                 )
-                .on(on(id)),
+                .on(on(id, agent)),
             ),
             NodeKind::Group { children, .. } if children.is_empty() => found.push(
                 Diagnostic::new("vector.empty-group", Severity::Info, format!("{name} is an empty group."))
-                    .on(on(id))
-                    .fix("edit.delete", Some(json!({ "ids": [object(id)] }))),
+                    .on(on(id, agent))
+                    .fix("edit.delete", Some(json!({ "ids": [object(id, agent)] }))),
             ),
             NodeKind::Text(text) => {
                 if text.runs.iter().all(|run| run.text.trim().is_empty() && run.inline.is_none()) {
                     found.push(
                         Diagnostic::new("vector.empty-text", Severity::Info, format!("{name} is a text object without text."))
-                            .on(on(id))
-                            .fix("edit.delete", Some(json!({ "ids": [object(id)] }))),
+                            .on(on(id, agent))
+                            .fix("edit.delete", Some(json!({ "ids": [object(id, agent)] }))),
                     );
                 }
                 // One diagnostic per family, on the first object that uses it.
@@ -139,8 +148,8 @@ pub fn check(doc: &Document, has_font: &mut dyn FnMut(&str) -> bool, can_draw: &
             NodeKind::Path { guide: false, .. } if node.geometric_bounds().is_some_and(|bounds| bounds.width() == 0.0 && bounds.height() == 0.0) => {
                 found.push(
                     Diagnostic::new("vector.stray-point", Severity::Info, format!("{name} is a path with a single point: it paints nothing."))
-                        .on(on(id))
-                        .fix("edit.delete", Some(json!({ "ids": [object(id)] }))),
+                        .on(on(id, agent))
+                        .fix("edit.delete", Some(json!({ "ids": [object(id, agent)] }))),
                 )
             }
             _ => {}
@@ -155,7 +164,7 @@ pub fn check(doc: &Document, has_font: &mut dyn FnMut(&str) -> bool, can_draw: &
                     Severity::Warning,
                     format!("{name} is linked to a graphic style the drawing no longer has."),
                 )
-                .on(on(id)),
+                .on(on(id, agent)),
             );
         }
     });
@@ -173,7 +182,7 @@ pub fn check(doc: &Document, has_font: &mut dyn FnMut(&str) -> bool, can_draw: &
                 ),
             );
             if let Some(id) = id {
-                diagnostic = diagnostic.on(on(id));
+                diagnostic = diagnostic.on(on(id, agent));
             }
             found.push(diagnostic);
         }
@@ -191,7 +200,7 @@ pub fn check(doc: &Document, has_font: &mut dyn FnMut(&str) -> bool, can_draw: &
                     Severity::Warning,
                     format!("{name} has {} characters no font here can draw ({shown}); add a font that has them.", missing.len()),
                 )
-                .on(on(id)),
+                .on(on(id, agent)),
             );
         }
     }
@@ -203,7 +212,7 @@ pub fn check(doc: &Document, has_font: &mut dyn FnMut(&str) -> bool, can_draw: &
                     Severity::Info,
                     format!("The font \"{family}\" is not available here, so its text is drawn with a substitute."),
                 )
-                .on(on(id)),
+                .on(on(id, agent)),
             );
         }
     }
@@ -212,6 +221,8 @@ pub fn check(doc: &Document, has_font: &mut dyn FnMut(&str) -> bool, can_draw: &
 
 #[derive(Default)]
 struct Found {
+    /// Objects named as an agent reads them ([`check_as`]).
+    agent: bool,
     list: Vec<Diagnostic>,
     counts: BTreeMap<String, usize>,
 }
@@ -241,15 +252,14 @@ impl Found {
 }
 
 /// The object a finding is about: its id as the drawing's objects are known (`file.inspect`'s `id`,
-/// the id `set` and the commands take), with no path of its own.
-fn on(id: u64) -> Target {
-    Target { object_id: Some(object(id).as_str().map_or_else(|| id.to_string(), str::to_owned).into()), ..Target::default() }
+/// the id `set` and the commands take; an agent's `shape:<n>` when `agent`), with no path of its own.
+fn on(id: u64, agent: bool) -> Target {
+    Target { object_id: Some(object(id, agent).as_str().map_or_else(|| id.to_string(), str::to_owned).into()), ..Target::default() }
 }
 
-/// An object as a finding names it: the agent's `shape:<n>` where the headless kit serves agents
-/// ([`crate::hosting::agent_face`]), else the engine's number.
-fn object(id: u64) -> Value {
-    if crate::hosting::agent_face() { json!(kition_vector_engine::agent::ids::shape(kition_vector_doc::NodeId(id))) } else { json!(id) }
+/// An object as a finding names it: the agent's `shape:<n>` when `agent`, else the engine's number.
+fn object(id: u64, agent: bool) -> Value {
+    if agent { json!(kition_vector_engine::agent::ids::shape(kition_vector_doc::NodeId(id))) } else { json!(id) }
 }
 
 fn label(node: &Node) -> String {
@@ -287,7 +297,7 @@ fn off_artboard(doc: &Document, found: &mut Found) {
                                 Severity::Warning,
                                 format!("{} lies outside every artboard, so exports and prints leave it out.", label(node)),
                             )
-                            .on(on(node.id.0)),
+                            .on(on(node.id.0, found.agent)),
                         );
                     }
                 }
@@ -344,6 +354,34 @@ mod tests {
         );
         doc_mut(&mut drawing).artboards.clear();
         assert_eq!(codes(&drawing), ["vector.no-artboard"]);
+    }
+
+    /// Through the person's editor an agent reads the check as the headless kit answers it
+    /// (`agent_check`): the object by its typed id in the target and the fix, and the fix runs as
+    /// the agent; the person's check keeps the engine's numbers.
+    #[test]
+    fn an_agent_reads_each_object_of_the_check_by_its_typed_id() {
+        let mut drawing = drawing();
+        let id = rect(&mut drawing, 20.0, 10.0);
+        let doc = doc_mut(&mut drawing);
+        let mut group = doc.node(kition_vector_doc::NodeId(id)).expect("rectangle").clone();
+        group.id = kition_vector_doc::NodeId(id + 1000);
+        group.kind = NodeKind::Group { children: Vec::new(), clip: false };
+        let NodeKind::Layer { children, .. } = &mut std::sync::Arc::make_mut(&mut doc.layers[0]).kind else { panic!("a layer") };
+        children.push(std::sync::Arc::new(group));
+        let empty = |found: Vec<Diagnostic>| found.into_iter().find(|d| d.code == "vector.empty-group").expect("an empty group");
+        let person = empty(drawing.check());
+        let shape = format!("shape:{}", id + 1000);
+        assert_eq!(person.target.object_id.as_ref().and_then(|id| id.as_str()), Some((id + 1000).to_string().as_str()));
+        assert_eq!(person.fix.as_ref().and_then(|fix| fix.params.clone()), Some(json!({ "ids": [id + 1000] })));
+        let agent = empty(drawing.agent_check());
+        assert_eq!(agent.target.object_id.as_ref().and_then(|id| id.as_str()), Some(shape.as_str()));
+        let fix = agent.fix.expect("a fix");
+        assert_eq!((fix.command.as_str(), fix.params.clone()), ("edit.delete", Some(json!({ "ids": [shape] }))));
+        drawing
+            .execute_as(&fix.command, fix.params.unwrap_or_default(), &kition_kit::kdm::Origin::agent("agent:check"))
+            .expect("the fix runs as the agent");
+        assert!(!drawing.agent_check().iter().any(|d| d.code == "vector.empty-group"));
     }
 
     #[test]
