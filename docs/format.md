@@ -336,7 +336,7 @@ read-only (kept as read).
 
 ### `Node`
 
-tool id `shape:` + `id`; `layer:` + `id` where `data.kind` is `layer` (`prefixBy`).
+tool id `shape:` + `id`; `layer:` where `data.kind` is `layer`.
 
 | Field | Kind | Value | Notes |
 | --- | --- | --- | --- |
