@@ -21,7 +21,7 @@ try {
   await page.waitForFunction(() => document.querySelector('#status').textContent.includes(' open in '), null, { timeout: 60000 })
   assert(await page.evaluate(() => window.devHost.connection().capabilities.includes('live-editing')), 'Vector announces ordered live editing to the host')
   const kit = page.frameLocator('#kit')
-  const inspect = () => page.evaluate(async () => (await window.devHost.connection().ai.inspect()).details)
+  const inspect = () => page.evaluate(async () => (await window.devHost.connection().ai.inspect({ context: {} })).details)
   await page.evaluate(async () => {
     const mod = await import('/engine/kition_vector_kit.js')
     await mod.default()
@@ -86,7 +86,7 @@ try {
   const scope = JSON.stringify({ type: 'object', page: ids.layer, id: ids.target })
   const output = () => page.evaluate(async () => {
     const ai = window.devHost.connection().ai
-    const encode = async format => (await ai.run([{ command: 'file.export', params: { format } }], false)).completed[0].result.dataBase64
+    const encode = async format => (await ai.run([{ command: 'file.export', params: { format } }], false, { origin: 'system' })).completed[0].result.dataBase64
     return [await encode('svg'), await encode('pdf'), (await ai.preview(128)).png]
   })
   const before = await output()
@@ -143,16 +143,16 @@ try {
   assert.deepEqual((await inspect()).history, history)
 
   for (const [command, params] of [
-    ['paint.setFill', { ids: [target.id, neighbour.id], color: { rgb: '#ff0000' } }],
-    ['edit.delete', { ids: [target.id] }],
-    ['arrange.bringToFront', {}],
-    ['layer.delete', { id: layer.id }],
+    // The agent names the objects and the layer by their typed ids.
+    ['object.setProps', { ids: [`shape:${target.id}`, `shape:${neighbour.id}`], fills: [{ color: { rgb: '#ff0000' } }] }],
+    ['edit.delete', { ids: [`shape:${target.id}`] }],
+    ['arrange.bringToFront', { ids: [`shape:${target.id}`] }],
+    ['layer.delete', { ids: [`layer:${layer.id}`] }],
   ]) {
-    const refusal = await page.evaluate(async ({ step, id }) => {
-      const steps = step.command === 'arrange.bringToFront' ? [{ command: 'select.set', params: { ids: [id] } }, step] : [step]
-      try { await window.devHost.connection().ai.run(steps, false) }
+    const refusal = await page.evaluate(async ({ step }) => {
+      try { await window.devHost.connection().ai.run([step], false) }
       catch (error) { return error.data }
-    }, { step: { command, params }, id: target.id })
+    }, { step: { command, params } })
     assert.equal(refusal?.reason, 'held', command)
     assert.equal(refusal.holder.name, peer.name)
     assert.equal(refusal.holder.color, peer.color)
@@ -161,11 +161,12 @@ try {
   }
   for (const [held, command, params, selection] of [
     [scope, 'arrange.bringToFront', {}, neighbour.id],
-    [JSON.stringify({ type: 'page', page: ids.layer }), 'object.move', { dx: 5, dy: 0 }, target.id],
+    [JSON.stringify({ type: 'page', page: ids.layer }), 'object.transform', { dx: 5, dy: 0 }, target.id],
   ]) {
     const reason = await page.evaluate(async ({ held, peer, command, params, selection }) => {
       window.devHost.setPeers([], [{ scope: held, holder: { principalId: peer.principal, name: peer.name, color: peer.color, self: false } }])
-      try { await window.devHost.connection().ai.run([{ command, params, context: { on: [selection] } }], false) }
+      // The agent names the object it acts on in the step's own `ids`, by its typed id.
+      try { await window.devHost.connection().ai.run([{ command, params: { ...params, ids: [`shape:${selection}`] } }], false) }
       catch (error) { return error.data }
     }, { held, peer, command, params, selection })
     assert.equal(reason?.holder?.name, 'Mira', command + ' against the parent or a different member')

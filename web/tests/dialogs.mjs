@@ -31,8 +31,8 @@ const until = async (check, tries = 60) => {
   }
   return false
 }
-const details = async () => (await page.evaluate(async () => window.devHost.connection().ai.inspect())).details
-const run = (command, params = {}) => page.evaluate(([c, p]) => window.devHost.connection().ai.run([{ command: c, params: p }], false), [command, params])
+const details = async () => (await page.evaluate(async () => window.devHost.connection().ai.inspect({ context: {} }))).details
+const run = (command, params = {}) => page.evaluate(([c, p]) => window.devHost.connection().ai.run([{ command: c, params: p }], false, { origin: 'system' }), [command, params])
 const shot = async (name) => {
   if (shots) await page.screenshot({ path: `${shots}/${name}.png` })
 }

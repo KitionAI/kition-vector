@@ -82,8 +82,8 @@ try {
   const shot = async (name) => {
     if (shots) await page.screenshot({ path: `${shots}/${name}.png` })
   }
-  const details = async () => (await page.evaluate(async () => window.devHost.connection().ai.inspect())).details
-  const run = async (command, params = {}) => (await page.evaluate(([c, p]) => window.devHost.connection().ai.run([{ command: c, params: p }], false), [command, params])).completed?.[0]?.result
+  const details = async () => (await page.evaluate(async () => window.devHost.connection().ai.inspect({ context: {} }))).details
+  const run = async (command, params = {}) => (await page.evaluate(([c, p]) => window.devHost.connection().ai.run([{ command: c, params: p }], false, { origin: 'system' }), [command, params])).completed?.[0]?.result
   const nodes = async () => (await details()).layers.flatMap((layer) => layer.children)
   const steps = async () => (await details()).history.length
   const primary = (await page.evaluate(() => /Mac|iPhone|iPad/i.test(navigator.platform))) ? 'Meta' : 'Control'

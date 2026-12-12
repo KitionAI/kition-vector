@@ -123,8 +123,8 @@ try {
     }
     return false
   }
-  const details = async () => (await page.evaluate(async () => window.devHost.connection().ai.inspect())).details
-  const run = async (command, params = {}) => (await page.evaluate(([c, p]) => window.devHost.connection().ai.run([{ command: c, params: p }], false), [command, params])).completed?.[0]?.result
+  const details = async () => (await page.evaluate(async () => window.devHost.connection().ai.inspect({ context: {} }))).details
+  const run = async (command, params = {}) => (await page.evaluate(([c, p]) => window.devHost.connection().ai.run([{ command: c, params: p }], false, { origin: 'system' }), [command, params])).completed?.[0]?.result
   const layers = async () => (await details()).layers
   const childrenOf = async (id) => (await layers()).find((layer) => layer.id === id)?.children ?? []
   const steps = async () => (await details()).history.length
@@ -324,7 +324,8 @@ try {
 
   // ---------- A drawing of hundreds of objects ----------
   const many = []
-  for (let i = 0; i < 400; i += 1) many.push({ command: 'shape.rectangle', params: { x: (i % 20) * 30, y: Math.floor(i / 20) * 25, width: 20, height: 20 } })
+  // Drawn by the agent in its own form on the layer it names (its steps are its own undo history).
+  for (let i = 0; i < 400; i += 1) many.push({ command: 'shape.rectangle', params: { parent: `layer:${layer1.id}`, frame: { x: (i % 20) * 30, y: Math.floor(i / 20) * 25, width: 20, height: 20 } } })
   await page.evaluate((list) => window.devHost.connection().ai.run(list, false), many)
   await until(async () => (await count()) > 400, 100)
   const total = (await count()) + 2

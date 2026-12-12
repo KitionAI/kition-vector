@@ -36,7 +36,7 @@ try {
     }
     return false
   }
-  const details = async () => (await page.evaluate(async () => window.devHost.connection().ai.inspect())).details
+  const details = async () => (await page.evaluate(async () => window.devHost.connection().ai.inspect({ context: {} }))).details
   const primary = (await page.evaluate(() => /Mac|iPhone|iPad/i.test(navigator.platform))) ? 'Meta' : 'Control'
   const dialog = kit.getByTestId('vector-dialog')
 

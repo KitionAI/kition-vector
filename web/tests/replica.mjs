@@ -37,7 +37,7 @@ const until = async (check, tries = 100) => {
   return false
 }
 const PATH = 'Sample.kvector'
-const details = async () => (await page.evaluate(async () => window.devHost.connection().ai.inspect())).details
+const details = async () => (await page.evaluate(async () => window.devHost.connection().ai.inspect({ context: {} }))).details
 /** Every object of the drawing, id → fill, through nested groups. */
 const objects = async () => {
   const out = {}
@@ -60,7 +60,7 @@ try {
   step('the sample has a rectangle', rect != null)
 
   // An edit, saved: the host keeps the file and the replica beside it.
-  const run = await page.evaluate(async () => window.devHost.connection().ai.run([{ command: 'shape.rectangle', params: { x: 20, y: 20, width: 40, height: 40 } }], false))
+  const run = await page.evaluate(async () => window.devHost.connection().ai.run([{ command: 'shape.rectangle', params: { frame: { x: 20, y: 20, width: 40, height: 40 } } }], false))
   step('edits the drawing', run.completed[0].changed)
   await page.frameLocator('#kit').getByTestId('vector-save').click()
   await until(async () => (await page.evaluate((path) => window.devHost.files.get(path).version > 1 && window.devHost.history.replica(path) != null, PATH)) === true)
@@ -87,7 +87,7 @@ try {
   await until(async () => (await objects())[rect.id] === '#ff0000')
   const after = await objects()
   step('the outside change shows', after[rect.id] === '#ff0000', String(after[rect.id]))
-  step('the drawing opens clean', (await page.evaluate(async () => window.devHost.connection().ai.inspect())).dirty === false)
+  step('the drawing opens clean', (await page.evaluate(async () => window.devHost.connection().ai.inspect({ context: {} }))).dirty === false)
   step(
     'every object keeps its id',
     JSON.stringify(Object.keys(after).sort()) === JSON.stringify(Object.keys(before).sort()),

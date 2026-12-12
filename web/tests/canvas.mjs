@@ -42,8 +42,8 @@ async function open({ width = 1440, height = 900, query = '' } = {}) {
     }
     return false
   }
-  const details = async () => (await page.evaluate(async () => window.devHost.connection().ai.inspect())).details
-  const run = (command, params = {}) => page.evaluate(([c, p]) => window.devHost.connection().ai.run([{ command: c, params: p }], false), [command, params])
+  const details = async () => (await page.evaluate(async () => window.devHost.connection().ai.inspect({ context: {} }))).details
+  const run = (command, params = {}) => page.evaluate(([c, p]) => window.devHost.connection().ai.run([{ command: c, params: p }], false, { origin: 'system' }), [command, params])
   const nodes = async () => (await details()).layers.flatMap((layer) => layer.children)
   const primary = (await page.evaluate(() => /Mac|iPhone|iPad/i.test(navigator.platform))) ? 'Meta' : 'Control'
   const region = await kit.getByTestId('vector-canvas-region').boundingBox()

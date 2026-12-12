@@ -26,7 +26,7 @@ const until = async (check, tries = 60) => {
   }
   return false
 }
-const inspect = () => page.evaluate(async () => window.devHost.connection().ai.inspect())
+const inspect = () => page.evaluate(async () => window.devHost.connection().ai.inspect({ context: {} }))
 const details = async () => (await inspect()).details
 
 try {
@@ -72,7 +72,7 @@ try {
   await until(async () => (await count()) === 4)
   step('draws an ellipse with the tool', (await count()) === 4)
 
-  await page.evaluate(() => window.devHost.connection().ai.run([{ command: 'edit.selectAll', params: {} }], false))
+  await page.evaluate(() => window.devHost.connection().ai.run([{ command: 'edit.selectAll', params: {} }], false, { origin: 'system' }))
   await kit.getByTestId('vector-menu-Object').click()
   await kit.getByTestId('vector-cmd-arrange.group').click()
   await until(async () => (await details()).layers.some((layer) => layer.children.some((node) => (node.kind === 'group' && !node.clip))))
@@ -85,7 +85,9 @@ try {
   await until(async () => (await details()).layers[0].hidden === true)
   step('hides a layer', (await details()).layers[0].hidden === true)
 
-  const run = await page.evaluate(async () => window.devHost.connection().ai.run([{ command: 'shape.rectangle', params: { x: 20, y: 20, width: 40, height: 40 } }], false))
+  // The agent names the layer it draws on (the person's current one; the top layer is hidden now).
+  const current = (await details()).currentLayer
+  const run = await page.evaluate(async (layer) => window.devHost.connection().ai.run([{ command: 'shape.rectangle', params: { parent: `layer:${layer}`, frame: { x: 20, y: 20, width: 40, height: 40 } } }], false), current)
   await page.waitForTimeout(300)
   step('the agent edits the live drawing', run.completed[0].changed && (await page.evaluate(() => window.devHost.changes.at(-1).by)) === 'agent')
   await kit.getByTestId('vector-save').click()

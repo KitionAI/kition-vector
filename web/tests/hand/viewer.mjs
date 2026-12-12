@@ -42,9 +42,9 @@ try {
   const dialogs = '[role="dialog"], .kui-dialog, .kui-dialog-backdrop'
   await absent(dialogs + ', .kui-toast')
   const primary = await page.evaluate(() => /Mac|iPhone|iPad/i.test(navigator.platform) ? 'Meta' : 'Control')
-  const inspect = () => page.evaluate(() => window.devHost.connection().ai.inspect())
+  const inspect = () => page.evaluate(() => window.devHost.connection().ai.inspect({ context: {} }))
   const query = (command, params = {}) => page.evaluate(async ([command, params]) => {
-    const answer = await window.devHost.connection().ai.run([{ command, params }], false)
+    const answer = await window.devHost.connection().ai.run([{ command, params }], false, { origin: 'system' })
     return answer.completed[0].result
   }, [command, params])
   const originalDocument = await query('file.json')
@@ -75,7 +75,7 @@ try {
   await menu.waitFor()
   assert.deepEqual(await menu.getByRole('menuitem').allTextContents(), ['Select All'])
   await byId('vector-canvas-menu-edit-selectAll').click()
-  await page.waitForFunction(async () => (await window.devHost.connection().ai.inspect()).details.selection.length === 2)
+  await page.waitForFunction(async () => (await window.devHost.connection().ai.inspect({ context: {} })).details.selection.length === 2)
   await surface.click({ button: 'right' })
   await menu.waitFor()
   assert.deepEqual((await menu.getByRole('menuitem').allTextContents()).map(label => label.replace(/Copy.*/, 'Copy')), ['Copy', 'Select All', 'Deselect'])
@@ -125,7 +125,7 @@ try {
   await page.keyboard.press(primary + '+a')
   assert.equal((await inspect()).details.selection.length, 2)
   await page.keyboard.press('Escape')
-  await page.waitForFunction(async () => !(await window.devHost.connection().ai.inspect()).details.selection.length)
+  await page.waitForFunction(async () => !(await window.devHost.connection().ai.inspect({ context: {} })).details.selection.length)
   const picker = byId('vector-artboard-pick')
   await byId('vector-artboard-next').click()
   assert.equal(await picker.inputValue(), '1')
@@ -165,7 +165,7 @@ try {
   const pixels = await selectionPixels(corner)
   let at = await point(160, 120)
   await page.mouse.click(at.x, at.y)
-  await page.waitForFunction(async id => (await window.devHost.connection().ai.inspect()).details.selection[0] === id, rect)
+  await page.waitForFunction(async id => (await window.devHost.connection().ai.inspect({ context: {} })).details.selection[0] === id, rect)
   assert.equal(await byId('vector-selection-size').isVisible(), true)
   assert.deepEqual(await selectionPixels(corner), pixels)
   const oldX = (await viewport()).x
@@ -175,7 +175,7 @@ try {
   const textBox = nodes.find(n => n.id === title).frame
   at = await point(textBox.x + textBox.width / 2, textBox.y + textBox.height / 2)
   await page.mouse.dblclick(at.x, at.y)
-  await page.waitForFunction(async id => (await window.devHost.connection().ai.inspect()).details.selection[0] === id, title)
+  await page.waitForFunction(async id => (await window.devHost.connection().ai.inspect({ context: {} })).details.selection[0] === id, title)
   await page.keyboard.type('private edit')
   assert.equal((await inspect()).details.typing.editing, null)
   assert.equal(await byId('vector-status').textContent(), 'Visitor map')
@@ -200,7 +200,7 @@ try {
   await tool.selectOption('selection')
   await app.focus()
   await page.keyboard.press(primary + '+y')
-  await page.waitForFunction(async () => (await window.devHost.connection().ai.inspect()).details.view.outline)
+  await page.waitForFunction(async () => (await window.devHost.connection().ai.inspect({ context: {} })).details.view.outline)
   await page.keyboard.press(primary + '+r')
   const ruler = byId('vector-ruler-x')
   await ruler.waitFor()

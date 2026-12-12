@@ -43,9 +43,9 @@ try {
   const shot = async (name) => {
     if (shots) await page.screenshot({ path: `${shots}/${name}.png` })
   }
-  const details = async () => (await page.evaluate(async () => window.devHost.connection().ai.inspect())).details
-  const run = async (command, params = {}) => (await page.evaluate(([c, p]) => window.devHost.connection().ai.run([{ command: c, params: p }], false), [command, params])).completed?.[0]?.result
-  const batch = (steps) => page.evaluate((s) => window.devHost.connection().ai.run(s, false), steps)
+  const details = async () => (await page.evaluate(async () => window.devHost.connection().ai.inspect({ context: {} }))).details
+  const run = async (command, params = {}) => (await page.evaluate(([c, p]) => window.devHost.connection().ai.run([{ command: c, params: p }], false, { origin: 'system' }), [command, params])).completed?.[0]?.result
+  const batch = (steps) => page.evaluate((s) => window.devHost.connection().ai.run(s, false, { origin: 'system' }), steps)
   const nodes = async () => (await details()).layers.flatMap((layer) => layer.children)
   const steps = async () => {
     const d = await details()
@@ -55,7 +55,9 @@ try {
   const zoomOf = async () => Number(((await kit.getByTestId('vector-zoom-value').inputValue().catch(() => '')) ?? '').replace(/[^0-9.]/g, ''))
 
   // A clean artboard: everything deleted (one agent batch, which keeps its own selection).
-  await batch([{ command: 'edit.selectAll', params: {} }, { command: 'edit.delete', params: {} }])
+  // The agent clears the artboard (its own undo history, not the person's): it deletes every object by its typed id.
+  const everything = (await nodes()).filter((node) => node.kind !== 'layer').map((node) => `shape:${node.id}`)
+  if (everything.length) await page.evaluate((ids) => window.devHost.connection().ai.run([{ command: 'edit.delete', params: { ids } }], false), everything)
   await until(async () => (await nodes()).length === 0)
   const board = (await details()).artboards[0].frame
   const surface = kit.getByTestId('kit-canvas-surface')
@@ -123,8 +125,9 @@ try {
   await kit.getByTestId('vector-canvas-region').click({ position: { x: 5, y: 5 } }).catch(() => undefined)
 
   // A red rectangle on the artboard, nothing selected.
-  const rect = (await run('shape.rectangle', { x: board.x + 100, y: board.y + 100, width: 200, height: 150 })).id
-  await run('paint.setFill', { ids: [rect], color: { rgb: '#ff0000' } })
+  // Drawn by the agent in its own form (its steps are its own undo history, not the person's).
+  const made = await page.evaluate((frame) => window.devHost.connection().ai.run([{ command: 'shape.rectangle', params: { frame, fills: [{ color: { rgb: '#ff0000' } }] } }], false), { x: board.x + 100, y: board.y + 100, width: 200, height: 150 })
+  const rect = Number(String(made.completed?.[0]?.result?.id).replace(/^shape:/, ''))
   await run('edit.deselectAll', {})
   const inside = screen.at(board.x + 200, board.y + 175)
   const red = (rgba) => rgba[0] > 200 && rgba[1] < 60 && rgba[2] < 60

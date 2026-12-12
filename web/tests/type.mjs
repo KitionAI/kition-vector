@@ -48,9 +48,9 @@ try {
   const shot = async (name) => {
     if (shots) await page.screenshot({ path: `${shots}/${name}.png` })
   }
-  const details = async () => (await page.evaluate(async () => window.devHost.connection().ai.inspect())).details
-  const run = async (command, params = {}) => (await page.evaluate(([c, p]) => window.devHost.connection().ai.run([{ command: c, params: p }], false), [command, params])).completed?.[0]?.result
-  const batch = (steps) => page.evaluate((s) => window.devHost.connection().ai.run(s, false), steps)
+  const details = async () => (await page.evaluate(async () => window.devHost.connection().ai.inspect({ context: {} }))).details
+  const run = async (command, params = {}) => (await page.evaluate(([c, p]) => window.devHost.connection().ai.run([{ command: c, params: p }], false, { origin: 'system' }), [command, params])).completed?.[0]?.result
+  const batch = (steps) => page.evaluate((s) => window.devHost.connection().ai.run(s, false, { origin: 'system' }), steps)
   const nodes = async () => (await details()).layers.flatMap((layer) => layer.children)
   const node = async (id) => (await nodes()).find((item) => item.id === id)
   const typing = async () => (await details()).typing

@@ -37,7 +37,7 @@ const until = async (check, message) => {
 const host = (what, work, arg) =>
   Promise.race([page.evaluate(work, arg), new Promise((_, reject) => setTimeout(() => reject(new Error(`${what} did not answer in 20 s`)), 20000))])
 /** The drawing as the editor answers it (`ai/inspect`). */
-const details = async () => (await host('ai/inspect', async () => window.devHost.connection().ai.inspect())).details
+const details = async () => (await host('ai/inspect', async () => window.devHost.connection().ai.inspect({ context: {} }))).details
 const layers = async () => (await details()).layers
 /** Every object id of the drawing, through layers and groups. */
 const ids = async () => {
@@ -88,16 +88,15 @@ try {
     'the draft run',
     async (layer) =>
       window.devHost.connection().ai.run(
-        [
-          { command: 'layer.setCurrent', params: { id: layer } },
-          { command: 'shape.ellipse', params: { x: 420, y: 320, width: 60, height: 40 } },
-        ],
+        [{ command: 'shape.ellipse', params: { parent: `layer:${layer}`, frame: { x: 420, y: 320, width: 60, height: 40 } } }],
         false,
         { draft: true },
       ),
     first,
   )
-  const drafted = ran.completed?.[1]?.result?.id
+  // The agent's answer names the ellipse by its typed id (`shape:<n>`); the editor's read and the
+  // Layers panel name it by its number.
+  const drafted = Number(String(ran.completed?.[0]?.result?.id ?? '').replace(/^shape:/, '')) || null
   assert.ok(drafted != null, `the draft answers the ellipse's id: ${JSON.stringify(ran)}`)
   const compared = await host('draft/compare', () => window.devHost.connection().draft.compare({ maxSize: 256 }))
   assert.ok(compared.summary.created.length >= 1, `the comparison lists the ellipse: ${JSON.stringify(compared.summary)}`)
