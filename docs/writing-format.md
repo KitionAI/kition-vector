@@ -3721,58 +3721,20 @@ Defaults the engine states in its schemas (other defaults are named in the param
 
 From [`agent/guide.md`](../agent/guide.md).
 
-### Example 1: a badge with centred type
+### Example: change a drawing that exists
 
 ```json
-vector_run {"path": "Badge.kvector", "steps": [
-  {"command": "shape.rectangle", "params": {"x": 10, "y": 10, "width": 180, "height": 80, "radius": 12}},
-  {"command": "text.add", "params": {"x": 100, "y": 58, "text": "Kition", "fontSize": 28, "color": {"rgb": "#ffffff"}}}
+vector_create {"path": "Shapes.svg"}
+vector_run {"path": "Shapes.svg", "steps": [
+  {"command": "shape.rectangle", "as": "box", "params": {"frame": {"x": 20, "y": 20, "width": 80, "height": 50}}},
+  {"command": "path.add", "as": "tri", "params": {"d": "M 140 20 L 190 70 L 140 70 Z", "fills": [{"color": {"rgb": "#2E6FD8"}}]}},
+  {"command": "object.setProps", "params": {"ids": ["$box"], "fills": [{"color": {"rgb": "#FF0000"}}], "strokes": [{"color": {"rgb": "#000000"}, "width": 2, "dash": [6, 3]}]}},
+  {"command": "object.transform", "params": {"ids": ["$tri"], "dx": 10, "dy": 30}},
+  {"command": "object.combine", "params": {"ids": ["$box", "$tri"], "operation": "union"}}
 ]}
-```
-
-Answer: `completed: [{command: "shape.rectangle", result: {id: 4}}, {command: "text.add",
-result: {id: 5}}]`. Use those ids:
-
-```json
-vector_run {"path": "Badge.kvector", "steps": [
-  {"command": "select.set", "params": {"ids": [4]}},
-  {"command": "paint.setFill", "params": {"color": {"rgb": "#5645d4"}}},
-  {"command": "select.set", "params": {"ids": [5]}},
-  {"command": "object.align", "params": {"horizontal": "center", "vertical": "center", "to": "artboard"}}
-]}
-vector_check {"path": "Badge.kvector"}
-```
-
-The check answers `{"diagnostics": []}`; `vector_inspect {path, preview: true}` shows the purple
-badge with the word centred on the artboard.
-
-### Example 2: fix what the check reports
-
-```json
-vector_check {"path": "Poster.kvector"}
-```
-
-```json
-{"diagnostics": [{"code": "vector.off-artboard", "severity": "warning",
-  "target": {"objectId": "4"},
-  "message": "Object 4 lies outside every artboard, so exports and prints leave it out."}]}
-```
-
-No `fix` is given, so move the object yourself (its `frame` is in `vector_inspect`):
-
-```json
-vector_run {"path": "Poster.kvector", "steps": [
-  {"command": "object.setFrame", "params": {"id": 4, "frame": {"x": 40, "y": 120}}}
-]}
-```
-
-A diagnostic with a fix is applied as given:
-
-```json
-vector_check {"path": "Icons.kvector"}
-→ {"diagnostics": [{"code": "vector.empty-group", "severity": "info", "target": {"objectId": "1004"},
-    "fix": {"command": "edit.delete", "params": {"ids": [1004]}}}]}
-vector_run {"path": "Icons.kvector", "steps": [{"command": "edit.delete", "params": {"ids": [1004]}}]}
-vector_check {"path": "Icons.kvector"}
+vector_check {"path": "Shapes.svg"}
 → {"diagnostics": []}
 ```
+
+A diagnostic with a `fix` is a step you can run as it is, for example
+`{"command": "edit.delete", "params": {"ids": ["shape:12"]}}`.
