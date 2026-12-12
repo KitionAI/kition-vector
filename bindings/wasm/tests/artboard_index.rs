@@ -2,7 +2,9 @@
 //! `artboard.setProps` without one, or with one written another way, is refused (it edited
 //! artboard 1), and so is the `index` it took before, with an error that names `id`;
 //! Fit to Artwork Bounds and Fit to Selected Art keep artboard 1 as their default for a person's
-//! menu, and an agent names the artboard (issue-artboard-index).
+//! menu and fit the artboard an `id` names; an agent does not run them (closed to agents, refused
+//! naming the commands it runs; it sets an artboard's frame with artboard.setProps)
+//! (issue-artboard-index).
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
 
 use kition_kit::KitDocument;
@@ -36,16 +38,18 @@ fn set_props_needs_the_id_of_an_artboard() {
 }
 
 #[test]
-fn an_agent_names_the_artboard_it_fits() {
+fn an_agents_fit_is_refused_naming_its_commands_and_a_person_fits_the_artboard_named() {
     for command in ["artboard.fitToArt", "artboard.fitToSelection"] {
         let mut doc = drawing();
         let before = doc.save(None).unwrap();
-        let error = doc.execute_as(command, json!({}), &Origin::agent("agent:test")).unwrap_err();
-        assert!(error.contains("id"), "{command}: {error}");
+        let id = doc.inspect().unwrap()["artboards"][0]["id"].clone();
+        for params in [json!({}), json!({"id": id})] {
+            let error = doc.execute_as(command, params.clone(), &Origin::agent("agent:test")).unwrap_err();
+            assert!(error.starts_with("unknown-command:") && error.contains("vector_commands"), "{command} {params}: {error}");
+        }
         assert!(doc.execute_as(command, json!({"id": "x"}), &Origin::person("user:test")).is_err(), "{command}");
         assert_eq!(doc.save(None).unwrap(), before, "{command}");
-        let id = doc.inspect().unwrap()["artboards"][0]["id"].clone();
-        doc.execute_as(command, json!({"id": id}), &Origin::agent("agent:test")).unwrap();
+        doc.execute_as(command, json!({"id": id}), &Origin::person("user:test")).unwrap();
     }
 }
 

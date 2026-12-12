@@ -42,7 +42,7 @@ fn a_reread_keeps_the_agents_undo_and_the_files_edit() {
     let (bytes, mine, theirs) = drawing();
     let agent = Origin::agent("agent-me");
     let mut live = VectorDocument::open(FILE, &bytes).unwrap();
-    live.execute_as("object.setProps", json!({"ids": [mine], "name": "Mine edited"}), &agent).unwrap();
+    live.execute_as("object.setProps", json!({"ids": [format!("shape:{mine}")], "name": "Mine edited"}), &agent).unwrap();
     let saved = live.save(None).unwrap();
     live.mark_saved();
 

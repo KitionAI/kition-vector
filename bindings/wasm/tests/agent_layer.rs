@@ -1,6 +1,7 @@
-//! An agent's new art or paste never goes to a layer other than the current
-//! one when that one is locked or hidden: it is refused, naming the layer. A person's editor keeps
-//! putting it on the topmost layer that takes art, as before (issue-agent-locked-layer).
+//! An agent's new art never goes to a layer other than the one it names when that one is locked or
+//! hidden: it is refused, naming the layer; an agent has no paste (closed to agents, refused naming
+//! the commands it runs). A person's editor keeps putting new art on the topmost layer that takes
+//! art, as before (issue-agent-locked-layer).
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
 
 use kition_kit::KitDocument;
@@ -26,15 +27,27 @@ fn calls() -> [(&'static str, Value); 3] {
     [("shape.ellipse", json!({"x":10,"y":10,"width":20,"height":20})), ("text.add", json!({"x":10,"y":40,"text":"A"})), ("edit.paste", json!({}))]
 }
 
+/// The agent's own forms of the same new art, on the layer `first` it names.
+fn agent_calls(first: &Value) -> [(&'static str, Value); 2] {
+    let parent = format!("layer:{first}");
+    [
+        ("shape.ellipse", json!({"parent": parent, "frame": {"x":10,"y":10,"width":20,"height":20}})),
+        ("text.add", json!({"parent": parent, "at": {"x":10,"y":40}, "text":"A"})),
+    ]
+}
+
 #[test]
-fn an_agents_art_is_refused_rather_than_put_elsewhere() {
+fn an_agents_art_is_refused_rather_than_put_elsewhere_and_its_paste_is_refused_naming_its_commands() {
     for prop in ["locked", "hidden"] {
-        let (mut doc, _, _) = drawing(prop);
+        let (mut doc, first, _) = drawing(prop);
         let before = doc.save(None).unwrap();
-        for (command, params) in calls() {
+        for (command, params) in agent_calls(&first) {
             let error = doc.execute_as(command, params, &Origin::agent("agent:test")).unwrap_err();
             assert!(error.contains("Layer 1") && error.contains("locked or hidden"), "{prop} {command}: {error}");
         }
+        // edit.paste is closed to agents: refused, naming where the agent's commands are.
+        let error = doc.execute_as("edit.paste", json!({}), &Origin::agent("agent:test")).unwrap_err();
+        assert!(error.starts_with("unknown-command:") && error.contains("vector_commands"), "{prop} edit.paste: {error}");
         assert_eq!(doc.save(None).unwrap(), before, "{prop}: nothing added");
     }
 }

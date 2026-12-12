@@ -1,7 +1,7 @@
 format: 1
 id: regressions/issue-agent-locked-layer
 feature: vector.agent.premises
-intent: An agent's new art or paste is refused, naming the layer, when the current layer is locked or hidden, instead of going to another layer; a person's editor keeps putting it on the topmost layer that takes art.
+intent: An agent's new art is refused, naming the layer, when the layer it names (left out, the top layer) is locked or hidden, instead of going to another layer; an agent has no paste (refused naming the commands it runs); a person's editor keeps putting new art on the topmost layer that takes art.
 layer: gate
 dimension: data-safety
 source: {kind: synthetic, from: a review of what the agent tools' writes rest on, license: Apache-2.0}
