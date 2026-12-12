@@ -76,13 +76,27 @@ fn num(f: &Map<String, Value>, key: &str) -> f64 {
     f.get(key).and_then(Value::as_f64).unwrap_or(0.0)
 }
 
-/// The top layer that takes new art when `parent` is left out.
+/// The top layer that takes new art when `parent` is left out. New art never goes anywhere else:
+/// a `parent` that is locked or hidden (or in a locked or hidden layer) is refused, naming it.
 fn insertion(s: &Session, cmd: &str, p: &Map<String, Value>) -> Result<NodeId> {
     let doc = &s.doc()?.doc;
-    match p.get("parent") {
-        Some(v) => ids::parse_parent(doc, cmd, "parent", v),
-        None => doc.layers.last().map(|l| l.id).ok_or_else(|| bad(cmd, "the drawing has no layer; add one with layer.new")),
+    let parent = match p.get("parent") {
+        Some(v) => ids::parse_parent(doc, cmd, "parent", v)?,
+        None => doc.layers.last().map(|l| l.id).ok_or_else(|| bad(cmd, "the drawing has no layer; add one with layer.new"))?,
+    };
+    if !doc.is_editable(parent) {
+        let node = doc.node(parent);
+        let typed = if node.is_some_and(|n| n.is_layer()) { ids::layer(parent) } else { ids::shape(parent) };
+        let named = node.and_then(|n| n.name.as_deref()).map(|name| format!("\"{name}\" ")).unwrap_or_default();
+        let given = if p.contains_key("parent") { "`parent`" } else { "the top layer, where `parent` left out puts it," };
+        return Err(bad(
+            cmd,
+            format!(
+                "{given} {named}({typed}) is locked or hidden, or in a layer that is: show and unlock it (layer.setProps), or give another `parent`"
+            ),
+        ));
     }
+    Ok(parent)
 }
 
 /// Runs the engine create `engine` with its new art going into `parent`, and gives the new object
