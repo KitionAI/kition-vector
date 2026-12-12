@@ -168,6 +168,9 @@ pub struct DocState {
     pub interaction: Option<Interaction>,
     /// Edits made while this is open are one undo step (a scrubbed numeric field).
     pub undo_group: Option<UndoGroup>,
+    /// While a host's own change runs (`origin: "system"`, [`Session::execute_as`]): its edits
+    /// are in no undo history, neither the person's nor the agents'.
+    pub(crate) unrecorded: bool,
     /// For Object → Transform → Transform Again (⌘D).
     pub last_transform: Option<(Affine, bool)>,
     /// What Select → Reselect repeats: the last selection command, its params and the objects
@@ -260,6 +263,7 @@ impl DocState {
             mask_return_layer: None,
             interaction: None,
             undo_group: None,
+            unrecorded: false,
             last_transform: None,
             last_selection_cmd: None,
             uid: NEXT_DOC_UID.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
@@ -299,6 +303,9 @@ impl DocState {
     /// Record undo step `e` (the document before an edit). In an undo group only the group's first
     /// edit records one: the edits after it extend that step.
     fn push_undo(&mut self, mut e: HistoryEntry) {
+        if self.unrecorded {
+            return;
+        }
         if let Some(g) = &mut self.undo_group {
             let recorded = |first: &Arc<Document>| self.history.undo.last().is_some_and(|l| Arc::ptr_eq(&l.doc, first));
             if g.first.as_ref().is_some_and(recorded) {

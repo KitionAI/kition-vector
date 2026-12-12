@@ -446,10 +446,25 @@ impl Session {
     }
 
     /// [`Session::execute`] as `origin` (a person, an agent): the replica records the edit as
-    /// theirs, and it undoes as this replica's own step.
+    /// theirs, and it undoes as this replica's own step. A host's own change (`system`) is
+    /// recorded under its origin and is no step of any undo history: neither the person's Undo
+    /// nor the agents' takes it back, and the redo steps stay.
     pub fn execute_as(&mut self, id: &str, params: &serde_json::Value, origin: &Origin) -> Result<serde_json::Value> {
         let previous = self.set_origin(Some(origin.clone()));
+        let unrecorded = origin.kind == OriginKind::System;
+        let was: Vec<bool> = self
+            .docs
+            .iter_mut()
+            .map(|st| {
+                let was = st.unrecorded;
+                st.unrecorded = was || unrecorded;
+                was
+            })
+            .collect();
         let r = self.execute(id, params);
+        for (st, was) in self.docs.iter_mut().zip(was) {
+            st.unrecorded = was;
+        }
         self.set_origin(previous);
         r
     }

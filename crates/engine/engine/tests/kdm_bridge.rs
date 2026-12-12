@@ -397,6 +397,42 @@ fn an_agent_undo_under_the_persons_later_step_keeps_the_persons_edit() {
     assert_holds(&a, "after scoped undo and redo");
 }
 
+/// A host's own change (`origin: "system"`, kition-sdk embed `commands.run`) is in no undo history:
+/// the person's Undo and the agents' Undo pass over it and take back their own steps, it stays,
+/// the person's redo steps stay, and the replica records it under the system origin with no step.
+#[test]
+fn a_hosts_change_is_in_no_undo_history() {
+    let mut a = new_session();
+    let (aid, bid) = (named(doc(&a), "A"), named(doc(&a), "B"));
+    let (xa, xb) = (x_of(doc(&a), "A"), x_of(doc(&a), "B"));
+    let host = Origin::system("host");
+    let agent = Origin::agent("agent:helper");
+    a.execute("select.set", &json!({"ids": [aid]})).unwrap();
+    a.execute("object.move", &json!({"dx": 3, "dy": 0})).unwrap();
+    let person = history_of(&mut a, None);
+    let agents = history_of(&mut a, Some(agent.clone()));
+    let replica = replica_scopes(&a);
+    a.execute_as("select.set", &json!({"ids": [bid]}), &host).unwrap();
+    a.execute_as("object.move", &json!({"dx": 5, "dy": 0}), &host).unwrap();
+    assert_eq!(x_of(doc(&a), "B"), xb + 5.0, "the host's change is made");
+    assert_eq!(history_of(&mut a, None), person, "no step in the person's history");
+    assert_eq!(history_of(&mut a, Some(agent.clone())), agents, "no step in the agents' history");
+    assert_eq!(replica_scopes(&a), replica, "no step in the replica's histories");
+    assert_holds(&a, "after the host's change");
+    assert!(a.execute_as("edit.undo", &json!({}), &agent).is_err(), "the agents' Undo has nothing to take");
+    a.execute("edit.undo", &json!({})).unwrap();
+    assert_eq!(x_of(doc(&a), "A"), xa, "the person's Undo takes back the person's own step");
+    assert_eq!(x_of(doc(&a), "B"), xb + 5.0, "and keeps the host's change");
+    assert_holds(&a, "after the person's undo");
+    a.execute_as("select.set", &json!({"ids": [bid]}), &host).unwrap();
+    a.execute_as("object.move", &json!({"dx": 1, "dy": 0}), &host).unwrap();
+    assert_eq!(history_of(&mut a, None).1, 1, "a host's change keeps the person's redo step");
+    a.execute("edit.redo", &json!({})).unwrap();
+    assert_eq!(x_of(doc(&a), "A"), xa + 3.0, "the person's Redo brings the step back");
+    assert_eq!(x_of(doc(&a), "B"), xb + 6.0, "with both changes of the host kept");
+    assert_holds(&a, "after the person's redo");
+}
+
 /// A draft of `a`'s drawing (a replica opened from its snapshot) and the version it was made at.
 fn draft_of(a: &mut Session) -> (Session, Version) {
     let base = a.version().unwrap();
