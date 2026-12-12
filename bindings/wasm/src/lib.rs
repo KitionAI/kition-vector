@@ -311,10 +311,11 @@ impl VectorDocument {
             }
         }
         self.pass.reset();
-        // The agent's face (the headless kit): an offered command runs as one engine call in its
+        // The agent's face (the headless kit, and an agent's step through the person's editor,
+        // which comes with an agent origin): an offered command runs as one engine call in its
         // one form; a person's command is not run for an agent.
-        if hosting::agent_face() && !matches!(command, "edit.undo" | "edit.redo") {
-            let for_agent = origin.is_some_and(|o| o.kind == kition_kit::kdm::OriginKind::Agent);
+        let for_agent = origin.is_some_and(|o| o.kind == kition_kit::kdm::OriginKind::Agent);
+        if (hosting::agent_face() || for_agent) && !matches!(command, "edit.undo" | "edit.redo") {
             if kition_vector_engine::agent::catalog::is_kept(command) {
                 let call = kition_vector_engine::agent::wrap(command, params);
                 let answer = match origin {
@@ -807,7 +808,7 @@ impl KitDocument for VectorDocument {
     /// The drawing as JSON: artboards, layer tree with bounds, selection, history.
     fn inspect(&self) -> Result<Value, String> {
         if hosting::agent_face() {
-            return Ok(kition_vector_engine::agent::read::read(self.active()?));
+            return self.agent_inspect();
         }
         let mut inspected = self.peek("file.inspect")?;
         let can_undo = inspected.get("history").and_then(Value::as_array).is_some_and(|history| !history.is_empty());
@@ -835,52 +836,20 @@ impl KitDocument for VectorDocument {
         Ok(inspected)
     }
 
+    /// The drawing as an agent reads it, in the headless kit and through the person's editor
+    /// alike ([`kition_vector_engine::agent::read`]): typed ids, the names the offered commands take.
+    fn agent_inspect(&self) -> Result<Value, String> {
+        Ok(kition_vector_engine::agent::read::read(self.active()?))
+    }
+
     fn commands(&self) -> Vec<KitCommand> {
-        let mut commands: Vec<kition_kit::KitCommand> = {
-            command_specs()
-                .iter()
-                .map(|spec| {
-                    let info = spec.info(&self.session);
-                    KitCommand {
-                        id: info.id.to_owned(),
-                        // The label as the menus show it: a trailing "…" marks a command that asks
-                        // for values first, which the editor opens a dialog for.
-                        title: info.label.to_owned(),
-                        menu: (!info.menu.is_empty()).then(|| info.menu.iter().map(|part| (*part).to_owned()).collect()),
-                        shortcut: info.shortcut.map(str::to_owned),
-                        params: Some(info.params.to_owned()),
-                        mutates: mutates(spec),
-                        enabled: info.enabled,
-                        ..Default::default()
-                    }
-                    .with_kit_schema()
-                })
-                .collect()
-        };
-        agent_text::apply(&mut commands);
-        export_schema(&mut commands);
-        for command in &mut commands {
-            if let Some(schema) = command.schema.as_mut() {
-                params::complete(&command.id, schema);
-            }
-        }
-        for command in &mut commands {
-            address::apply(command);
-        }
-        kition_kit::files::declare(&mut commands, files::FILES);
-        if hosting::agent_face() {
-            agent_face(&mut commands);
-            // The agent's picture: a workspace file the host lends (`kition-vector`'s SANDBOXED).
-            kition_kit::files::declare(
-                &mut commands,
-                &[kition_kit::files::FileParam::read("image.place", "path", kition_vector_engine::agent::catalog::IMAGE_FILES)],
-            );
-        }
-        // Served to an agent by a host that owns every file: what needs a folder of its own goes.
-        if hosting::files_only() {
-            commands.retain(|command| !gate::HOSTED_OFF.contains(&command.id.as_str()));
-        }
-        commands
+        self.listed(hosting::agent_face())
+    }
+
+    /// The commands an agent is offered, in the headless kit and through the person's editor
+    /// alike: each offered command in its one form ([`agent_face`]).
+    fn agent_commands(&self) -> Vec<KitCommand> {
+        self.listed(true)
     }
 
     /// The commands that cannot run now, without building the full list and its schemas: what
@@ -1026,29 +995,10 @@ impl KitDocument for VectorDocument {
     }
 
     fn under(&self, command: &str, params: &Value) -> Result<Option<kition_kit::Under>, String> {
-        let state = self.active()?;
         if hosting::agent_face() {
-            // An offered call's premises are its engine form's ([`kition_vector_engine::agent::engine_form`]),
-            // named by the drawing's tool ids.
-            let Some(forms) = kition_vector_engine::agent::engine_forms(&state.doc, command, params) else { return Ok(None) };
-            let mut answer: Option<kition_kit::Under> = None;
-            for form in forms {
-                let editor = place::Editor {
-                    doc: &state.doc,
-                    selection: &form.selection,
-                    subjects: &form.selection,
-                    rows: Vec::new(),
-                    insertion: form.insertion,
-                    clipboard: Vec::new(),
-                };
-                let Some(more) = place::under(&editor, form.command, &form.params) else { continue };
-                match answer.as_mut() {
-                    Some(answer) => place::join(answer, more),
-                    None => answer = Some(more),
-                }
-            }
-            return Ok(answer.map(|under| typed_under(&state.doc, under)));
+            return self.agent_under(command, params);
         }
+        let state = self.active()?;
         // The selection an earlier step of the run made, with the one before the run ([`pass`]).
         let mut selection = state.selection.objects.clone();
         for id in self.pass.selected().unwrap_or_default() {
@@ -1068,6 +1018,25 @@ impl KitDocument for VectorDocument {
         }
         self.pass.ask(state, command, params);
         Ok(answer)
+    }
+
+    /// A premise read (`ai/premise` of the person's editor, the guard of the headless kit) is only
+    /// ever asked for an agent's write: it is read in the agent's face, the forms an agent's steps
+    /// take, wherever the drawing is served.
+    fn under_step(&self, command: &str, params: &Value, _step: &kition_kit::PremiseStep) -> Result<Option<kition_kit::Under>, String> {
+        self.agent_under(command, params)
+    }
+
+    /// No offered command picks by a point: an agent's write names no place the guard asks about.
+    fn covered_step(
+        &self,
+        _command: &str,
+        _params: &Value,
+        _objects: &[kition_kit::CoveredAsk],
+        _history: &dyn kition_kit::HistoricalBlobs,
+        _step: &kition_kit::PremiseStep,
+    ) -> Result<Option<kition_kit::CoveredAt>, String> {
+        Ok(None)
     }
 
     /// What a picking command's point or stroke named at `basis` ([`place::covered`]).
@@ -1090,6 +1059,80 @@ impl KitDocument for VectorDocument {
 }
 
 impl VectorDocument {
+    /// An offered call's premises, in the headless kit and for an agent's step through the
+    /// person's editor: its engine form's ([`kition_vector_engine::agent::engine_form`]), named by
+    /// the drawing's tool ids.
+    fn agent_under(&self, command: &str, params: &Value) -> Result<Option<kition_kit::Under>, String> {
+        let state = self.active()?;
+        let Some(forms) = kition_vector_engine::agent::engine_forms(&state.doc, command, params) else { return Ok(None) };
+        let mut answer: Option<kition_kit::Under> = None;
+        for form in forms {
+            let editor = place::Editor {
+                doc: &state.doc,
+                selection: &form.selection,
+                subjects: &form.selection,
+                rows: Vec::new(),
+                insertion: form.insertion,
+                clipboard: Vec::new(),
+            };
+            let Some(more) = place::under(&editor, form.command, &form.params) else { continue };
+            match answer.as_mut() {
+                Some(answer) => place::join(answer, more),
+                None => answer = Some(more),
+            }
+        }
+        Ok(answer.map(|under| typed_under(&state.doc, under)))
+    }
+
+    /// Every command as the person's editor lists it, or (`agent`) as an agent is offered them.
+    fn listed(&self, agent: bool) -> Vec<KitCommand> {
+        let mut commands: Vec<kition_kit::KitCommand> = {
+            command_specs()
+                .iter()
+                .map(|spec| {
+                    let info = spec.info(&self.session);
+                    KitCommand {
+                        id: info.id.to_owned(),
+                        // The label as the menus show it: a trailing "…" marks a command that asks
+                        // for values first, which the editor opens a dialog for.
+                        title: info.label.to_owned(),
+                        menu: (!info.menu.is_empty()).then(|| info.menu.iter().map(|part| (*part).to_owned()).collect()),
+                        shortcut: info.shortcut.map(str::to_owned),
+                        params: Some(info.params.to_owned()),
+                        mutates: mutates(spec),
+                        enabled: info.enabled,
+                        ..Default::default()
+                    }
+                    .with_kit_schema()
+                })
+                .collect()
+        };
+        agent_text::apply(&mut commands);
+        export_schema(&mut commands);
+        for command in &mut commands {
+            if let Some(schema) = command.schema.as_mut() {
+                params::complete(&command.id, schema);
+            }
+        }
+        for command in &mut commands {
+            address::apply(command);
+        }
+        kition_kit::files::declare(&mut commands, files::FILES);
+        if agent {
+            agent_face(&mut commands);
+            // The agent's picture: a workspace file the host lends (`kition-vector`'s SANDBOXED).
+            kition_kit::files::declare(
+                &mut commands,
+                &[kition_kit::files::FileParam::read("image.place", "path", kition_vector_engine::agent::catalog::IMAGE_FILES)],
+            );
+        }
+        // Served to an agent by a host that owns every file: what needs a folder of its own goes.
+        if hosting::files_only() {
+            commands.retain(|command| !gate::HOSTED_OFF.contains(&command.id.as_str()));
+        }
+        commands
+    }
+
     /// The engine state a call's premises are read in ([`place::Editor`]). The guard asks only for
     /// an agent's writes: new art goes where an agent's would ([`kition_vector_engine::DocState::target_parent`]),
     /// nowhere when the agent's call would be refused (the current layer locked or hidden).

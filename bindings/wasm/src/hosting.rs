@@ -34,7 +34,9 @@ static AGENT_FACE: AtomicBool = AtomicBool::new(false);
 /// Says this process serves its documents to agents through the kits' tools (`kition-vector`,
 /// the headless kit): a document then lists, runs and reads the agent's face of the drawing
 /// ([`kition_vector_engine::agent`]): typed ids, the offered commands in their one form, the
-/// read in the same names. The person's editor (the page) never turns it on.
+/// read in the same names. The person's editor (the page) never turns it on: there each call says
+/// whose it is, and an agent's (`agentInspect`, `agentCommands`, a step with an agent origin, a
+/// premise read) meets the same face.
 pub fn serve_agents() {
     AGENT_FACE.store(true, Ordering::SeqCst);
 }

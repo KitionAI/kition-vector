@@ -61,6 +61,12 @@ function nodeScopes(scene: Scene, rows: Row[], order: boolean) {
 }
 
 type Params = Record<string, unknown>
+/**
+ * An object or a layer as the scene numbers it: an agent's step names it by its typed id
+ * (`shape:<n>`, `layer:<n>`, the number the editor's commands take); an artboard's `artboard:<n>`
+ * stays as the artboard commands name it.
+ */
+const sceneId = (id: unknown) => (typeof id === 'string' && /^(shape|layer):\d+$/.test(id) ? Number(id.slice(id.indexOf(':') + 1)) : id)
 type Agent = Parameters<KitEngine['execute']>[3]
 function commandScopes(scene: Scene, command: string, params: Params, agent?: Agent): Scope[] {
   if (scene.clipboardBoard && command.startsWith('edit.paste')) return [page(boardList)]
@@ -72,7 +78,7 @@ function commandScopes(scene: Scene, command: string, params: Params, agent?: Ag
   if (/^shape\.|^(text\.(add|editRange)|symbol\.place|file\.place|edit\.(duplicate|paste|pasteInFront|pasteInBack|undo|redo))$/.test(command)) return []
   const saved = agent?.state.state ? JSON.parse(agent.state.state) : null
   const selection: unknown[] = agent?.set?.on ?? saved?.selection?.objects ?? scene.presence.selection
-  const named = [params.ids, params.id, params.source, params.parent].flat().filter(id => id != null)
+  const named = [params.ids, params.id, params.source, params.parent, params.before].flat().filter(id => id != null).map(sceneId)
   const active = saved?.currentLayer ?? scene.activeLayer
   const highlighted: unknown[] = saved?.layerRows ?? scene.layerRows
   const base = named.length ? named : command.startsWith('layer.') ? highlighted.length ? highlighted : [active] : selection

@@ -1,0 +1,16 @@
+format: 1
+id: vector.agent.one-way/editor-face
+feature: vector.agent.one-way
+intent: >-
+  An agent working through the person's open editor meets the face the headless kit serves: its
+  read (agentInspect) and its offered commands (agentCommands) are the agent's, a step with an
+  agent origin runs in the agent's form and is refused a person's command, and a premise read is
+  the agent's; the person's own reads and commands stay the editor's.
+layer: gate
+source: {kind: synthetic, from: kition-sdk 8dfc553 (SDK round 6, 2026-12-11), license: Apache-2.0}
+input: []
+steps:
+  - cargo-test: {package: kition-vector-kit, test: editor_agent_face}
+expected:
+  - {actual: exit, compare: exit, value: 0}
+since: "2026-12-12"
