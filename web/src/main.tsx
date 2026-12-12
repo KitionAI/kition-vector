@@ -18,7 +18,11 @@ const alone = window.setTimeout(() => {
 // The translation catalogs of the English labels and command titles, and this editor's own.
 const UPSTREAM = import.meta.glob('./i18n/upstream/*.tsv', { query: '?raw', import: 'default' })
 
-void connectHost({ id: manifest.id, version: manifest.version, capabilities: ['ai', 'replica', 'lease', 'presence', 'history-authors'], brand: manifest.ui.brand, display: manifest.ui.display, exports: manifest.exports, exportData: manifest.agent.export.data }).then(async (host) => {
+// The kit as the host meets it; `agent` (kit.json's) has the editor refuse an agent's step in a
+// form it keeps for the person (`command#param` of `agent.editorOnly`).
+const kit = { id: manifest.id, version: manifest.version, capabilities: ['ai', 'replica', 'lease', 'presence', 'history-authors'], brand: manifest.ui.brand, display: manifest.ui.display, exports: manifest.exports, exportData: manifest.agent.export.data, agent: manifest.agent }
+
+void connectHost(kit).then(async (host) => {
   window.clearTimeout(alone)
   const phrases = withPhrases(await loadPhrases(UPSTREAM, host.init.locale), PHRASES, host.init.locale)
   // A title the catalogs have only without its "…" ("Rasterize…") keeps the mark after its translation.
