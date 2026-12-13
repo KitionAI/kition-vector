@@ -21,8 +21,7 @@ vector_run { "path": "<file>", "steps": [{ "command": "<command id>", "params": 
 A run is one step in the document's history. `vector_commands` finds commands by words; the
 lists below are the whole catalogue. A parameter marked required must be given; a parameter left out
 takes the engine's default (listed where the engine states one). Commands marked (reads) answer
-without changing the document. Every time and duration is a number of seconds (`1.5`), as the
-parameters marked seconds below say; Kition converts it to the kit's own ticks.
+without changing the document.
 
 ## Value lists
 
@@ -233,7 +232,7 @@ No schema states a default; the parameter descriptions name the defaults that ex
 
 ### File
 
-- `file.properties` (writes): Reads the document's properties (artboards, artboard size, objects, colour mode, units, created and modified dates) and its descriptive metadata; with set, changes the metadata given (title, author, description, keywords, rating, copyright) in one undo step.
+- `file.properties` (reads, writes with `set`): Reads the document's properties (artboards, artboard size, objects, colour mode, units, created and modified dates) and its descriptive metadata; with set, changes the metadata given (title, author, description, keywords, rating, copyright) in one undo step.
   - `set` object, the metadata to change; the fields left out stay as they are
 
 ## Examples
