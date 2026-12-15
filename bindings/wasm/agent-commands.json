@@ -6982,10 +6982,16 @@
        "type": "object"
       },
       "scale": {
-       "items": {
-        "type": "number"
+       "additionalProperties": true,
+       "properties": {
+        "artboard": {
+         "type": "number"
+        },
+        "realWorld": {
+         "type": "number"
+        }
        },
-       "type": "array"
+       "type": "object"
       },
       "thirdVp": {
        "items": {
@@ -7300,7 +7306,16 @@
         "type": "object"
        },
        "scale": {
-        "type": "array"
+        "additionalProperties": true,
+        "properties": {
+         "artboard": {
+          "type": "number"
+         },
+         "realWorld": {
+          "type": "number"
+         }
+        },
+        "type": "object"
        },
        "thirdVp": {
         "type": "array"
@@ -7367,10 +7382,16 @@
        "type": "object"
       },
       "scale": {
-       "items": {
-        "type": "number"
+       "additionalProperties": true,
+       "properties": {
+        "artboard": {
+         "type": "number"
+        },
+        "realWorld": {
+         "type": "number"
+        }
        },
-       "type": "array"
+       "type": "object"
       },
       "thirdVp": {
        "items": {

@@ -155,7 +155,7 @@ fn full_document_gives_one_file_per_format() {
 #[test]
 fn include_bleed_grows_each_artboard() {
     let mut s = session(1);
-    s.execute("file.setup", &json!({"bleed": [2, 4, 6, 8]})).unwrap();
+    s.execute("file.setup", &json!({"bleed": {"top": 2, "bottom": 4, "left": 6, "right": 8}})).unwrap();
     let r = export(&mut s, json!({"includeBleed": true, "formats": [{"format": "png"}, {"format": "png", "scale": "108w", "suffix": "-w"}]}));
     let f = files(&r);
     assert_eq!(size(&f[0].1), (54, 36), "40 + 6 + 8 by 30 + 2 + 4");

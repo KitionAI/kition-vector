@@ -243,6 +243,7 @@ const ROWS: ReadonlyArray<readonly [string, string, string]> = [
   ['param.columns', 'Columns', '列数'],
   ['param.gutter', 'Gutter', '栏间距'],
   ['param.rows', 'Rows', '行数'],
+  ['param.altText', 'Alt Text', '替代文本'],
   ['param.emptyTextPaths', 'Empty Text Paths', '空文本路径'],
   ['param.unpaintedObjects', 'Unpainted Objects', '未上色对象'],
   ['param.firstBaseline', 'First Baseline', '首行基线'],

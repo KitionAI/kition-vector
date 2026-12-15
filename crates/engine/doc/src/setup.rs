@@ -389,7 +389,7 @@ mod tests {
         assert_eq!((Background::parse("WHITE"), GridSize::parse("LARGE"), ExportText::parse("Appearance")), (None, None, None));
         assert_eq!(ExportText::parse("appearance"), Some(ExportText::Appearance));
         // A partial setup fills in the rest.
-        let s: DocSetup = serde_json::from_str(r#"{"bleed":[1,2,3,4]}"#).unwrap();
+        let s: DocSetup = serde_json::from_str(r#"{"bleed":{"top":1,"bottom":2,"left":3,"right":4}}"#).unwrap();
         assert_eq!(s, DocSetup { bleed: [1.0, 2.0, 3.0, 4.0], ..DocSetup::default() });
     }
 }

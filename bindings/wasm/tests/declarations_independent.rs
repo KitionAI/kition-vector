@@ -2245,7 +2245,7 @@ const ROWS: &[Row] = &[
     r("stroke.set", r#"{"strokeWidth":2}"#, &[], "mode,selection", &[]),
     // stroke.setAdvanced: as stroke.set's targets (no kind filter); arrows, arrow scale, profile flip, brush name on the existing top stroke; nothing selected: new-art template.
     r("stroke.setAdvanced", r#"{"swapArrows":true}"#, &["$R"], "selection", &[("$R", "appearance", false)]),
-    r("stroke.setAdvanced", r#"{"ids":["$P"],"arrowScale":[0.5,2]}"#, &[], "", &[("$P", "appearance", false)]),
+    r("stroke.setAdvanced", r#"{"ids":["$P"],"arrowScale":{"start":0.5,"end":2}}"#, &[], "", &[("$P", "appearance", false)]),
     r("stroke.setAdvanced", r#"{"swapArrows":true}"#, &[], "mode,selection", &[]),
     // stroke.widthProfile.add: the shown stroke's profile (active item / first selected object's painted leaf's top stroke / new art) saved to the preferences.
     r("stroke.widthProfile.add", r#"{"name":"Mine"}"#, &["$P"], "mode,selection", &[("$P", "appearance", false)]),
