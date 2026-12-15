@@ -383,15 +383,15 @@
       "description": "A rectangle by its top-left corner and size, in the drawing's space (y down)."
     },
     "Affine": {
-      "tuple": [
-        { "kind": "number", "description": "a" },
-        { "kind": "number", "description": "b" },
-        { "kind": "number", "description": "c" },
-        { "kind": "number", "description": "d" },
-        { "unit": "px", "description": "e: the horizontal move." },
-        { "unit": "px", "description": "f: the vertical move." }
-      ],
-      "description": "An affine transform `[a, b, c, d, e, f]` mapping (x, y) to (a·x + c·y + e, b·x + d·y + f)."
+      "members": {
+        "a": { "kind": "number" },
+        "b": { "kind": "number" },
+        "c": { "kind": "number" },
+        "d": { "kind": "number" },
+        "e": { "unit": "px", "description": "The horizontal move." },
+        "f": { "unit": "px", "description": "The vertical move." }
+      },
+      "description": "An affine transform `{a, b, c, d, e, f}` mapping (x, y) to (a·x + c·y + e, b·x + d·y + f)."
     },
     "PathData": { "members": { "subpaths": { "items": { "type": "SubPath" } } }, "description": "A path: its subpaths in order." },
     "SubPath": {
@@ -645,9 +645,9 @@
           "optional": true
         },
         "arrowScale": {
-          "tuple": [{ "unit": "ratio", "description": "Start." }, { "unit": "ratio", "description": "End." }],
-          "description": "The arrowheads' scale.",
-          "default": [1, 1]
+          "members": { "start": { "unit": "ratio" }, "end": { "unit": "ratio" } },
+          "description": "The arrowheads' scale at the start and at the end.",
+          "default": { "start": 1, "end": 1 }
         },
         "profile": { "type": "WidthProfile", "optional": true },
         "brush": { "kind": "string", "description": "The brush applied to the stroke, by name.", "optional": true },
@@ -992,8 +992,20 @@
           "members": {
             "width": { "unit": "px" },
             "height": { "unit": "px" },
-            "radii": { "tuple": [{ "unit": "px" }, { "unit": "px" }, { "unit": "px" }, { "unit": "px" }], "description": "The corner radii." },
-            "kinds": { "tuple": [{ "type": "CornerKind" }, { "type": "CornerKind" }, { "type": "CornerKind" }, { "type": "CornerKind" }], "optional": true },
+            "radii": {
+              "members": { "topLeft": { "unit": "px" }, "topRight": { "unit": "px" }, "bottomRight": { "unit": "px" }, "bottomLeft": { "unit": "px" } },
+              "description": "The corner radii."
+            },
+            "kinds": {
+              "members": {
+                "topLeft": { "type": "CornerKind" },
+                "topRight": { "type": "CornerKind" },
+                "bottomRight": { "type": "CornerKind" },
+                "bottomLeft": { "type": "CornerKind" }
+              },
+              "description": "The corner kinds; left out: every corner round.",
+              "optional": true
+            },
             "xf": { "type": "Affine" }
           }
         },
@@ -1002,7 +1014,7 @@
             "width": { "unit": "px" },
             "height": { "unit": "px" },
             "pie": {
-              "tuple": [{ "unit": "deg", "description": "Start." }, { "unit": "deg", "description": "End." }],
+              "members": { "start": { "unit": "deg" }, "end": { "unit": "deg" } },
               "description": "The pie runs from `start` to `end`. Clockwise: from x+ toward y+ on the y-down page. Left out: the whole ellipse.",
               "optional": true
             },
@@ -1085,8 +1097,8 @@
             "cols": { "kind": "integer" },
             "points": { "items": { "type": "Point" }, "description": "Row by row." },
             "handles": {
-              "items": { "tuple": [{ "type": "Vec2" }, { "type": "Vec2" }, { "type": "Vec2" }, { "type": "Vec2" }] },
-              "description": "Each point's handles as offsets.",
+              "items": { "type": "MeshHandles" },
+              "description": "Each point's handles as offsets, row by row like `points`.",
               "optional": true
             }
           }
@@ -1108,11 +1120,17 @@
         "p": { "type": "Point" },
         "color": { "type": "kdm.Color" },
         "opacity": { "unit": "ratio" },
-        "handles": {
-          "tuple": [{ "type": "Vec2" }, { "type": "Vec2" }, { "type": "Vec2" }, { "type": "Vec2" }],
-          "description": "Tangent handles as offsets from `p`."
-        }
+        "handles": { "type": "MeshHandles", "description": "Tangent handles as offsets from `p`." }
       }
+    },
+    "MeshHandles": {
+      "members": {
+        "right": { "type": "Vec2", "description": "Towards the next column." },
+        "left": { "type": "Vec2", "description": "Towards the previous column." },
+        "down": { "type": "Vec2", "description": "Towards the next row." },
+        "up": { "type": "Vec2", "description": "Towards the previous row." }
+      },
+      "description": "A mesh point's four handles, as offsets from the point."
     },
     "RepeatKind": {
       "tag": "kind",
@@ -1245,7 +1263,7 @@
         "categories": { "items": { "kind": "string" } },
         "rows": { "items": { "items": { "kind": "number" } }, "description": "The data, by category." },
         "blanks": {
-          "items": { "tuple": [{ "kind": "integer", "description": "Category." }, { "kind": "integer", "description": "Series." }] },
+          "items": { "members": { "category": { "kind": "integer" }, "series": { "kind": "integer" } } },
           "description": "Blank cells.",
           "optional": true
         },
@@ -1298,7 +1316,10 @@
           "items": {
             "members": {
               "source": { "kind": "integer" },
-              "sides": { "tuple": [{ "items": { "kind": "integer" } }, { "items": { "kind": "integer" } }] },
+              "sides": {
+                "items": { "items": { "kind": "integer" } },
+                "description": "The source paths of the two faces either side of the edge, one list each, sorted (the order means nothing)."
+              },
               "anchor": { "type": "Point" },
               "erase": { "kind": "boolean" },
               "paint": { "type": "Appearance", "optional": true }
@@ -1324,7 +1345,7 @@
         "url": { "kind": "string", "optional": true },
         "target": { "kind": "string", "optional": true },
         "message": { "kind": "string", "optional": true },
-        "alt": { "kind": "string", "optional": true },
+        "altText": { "kind": "string", "optional": true },
         "text": { "kind": "string", "optional": true },
         "background": { "type": "CellBackground", "default": { "kind": "none" } },
         "align": { "values": ["default", "left", "center", "right"], "default": "default" },
@@ -1345,39 +1366,39 @@
         "plane": { "values": ["left", "right", "ground"], "optional": true },
         "depth": { "unit": "px", "default": 0 },
         "projection": {
-          "tuple": [
-            { "kind": "number" },
-            { "kind": "number" },
-            { "kind": "number" },
-            { "kind": "number" },
-            { "kind": "number" },
-            { "kind": "number" },
-            { "kind": "number" },
-            { "kind": "number" },
-            { "kind": "number" }
-          ],
-          "description": "The projective map, row by row.",
+          "members": {
+            "m11": { "kind": "number" },
+            "m12": { "kind": "number" },
+            "m13": { "kind": "number" },
+            "m21": { "kind": "number" },
+            "m22": { "kind": "number" },
+            "m23": { "kind": "number" },
+            "m31": { "kind": "number" },
+            "m32": { "kind": "number" },
+            "m33": { "kind": "number" }
+          },
+          "description": "The projective map, `m<row><column>`: (x, y) goes to ((m11·x + m12·y + m13) / w, (m21·x + m22·y + m23) / w) with w = m31·x + m32·y + m33.",
           "optional": true
         }
       }
     },
     "GridColors": {
-      "description": "The transparency grid's colours: a preset by its word, or two colours of the document's own; the first is also the paper colour.",
+      "description": "The transparency grid's colours: a preset by its word, or two colours of the document's own that its squares alternate.",
       "oneOf": [
         { "values": ["light", "medium", "dark", "red", "orange", "green", "blue", "purple"], "description": "A preset." },
-        { "tuple": [{ "type": "kdm.Color" }, { "type": "kdm.Color" }], "description": "Two colours." }
+        {
+          "members": { "paper": { "type": "kdm.Color", "description": "Also the simulated paper's colour." }, "checker": { "type": "kdm.Color" } },
+          "description": "Two colours."
+        }
       ]
+    },
+    "QuotePair": {
+      "members": { "open": { "format": "char" }, "close": { "format": "char" } },
+      "description": "An opening and a closing quote."
     },
     "DocSetup": {
       "members": {
-        "bleed": {
-          "tuple": [
-            { "unit": "px", "description": "Top." },
-            { "unit": "px", "description": "Bottom." },
-            { "unit": "px", "description": "Left." },
-            { "unit": "px", "description": "Right." }
-          ]
-        },
+        "bleed": { "members": { "top": { "unit": "px" }, "bottom": { "unit": "px" }, "left": { "unit": "px" }, "right": { "unit": "px" } } },
         "outlineImages": { "kind": "boolean" },
         "highlightSubstitutedFonts": { "kind": "boolean" },
         "highlightSubstitutedGlyphs": { "kind": "boolean" },
@@ -1388,7 +1409,7 @@
         "discardWhiteOverprint": { "kind": "boolean" },
         "language": { "kind": "string" },
         "quotes": {
-          "members": { "double": { "tuple": [{ "format": "char" }, { "format": "char" }] }, "single": { "tuple": [{ "format": "char" }, { "format": "char" }] } }
+          "members": { "double": { "type": "QuotePair" }, "single": { "type": "QuotePair" } }
         },
         "typographersQuotes": { "kind": "boolean" },
         "superscript": { "type": "ScriptMetrics" },
@@ -1461,26 +1482,35 @@
             "roundness": { "unit": "ratio" },
             "size": { "unit": "px" },
             "variation": {
-              "tuple": [
-                { "unit": "deg", "description": "Angle." },
-                { "unit": "ratio", "description": "Roundness." },
-                { "unit": "px", "description": "Size." }
-              ],
+              "members": { "angle": { "unit": "deg" }, "roundness": { "unit": "ratio" }, "size": { "unit": "px" } },
               "description": "How far each varies either way."
             },
-            "modes": { "tuple": [{ "type": "Variation" }, { "type": "Variation" }, { "type": "Variation" }], "optional": true }
+            "modes": {
+              "members": { "angle": { "type": "Variation" }, "roundness": { "type": "Variation" }, "size": { "type": "Variation" } },
+              "description": "How each varies.",
+              "optional": true
+            }
           }
         },
         "scatter": {
           "members": {
             "art": { "type": "Art" },
-            "size": { "tuple": [{ "unit": "ratio" }, { "unit": "ratio" }] },
-            "spacing": { "tuple": [{ "unit": "ratio" }, { "unit": "ratio" }] },
-            "scatter": { "tuple": [{ "unit": "ratio" }, { "unit": "ratio" }] },
-            "rotation": { "tuple": [{ "unit": "deg" }, { "unit": "deg" }] },
+            "size": { "members": { "min": { "unit": "ratio" }, "max": { "unit": "ratio" } } },
+            "spacing": { "members": { "min": { "unit": "ratio" }, "max": { "unit": "ratio" } } },
+            "scatter": { "members": { "min": { "unit": "ratio" }, "max": { "unit": "ratio" } } },
+            "rotation": { "members": { "min": { "unit": "deg" }, "max": { "unit": "deg" } } },
             "rotationRelativeToPath": { "kind": "boolean" },
             "colorization": { "type": "Colorization" },
-            "modes": { "tuple": [{ "type": "Variation" }, { "type": "Variation" }, { "type": "Variation" }, { "type": "Variation" }], "optional": true }
+            "modes": {
+              "members": {
+                "size": { "type": "Variation" },
+                "spacing": { "type": "Variation" },
+                "scatter": { "type": "Variation" },
+                "rotation": { "type": "Variation" }
+              },
+              "description": "How each varies between its min and max.",
+              "optional": true
+            }
           }
         },
         "art": {
@@ -1568,7 +1598,11 @@
         "name": { "kind": "string", "description": "The preset the grid came from.", "optional": true },
         "angle": { "unit": "deg", "description": "The viewing angle.", "optional": true },
         "units": { "kind": "string", "description": "The unit Define Grid measures in.", "default": "points" },
-        "scale": { "tuple": [{ "kind": "number", "description": "Artboard." }, { "kind": "number", "description": "Real world." }], "default": [1, 1] },
+        "scale": {
+          "members": { "artboard": { "kind": "number" }, "realWorld": { "kind": "number" } },
+          "description": "`realWorld` real-world lengths are drawn as `artboard`.",
+          "default": { "artboard": 1, "realWorld": 1 }
+        },
         "leftColor": { "type": "kdm.Color" },
         "rightColor": { "type": "kdm.Color" },
         "groundColor": { "type": "kdm.Color" },
@@ -1592,7 +1626,7 @@
         "currentSymbol": { "kind": "string", "description": "The symbol the Symbol Sprayer places.", "optional": true },
         "symbolSizes": {
           "kind": "object",
-          "members": { "*": { "tuple": [{ "unit": "px", "description": "Width." }, { "unit": "px", "description": "Height." }] } },
+          "members": { "*": { "members": { "width": { "unit": "px" }, "height": { "unit": "px" } } } },
           "description": "By symbol name.",
           "optional": true
         },

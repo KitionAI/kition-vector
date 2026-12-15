@@ -7,13 +7,13 @@ import { fromPixels, toPixels, unitAbbreviation, unitDecimals, unitKey, UNITS } 
 /** What `file.setup {}` answers: the document's setup (lengths in px). */
 export type DocumentSetup = {
   units?: string
-  bleed?: number[]
+  bleed?: Partial<Record<(typeof SIDES)[number], number>>
   outlineImages?: boolean
   highlightSubstitutedFonts?: boolean
   highlightSubstitutedGlyphs?: boolean
   gridSize?: string
   /** A preset's word, or the document's own two colours (kdm.Color). */
-  gridColors?: string | unknown[]
+  gridColors?: GridColors
   simulatePaper?: boolean
   typographersQuotes?: boolean
   exportText?: string
@@ -23,6 +23,8 @@ export type DocumentSetup = {
 const GRID_SIZES = ['small', 'medium', 'large'] as const
 const GRID_COLORS = ['light', 'medium', 'dark', 'red', 'orange', 'green', 'blue', 'purple'] as const
 const SIDES = ['top', 'bottom', 'left', 'right'] as const
+/** A preset's word, or the document's own colours: the paper and the checker colour its squares alternate. */
+type GridColors = string | { paper: unknown; checker: unknown }
 
 /**
  * File › Document Setup…: the document's units, bleed, the transparency
@@ -32,10 +34,10 @@ const SIDES = ['top', 'bottom', 'left', 'right'] as const
 export function DocumentSetupDialog({ setup, title, onClose }: { setup: DocumentSetup; title: string; onClose: () => void }) {
   const { t } = useKitEditor()
   const [units, setUnits] = useState(unitKey(setup.units ?? 'pixels'))
-  const [bleed, setBleed] = useState<number[]>(() => SIDES.map((_, index) => setup.bleed?.[index] ?? 0))
+  const [bleed, setBleed] = useState<number[]>(() => SIDES.map((side) => setup.bleed?.[side] ?? 0))
   const [gridSize, setGridSize] = useState(setup.gridSize ?? 'medium')
   // The document's own colours stay as they are until a preset is chosen.
-  const [gridColors, setGridColors] = useState<string | unknown[]>(setup.gridColors ?? 'light')
+  const [gridColors, setGridColors] = useState<GridColors>(setup.gridColors ?? 'light')
   const [checks, setChecks] = useState({
     outlineImages: setup.outlineImages === true,
     highlightSubstitutedFonts: setup.highlightSubstitutedFonts === true,
@@ -46,7 +48,7 @@ export function DocumentSetupDialog({ setup, title, onClose }: { setup: Document
   const [exportText, setExportText] = useState(setup.exportText ?? 'editable')
   const [background, setBackground] = useState(setup.backgroundContents ?? 'transparent')
   const unit = unitAbbreviation(units)
-  const params = { units, bleed, gridSize, gridColors, exportText, backgroundContents: background, ...checks }
+  const params = { units, bleed: Object.fromEntries(SIDES.map((side, index) => [side, bleed[index] ?? 0])), gridSize, gridColors, exportText, backgroundContents: background, ...checks }
   return (
     <DialogFrame command="file.setup" title={title} params={params} previewing={false} onClose={() => onClose()}>
       <div className="vector-dialog-fields">

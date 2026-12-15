@@ -23,7 +23,7 @@ pub struct PerspectiveAttachment {
     /// Type and symbol instances: the projective map (row-major 3 × 3) that draws their flat art
     /// in perspective. They stay type and symbol instances; the renderer and exporters project
     /// their outlines.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", with = "crate::stored::projection_option")]
     pub projection: Option<[f64; 9]>,
     /// Object › Perspective › Edit Text in progress: the type is drawn flat to be edited (not
     /// saved).

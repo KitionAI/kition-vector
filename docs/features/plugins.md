@@ -140,7 +140,7 @@ object, holding only geometry (`kind`, `path`, `fillRule`, `area`).
 - `fills`, `strokes`: the object's fills and strokes in paint order (bottom first); `null` is no paint. Paints use the
   stored form: `{"kind": "solid", "color", "swatch"?, "tint"?}`, `{"kind": "gradient", "gradient":
   {"kind": "linear"|"radial"|"freeform", "stops": [{offset, color, opacity, midpoint}]}, "geom"?, "angle",
-  "freeform"?}`, `{"kind": "pattern", "pattern", "xf"?}`. Colours are the shared `kdm.Color`: `{"rgb": "#RRGGBB"}`,
+  "freeform"?}`, `{"kind": "pattern", "pattern", "xf"?: {a, b, c, d, e, f}}`. Colours are the shared `kdm.Color`: `{"rgb": "#RRGGBB"}`,
   `{"cmyk": [c, m, y, k]}` (0–1), `{"gray": level}` (0 black, 1 white) or `{"lab": [l, a, b]}`.
 - `area`: `{x, y, width, height}`, the geometric bounds (read only: an output's `area` is ignored).
 

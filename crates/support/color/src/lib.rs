@@ -428,7 +428,7 @@ pub enum Paint {
         pattern: String,
         /// Pattern space → document placement (Transform Patterns edits it; identity = tiles
         /// anchored at the document origin).
-        #[serde(default, skip_serializing_if = "is_identity")]
+        #[serde(default, skip_serializing_if = "is_identity", with = "kition_vector_geom::stored::affine")]
         xf: kurbo::Affine,
     },
 }

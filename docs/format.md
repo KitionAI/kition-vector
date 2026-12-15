@@ -77,7 +77,7 @@ attributes, prefixed `para` (`paraJustify`, `paraLeftIndent`, …); an inline gr
 with the mark `inline`. Its geometry (`textKind`, `xf`, area and path options) stays in `data`:
 
 ```json
-"data": { "kind": "text", "textKind": { "kind": "point" }, "xf": [1, 0, 0, 1, 20, 40] }
+"data": { "kind": "text", "textKind": { "kind": "point" }, "xf": { "a": 1, "b": 0, "c": 0, "d": 1, "e": 20, "f": 40 } }
 "text": [{ "insert": "Hi", "attributes": { "fontFamily": "Source Sans 3", "fontStyle": "Regular", "fontSize": 12, "fill": { "kind": "solid", "color": { "gray": 0 } }, … } },
          { "insert": "\n", "attributes": { …, "paraJustify": "left", "paraSpaceAfter": 0 } }]
 ```
@@ -97,7 +97,7 @@ the object id it names.
 A position, a size, a stroke width, a dash, a font size, leading, an indent, a spacing, a baseline
 shift, a guide's position, an inset or an offset is in **pixels** (`px`, SVG user units: 96 per inch,
 so 1 pt is 4/3 px), in the drawing's space, whose y axis points down; a rectangle is a `frame`
-`{x, y, width, height}`; a transform (`xf`) is an affine matrix `[a, b, c, d, e, f]` with `e` and `f`
+`{x, y, width, height}`; a transform (`xf`) is an affine matrix `{a, b, c, d, e, f}` with `e` and `f`
 in px; an angle is in degrees, positive from x+ toward y+ (clockwise on the page); a ratio (an
 opacity, a tint, a scale, a gradient stop's `offset`, `opacity` and `midpoint`, a position along a
 path, a width profile's position, a pen pressure, a character's `hScale`, `vScale`, `smallCaps`,
@@ -568,9 +568,16 @@ The value shapes the schema defines once and names by `type` (KitModel M31):
 
 ### `Affine`
 
-An affine transform `[a, b, c, d, e, f]` mapping (x, y) to (a·x + c·y + e, b·x + d·y + f).
+An affine transform `{a, b, c, d, e, f}` mapping (x, y) to (a·x + c·y + e, b·x + d·y + f).
 
-Value: [number, number, number, number, number, number].
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `a` | number |  | required |  |
+| `b` | number |  | required |  |
+| `c` | number |  | required |  |
+| `d` | number |  | required |  |
+| `e` | number | pixels | required | The horizontal move. |
+| `f` | number | pixels | required | The vertical move. |
 
 ### `Anchor`
 
@@ -702,11 +709,64 @@ A brush definition.
 
 Told apart by `kind`:
 
-- `calligraphic`: `angle`: number; `roundness`: number; `size`: number; `variation`: [number, number, number]; `modes`: [[`Variation`](#variation), [`Variation`](#variation), [`Variation`](#variation)] (optional)
-- `scatter`: `art`: [`Art`](#art); `size`: [number, number]; `spacing`: [number, number]; `scatter`: [number, number]; `rotation`: [number, number]; `rotationRelativeToPath`: boolean; `colorization`: [`Colorization`](#colorization); `modes`: [[`Variation`](#variation), [`Variation`](#variation), [`Variation`](#variation), [`Variation`](#variation)] (optional)
+- `calligraphic`: `angle`: number; `roundness`: number; `size`: number; `variation`: object: `angle`, `roundness`, `size`; `modes`: object: `angle`, `roundness`, `size` (optional)
+- `scatter`: `art`: [`Art`](#art); `size`: object: `min`, `max`; `spacing`: object: `min`, `max`; `scatter`: object: `min`, `max`; `rotation`: object: `min`, `max`; `rotationRelativeToPath`: boolean; `colorization`: [`Colorization`](#colorization); `modes`: object: `size`, `spacing`, `scatter`, `rotation` (optional)
 - `art`: `art`: [`Art`](#art); `direction`: one of `leftToRight`, `rightToLeft`, `topToBottom`, `bottomToTop`; `scale`: [`ArtScale`](#artscale); `width`: number; `flipAlong`: boolean; `flipAcross`: boolean; `colorization`: [`Colorization`](#colorization)
 - `pattern`: `side`: [`Art`](#art); `outerCorner`: [`Art`](#art) (optional); `innerCorner`: [`Art`](#art) (optional); `start`: [`Art`](#art) (optional); `end`: [`Art`](#art) (optional); `scale`: number; `spacing`: number; `fit`: one of `stretch`, `addSpace`, `approximate`; `flipAlong`: boolean; `flipAcross`: boolean; `colorization`: [`Colorization`](#colorization)
 - `bristle`: `shape`: one of `roundPoint`, `flatPoint`, `roundBlunt`, `flatBlunt`, `roundCurve`, `flatCurve`, `roundAngle`, `flatAngle`, `roundFan`, `flatFan`; `size`: number; `length`: number; `density`: number; `thickness`: number; `opacity`: number; `stiffness`: number
+
+`Brush.variation` members (variant `calligraphic`):
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `angle` | number | degrees | required |  |
+| `roundness` | number | fraction | required |  |
+| `size` | number | pixels | required |  |
+
+`Brush.modes` members (variant `calligraphic`):
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `angle` | [`Variation`](#variation) |  | required |  |
+| `roundness` | [`Variation`](#variation) |  | required |  |
+| `size` | [`Variation`](#variation) |  | required |  |
+
+`Brush.size` members (variant `scatter`):
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `min` | number | fraction | required |  |
+| `max` | number | fraction | required |  |
+
+`Brush.spacing` members (variant `scatter`):
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `min` | number | fraction | required |  |
+| `max` | number | fraction | required |  |
+
+`Brush.scatter` members (variant `scatter`):
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `min` | number | fraction | required |  |
+| `max` | number | fraction | required |  |
+
+`Brush.rotation` members (variant `scatter`):
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `min` | number | degrees | required |  |
+| `max` | number | degrees | required |  |
+
+`Brush.modes` members (variant `scatter`):
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `size` | [`Variation`](#variation) |  | required |  |
+| `spacing` | [`Variation`](#variation) |  | required |  |
+| `scatter` | [`Variation`](#variation) |  | required |  |
+| `rotation` | [`Variation`](#variation) |  | required |  |
 
 ### `CellBackground`
 
@@ -831,7 +891,7 @@ Document Setup.
 
 | Member | Value | Unit | Default | Meaning |
 | --- | --- | --- | --- | --- |
-| `bleed` | [number, number, number, number] |  | required |  |
+| `bleed` | object: `top`, `bottom`, `left`, `right` |  | required |  |
 | `outlineImages` | boolean |  | required |  |
 | `highlightSubstitutedFonts` | boolean |  | required |  |
 | `highlightSubstitutedGlyphs` | boolean |  | required |  |
@@ -849,12 +909,21 @@ Document Setup.
 | `exportText` | one of `editable`, `appearance` |  | required |  |
 | `background` | one of `transparent`, `white` |  | required |  |
 
+`DocSetup.bleed` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `top` | number | pixels | required |  |
+| `bottom` | number | pixels | required |  |
+| `left` | number | pixels | required |  |
+| `right` | number | pixels | required |  |
+
 `DocSetup.quotes` members:
 
 | Member | Value | Unit | Default | Meaning |
 | --- | --- | --- | --- | --- |
-| `double` | [one character, one character] |  | required |  |
-| `single` | [one character, one character] |  | required |  |
+| `double` | [`QuotePair`](#quotepair) |  | required |  |
+| `single` | [`QuotePair`](#quotepair) |  | required |  |
 
 ### `Effect`
 
@@ -896,7 +965,7 @@ Value: object tagged by `kind`: `warp`, `mesh`, `topObject`.
 Told apart by `kind`:
 
 - `warp`: `style`: string; `bend`: number; `horizontalDistortion`: number; `verticalDistortion`: number; `orientation`: one of `horizontal`, `vertical`
-- `mesh`: `rows`: integer; `cols`: integer; `points`: array of [`Point`](#point); `handles`: array of [[`Vec2`](#vec2), [`Vec2`](#vec2), [`Vec2`](#vec2), [`Vec2`](#vec2)] (optional)
+- `mesh`: `rows`: integer; `cols`: integer; `points`: array of [`Point`](#point); `handles`: array of [`MeshHandles`](#meshhandles) (optional)
 - `topObject`: `path`: [`PathData`](#pathdata)
 
 ### `EnvelopeOptions`
@@ -992,7 +1061,7 @@ Value: one of `column`, `stackedColumn`, `bar`, `stackedBar`, `line`, `area`, `s
 | `series` | array of string |  | required |  |
 | `categories` | array of string |  | required |  |
 | `rows` | array of array of number |  | required | The data, by category. |
-| `blanks` | array of [integer, integer] |  |  | Blank cells. |
+| `blanks` | array of object: `category`, `series` |  |  | Blank cells. |
 | `columnWidth` | number | fraction | required |  |
 | `clusterWidth` | number | fraction | required |  |
 | `legend` | boolean |  | required |  |
@@ -1036,11 +1105,18 @@ Value: one of `column`, `stackedColumn`, `bar`, `stackedBar`, `line`, `area`, `s
 | `series` | integer |  | required |  |
 | `kind` | [`GraphKind`](#graphkind) |  | required |  |
 
+`GraphSpec.blanks[]` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `category` | integer |  | required |  |
+| `series` | integer |  | required |  |
+
 ### `GridColors`
 
-The transparency grid's colours: a preset by its word, or two colours of the document's own; the first is also the paper colour.
+The transparency grid's colours: a preset by its word, or two colours of the document's own that its squares alternate.
 
-Value: one of `light`, `medium`, `dark`, `red`, `orange`, `green`, `blue`, `purple`, or [[`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor), [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor)].
+Value: one of `light`, `medium`, `dark`, `red`, `orange`, `green`, `blue`, `purple`, or object: `paper`, `checker`.
 
 ### `GroupData`
 
@@ -1079,7 +1155,7 @@ The kit's data kept beside the drawing, and foreign data kept as read.
 | `brushes` | array of [`Brush`](#brush) |  |  | The drawing's brushes. |
 | `currentBrush` | string |  |  | The brush new strokes take. |
 | `currentSymbol` | string |  |  | The symbol the Symbol Sprayer places. |
-| `symbolSizes` | object of [number, number] |  |  | By symbol name. |
+| `symbolSizes` | object of object: `width`, `height` |  |  | By symbol name. |
 | `perspectiveGrid` | [`PerspectiveGrid`](#perspectivegrid) |  |  |  |
 | `*` |  |  | required | Data a file of another program carried, kept as it was read. |
 
@@ -1087,7 +1163,7 @@ The kit's data kept beside the drawing, and foreign data kept as read.
 
 | Member | Value | Unit | Default | Meaning |
 | --- | --- | --- | --- | --- |
-| `*` | [number, number] |  | required |  |
+| `*` | object: `width`, `height` |  | required |  |
 
 ### `LayerData`
 
@@ -1120,11 +1196,36 @@ Value: object tagged by `kind`: `rectangle`, `ellipse`, `polygon`, `line`, `path
 
 Told apart by `kind`:
 
-- `rectangle`: `width`: number; `height`: number; `radii`: [number, number, number, number]; `kinds`: [[`CornerKind`](#cornerkind), [`CornerKind`](#cornerkind), [`CornerKind`](#cornerkind), [`CornerKind`](#cornerkind)] (optional); `xf`: [`Affine`](#affine)
-- `ellipse`: `width`: number; `height`: number; `pie`: [number, number] (optional); `xf`: [`Affine`](#affine)
+- `rectangle`: `width`: number; `height`: number; `radii`: object: `topLeft`, `topRight`, `bottomRight`, `bottomLeft`; `kinds`: object: `topLeft`, `topRight`, `bottomRight`, `bottomLeft` (optional); `xf`: [`Affine`](#affine)
+- `ellipse`: `width`: number; `height`: number; `pie`: object: `start`, `end` (optional); `xf`: [`Affine`](#affine)
 - `polygon`: `radius`: number; `sides`: integer; `xf`: [`Affine`](#affine); `radii`: array of number (optional); `kinds`: array of [`CornerKind`](#cornerkind) (optional)
 - `line`: `a`: [`Point`](#point); `b`: [`Point`](#point)
 - `path`: `base`: [`PathData`](#pathdata); `radii`: array of number (optional); `kinds`: array of [`CornerKind`](#cornerkind) (optional)
+
+`LiveShape.radii` members (variant `rectangle`):
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `topLeft` | number | pixels | required |  |
+| `topRight` | number | pixels | required |  |
+| `bottomRight` | number | pixels | required |  |
+| `bottomLeft` | number | pixels | required |  |
+
+`LiveShape.kinds` members (variant `rectangle`):
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `topLeft` | [`CornerKind`](#cornerkind) |  | required |  |
+| `topRight` | [`CornerKind`](#cornerkind) |  | required |  |
+| `bottomRight` | [`CornerKind`](#cornerkind) |  | required |  |
+| `bottomLeft` | [`CornerKind`](#cornerkind) |  | required |  |
+
+`LiveShape.pie` members (variant `ellipse`):
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `start` | number | degrees | required |  |
+| `end` | number | degrees | required |  |
 
 ### `MeshData`
 
@@ -1134,6 +1235,17 @@ Told apart by `kind`:
 | `cols` | integer |  | required |  |
 | `points` | array of [`MeshPoint`](#meshpoint) |  | required | (rows + 1) × (cols + 1) points, row by row. |
 
+### `MeshHandles`
+
+A mesh point's four handles, as offsets from the point.
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `right` | [`Vec2`](#vec2) |  | required | Towards the next column. |
+| `left` | [`Vec2`](#vec2) |  | required | Towards the previous column. |
+| `down` | [`Vec2`](#vec2) |  | required | Towards the next row. |
+| `up` | [`Vec2`](#vec2) |  | required | Towards the previous row. |
+
 ### `MeshPoint`
 
 | Member | Value | Unit | Default | Meaning |
@@ -1141,7 +1253,7 @@ Told apart by `kind`:
 | `p` | [`Point`](#point) |  | required |  |
 | `color` | [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor) |  | required |  |
 | `opacity` | number | fraction | required |  |
-| `handles` | [[`Vec2`](#vec2), [`Vec2`](#vec2), [`Vec2`](#vec2), [`Vec2`](#vec2)] |  | required | Tangent handles as offsets from `p`. |
+| `handles` | [`MeshHandles`](#meshhandles) |  | required | Tangent handles as offsets from `p`. |
 
 ### `Multiple`
 
@@ -1294,7 +1406,21 @@ A path: its subpaths in order.
 | --- | --- | --- | --- | --- |
 | `plane` | one of `left`, `right`, `ground` |  |  |  |
 | `depth` | number | pixels | `0` |  |
-| `projection` | [number, number, number, number, number, number, number, number, number] |  |  | The projective map, row by row. |
+| `projection` | object: `m11`, `m12`, `m13`, `m21`, `m22`, `m23`, `m31`, `m32` and 1 more |  |  | The projective map, `m<row><column>`: (x, y) goes to ((m11·x + m12·y + m13) / w, (m21·x + m22·y + m23) / w) with w = m31·x + m32·y + m33. |
+
+`PerspectiveAttachment.projection` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `m11` | number |  | required |  |
+| `m12` | number |  | required |  |
+| `m13` | number |  | required |  |
+| `m21` | number |  | required |  |
+| `m22` | number |  | required |  |
+| `m23` | number |  | required |  |
+| `m31` | number |  | required |  |
+| `m32` | number |  | required |  |
+| `m33` | number |  | required |  |
 
 ### `PerspectiveGrid`
 
@@ -1318,7 +1444,7 @@ The perspective grid.
 | `name` | string |  |  | The preset the grid came from. |
 | `angle` | number | degrees |  | The viewing angle. |
 | `units` | string |  | `"points"` | The unit Define Grid measures in. |
-| `scale` | [number, number] |  | `[1,1]` |  |
+| `scale` | object: `artboard`, `realWorld` |  | `{"artboard":1,"realWorld":1}` | `realWorld` real-world lengths are drawn as `artboard`. |
 | `leftColor` | [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor) |  | required |  |
 | `rightColor` | [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor) |  | required |  |
 | `groundColor` | [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor) |  | required |  |
@@ -1337,6 +1463,13 @@ The perspective grid.
 | Member | Value | Unit | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `*` | one of `left`, `right`, `ground`, `none` |  | required |  |
+
+`PerspectiveGrid.scale` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `artboard` | number |  | required |  |
+| `realWorld` | number |  | required |  |
 
 ### `PlacedDocumentData`
 
@@ -1492,6 +1625,15 @@ The print settings the drawing changed from the defaults.
 | `overprints` | one of `preserve`, `discard`, `simulate` |  |  |  |
 | `flattenerPreset` | string |  |  |  |
 
+### `QuotePair`
+
+An opening and a closing quote.
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `open` | one character |  | required |  |
+| `close` | one character |  | required |  |
+
 ### `RasterEffects`
 
 Document Raster Effects Settings besides the resolution.
@@ -1563,7 +1705,7 @@ A Shaper group's edits over its source paths.
 | Member | Value | Unit | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `source` | integer |  | required |  |
-| `sides` | [array of integer, array of integer] |  | required |  |
+| `sides` | array of array of integer |  | required | The source paths of the two faces either side of the edge, one list each, sorted (the order means nothing). |
 | `anchor` | [`Point`](#point) |  | required |  |
 | `erase` | boolean |  | required |  |
 | `paint` | [`Appearance`](#appearance) |  |  |  |
@@ -1577,7 +1719,7 @@ A Shaper group's edits over its source paths.
 | `url` | string |  |  |  |
 | `target` | string |  |  |  |
 | `message` | string |  |  |  |
-| `alt` | string |  |  |  |
+| `altText` | string |  |  |  |
 | `text` | string |  |  |  |
 | `background` | [`CellBackground`](#cellbackground) |  | `{"kind":"none"}` |  |
 | `align` | one of `default`, `left`, `center`, `right` |  | `"default"` |  |
@@ -1596,7 +1738,7 @@ A Shaper group's edits over its source paths.
 | `dash` | [`Dash`](#dash) |  |  |  |
 | `startArrow` | one of `triangle`, `triangleOpen`, `circle`, `circleOpen`, `square`, `squareOpen`, `bar`, `diamond`, `arrow`, `arrowOpen`, `barbed`, `halfArrowLeft` and 28 more |  |  |  |
 | `endArrow` | one of `triangle`, `triangleOpen`, `circle`, `circleOpen`, `square`, `squareOpen`, `bar`, `diamond`, `arrow`, `arrowOpen`, `barbed`, `halfArrowLeft` and 28 more |  |  |  |
-| `arrowScale` | [number, number] |  | `[1,1]` | The arrowheads' scale. |
+| `arrowScale` | object: `start`, `end` |  | `{"start":1,"end":1}` | The arrowheads' scale at the start and at the end. |
 | `profile` | [`WidthProfile`](#widthprofile) |  |  |  |
 | `brush` | string |  |  | The brush applied to the stroke, by name. |
 | `opacity` | number | fraction | `1` |  |
@@ -1607,6 +1749,13 @@ A Shaper group's edits over its source paths.
 | `overprint` | boolean |  | `false` |  |
 | `gradientMode` | one of `within`, `along`, `across` |  | `"within"` |  |
 | `pressure` | [`PressureProfile`](#pressureprofile) |  |  | The pen pressure the stroke was drawn with. |
+
+`StrokeLayer.arrowScale` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `start` | number | fraction | required |  |
+| `end` | number | fraction | required |  |
 
 ### `SubPath`
 
@@ -1851,7 +2000,7 @@ is what the kit stores, its document id aside):
         "rasterEffectsPpi": 96,
         "setup": {
           "background": "transparent",
-          "bleed": [0, 0, 0, 0],
+          "bleed": { "bottom": 0, "left": 0, "right": 0, "top": 0 },
           "discardWhiteOverprint": true,
           "exportText": "editable",
           "gridColors": "light",
@@ -1860,7 +2009,7 @@ is what the kit stores, its document id aside):
           "highlightSubstitutedGlyphs": false,
           "language": "en-US",
           "outlineImages": false,
-          "quotes": { "double": ["“", "”"], "single": ["‘", "’"] },
+          "quotes": { "double": { "close": "”", "open": "“" }, "single": { "close": "’", "open": "‘" } },
           "simulatePaper": false,
           "smallCapsSize": 0.7,
           "subscript": { "position": 0.333, "size": 0.583 },

@@ -111,13 +111,15 @@ pub enum LiveShape {
         h: f64,
         /// Corner radii: top-left, top-right, bottom-right, bottom-left. In the same units as
         /// `w`/`h`: the corners are circular arcs in the document whenever `xf` doesn't scale.
+        #[serde(with = "crate::stored::corners")]
         radii: [f64; 4],
         /// Corner kinds, in the same order (the corner widgets' corner types).
-        #[serde(default, skip_serializing_if = "all_round")]
+        #[serde(default, skip_serializing_if = "all_round", with = "crate::stored::corners")]
         kinds: [CornerKind; 4],
         /// Maps the untransformed shape (origin at its top-left) into the document. A rotation
         /// or reflection plus a move, unless a shear (or a file saved before transforms folded
         /// their scale into `w`/`h`) put more in it.
+        #[serde(with = "kition_vector_geom::stored::affine")]
         xf: Affine,
     },
     Ellipse {
@@ -129,11 +131,13 @@ pub enum LiveShape {
         /// clockwise ([`crate::stored::pie`]).
         #[serde(default = "crate::stored::pie::whole", with = "crate::stored::pie", skip_serializing_if = "crate::stored::pie::is_whole")]
         pie: (f64, f64),
+        #[serde(with = "kition_vector_geom::stored::affine")]
         xf: Affine,
     },
     Polygon {
         radius: f64,
         sides: u32,
+        #[serde(with = "kition_vector_geom::stored::affine")]
         xf: Affine,
         /// Corner radii in document units, by vertex from the first one clockwise (none: sharp).
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -417,6 +421,7 @@ pub struct ImageObject {
     pub width: u32,
     pub height: u32,
     /// Maps pixel space (0..w, 0..h) into the document.
+    #[serde(with = "kition_vector_geom::stored::affine")]
     pub xf: Affine,
     /// The file a linked image shows (File → Place with Link); `None`: embedded.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -478,6 +483,7 @@ pub enum NodeKind {
     Image(ImageObject),
     SymbolInstance {
         symbol: String,
+        #[serde(with = "kition_vector_geom::stored::affine")]
         xf: Affine,
     },
     /// Live blend: the key objects (paint order) plus spacing/orientation/spine; the intermediate
@@ -505,7 +511,7 @@ pub enum NodeKind {
         /// The envelope's own axes (→ the document): the transforms it took since it was made that
         /// the page axes can't stand for (rotation, shear, reflection). The content maps from its
         /// bounds in this frame, and a warp bends along it.
-        #[serde(default, skip_serializing_if = "crate::skip::is_default")]
+        #[serde(default, skip_serializing_if = "crate::skip::is_default", with = "kition_vector_geom::stored::affine")]
         frame: Affine,
     },
     /// Gradient mesh.
@@ -1479,11 +1485,13 @@ mod tests {
             kinds[1] = CornerKind::Chamfer;
         }
         let json = serde_json::to_value(&l).unwrap();
-        assert_eq!(json["kinds"], serde_json::json!(["round", "chamfer", "round", "round"]));
+        assert_eq!(json["kinds"], serde_json::json!({"topLeft": "round", "topRight": "chamfer", "bottomRight": "round", "bottomLeft": "round"}));
         assert_eq!(serde_json::from_value::<LiveShape>(json).unwrap(), l);
         // Polygons saved before corner widgets cut theirs read as sharp; a live path round-trips.
-        let p: LiveShape =
-            serde_json::from_value(serde_json::json!({"kind": "polygon", "radius": 10.0, "sides": 5, "xf": [1, 0, 0, 1, 0, 0]})).unwrap();
+        let p: LiveShape = serde_json::from_value(
+            serde_json::json!({"kind": "polygon", "radius": 10.0, "sides": 5, "xf": {"a": 1, "b": 0, "c": 0, "d": 1, "e": 0, "f": 0}}),
+        )
+        .unwrap();
         assert_eq!(p, LiveShape::Polygon { radius: 10.0, sides: 5, xf: Affine::IDENTITY, radii: vec![], kinds: vec![] });
         let star = shapes::star(Point::new(0.0, 0.0), 20.0, 10.0, 5, 0.0);
         let path = LiveShape::Path { base: star, radii: vec![2.0; 10], kinds: vec![] };

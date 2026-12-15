@@ -2270,12 +2270,6 @@
       "type": "number"
      },
      {
-      "items": {
-       "type": "number"
-      },
-      "type": "array"
-     },
-     {
       "additionalProperties": true,
       "type": "object"
      }
@@ -2300,11 +2294,8 @@
       "type": "string"
      },
      {
-      "items": {
-       "additionalProperties": true,
-       "type": "object"
-      },
-      "type": "array"
+      "additionalProperties": true,
+      "type": "object"
      }
     ]
    },
@@ -3290,12 +3281,6 @@
     "oneOf": [
      {
       "type": "number"
-     },
-     {
-      "items": {
-       "type": "number"
-      },
-      "type": "array"
      },
      {
       "additionalProperties": true,
@@ -5871,7 +5856,7 @@
  "object.slice.options": {
   "description": "Sets the selected slices' web options: kind, name, URL, target, message, alt text, cell text, background and alignment.",
   "params": {
-   "alt": {
+   "altText": {
     "type": "string"
    },
    "message": {

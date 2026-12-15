@@ -40,7 +40,7 @@ fn document_setup_bleed_beside_their_language() {
         ("file.setup", json!({"language": "de-DE"})),
         ("file.setup", json!({"bleed": 9})),
         "file.setup",
-        |v| v["language"] == "de-DE" && v["bleed"][0] == 9.0,
+        |v| v["language"] == "de-DE" && v["bleed"]["top"] == 9.0,
     );
 }
 
@@ -51,7 +51,7 @@ fn document_setup_bleed_beside_their_units() {
         ("file.setup", json!({"units": "millimeters"})),
         ("file.setup", json!({"bleed": 9})),
         "file.setup",
-        |v| v["units"] == "millimeters" && v["bleed"][0] == 9.0,
+        |v| v["units"] == "millimeters" && v["bleed"]["top"] == 9.0,
     );
 }
 

@@ -1665,7 +1665,7 @@ mod tests {
         // numbers (as zeros); a graph without blanks writes no `blanks` at all.
         let v = serde_json::to_value(&spec).unwrap();
         assert_eq!(v["rows"][1], json!([0.0, 2.0]));
-        assert_eq!(v["blanks"], json!([[1, 0], [2, 1]]));
+        assert_eq!(v["blanks"], json!([{"category": 1, "series": 0}, {"category": 2, "series": 1}]));
         assert!(serde_json::to_value(GraphSpec::default()).unwrap().get("blanks").is_none());
     }
 

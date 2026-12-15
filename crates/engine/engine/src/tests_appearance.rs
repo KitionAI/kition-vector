@@ -48,7 +48,7 @@ fn stroke_set_with_item_changes_only_that_stroke() {
     assert_eq!(stroke(&n, 1).width, 6.0);
     assert!(stroke(&n, 2).dash.is_none());
     assert_eq!(stroke(&n, 2).width, 1.0);
-    run(&mut s, "stroke.setAdvanced", json!({"row": 1, "arrowScale": [0.5, 2]}));
+    run(&mut s, "stroke.setAdvanced", json!({"row": 1, "arrowScale": {"start": 0.5, "end": 2}}));
     let n = node(&s, id);
     assert_eq!((stroke(&n, 1).arrow_scale, stroke(&n, 2).arrow_scale), ((50.0, 200.0), (100.0, 100.0)));
     // An explicit item must be a stroke; nothing changes when it is not.

@@ -173,9 +173,9 @@ pub struct GraphSpec {
     pub series: Vec<String>,
     pub categories: Vec<String>,
     pub rows: Vec<Vec<f64>>,
-    /// Blank cells as `[category, series]`: their `rows` entry is a 0 placeholder, so a file still reads (as zeros)
+    /// Blank cells as `[category, series]` (stored as `{category, series}`): their `rows` entry is a 0 placeholder, so a file still reads (as zeros)
     /// in a version that doesn't know blanks. Cells past the end of a short row are blank too.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[serde(skip_serializing_if = "Vec::is_empty", with = "crate::stored::graph_cells")]
     pub blanks: Vec<[usize; 2]>,
     /// Column/bar width as a % of the available category width (90; stored as its fraction).
     #[serde(with = "crate::stored::percent")]

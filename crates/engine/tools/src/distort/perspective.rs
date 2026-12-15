@@ -164,8 +164,9 @@ pub struct PerspectiveGrid {
     /// The unit Define Grid measures in (a unit name, e.g. `points`, `inches`).
     #[serde(default = "define::points", skip_serializing_if = "define::is_points")]
     pub units: String,
-    /// Scale: `[artboard, real world]` lengths (Define Grid's real-world lengths over this).
-    #[serde(default = "define::one_to_one", skip_serializing_if = "define::is_one_to_one")]
+    /// Scale: `[artboard, real world]` lengths (Define Grid's real-world lengths over this),
+    /// stored as `{artboard, realWorld}`.
+    #[serde(default = "define::one_to_one", skip_serializing_if = "define::is_one_to_one", with = "kition_vector_doc::stored::grid_scale")]
     pub scale: [f64; 2],
     /// Gridline colours of the left, right and horizontal (ground) planes.
     #[serde(default = "define::left_rgb")]

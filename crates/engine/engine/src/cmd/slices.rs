@@ -96,7 +96,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Slice Options…",
             ["Object", "Slice"],
             None,
-            "{kind?: \"image\"|\"noImage\"|\"htmlText\" (object slices of type only), name?, url?, target?: string (the link's HTML `target` attribute, such as \"_blank\"; not an object), message?, alt?: (image), text?: string (cell text, HTML allowed; noImage), background?: {kind: \"none\"|\"matte\"} or {kind: \"color\", color: kdm.Color (an object such as {rgb: \"#RRGGBB\"}; a bare string is refused)}, align?: \"default\"|\"left\"|\"center\"|\"right\", verticalAlign?: \"default\"|\"top\"|\"center\"|\"baseline\"|\"bottom\"} set the selected slices' options as one undo step; no options: read them → the first slice's {kind, name, url, target, message, alt, text, background, align, verticalAlign, htmlText: whether HTML Text applies}",
+            "{kind?: \"image\"|\"noImage\"|\"htmlText\" (object slices of type only), name?, url?, target?: string (the link's HTML `target` attribute, such as \"_blank\"; not an object), message?, altText?: (image), text?: string (cell text, HTML allowed; noImage), background?: {kind: \"none\"|\"matte\"} or {kind: \"color\", color: kdm.Color (an object such as {rgb: \"#RRGGBB\"}; a bare string is refused)}, align?: \"default\"|\"left\"|\"center\"|\"right\", verticalAlign?: \"default\"|\"top\"|\"center\"|\"baseline\"|\"bottom\"} set the selected slices' options as one undo step; no options: read them → the first slice's {kind, name, url, target, message, altText, text, background, align, verticalAlign, htmlText: whether HTML Text applies}",
             slices_targeted,
             options
         ),
@@ -271,7 +271,7 @@ fn ids_json(ids: &[NodeId]) -> Value {
 /// Slice options as the commands give them back (every field).
 pub(crate) fn options_json(o: &SliceOptions) -> Value {
     json!({
-        "kind": o.kind.key(), "name": o.name, "url": o.url, "target": o.target, "message": o.message, "alt": o.alt,
+        "kind": o.kind.key(), "name": o.name, "url": o.url, "target": o.target, "message": o.message, "altText": o.alt,
         "text": o.text, "background": o.background, "align": o.h_align.key(), "verticalAlign": o.v_align.key(),
     })
 }
@@ -474,7 +474,7 @@ struct Edits {
 }
 
 impl Edits {
-    const TEXT: [&'static str; 6] = ["name", "url", "target", "message", "alt", "text"];
+    const TEXT: [&'static str; 6] = ["name", "url", "target", "message", "altText", "text"];
 
     fn parse(p: &Value) -> Result<Self> {
         const C: &str = "object.slice.options";
@@ -495,7 +495,7 @@ impl Edits {
         e.background = p.get("background").map(cell_background).transpose()?;
         for k in Self::TEXT {
             // Names, links and frames are trimmed; the cell text and alt text keep their spaces.
-            let v = if matches!(k, "text" | "alt" | "message") { text(k)? } else { named(k)? };
+            let v = if matches!(k, "text" | "altText" | "message") { text(k)? } else { named(k)? };
             if let Some(v) = v {
                 e.text.push((k, v));
             }
@@ -517,7 +517,7 @@ impl Edits {
                 "url" => &mut o.url,
                 "target" => &mut o.target,
                 "message" => &mut o.message,
-                "alt" => &mut o.alt,
+                "altText" => &mut o.alt,
                 _ => &mut o.text,
             };
             field.clone_from(v);

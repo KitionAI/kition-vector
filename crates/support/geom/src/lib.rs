@@ -16,6 +16,7 @@ pub mod projective;
 pub mod recognize;
 pub mod shapes;
 pub mod snap;
+pub mod stored;
 
 pub use arc::ArcPath;
 pub use kurbo;

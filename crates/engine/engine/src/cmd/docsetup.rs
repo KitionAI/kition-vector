@@ -19,7 +19,7 @@ pub fn specs() -> Vec<CommandSpec> {
         "Document Setup",
         [],
         None,
-        "{units?: \"points\"|\"inches\"|\"millimeters\"|… (the display units, as file.setUnits), bleed?: px (all sides)|[top, bottom, left, right]|{top?, bottom?, left?, right?} (0–96 px), outlineImages?: bool (show images in Outline mode), highlightSubstitutedFonts?: bool, highlightSubstitutedGlyphs?: bool, gridSize?: \"small\"|\"medium\"|\"large\", gridColors?: \"light\"|\"medium\"|\"dark\"|\"red\"|\"orange\"|\"green\"|\"blue\"|\"purple\"|[kdm.Color, kdm.Color] (transparency grid: a preset or two colours of its own; the first is also the paper colour), simulatePaper?: bool, flattenerPreset?: \"high\"|\"medium\"|\"low\"|a saved preset (flattener.presets.list), discardWhiteOverprint?: bool, language?: a BCP 47 tag \"en-US\"|\"en-GB\"|\"de-DE\"|\"de-CH\"|\"fr-FR\"|\"ja-JP\"|… (also picks its quotes), quotes?: {double?: \"“”\", single?: \"‘’\"} (beside a language: only if they differ from the current ones), typographersQuotes?: bool (typed straight quotes become the document's quotes), superscript?: {size?: ratio, position?: ratio}, subscript?: {size?: ratio, position?: ratio}, smallCapsSize?: ratio (of the type size), exportText?: \"editable\"|\"appearance\" (SVG text as text or as outlines), backgroundContents?: \"transparent\"|\"white\" (white: raster exports are white behind the art)} change the document setup in one undo step; no params → the current setup",
+        "{units?: \"points\"|\"inches\"|\"millimeters\"|… (the display units, as file.setUnits), bleed?: px (all sides)|{top?, bottom?, left?, right?} (0–96 px), outlineImages?: bool (show images in Outline mode), highlightSubstitutedFonts?: bool, highlightSubstitutedGlyphs?: bool, gridSize?: \"small\"|\"medium\"|\"large\", gridColors?: \"light\"|\"medium\"|\"dark\"|\"red\"|\"orange\"|\"green\"|\"blue\"|\"purple\"|{paper: kdm.Color, checker: kdm.Color} (transparency grid: a preset or two colours of its own, which its squares alternate; paper is also the simulated paper colour), simulatePaper?: bool, flattenerPreset?: \"high\"|\"medium\"|\"low\"|a saved preset (flattener.presets.list), discardWhiteOverprint?: bool, language?: a BCP 47 tag \"en-US\"|\"en-GB\"|\"de-DE\"|\"de-CH\"|\"fr-FR\"|\"ja-JP\"|… (also picks its quotes), quotes?: {double?: {open?: \"“\", close?: \"”\"}, single?: {open?: \"‘\", close?: \"’\"}} (beside a language: only if they differ from the current ones), typographersQuotes?: bool (typed straight quotes become the document's quotes), superscript?: {size?: ratio, position?: ratio}, subscript?: {size?: ratio, position?: ratio}, smallCapsSize?: ratio (of the type size), exportText?: \"editable\"|\"appearance\" (SVG text as text or as outlines), backgroundContents?: \"transparent\"|\"white\" (white: raster exports are white behind the art)} change the document setup in one undo step; no params → the current setup",
         has_doc,
         setup
     )]
@@ -28,10 +28,10 @@ pub fn specs() -> Vec<CommandSpec> {
 /// The setup as `file.setup` reports it (and accepts it back).
 pub(crate) fn setup_json(d: &Document) -> Value {
     let s = &d.setup;
-    let pair = |p: [char; 2]| p.iter().collect::<String>();
+    let pair = kition_vector_doc::stored::quote_pair::to_value;
     json!({
         "units": d.units.key(),
-        "bleed": s.bleed,
+        "bleed": kition_vector_doc::stored::sides::to_value(&s.bleed),
         "outlineImages": s.outline_images,
         "highlightSubstitutedFonts": s.highlight_substituted_fonts,
         "highlightSubstitutedGlyphs": s.highlight_substituted_glyphs,
@@ -167,19 +167,12 @@ pub(crate) fn background_param(v: &Value, cmd: &str) -> Result<Background> {
     v.as_str().and_then(Background::parse).ok_or_else(|| bad(cmd, "backgroundContents must be transparent or white"))
 }
 
-/// `px` (every side), `[top, bottom, left, right]` or `{top?, bottom?, left?, right?}`.
+/// `px` (every side) or `{top?, bottom?, left?, right?}`.
 pub(crate) fn bleed_param(v: &Value, current: [f64; 4], cmd: &str) -> Result<[f64; 4]> {
     let side = |x: &Value| x.as_f64().filter(|b| (0.0..=MAX_BLEED).contains(b));
-    let err = || bad(cmd, format!("bleed must be 0–{MAX_BLEED} px: a number, [top, bottom, left, right] or {{top, bottom, left, right}}"));
+    let err = || bad(cmd, format!("bleed must be 0–{MAX_BLEED} px: a number or {{top, bottom, left, right}}"));
     match v {
         Value::Number(_) => side(v).map(|b| [b; 4]).ok_or_else(err),
-        Value::Array(a) if a.len() == 4 => {
-            let mut out = [0.0; 4];
-            for (o, x) in out.iter_mut().zip(a) {
-                *o = side(x).ok_or_else(err)?;
-            }
-            Ok(out)
-        }
         Value::Object(o) => {
             let mut out = current;
             for (k, x) in o {
@@ -198,37 +191,40 @@ fn grid_colors(v: &Value) -> Result<GridColors> {
             .map(GridColors::Preset)
             .ok_or_else(|| bad(C, format!("unknown grid colours `{name}` (one of {})", GridColorPreset::ALL.map(GridColorPreset::id).join(", "))));
     }
-    match v.as_array().filter(|a| a.len() == 2) {
-        Some(a) => {
-            let c = |i: usize| color_param(&a[i], &format!("gridColors[{i}]")).map_err(|e| bad(C, e));
-            Ok(GridColors::Custom([c(0)?, c(1)?]))
-        }
-        None => Err(bad(C, "gridColors must be a preset word or two kdm.Color objects")),
-    }
+    let shape = || bad(C, "gridColors must be a preset word or {paper: kdm.Color, checker: kdm.Color}");
+    let o = v.as_object().filter(|o| o.len() == 2).ok_or_else(shape)?;
+    let c = |k: &str| o.get(k).ok_or_else(shape).and_then(|x| color_param(x, &format!("gridColors.{k}")).map_err(|e| bad(C, e)));
+    Ok(GridColors::Custom([c("paper")?, c("checker")?]))
 }
 
-/// A quote pair: a two-character string or two one-character strings.
-fn quote_pair(v: &Value) -> Option<[char; 2]> {
-    let chars: Vec<char> = match v {
-        Value::String(s) => s.chars().collect(),
-        Value::Array(a) => a.iter().map(|x| x.as_str().and_then(|s| s.chars().next().filter(|_| s.chars().count() == 1))).collect::<Option<_>>()?,
-        _ => return None,
-    };
-    match chars[..] {
-        [a, b] if !a.is_control() && !b.is_control() && !a.is_whitespace() && !b.is_whitespace() => Some([a, b]),
-        _ => None,
+/// A quote pair `{open?, close?}` over `current`, each a one-character string.
+fn quote_pair(v: &Value, current: [char; 2]) -> Option<[char; 2]> {
+    let mut out = current;
+    for (k, x) in v.as_object()? {
+        let c = x.as_str().and_then(|s| s.chars().next().filter(|_| s.chars().count() == 1))?;
+        if c.is_control() || c.is_whitespace() {
+            return None;
+        }
+        match k.as_str() {
+            "open" => out[0] = c,
+            "close" => out[1] = c,
+            _ => return None,
+        }
     }
+    Some(out)
 }
 
 fn quotes_param(v: &Value, mut q: Quotes) -> Result<Quotes> {
     let o = v.as_object().ok_or_else(|| bad(C, "quotes must be {double?, single?}"))?;
     for (k, x) in o {
-        let pair = quote_pair(x).ok_or_else(|| bad(C, format!("quotes.{k} must be an opening and a closing quote, e.g. \"“”\"")))?;
-        match k.as_str() {
-            "double" => q.double = pair,
-            "single" => q.single = pair,
+        let slot = match k.as_str() {
+            "double" => &mut q.double,
+            "single" => &mut q.single,
             _ => return Err(bad(C, format!("unknown quotes key `{k}` (double, single)"))),
-        }
+        };
+        *slot = quote_pair(x, *slot).ok_or_else(|| {
+            bad(C, format!("quotes.{k} must be {{open?, close?}}, each one quote character, e.g. {{\"open\": \"“\", \"close\": \"”\"}}"))
+        })?;
     }
     Ok(q)
 }

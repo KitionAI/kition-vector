@@ -502,7 +502,7 @@ pub struct StrokeLayer {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub end_arrow: Option<Arrowhead>,
     /// Arrowhead scale in percent (start, end), stored as ratios.
-    #[serde(default = "hundreds", with = "crate::stored::percent_pair", skip_serializing_if = "is_hundreds")]
+    #[serde(default = "hundreds", with = "crate::stored::start_end_percent", skip_serializing_if = "is_hundreds")]
     pub arrow_scale: (f64, f64),
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub profile: Option<WidthProfile>,

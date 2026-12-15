@@ -362,7 +362,7 @@ fn text_guide_recolor_and_object_colours_are_kdm_colors_not_strings() {
     refused(&mut s, "object.mesh.addLine", json!({"id": id.0, "x": 20, "y": 20, "color": "#123456"}));
     refused(&mut s, "symbol.adjust", json!({"tool": "stain", "points": [[20, 20]], "color": "#123456"}));
     refused(&mut s, "object.vectorHalftone", json!({"color": "#123456"}));
-    refused(&mut s, "file.setup", json!({"gridColors": ["#123456", {"rgb": "#ffffff"}]}));
+    refused(&mut s, "file.setup", json!({"gridColors": {"paper": "#123456", "checker": {"rgb": "#ffffff"}}}));
     refused(&mut s, "perspective.grid.define", json!({"leftColor": "#123456"}));
     s.execute("object.slice.make", &json!({})).unwrap();
     s.execute("select.object.slices", &json!({})).unwrap();

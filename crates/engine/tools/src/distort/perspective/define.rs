@@ -140,7 +140,9 @@ pub struct GridDefinition {
     pub kind: u8,
     /// A unit key (`points`, `pixels`, `inches`, `centimeters`…).
     pub units: String,
-    /// `[artboard, real world]`: 1:4 draws 4 real-world units as 1.
+    /// `[artboard, real world]` (given and answered as `{artboard, realWorld}`): 1:4 draws 4
+    /// real-world units as 1.
+    #[serde(with = "kition_vector_doc::stored::grid_scale")]
     pub scale: [f64; 2],
     /// Gridline every (real-world units).
     pub gridline: f64,
@@ -202,7 +204,7 @@ impl GridDefinition {
             return Err(format!("unknown unit `{}`", self.units));
         }
         if !self.scale.iter().all(|s| s.is_finite() && *s > 0.0 && *s <= 1.0e6) {
-            return Err("scale must be two positive numbers [artboard, real world]".into());
+            return Err("scale must be {artboard, realWorld}, two positive numbers".into());
         }
         let r = self.ratio();
         let lens = [self.gridline, self.distance, self.horizon_height, self.third_vp[0], self.third_vp[1]];
@@ -332,7 +334,7 @@ impl PerspectiveGrid {
             return Err(format!("unknown unit `{}`", self.units));
         }
         if !self.scale.iter().all(|s| s.is_finite() && *s > 0.0 && *s <= 1.0e6) {
-            return Err("scale must be two positive numbers [artboard, real world]".into());
+            return Err("scale must be {artboard, realWorld}, two positive numbers".into());
         }
         if !(0.0..=100.0).contains(&self.opacity) {
             return Err("opacity must be 0–100".into());
@@ -498,7 +500,7 @@ mod tests {
             json!({"angle": 90}),
             json!({"distance": 0}),
             json!({"units": "furlongs"}),
-            json!({"scale": [1, 0]}),
+            json!({"scale": {"artboard": 1, "realWorld": 0}}),
             json!({"opacity": 1.2}),
             json!({"kind": 4}),
         ] {

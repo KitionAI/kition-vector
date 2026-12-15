@@ -1284,6 +1284,7 @@ name = "kition-vector-color"
 version = "0.2.2"
 dependencies = [
  "kition-kdm",
+ "kition-vector-geom",
  "kurbo 0.13.1",
  "moxcms",
  "proptest",

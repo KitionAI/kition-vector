@@ -293,7 +293,7 @@ fn stroke_advanced_scale_swap_flip() {
     let id = rect(&mut s);
     s.execute("select.set", &json!({"ids": [id.0]})).unwrap();
     s.execute("stroke.set", &json!({"startArrow": "triangle", "profile": "taperEnd"})).unwrap();
-    s.execute("stroke.setAdvanced", &json!({"arrowScale": [0.5, 2]})).unwrap();
+    s.execute("stroke.setAdvanced", &json!({"arrowScale": {"start": 0.5, "end": 2}})).unwrap();
     s.execute("stroke.setAdvanced", &json!({"swapArrows": true, "flipProfile": "along"})).unwrap();
     let n = node(&s, id);
     let st = n.appearance.stroke().unwrap();

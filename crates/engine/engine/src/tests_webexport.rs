@@ -216,7 +216,7 @@ fn slices_give_one_image_each_and_a_page() {
     rect(&mut s, [0.0, 0.0, 300.0, 200.0], "#336699");
     let a = rect(&mut s, [20.0, 20.0, 100.0, 60.0], "#ff8800");
     run(&mut s, "object.slice.make", json!({"ids": [a]}));
-    run(&mut s, "object.slice.options", json!({"name": "logo", "url": "https://example.com/", "alt": "Logo <1>", "target": "_blank"}));
+    run(&mut s, "object.slice.options", json!({"name": "logo", "url": "https://example.com/", "altText": "Logo <1>", "target": "_blank"}));
     let b = run(&mut s, "object.slice.add", json!({"x": 150, "y": 100, "width": 100, "height": 50}))["id"].as_u64().unwrap();
     let layout = run(&mut s, "slice.list", json!({}))["slices"].as_array().unwrap().clone();
     let n = layout.len();

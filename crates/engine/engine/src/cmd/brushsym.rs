@@ -62,7 +62,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Brush Options…",
             [],
             None,
-            "{name, params?: {…fields to change (brush.get shows them; values outside their ranges are clamped). calligraphic: angle −180..180° (clockwise), roundness 0..1, size 0..1296 px, variation: [angle°, roundness ratio, size px], modes: [fixed|random|pressure for angle, roundness, size] (pressure goes from value − variation at the lightest pen pressure to value + variation at the heaviest). scatter: size [a, b] 0.01..100, spacing [a, b] 0.01..100, scatter [a, b] −10..10 (ratios), rotation [a, b] −180..180°, modes: [fixed|random|pressure for size, spacing, scatter, rotation] (fixed: a; random: between a and b; pressure: a at the lightest pen pressure to b at the heaviest), rotationRelativeToPath. art: width 0.01..10 (a ratio), scale: {kind: proportional|stretch|betweenGuides, start, end: 0..1 of the art length}, direction: leftToRight|rightToLeft|topToBottom|bottomToTop, flipAlong, flipAcross. pattern: scale 0.01..100, spacing 0..100 (ratios), fit: stretch|addSpace|approximate, flipAlong, flipAcross. scatter, art and pattern: colorization: {kind: none|tints|tintsAndShades|hueShift, key: colour (hueShift: the art colour that becomes the stroke colour)}}, newName?} edit a brush definition (strokes using it update) → {name}",
+            "{name, params?: {…fields to change (brush.get shows them; values outside their ranges are clamped). calligraphic: angle −180..180° (clockwise), roundness 0..1, size 0..1296 px, variation: {angle: °, roundness: ratio, size: px}, modes: {angle, roundness, size: fixed|random|pressure} (pressure goes from value − variation at the lightest pen pressure to value + variation at the heaviest). scatter: size {min, max} 0.01..100, spacing {min, max} 0.01..100, scatter {min, max} −10..10 (ratios), rotation {min, max} −180..180°, modes: {size, spacing, scatter, rotation: fixed|random|pressure} (fixed: min; random: between min and max; pressure: min at the lightest pen pressure to max at the heaviest), rotationRelativeToPath. art: width 0.01..10 (a ratio), scale: {kind: proportional|stretch|betweenGuides, start, end: 0..1 of the art length}, direction: leftToRight|rightToLeft|topToBottom|bottomToTop, flipAlong, flipAcross. pattern: scale 0.01..100, spacing 0..100 (ratios), fit: stretch|addSpace|approximate, flipAlong, flipAcross. scatter, art and pattern: colorization: {kind: none|tints|tintsAndShades|hueShift, key: colour (hueShift: the art colour that becomes the stroke colour)}}, newName?} edit a brush definition (strokes using it update) → {name}",
             has_doc,
             brush_options
         ),
@@ -478,7 +478,7 @@ fn natural_size(d: &Document, name: &str) -> (f64, f64) {
     d.unknown
         .get(SIZES_KEY)
         .and_then(|m| m.get(name))
-        .and_then(|v| Some((v.get(0)?.as_f64()?, v.get(1)?.as_f64()?)))
+        .and_then(|v| Some((v.get("width")?.as_f64()?, v.get("height")?.as_f64()?)))
         .unwrap_or((2.0 * HALF, 2.0 * HALF))
 }
 
@@ -486,7 +486,7 @@ fn set_natural_size(d: &mut Document, name: &str, size: Option<(f64, f64)>) {
     let m = d.unknown.entry(SIZES_KEY.to_string()).or_insert_with(|| json!({}));
     if let Some(o) = m.as_object_mut() {
         match size {
-            Some((w, h)) => o.insert(name.into(), json!([w, h])),
+            Some((w, h)) => o.insert(name.into(), json!({"width": w, "height": h})),
             None => o.remove(name),
         };
     }

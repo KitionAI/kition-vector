@@ -32,18 +32,72 @@ pub const DOC_KEY: &str = "brushes";
 /// Key of the current brush name (used by the Paintbrush tool) in `Document::unknown`.
 pub const CURRENT_KEY: &str = "currentBrush";
 
-/// A Calligraphic brush's `[angle, roundness, size]` variation, stored with the roundness (a
-/// percent) as a ratio.
+/// A Calligraphic brush's `[angle, roundness, size]` variation, stored as `{angle, roundness,
+/// size}` with the roundness (a percent) as a ratio.
 mod variation {
     use kition_vector_doc::stored::percent;
     use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
+    #[derive(Serialize, Deserialize)]
+    struct Members {
+        angle: f64,
+        roundness: f64,
+        size: f64,
+    }
+
     pub(super) fn serialize<S: Serializer>(v: &[f64; 3], s: S) -> Result<S::Ok, S::Error> {
-        [v[0], percent::to_fraction(v[1]), v[2]].serialize(s)
+        Members { angle: v[0], roundness: percent::to_fraction(v[1]), size: v[2] }.serialize(s)
     }
 
     pub(super) fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<[f64; 3], D::Error> {
-        <[f64; 3]>::deserialize(d).map(|[a, r, z]| [a, percent::from_fraction(r), z])
+        Members::deserialize(d).map(|m| [m.angle, percent::from_fraction(m.roundness), m.size])
+    }
+}
+
+/// A Calligraphic brush's modes, kept as `[angle, roundness, size]`, stored as `{angle, roundness,
+/// size}`.
+mod calligraphic_modes {
+    use super::Variation;
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+    #[derive(Serialize, Deserialize)]
+    struct Members {
+        angle: Variation,
+        roundness: Variation,
+        size: Variation,
+    }
+
+    #[allow(clippy::ref_option)]
+    pub(super) fn serialize<S: Serializer>(v: &Option<[Variation; 3]>, s: S) -> Result<S::Ok, S::Error> {
+        v.map(|[angle, roundness, size]| Members { angle, roundness, size }).serialize(s)
+    }
+
+    pub(super) fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Option<[Variation; 3]>, D::Error> {
+        Ok(Option::<Members>::deserialize(d)?.map(|m| [m.angle, m.roundness, m.size]))
+    }
+}
+
+/// A Scatter brush's modes, kept as `[size, spacing, scatter, rotation]`, stored as `{size,
+/// spacing, scatter, rotation}`.
+mod scatter_modes {
+    use super::Variation;
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+    #[derive(Serialize, Deserialize)]
+    struct Members {
+        size: Variation,
+        spacing: Variation,
+        scatter: Variation,
+        rotation: Variation,
+    }
+
+    #[allow(clippy::ref_option)]
+    pub(super) fn serialize<S: Serializer>(v: &Option<[Variation; 4]>, s: S) -> Result<S::Ok, S::Error> {
+        v.map(|[size, spacing, scatter, rotation]| Members { size, spacing, scatter, rotation }).serialize(s)
+    }
+
+    pub(super) fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Option<[Variation; 4]>, D::Error> {
+        Ok(Option::<Members>::deserialize(d)?.map(|m| [m.size, m.spacing, m.scatter, m.rotation]))
     }
 }
 
@@ -155,7 +209,7 @@ pub struct Calligraphic {
     pub variation: [f64; 3],
     /// How angle, roundness and size vary. `None` (brushes saved before there were modes): Random
     /// where the variation is non-zero, else Fixed — see [`Calligraphic::modes`].
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", with = "calligraphic_modes")]
     pub modes: Option<[Variation; 3]>,
 }
 
@@ -222,16 +276,18 @@ impl Variation {
 #[serde(rename_all = "camelCase", default)]
 pub struct Scatter {
     pub art: Node,
-    /// Size range in percent of the art (stored as ratios).
-    #[serde(with = "kition_vector_doc::stored::percent_pair")]
+    /// Size range in percent of the art (stored as ratios, `{min, max}`).
+    #[serde(with = "kition_vector_doc::stored::min_max_percent")]
     pub size: (f64, f64),
-    /// Spacing range in percent of the (scaled) art width (stored as ratios).
-    #[serde(with = "kition_vector_doc::stored::percent_pair")]
+    /// Spacing range in percent of the (scaled) art width (stored as ratios, `{min, max}`).
+    #[serde(with = "kition_vector_doc::stored::min_max_percent")]
     pub spacing: (f64, f64),
-    /// Perpendicular offset range in percent of the (scaled) art height (stored as ratios).
-    #[serde(with = "kition_vector_doc::stored::percent_pair")]
+    /// Perpendicular offset range in percent of the (scaled) art height (stored as ratios, `{min,
+    /// max}`).
+    #[serde(with = "kition_vector_doc::stored::min_max_percent")]
     pub scatter: (f64, f64),
-    /// Rotation range in degrees.
+    /// Rotation range in degrees (stored as `{min, max}`).
+    #[serde(with = "kition_vector_doc::stored::min_max")]
     pub rotation: (f64, f64),
     /// Rotation relative to the path direction (else to the page).
     pub rotation_relative_to_path: bool,
@@ -240,7 +296,7 @@ pub struct Scatter {
     /// first, Random any value between them, Pressure the first at the lightest pen pressure and
     /// the second at the heaviest. `None` (brushes saved before there were modes): Random where
     /// the two differ, else Fixed — see [`Scatter::modes`].
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", with = "scatter_modes")]
     pub modes: Option<[Variation; 4]>,
 }
 

@@ -151,7 +151,10 @@ fn arb_paint() -> impl Strategy<Value = Value> {
         3 => (arb_color(), prop::option::of(prop_oneof![Just("White"), Just("Nope")]), arb_num())
             .prop_map(|(c, sw, t)| json!({"kind": "solid", "color": c, "swatch": sw, "tint": t})),
         3 => gradient,
-        1 => (prop_oneof![Just("Nope"), Just("")], prop::collection::vec(arb_num(), 6)).prop_map(|(p, xf)| json!({"kind": "pattern", "pattern": p, "xf": xf})),
+        1 => (prop_oneof![Just("Nope"), Just("")], prop::collection::vec(arb_num(), 6)).prop_map(|(p, xf)| {
+            let named: serde_json::Map<String, Value> = ["a", "b", "c", "d", "e", "f"].into_iter().map(String::from).zip(xf).collect();
+            json!({"kind": "pattern", "pattern": p, "xf": named})
+        }),
         1 => Just(json!({"kind": "none"})),
         1 => arb_junk(),
     ]

@@ -111,12 +111,13 @@ impl GridColorPreset {
 }
 
 /// The transparency grid's colours: a preset by its word (`"light"`), or two colours of the
-/// document's own (`[kdm.Color, kdm.Color]`), the same in the file, in `file.setup` and its answer.
+/// document's own (`{paper: kdm.Color, checker: kdm.Color}`), the same in the file, in `file.setup`
+/// and its answer.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum GridColors {
     Preset(GridColorPreset),
-    Custom([Color; 2]),
+    Custom(#[serde(with = "crate::stored::grid_pair")] [Color; 2]),
 }
 
 impl Default for GridColors {
@@ -162,7 +163,10 @@ impl ExportText {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Quotes {
+    /// `[open, close]`, stored as `{open, close}`.
+    #[serde(with = "crate::stored::quote_pair")]
     pub double: [char; 2],
+    #[serde(with = "crate::stored::quote_pair")]
     pub single: [char; 2],
 }
 
@@ -269,7 +273,9 @@ pub const MAX_BLEED: f64 = 96.0;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct DocSetup {
-    /// Bleed beyond every artboard edge in pixels: top, bottom, left, right.
+    /// Bleed beyond every artboard edge in pixels: top, bottom, left, right (stored as
+    /// `{top, bottom, left, right}`).
+    #[serde(with = "crate::stored::sides")]
     pub bleed: [f64; 4],
     /// Show Images in Outline Mode.
     pub outline_images: bool,

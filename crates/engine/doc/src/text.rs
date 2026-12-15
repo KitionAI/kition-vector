@@ -1038,6 +1038,7 @@ pub struct TextObject {
     #[serde(rename = "textKind")]
     pub kind: TextKind,
     /// Maps text space (origin = first baseline start for point type) to the document.
+    #[serde(with = "kition_vector_geom::stored::affine")]
     pub xf: Affine,
     pub runs: Vec<TextRun>,
     #[serde(default)]

@@ -409,7 +409,10 @@ fn pressure_varies_angle_and_roundness() {
 /// means Fixed, and they are written back without modes.
 #[test]
 fn brushes_without_modes_vary_randomly_as_before() {
-    let old: Brush = serde_json::from_value(serde_json::json!({"name": "x", "kind": "calligraphic", "size": 8, "variation": [0, 0, 3]})).unwrap();
+    let old: Brush = serde_json::from_value(
+        serde_json::json!({"name": "x", "kind": "calligraphic", "size": 8, "variation": {"angle": 0, "roundness": 0, "size": 3}}),
+    )
+    .unwrap();
     let BrushKind::Calligraphic(c) = &old.kind else { panic!() };
     assert_eq!(c.modes, None);
     assert_eq!(c.modes(), [Variation::Fixed, Variation::Fixed, Variation::Random]);
@@ -486,13 +489,13 @@ fn scatter_values_follow_their_modes() {
 #[test]
 fn sanitize_keeps_values_within_their_ranges() {
     let mut v = serde_json::to_value(sized_scatter(1e308, -1e308, Variation::Random)).unwrap();
-    v["rotation"] = serde_json::json!([720.0, -1e300]);
-    v["scatter"] = serde_json::json!([50.0, 0.0]);
+    v["rotation"] = serde_json::json!({"min": 720.0, "max": -1e300});
+    v["scatter"] = serde_json::json!({"min": 50.0, "max": 0.0});
     let lib = parse_library(&serde_json::json!([
         v,
         {"name": "a", "kind": "art", "art": rect_art(10.0, 4.0), "width": 1e308, "scale": {"kind": "betweenGuides", "start": -3.0, "end": 9.0}},
         {"name": "p", "kind": "pattern", "side": rect_art(10.0, 4.0), "scale": 0.0, "spacing": -0.05},
-        {"name": "c", "kind": "calligraphic", "angle": -400.0, "roundness": -0.01, "size": 1e9, "variation": [1e9, -0.01, 2.0]},
+        {"name": "c", "kind": "calligraphic", "angle": -400.0, "roundness": -0.01, "size": 1e9, "variation": {"angle": 1e9, "roundness": -0.01, "size": 2.0}},
         {"name": "b", "kind": "bristle", "size": 0.0, "length": 10.0, "density": 0.0},
     ]));
     let [s, a, p, c, b] = lib.as_slice() else { panic!("{lib:?}") };

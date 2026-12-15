@@ -195,7 +195,7 @@ fn paintbrush_tool_uses_the_current_brush() {
 
 /// A Size: Pressure variant of "3 pt. Round" (3 ± 3 pt).
 fn pressure_round(s: &mut Session) {
-    let params = json!({"variation": [0, 0, 3], "modes": ["fixed", "fixed", "pressure"]});
+    let params = json!({"variation": {"angle": 0, "roundness": 0, "size": 3}, "modes": {"angle": "fixed", "roundness": "fixed", "size": "pressure"}});
     s.execute("brush.options", &json!({"name": "3 pt. Round", "params": params})).unwrap();
 }
 
@@ -289,9 +289,14 @@ fn brush_options_set_variation_modes() {
     let mut s = session();
     pressure_round(&mut s);
     let b = s.execute("brush.get", &json!({"name": "3 pt. Round"})).unwrap();
-    assert_eq!(b["modes"], json!(["fixed", "fixed", "pressure"]));
-    assert_eq!(b["variation"], json!([0.0, 0.0, 3.0]));
-    for bad in [json!({"modes": ["fixed", "fixed", "tilt"]}), json!({"modes": "pressure"}), json!({"variation": "x"}), json!({"modes": [1, 2, 3]})] {
+    assert_eq!(b["modes"], json!({"angle": "fixed", "roundness": "fixed", "size": "pressure"}));
+    assert_eq!(b["variation"], json!({"angle": 0.0, "roundness": 0.0, "size": 3.0}));
+    for bad in [
+        json!({"modes": {"angle": "fixed", "roundness": "fixed", "size": "tilt"}}),
+        json!({"modes": "pressure"}),
+        json!({"variation": "x"}),
+        json!({"modes": {"angle": 1, "roundness": 2, "size": 3}}),
+    ] {
         assert!(s.execute("brush.options", &json!({"name": "3 pt. Round", "params": bad})).is_err(), "{bad}");
     }
     assert_eq!(s.execute("brush.get", &json!({"name": "3 pt. Round"})).unwrap(), b, "a refused edit changes nothing");
@@ -335,25 +340,30 @@ fn scatter_art_and_pattern_brush_options_update_strokes() {
     assert_eq!((&b["spacing"], &b["fit"]), (&json!(0.5), &json!("addSpace")));
     // Scatter: a fixed Size of 200 % doubles the dots; the modes and Hue Shift are kept.
     let key = json!({"rgb": "#000000"});
-    let scatter = json!({"size": [2, 0.5], "modes": ["fixed", "fixed", "fixed", "random"], "rotationRelativeToPath": true, "colorization": {"kind": "hueShift", "key": key}});
+    let scatter = json!({"size": {"min": 2, "max": 0.5}, "modes": {"size": "fixed", "spacing": "fixed", "scatter": "fixed", "rotation": "random"}, "rotationRelativeToPath": true, "colorization": {"kind": "hueShift", "key": key}});
     assert!((edit(&mut s, "Dots", scatter) - 2.0).abs() < 0.05);
     let b = s.execute("brush.get", &json!({"name": "Dots"})).unwrap();
     assert_eq!(
         (&b["modes"], &b["colorization"]["kind"], &b["colorization"]["key"]),
-        (&json!(["fixed", "fixed", "fixed", "random"]), &json!("hueShift"), &key)
+        (&json!({"size": "fixed", "spacing": "fixed", "scatter": "fixed", "rotation": "random"}), &json!("hueShift"), &key)
     );
     // Out of range: clamped. Unknown choices: refused, nothing changes.
-    let junk = json!({"size": [1e308, -1e308], "spacing": [0, 1e308], "rotation": [720, -1e9], "scatter": [-1e308, 0.05]});
+    let junk = json!({"size": {"min": 1e308, "max": -1e308}, "spacing": {"min": 0, "max": 1e308}, "rotation": {"min": 720, "max": -1e9}, "scatter": {"min": -1e308, "max": 0.05}});
     s.execute("brush.options", &json!({"name": "Dots", "params": junk})).unwrap();
     let b = s.execute("brush.get", &json!({"name": "Dots"})).unwrap();
     assert_eq!(
         (&b["size"], &b["spacing"], &b["rotation"], &b["scatter"]),
-        (&json!([100.0, 0.01]), &json!([0.01, 100.0]), &json!([180.0, -180.0]), &json!([-10.0, 0.05]))
+        (
+            &json!({"min": 100.0, "max": 0.01}),
+            &json!({"min": 0.01, "max": 100.0}),
+            &json!({"min": 180.0, "max": -180.0}),
+            &json!({"min": -10.0, "max": 0.05})
+        )
     );
     assert!(brushed_bounds(&s, id).is_finite());
     for (name, bad) in [
-        ("Dots", json!({"modes": ["fixed", "tilt", "fixed", "fixed"]})),
-        ("Dots", json!({"modes": ["fixed"]})),
+        ("Dots", json!({"modes": {"size": "fixed", "spacing": "tilt", "scatter": "fixed", "rotation": "fixed"}})),
+        ("Dots", json!({"modes": {"size": "fixed"}})),
         ("Dots", json!({"colorization": {"kind": "sparkle"}})),
         ("Arrow", json!({"direction": "diagonal"})),
         ("Arrow", json!({"width": "wide"})),

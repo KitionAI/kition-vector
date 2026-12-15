@@ -316,7 +316,7 @@ fn a_path_text_gradient_and_image_are_stored_as_the_rules_give() {
             "name": "Words",
             "hidden": false,
             "locked": false,
-            "data": {"kind": "text", "textKind": {"kind": "point"}, "xf": [1, 0, 0, 1, 20, 40]},
+            "data": {"kind": "text", "textKind": {"kind": "point"}, "xf": {"a": 1, "b": 0, "c": 0, "d": 1, "e": 20, "f": 40}},
             "text": [
                 {"attributes": plain, "insert": "Hi "},
                 {"attributes": strong, "insert": "there"},
@@ -333,7 +333,7 @@ fn a_path_text_gradient_and_image_are_stored_as_the_rules_give() {
             "name": "Picture",
             "hidden": false,
             "locked": false,
-            "data": {"kind": "image", "key": "pixels", "width": 2, "height": 2, "xf": [1, 0, 0, 1, 300, 40]}
+            "data": {"kind": "image", "key": "pixels", "width": 2, "height": 2, "xf": {"a": 1, "b": 0, "c": 0, "d": 1, "e": 300, "f": 40}}
         })
     );
     let stored = content["objects"].as_object().unwrap().values().find(|o| o["$type"] == "Image").unwrap();
@@ -427,7 +427,7 @@ fn every_feature() -> (Document, Vec<String>) {
             "bboxAngle": 15,
             "attrs": {"showCenter": true, "imageMap": "rectangle", "url": "https://example.com", "note": "A note", "data": [{"name": "k", "value": "v"}]},
             "slice": {"kind": "noImage", "text": "Cell", "background": {"kind": "color", "color": {"rgb": "#336699"}}, "align": "center", "verticalAlign": "center"},
-            "perspective": {"plane": "left", "depth": 4, "projection": [1, 0, 0, 0, 1, 0, 0, 0, 1]},
+            "perspective": {"plane": "left", "depth": 4, "projection": {"m11": 1, "m12": 0, "m13": 0, "m21": 0, "m22": 1, "m23": 0, "m31": 0, "m32": 0, "m33": 1}},
             "wrap": {"offset": 6, "invert": true},
             "appearance": {
                 "items": [
@@ -435,7 +435,7 @@ fn every_feature() -> (Document, Vec<String>) {
                      "hidden": true, "overprint": true, "effects": [{"id": "distort.roughen", "params": {"relativeSize": 0.02}}]},
                     {"kind": "stroke", "paint": {"kind": "solid", "color": {"gray": 0.4}, "swatch": "Brand", "tint": 0.5}, "width": 3,
                      "cap": "round", "join": "bevel", "miterLimit": 4, "align": "inside", "dash": {"pattern": [4, 2], "offset": 1, "alignCorners": true},
-                     "startArrow": "circle", "endArrow": "triangle", "arrowScale": [0.5, 1.5],
+                     "startArrow": "circle", "endArrow": "triangle", "arrowScale": {"start": 0.5, "end": 1.5},
                      "profile": {"points": [{"at": 0, "left": 1, "right": 1}, {"at": 1, "left": 0.5, "right": 0.5}]}, "brush": "3 pt. Round",
                      "opacity": 0.9, "blend": "darken", "arrowAlign": "tip", "overprint": true, "gradientMode": "along",
                      "pressure": {"points": [{"at": 0, "pressure": 0.5}, {"at": 1, "pressure": 1}]}}
@@ -444,20 +444,20 @@ fn every_feature() -> (Document, Vec<String>) {
                 "contentsIndex": 0
             },
             "kind": {"kind": "path", "path": tri, "rule": "evenOdd",
-                     "live": {"kind": "polygon", "radius": 20, "sides": 3, "xf": [1, 0, 0, 1, 60, 620], "radii": [2, 2, 2], "kinds": ["chamfer", "round", "invertedRound"]}}
+                     "live": {"kind": "polygon", "radius": 20, "sides": 3, "xf": {"a": 1, "b": 0, "c": 0, "d": 1, "e": 60, "f": 620}, "radii": [2, 2, 2], "kinds": ["chamfer", "round", "invertedRound"]}}
         },
         {
             "id": b + 1, "name": "On a path",
             "kind": {"kind": "text", "vertical": true,
                      "textKind": {"kind": "onPath", "path": {"subpaths": [{"anchors": [{"p": [0, 700]}, {"p": [200, 700]}], "closed": false}]}, "start": 0.1, "end": 0.9},
-                     "xf": [1, 0, 0, 1, 0, 0], "runs": [{"text": "Raised words", "style": style}],
+                     "xf": {"a": 1, "b": 0, "c": 0, "d": 1, "e": 0, "f": 0}, "runs": [{"text": "Raised words", "style": style}],
                      "para": {"align": "justify", "alignLast": "justify", "alignAuto": true, "hyphenate": true, "tabs": [{"position": 40, "align": "decimal", "leader": "."}],
                               "direction": "rightToLeft", "mojikumi": "lineEndHalf", "burasagari": "standard", "kinsoku": "soft", "leadingModel": "emBoxTop"},
                      "pathEffect": "skew", "pathAlign": "center", "pathSpacing": 2}
         },
         {
             "id": b + 2, "name": "Columns",
-            "kind": {"kind": "text", "textKind": {"kind": "area", "frame": tri}, "xf": [1, 0, 0, 1, 0, 0],
+            "kind": {"kind": "text", "textKind": {"kind": "area", "frame": tri}, "xf": {"a": 1, "b": 0, "c": 0, "d": 1, "e": 0, "f": 0},
                      "runs": [{"text": "Two columns", "style": {"fontFamily": "Source Sans 3", "fontSize": 10, "fill": {"kind": "none"}}}],
                      "area": {"rows": 1, "columns": 2, "gutter": 6, "inset": 2, "firstBaseline": "fixed", "firstBaselineMin": 4, "verticalAlign": "justify",
                               "fit": {"kind": "autoHeight"}}}
@@ -473,7 +473,7 @@ fn every_feature() -> (Document, Vec<String>) {
             "gridType": {"kind": "brickByRow", "offset": 0.5}, "flipRows": true}, "source": [small(b + 7, 420.0)]}},
         {"id": b + 8, "name": "Mirror repeat", "kind": {"kind": "repeat", "repeatKind": {"kind": "mirror", "angle": 90, "center": {"x": 500, "y": 600}},
             "source": [small(b + 9, 480.0)]}},
-        {"id": b + 10, "name": "Linked picture", "kind": {"kind": "image", "key": picture, "width": 2, "height": 2, "xf": [1, 0, 0, 1, 450, 640],
+        {"id": b + 10, "name": "Linked picture", "kind": {"kind": "image", "key": picture, "width": 2, "height": 2, "xf": {"a": 1, "b": 0, "c": 0, "d": 1, "e": 450, "f": 640},
             "link": {"path": "/pictures/picture.png", "relative": "picture.png", "modified": "2025-12-05T09:30:00Z", "size": 75, "hash": "00ff", "page": 1},
             "placement": {"preserve": "fit", "align": "topLeft", "clip": true}}},
         {
@@ -484,10 +484,10 @@ fn every_feature() -> (Document, Vec<String>) {
             "trace": {"preset": "Custom", "view": "outlines"},
             "kind": {"kind": "group", "children": [small(b + 12, 520.0)], "clip": false}
         },
-        {"id": b + 13, "name": "Pie", "appearance": {"items": [{"kind": "fill", "paint": {"kind": "pattern", "pattern": "Dots", "xf": [2, 0, 0, 2, 0, 0]}}]},
-         "kind": {"kind": "path", "path": tri, "live": {"kind": "ellipse", "width": 20, "height": 10, "pie": [0, 270], "xf": [1, 0, 0, 1, 0, 0]}}},
+        {"id": b + 13, "name": "Pie", "appearance": {"items": [{"kind": "fill", "paint": {"kind": "pattern", "pattern": "Dots", "xf": {"a": 2, "b": 0, "c": 0, "d": 2, "e": 0, "f": 0}}}]},
+         "kind": {"kind": "path", "path": tri, "live": {"kind": "ellipse", "width": 20, "height": 10, "pie": {"start": 0, "end": 270}, "xf": {"a": 1, "b": 0, "c": 0, "d": 1, "e": 0, "f": 0}}}},
         {"id": b + 14, "name": "Rounded guide", "kind": {"kind": "path", "path": tri, "guide": true,
-         "live": {"kind": "rectangle", "width": 20, "height": 10, "radii": [1, 2, 3, 4], "kinds": ["round", "chamfer", "invertedRound", "round"], "xf": [1, 0, 0, 1, 0, 0]}}},
+         "live": {"kind": "rectangle", "width": 20, "height": 10, "radii": {"topLeft": 1, "topRight": 2, "bottomRight": 3, "bottomLeft": 4}, "kinds": {"topLeft": "round", "topRight": "chamfer", "bottomRight": "invertedRound", "bottomLeft": "round"}, "xf": {"a": 1, "b": 0, "c": 0, "d": 1, "e": 0, "f": 0}}}},
         {"id": b + 15, "name": "Live corners", "kind": {"kind": "path", "path": tri, "live": {"kind": "path", "base": tri, "radii": [1, 1, 1], "kinds": ["round", "round", "chamfer"]}}},
         {"id": b + 16, "name": "Live line", "kind": {"kind": "path", "path": tri, "live": {"kind": "line", "a": {"x": 0, "y": 0}, "b": {"x": 10, "y": 10}}}}
     ]);
@@ -536,7 +536,7 @@ fn every_feature() -> (Document, Vec<String>) {
         &mut v,
         "slices",
         json!({"id": b + 22, "frame": {"x": 0, "y": 0, "width": 50, "height": 50},
-        "options": {"kind": "htmlText", "name": "Top", "url": "https://example.com", "target": "_blank", "message": "Hi", "alt": "Alt"}}),
+        "options": {"kind": "htmlText", "name": "Top", "url": "https://example.com", "target": "_blank", "message": "Hi", "altText": "Alt"}}),
     );
     push(&mut v, "guides", json!({"vertical": false, "pos": 50, "layer": layer}));
     v["textThreads"] = json!([areas.iter().take(2).collect::<Vec<_>>()]);
@@ -555,7 +555,7 @@ fn every_feature() -> (Document, Vec<String>) {
     v["metadata"] = json!({"author": "A. Person", "keywords": ["one", "two"], "rating": 3, "copyrightStatus": "copyrighted",
                            "created": "2026-01-02T03:04:05Z", "modified": "2026-02-03T04:05:06Z"});
     v["setup"]["flattenerPreset"] = json!("high");
-    v["unknown"]["symbolSizes"] = json!({"Dot": [12, 12]});
+    v["unknown"]["symbolSizes"] = json!({"Dot": {"width": 12, "height": 12}});
     v["unknown"]["currentSymbol"] = json!("Dot");
     v["unknown"]["foreign"] = json!({"a": [1, 2, 3]});
     v["futureFeature"] = json!({"a": 1});

@@ -27,7 +27,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Stroke Options",
             [],
             None,
-            "{arrowScale?: [start, end] (ratios, 1 = 100%), swapArrows?: bool, flipProfile?: \"along\"|\"across\", brush?: name|null, row?: stroke row index|null, ids?} Stroke panel extras (with nothing selected, all but brush set up the next object drawn)",
+            "{arrowScale?: {start, end} (ratios, 1 = 100%), swapArrows?: bool, flipProfile?: \"along\"|\"across\", brush?: name|null, row?: stroke row index|null, ids?} Stroke panel extras (with nothing selected, all but brush set up the next object drawn)",
             has_doc,
             stroke_advanced
         ),
@@ -337,10 +337,10 @@ fn stroke_advanced(s: &mut Session, p: &Value) -> Result<Value> {
     let scale = match p.get("arrowScale") {
         None => None,
         Some(v) => {
-            let a = v.as_array().filter(|a| a.len() == 2).ok_or_else(|| bad(C, "arrowScale must be [start, end]"))?;
+            let o = v.as_object().filter(|o| o.len() == 2).ok_or_else(|| bad(C, "arrowScale must be {start, end}"))?;
             // Ratios (1 = 100%), kept in percent.
-            let f = |i: usize| a.get(i).and_then(Value::as_f64).map(|x| kition_vector_doc::stored::percent::from_fraction(x).clamp(1.0, 1000.0));
-            Some((f(0).ok_or_else(|| bad(C, "bad arrowScale"))?, f(1).ok_or_else(|| bad(C, "bad arrowScale"))?))
+            let f = |k: &str| o.get(k).and_then(Value::as_f64).map(|x| kition_vector_doc::stored::percent::from_fraction(x).clamp(1.0, 1000.0));
+            Some((f("start").ok_or_else(|| bad(C, "bad arrowScale"))?, f("end").ok_or_else(|| bad(C, "bad arrowScale"))?))
         }
     };
     let flip = match str_param(p, "flipProfile") {

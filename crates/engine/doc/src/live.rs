@@ -157,7 +157,7 @@ pub enum EnvelopeKind {
         /// Each point's bezier handles (offsets, see [`H_RIGHT`] …), row-major like `points`.
         /// Empty: the smooth (Catmull-Rom) mesh through the points, as before handles existed;
         /// editing the mesh's points or handles on the canvas fills them in.
-        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        #[serde(default, skip_serializing_if = "Vec::is_empty", with = "crate::stored::mesh_handles_list")]
         handles: Vec<[Vec2; 4]>,
     },
     /// The content's bounding box maps onto the outline of this path.
@@ -253,7 +253,7 @@ pub struct MeshPoint {
     #[serde(default = "one", serialize_with = "kition_vector_color::short_f32::serialize")]
     pub opacity: f32,
     /// Tangent handles as offsets from `p` (see [`H_RIGHT`] …).
-    #[serde(default)]
+    #[serde(default, with = "crate::stored::mesh_handles")]
     pub handles: [Vec2; 4],
 }
 

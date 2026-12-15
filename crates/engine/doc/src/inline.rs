@@ -7,7 +7,7 @@ use kition_vector_geom::{Affine, Rect};
 
 use crate::{Document, NodeId, NodeKind, TextObject};
 
-/// The document key under which the app records each symbol's natural size (`{name: [w, h]}`).
+/// The document key under which the app records each symbol's natural size (`{name: {width, height}}`).
 pub const SYMBOL_SIZES: &str = "symbolSizes";
 /// Half the side of the square symbol art is normalised to.
 pub const SYMBOL_HALF: f64 = 10.0;
@@ -22,7 +22,8 @@ impl Document {
     /// art in a 20 × 20 square around the origin and their size as drawn in the document's
     /// `symbolSizes` (an instance is placed with that scale); other symbols are as they are.
     pub fn symbol_natural_xf(&self, name: &str) -> Affine {
-        let size = self.unknown.get(SYMBOL_SIZES).and_then(|m| m.get(name)).and_then(|v| Some((v.get(0)?.as_f64()?, v.get(1)?.as_f64()?)));
+        let size =
+            self.unknown.get(SYMBOL_SIZES).and_then(|m| m.get(name)).and_then(|v| Some((v.get("width")?.as_f64()?, v.get("height")?.as_f64()?)));
         match size {
             Some((w, h)) if w.is_finite() && h.is_finite() && w > 0.0 && h > 0.0 => {
                 Affine::scale_non_uniform(w / (2.0 * SYMBOL_HALF), h / (2.0 * SYMBOL_HALF))

@@ -51,19 +51,6 @@ pub mod percent_f32 {
     }
 }
 
-/// [`percent`] for a pair (`(start, end)`).
-pub mod percent_pair {
-    use super::*;
-
-    pub fn serialize<S: Serializer>(p: &(f64, f64), s: S) -> Result<S::Ok, S::Error> {
-        (percent::to_fraction(p.0), percent::to_fraction(p.1)).serialize(s)
-    }
-
-    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<(f64, f64), D::Error> {
-        <(f64, f64)>::deserialize(d).map(|(a, b)| (percent::from_fraction(a), percent::from_fraction(b)))
-    }
-}
-
 /// [`percent`] for an `Option<f64>`.
 pub mod percent_option {
     use super::*;
@@ -439,8 +426,8 @@ pub mod clockwise_f32 {
 }
 
 /// A pie's `(start, end)`, kept counter-clockwise (the pie runs counter-clockwise from start to
-/// end), stored clockwise: `[start, end]` with the pie running clockwise from start to end, which
-/// is the kept pie's `[-end, -start]`. A whole ellipse (`(0, 360)`) is left out.
+/// end), stored clockwise: `{start, end}` with the pie running clockwise from start to end, which
+/// is the kept pie's `{start: -end, end: -start}`. A whole ellipse (`(0, 360)`) is left out.
 pub mod pie {
     use super::*;
 
@@ -454,11 +441,295 @@ pub mod pie {
     }
 
     pub fn serialize<S: Serializer>(p: &(f64, f64), s: S) -> Result<S::Ok, S::Error> {
-        (0.0 - p.1, 0.0 - p.0).serialize(s)
+        StartEnd { start: 0.0 - p.1, end: 0.0 - p.0 }.serialize(s)
     }
 
     pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<(f64, f64), D::Error> {
-        <(f64, f64)>::deserialize(d).map(|(start, end)| (0.0 - end, 0.0 - start))
+        StartEnd::deserialize(d).map(|p| (0.0 - p.end, 0.0 - p.start))
+    }
+}
+
+/// The two ends of something that runs from a start to an end.
+#[derive(Serialize, Deserialize)]
+struct StartEnd {
+    start: f64,
+    end: f64,
+}
+
+/// The two values a setting varies between.
+#[derive(Serialize, Deserialize)]
+struct MinMax {
+    min: f64,
+    max: f64,
+}
+
+/// A percentage pair `(start, end)` (an arrowhead scale at each end of a stroke) stored as the
+/// fractions `{start, end}`.
+pub mod start_end_percent {
+    use super::*;
+
+    pub fn serialize<S: Serializer>(p: &(f64, f64), s: S) -> Result<S::Ok, S::Error> {
+        StartEnd { start: percent::to_fraction(p.0), end: percent::to_fraction(p.1) }.serialize(s)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<(f64, f64), D::Error> {
+        StartEnd::deserialize(d).map(|p| (percent::from_fraction(p.start), percent::from_fraction(p.end)))
+    }
+}
+
+/// A pair `(first, second)` a setting varies between, stored as `{min, max}`.
+pub mod min_max {
+    use super::*;
+
+    pub fn serialize<S: Serializer>(p: &(f64, f64), s: S) -> Result<S::Ok, S::Error> {
+        MinMax { min: p.0, max: p.1 }.serialize(s)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<(f64, f64), D::Error> {
+        MinMax::deserialize(d).map(|p| (p.min, p.max))
+    }
+}
+
+/// [`min_max`] of a percentage pair, stored as fractions.
+pub mod min_max_percent {
+    use super::*;
+
+    pub fn serialize<S: Serializer>(p: &(f64, f64), s: S) -> Result<S::Ok, S::Error> {
+        MinMax { min: percent::to_fraction(p.0), max: percent::to_fraction(p.1) }.serialize(s)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<(f64, f64), D::Error> {
+        MinMax::deserialize(d).map(|p| (percent::from_fraction(p.min), percent::from_fraction(p.max)))
+    }
+}
+
+/// Four values by corner, kept in the order top-left, top-right, bottom-right, bottom-left,
+/// stored as `{topLeft, topRight, bottomRight, bottomLeft}`.
+pub mod corners {
+    use super::*;
+
+    #[derive(Serialize, Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Corners<T> {
+        top_left: T,
+        top_right: T,
+        bottom_right: T,
+        bottom_left: T,
+    }
+
+    pub fn serialize<S: Serializer, T: Serialize + Copy>(v: &[T; 4], s: S) -> Result<S::Ok, S::Error> {
+        let [top_left, top_right, bottom_right, bottom_left] = *v;
+        Corners { top_left, top_right, bottom_right, bottom_left }.serialize(s)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result<[T; 4], D::Error> {
+        let c = Corners::<T>::deserialize(d)?;
+        Ok([c.top_left, c.top_right, c.bottom_right, c.bottom_left])
+    }
+}
+
+/// Four lengths by side, kept in the order top, bottom, left, right, stored as
+/// `{top, bottom, left, right}`.
+pub mod sides {
+    use super::*;
+
+    #[derive(Serialize, Deserialize)]
+    struct Sides {
+        top: f64,
+        bottom: f64,
+        left: f64,
+        right: f64,
+    }
+
+    /// `v` as its object.
+    pub fn to_value(v: &[f64; 4]) -> serde_json::Value {
+        let [top, bottom, left, right] = *v;
+        serde_json::json!({ "top": top, "bottom": bottom, "left": left, "right": right })
+    }
+
+    pub fn serialize<S: Serializer>(v: &[f64; 4], s: S) -> Result<S::Ok, S::Error> {
+        let [top, bottom, left, right] = *v;
+        Sides { top, bottom, left, right }.serialize(s)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<[f64; 4], D::Error> {
+        let v = Sides::deserialize(d)?;
+        Ok([v.top, v.bottom, v.left, v.right])
+    }
+}
+
+/// An opening and a closing quote, kept as `[open, close]`, stored as `{open, close}` (each a
+/// one-character string).
+pub mod quote_pair {
+    use super::*;
+
+    #[derive(Serialize, Deserialize)]
+    struct Pair {
+        open: char,
+        close: char,
+    }
+
+    /// `q` as its object.
+    pub fn to_value(q: [char; 2]) -> serde_json::Value {
+        serde_json::json!({ "open": q[0].to_string(), "close": q[1].to_string() })
+    }
+
+    pub fn serialize<S: Serializer>(q: &[char; 2], s: S) -> Result<S::Ok, S::Error> {
+        Pair { open: q[0], close: q[1] }.serialize(s)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<[char; 2], D::Error> {
+        Pair::deserialize(d).map(|p| [p.open, p.close])
+    }
+}
+
+/// The transparency grid's two colours, kept as `[paper, checker]`, stored as `{paper, checker}`:
+/// the grid's squares alternate the two, and the paper colour is also the simulated paper's.
+pub mod grid_pair {
+    use kition_vector_color::Color;
+
+    use super::*;
+
+    #[derive(Serialize, Deserialize)]
+    struct Pair {
+        paper: Color,
+        checker: Color,
+    }
+
+    pub fn serialize<S: Serializer>(c: &[Color; 2], s: S) -> Result<S::Ok, S::Error> {
+        Pair { paper: c[0], checker: c[1] }.serialize(s)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<[Color; 2], D::Error> {
+        Pair::deserialize(d).map(|p| [p.paper, p.checker])
+    }
+}
+
+/// A projective map kept as nine row-major numbers, stored as `{m11, m12, m13, m21, m22, m23,
+/// m31, m32, m33}` (`m<row><column>`): it maps (x, y) to ((m11·x + m12·y + m13) / w,
+/// (m21·x + m22·y + m23) / w) with w = m31·x + m32·y + m33.
+pub mod projection_option {
+    use super::*;
+
+    #[derive(Serialize, Deserialize)]
+    struct Matrix {
+        m11: f64,
+        m12: f64,
+        m13: f64,
+        m21: f64,
+        m22: f64,
+        m23: f64,
+        m31: f64,
+        m32: f64,
+        m33: f64,
+    }
+
+    #[allow(clippy::ref_option)]
+    pub fn serialize<S: Serializer>(m: &Option<[f64; 9]>, s: S) -> Result<S::Ok, S::Error> {
+        match m {
+            Some([m11, m12, m13, m21, m22, m23, m31, m32, m33]) => {
+                Some(Matrix { m11: *m11, m12: *m12, m13: *m13, m21: *m21, m22: *m22, m23: *m23, m31: *m31, m32: *m32, m33: *m33 }).serialize(s)
+            }
+            None => s.serialize_none(),
+        }
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Option<[f64; 9]>, D::Error> {
+        Ok(Option::<Matrix>::deserialize(d)?.map(|m| [m.m11, m.m12, m.m13, m.m21, m.m22, m.m23, m.m31, m.m32, m.m33]))
+    }
+}
+
+/// A gradient mesh point's four handles, kept by slot ([`crate::live::H_RIGHT`] …), stored as
+/// `{right, left, down, up}`: the handles towards the next column, the previous column, the next
+/// row and the previous row.
+pub mod mesh_handles {
+    use kition_vector_geom::Vec2;
+
+    use super::*;
+
+    #[derive(Serialize, Deserialize)]
+    pub(crate) struct Handles {
+        right: Vec2,
+        left: Vec2,
+        down: Vec2,
+        up: Vec2,
+    }
+
+    impl From<&[Vec2; 4]> for Handles {
+        fn from(h: &[Vec2; 4]) -> Self {
+            let [right, left, down, up] = *h;
+            Self { right, left, down, up }
+        }
+    }
+
+    impl From<Handles> for [Vec2; 4] {
+        fn from(h: Handles) -> Self {
+            [h.right, h.left, h.down, h.up]
+        }
+    }
+
+    pub fn serialize<S: Serializer>(h: &[Vec2; 4], s: S) -> Result<S::Ok, S::Error> {
+        Handles::from(h).serialize(s)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<[Vec2; 4], D::Error> {
+        Handles::deserialize(d).map(Into::into)
+    }
+}
+
+/// [`mesh_handles`] for each point of an envelope mesh.
+pub mod mesh_handles_list {
+    use kition_vector_geom::Vec2;
+
+    use super::mesh_handles::Handles;
+    use super::*;
+
+    pub fn serialize<S: Serializer>(h: &[[Vec2; 4]], s: S) -> Result<S::Ok, S::Error> {
+        s.collect_seq(h.iter().map(Handles::from))
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<[Vec2; 4]>, D::Error> {
+        Ok(Vec::<Handles>::deserialize(d)?.into_iter().map(Into::into).collect())
+    }
+}
+
+/// A graph's blank cells, kept as `[category, series]`, stored as `{category, series}`.
+pub mod graph_cells {
+    use super::*;
+
+    #[derive(Serialize, Deserialize)]
+    struct Cell {
+        category: usize,
+        series: usize,
+    }
+
+    pub fn serialize<S: Serializer>(cells: &[[usize; 2]], s: S) -> Result<S::Ok, S::Error> {
+        s.collect_seq(cells.iter().map(|&[category, series]| Cell { category, series }))
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<[usize; 2]>, D::Error> {
+        Ok(Vec::<Cell>::deserialize(d)?.into_iter().map(|c| [c.category, c.series]).collect())
+    }
+}
+
+/// A perspective grid's scale, kept as `[artboard, real world]` lengths, stored as
+/// `{artboard, realWorld}`: `realWorld` real-world lengths are drawn as `artboard`.
+pub mod grid_scale {
+    use super::*;
+
+    #[derive(Serialize, Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Scale {
+        artboard: f64,
+        real_world: f64,
+    }
+
+    pub fn serialize<S: Serializer>(v: &[f64; 2], s: S) -> Result<S::Ok, S::Error> {
+        Scale { artboard: v[0], real_world: v[1] }.serialize(s)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<[f64; 2], D::Error> {
+        Scale::deserialize(d).map(|v| [v.artboard, v.real_world])
     }
 }
 

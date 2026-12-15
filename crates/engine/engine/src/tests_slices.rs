@@ -177,7 +177,7 @@ fn slice_options_set_read_and_undo_in_one_step() {
     );
     assert_eq!(
         o,
-        json!({"kind": "noImage", "name": "cell", "url": "", "target": "", "message": "", "alt": "", "text": " <b>Hi</b>", "background": {"kind": "color", "color": {"rgb": "#FF0000"}}, "align": "center", "verticalAlign": "bottom", "htmlText": false})
+        json!({"kind": "noImage", "name": "cell", "url": "", "target": "", "message": "", "altText": "", "text": " <b>Hi</b>", "background": {"kind": "color", "color": {"rgb": "#FF0000"}}, "align": "center", "verticalAlign": "bottom", "htmlText": false})
     );
     assert_eq!(s.doc().unwrap().history.undo.len(), undo + 1);
     assert_eq!(slices(&mut s)[0]["name"], "cell");
@@ -238,7 +238,7 @@ fn slices_survive_a_native_round_trip() {
     run(&mut s, "object.slice.options", json!({"kind": "noImage", "text": "x"}));
     let a = rect(&mut s, 10.0, 10.0, 10.0, 10.0);
     run(&mut s, "object.slice.make", json!({}));
-    run(&mut s, "object.slice.options", json!({"alt": "logo"}));
+    run(&mut s, "object.slice.options", json!({"altText": "logo"}));
     run(&mut s, "object.slice.clipToArtboard", json!({"on": false}));
     let doc = s.doc().unwrap().doc.clone();
     kition_vector_testkit::invariants::check_native_roundtrip_exact(&doc).unwrap();

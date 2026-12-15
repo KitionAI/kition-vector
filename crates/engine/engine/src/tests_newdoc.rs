@@ -58,7 +58,7 @@ fn every_setting_reaches_the_document() {
     let r = s
         .execute(
             "file.new",
-            &json!({"name": "Poster", "width": "210 mm", "height": "297mm", "units": "millimeters", "bleed": [9, 9, 4.5, 4.5],
+            &json!({"name": "Poster", "width": "210 mm", "height": "297mm", "units": "millimeters", "bleed": {"top": 9, "bottom": 9, "left": 4.5, "right": 4.5},
                 "backgroundContents": "white", "colorMode": "cmyk", "rasterEffectsPpi": 150}),
         )
         .unwrap();

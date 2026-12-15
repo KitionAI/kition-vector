@@ -339,10 +339,12 @@ mod tests {
 
     #[test]
     fn a_link_reads_and_writes_as_an_object() {
-        let new: ImageObject =
-            serde_json::from_str(r#"{"key":"k","width":2,"height":1,"xf":[1,0,0,1,0,0],"link":{"path":"/a/b.png","size":9,"page":2}}"#).unwrap();
+        let new: ImageObject = serde_json::from_str(
+            r#"{"key":"k","width":2,"height":1,"xf":{"a":1,"b":0,"c":0,"d":1,"e":0,"f":0},"link":{"path":"/a/b.png","size":9,"page":2}}"#,
+        )
+        .unwrap();
         assert_eq!(new.link, Some(LinkInfo { size: Some(9), page: Some(2), ..LinkInfo::new("/a/b.png") }));
-        let none: ImageObject = serde_json::from_str(r#"{"key":"k","width":2,"height":1,"xf":[1,0,0,1,0,0]}"#).unwrap();
+        let none: ImageObject = serde_json::from_str(r#"{"key":"k","width":2,"height":1,"xf":{"a":1,"b":0,"c":0,"d":1,"e":0,"f":0}}"#).unwrap();
         assert_eq!(none.link, None);
         // Written as an object, with only what is known.
         let v = serde_json::to_value(&new).unwrap();

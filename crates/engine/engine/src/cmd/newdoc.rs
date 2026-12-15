@@ -116,7 +116,8 @@ pub struct DocSettings {
     pub spacing: f64,
     /// Change to Right-to-Left Layout: the first artboard at the right.
     pub right_to_left: bool,
-    /// Top, bottom, left, right, pixels.
+    /// Top, bottom, left, right, pixels (as `{top, bottom, left, right}`).
+    #[serde(with = "kition_vector_doc::stored::sides")]
     pub bleed: [f64; 4],
     pub background: Background,
     pub color_mode: ColorMode,
@@ -189,7 +190,7 @@ impl DocSettings {
             "orientation": self.orientation(),
             "artboards": self.artboards,
             "artboardLayout": {"layout": self.layout.id(), "columns": self.grid_columns(), "spacing": self.spacing, "rightToLeft": self.right_to_left},
-            "bleed": self.bleed,
+            "bleed": kition_vector_doc::stored::sides::to_value(&self.bleed),
             "backgroundContents": self.background.id(),
             "colorMode": color_mode_id(self.color_mode),
             "rasterEffectsPpi": self.raster_effects_ppi,

@@ -109,7 +109,7 @@ fn grid_definition_fields_survive_a_native_round_trip() {
     run(
         &mut s,
         "perspective.grid.define",
-        json!({"units": "centimeters", "scale": [1, 4], "angle": 40, "groundColor": {"rgb": "#123456"}, "opacity": 0.2}),
+        json!({"units": "centimeters", "scale": {"artboard": 1, "realWorld": 4}, "angle": 40, "groundColor": {"rgb": "#123456"}, "opacity": 0.2}),
     );
     let doc = s.doc().unwrap().doc.clone();
     kition_vector_testkit::invariants::check_native_roundtrip_exact(&doc).unwrap();

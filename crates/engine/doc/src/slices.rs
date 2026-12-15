@@ -117,8 +117,8 @@ pub struct SliceOptions {
     /// Image: the browser's status message over the slice.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub message: String,
-    /// Image: the alternative text.
-    #[serde(skip_serializing_if = "String::is_empty")]
+    /// Image: the alternative text (stored as `altText`).
+    #[serde(rename = "altText", skip_serializing_if = "String::is_empty")]
     pub alt: String,
     /// No Image: the text the cell shows (HTML allowed).
     #[serde(skip_serializing_if = "String::is_empty")]

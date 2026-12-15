@@ -49,11 +49,11 @@ fn query_reports_the_defaults_and_accepts_them_back() {
     let mut s = session();
     let q = s.execute("file.setup", &json!({})).unwrap();
     assert_eq!(q["units"], "pixels");
-    assert_eq!(q["bleed"], json!([0.0, 0.0, 0.0, 0.0]));
+    assert_eq!(q["bleed"], json!({"top": 0.0, "bottom": 0.0, "left": 0.0, "right": 0.0}));
     assert_eq!(q["gridColors"], "light");
     assert_eq!(q["flattenerPreset"], "medium");
     assert_eq!(q["backgroundContents"], "transparent");
-    assert_eq!(q["quotes"], json!({"double": "“”", "single": "‘’"}));
+    assert_eq!(q["quotes"], json!({"double": {"open": "“", "close": "”"}, "single": {"open": "‘", "close": "’"}}));
     assert_eq!(q["typographersQuotes"], true);
     assert_eq!(q["superscript"], json!({"size": 0.583, "position": 0.333}));
     // Feeding the report back changes nothing (and records no undo step).
@@ -101,12 +101,12 @@ fn bad_values_are_rejected_and_change_nothing() {
         json!({"bleed": {"middle": 2}}),
         json!({"bleed": -1}),
         json!({"gridSize": "huge"}),
-        json!({"gridColors": [{"rgb": "#ffffff"}]}),
+        json!({"gridColors": {"paper": {"rgb": "#ffffff"}}}),
         json!({"gridColors": "Plaid"}),
         json!({"gridColors": "Blue"}),
         json!({"language": "Klingon"}),
-        json!({"quotes": {"double": "“"}}),
-        json!({"quotes": {"triple": "“”"}}),
+        json!({"quotes": {"double": {"open": "“”"}}}),
+        json!({"quotes": {"triple": {"open": "“", "close": "”"}}}),
         json!({"superscript": {"size": 0}}),
         json!({"exportText": "pdf"}),
         json!({"flattenerPreset": "Ultra"}),
@@ -137,7 +137,7 @@ fn language_picks_its_quotes_unless_quotes_are_given() {
     s.execute("file.setup", &json!({"language": "de-DE"})).unwrap();
     assert_eq!(setup(&s).language, "de-DE");
     assert_eq!(setup(&s).quotes.double, ['„', '“']);
-    s.execute("file.setup", &json!({"language": "fr-FR", "quotes": {"double": ["“", "”"]}})).unwrap();
+    s.execute("file.setup", &json!({"language": "fr-FR", "quotes": {"double": {"open": "“", "close": "”"}}})).unwrap();
     assert_eq!((setup(&s).quotes.double, setup(&s).quotes.single), (['“', '”'], ['‹', '›']));
 }
 
@@ -209,14 +209,14 @@ fn setup_survives_save_and_load() {
     let mut s = session();
     s.execute(
         "file.setup",
-        &json!({"bleed": [9, 9, 18, 18], "gridColors": [{"rgb": "#ff0000"}, {"rgb": "#00ff00"}], "language": "ja-JP", "exportText": "appearance"}),
+        &json!({"bleed": {"top": 9, "bottom": 9, "left": 18, "right": 18}, "gridColors": {"paper": {"rgb": "#ff0000"}, "checker": {"rgb": "#00ff00"}}, "language": "ja-JP", "exportText": "appearance"}),
     )
     .unwrap();
     let d = &s.doc().unwrap().doc;
     let back = kdm_model::file::load(&kdm_model::file::save(d)).unwrap();
     assert_eq!(back.setup, d.setup);
     assert_eq!(back.setup.grid_colors, GridColors::Custom([Color::rgb8(255, 0, 0), Color::rgb8(0, 255, 0)]));
-    assert_eq!(s.execute("file.setup", &json!({})).unwrap()["gridColors"], json!([{"rgb": "#FF0000"}, {"rgb": "#00FF00"}]));
+    assert_eq!(s.execute("file.setup", &json!({})).unwrap()["gridColors"], json!({"paper": {"rgb": "#FF0000"}, "checker": {"rgb": "#00FF00"}}));
 }
 
 #[test]
