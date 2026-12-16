@@ -289,9 +289,15 @@ async function selectionTool() {
 }
 async function selectObject(id) {
   await selectionTool()
-  const at = await centre(id)
-  await page.mouse.click(at.x, at.y)
-  await until(async () => same(await selection(), [id]), 20)
+  // The canvas may still be settling after the panel was shown or hidden: the object is found
+  // again until a press selects it.
+  let at = null
+  for (let i = 0; i < 3; i += 1) {
+    at = await centre(id)
+    await page.mouse.click(at.x, at.y)
+    if (await until(async () => same(await selection(), [id]), 20)) break
+    await page.waitForTimeout(300)
+  }
   return at
 }
 async function openDrawing(role) {

@@ -108,7 +108,22 @@ const RENAMED_SINCE: &[(&str, &str)] = &[
 /// Commands added after the sample was drawn (2026-12-01, KitCommon 1.0; `object.setFrame`
 /// 2026-12-07): left out of the draw,
 /// which ran over the commands there were then.
-const ADDED_SINCE: &[&str] = &["file.render", "effect.applyLast", "object.setFrame"];
+const ADDED_SINCE: &[&str] = &[
+    "file.render",
+    "effect.applyLast",
+    "object.setFrame",
+    // kition-sdk's shared comment commands and the editor's comment navigation (comments-by-hand-1216).
+    "comment.list",
+    "comment.add",
+    "comment.reply",
+    "comment.edit",
+    "comment.resolve",
+    "comment.move",
+    "comment.delete",
+    "comment.goto",
+    "comment.next",
+    "comment.previous",
+];
 
 /// The families most likely to be wrong, read whole: Pathfinder and Shape Builder, clipping and
 /// compound paths, type on a path and threads, symbols, blends, envelopes, meshes, Region Paint, the

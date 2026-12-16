@@ -47,7 +47,7 @@ fn navigation_commands() -> Vec<KitCommand> {
             }),
             output_schema: Some(json!({ "type": "object", "additionalProperties": false, "properties": {
                 "id": { "type": "string", "description": "The thread's id" },
-                "anchor": { "type": "object", "description": "The thread's anchor" },
+                "anchor": { "type": "json", "description": "The thread's anchor" },
             } })),
             enabled: true,
             mutates: false,

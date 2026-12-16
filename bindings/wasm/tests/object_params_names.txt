@@ -15,6 +15,15 @@ charStyle.new	name	a new name the command assigns, not a lookup
 colorTheme.addToSwatches	name	a colorTheme name: colorThemes are no object-model type of the drawing (session, preferences, libraries or fonts)
 colorTheme.delete	name	a colorTheme name: colorThemes are no object-model type of the drawing (session, preferences, libraries or fonts)
 colorTheme.save	name	a new name the command assigns, not a lookup
+comment.add	anchor.label	a short name of the thread's place, shown with it: free text, not a lookup
+comment.add	author	the principal a comment is written as (kition-sdk's shared comment commands): no object of the drawing
+comment.add	created	when the comment was written, an ISO 8601 time: not a lookup
+comment.add	name	the author's display name: free text, not a lookup
+comment.edit	author	the principal a comment is written as (kition-sdk's shared comment commands): no object of the drawing
+comment.move	anchor.label	a short name of the thread's place, shown with it: free text, not a lookup
+comment.reply	author	the principal a comment is written as (kition-sdk's shared comment commands): no object of the drawing
+comment.reply	created	when the comment was written, an ISO 8601 time: not a lookup
+comment.reply	name	the author's display name: free text, not a lookup
 dataset.capture	name	a new name the command assigns, not a lookup
 dataset.delete	names	a dataset name: datasets are no object-model type of the drawing (session, preferences, libraries or fonts)
 dataset.new	name	a new name the command assigns, not a lookup

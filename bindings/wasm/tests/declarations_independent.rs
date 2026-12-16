@@ -553,7 +553,7 @@ fn every_write_rests_on_what_its_handler_reads() {
     if let Ok(path) = std::env::var("DECLARATIONS_REPORT") {
         std::fs::write(path, report.join("\n")).unwrap();
     }
-    assert_eq!(writes.len(), 507, "the write commands read");
+    assert_eq!(writes.len(), 513, "the write commands read");
     assert!(wrong.is_empty(), "{} rows differ from their readings:\n{}", wrong.len(), wrong.join("\n"));
 }
 
@@ -5121,4 +5121,17 @@ const ROWS: &[Row] = &[
     ),
     // asset.settings.set: the document's export settings overlaid by the params and stored whole (not an undo step).
     r("asset.settings.set", r#"{"formats":[{"format":"png","scale":"2x"}]}"#, &[], "", &[("drawing", "settings.exportSettings", false)]),
+    // The comment writes (comments-by-hand-1216): kition-sdk's shared comment commands, on the
+    // drawing's replica beside the drawing. They write only comment threads and comments, which are
+    // no role of the fixture, and read no editor state.
+    // Pinned after review: an anchor on objects (`shape:…` ids) is checked against the drawing as
+    // the command runs, and no agent is offered the comment commands, so the guard holds nothing
+    // of the drawing for them; kition-sdk's own premise of a shared comment write holds the thread
+    // or comment it names.
+    p("comment.add", r#"{"anchor":{"page":"artboard:1","point":{"x":10,"y":10}},"body":"A note."}"#, &[], "", &[]),
+    p("comment.reply", r#"{"id":"thread:t","body":"A reply."}"#, &[], "", &[]),
+    p("comment.edit", r#"{"id":"comment:c","body":"Edited."}"#, &[], "", &[]),
+    p("comment.resolve", r#"{"id":"thread:t"}"#, &[], "", &[]),
+    p("comment.move", r#"{"id":"thread:t","anchor":{"page":"artboard:1","point":{"x":20,"y":20}}}"#, &[], "", &[]),
+    p("comment.delete", r#"{"id":"thread:t"}"#, &[], "", &[]),
 ];
