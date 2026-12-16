@@ -192,11 +192,11 @@ async function calibrate() {
   const top = box.y + found.y0 / found.scale - board.y * zoom
   return { zoom, toScreen: (x, y) => ({ x: left + x * zoom, y: top + y * zoom }), toDrawing: (x, y) => ({ x: (x - left) / zoom, y: (y - top) / zoom }) }
 }
-let view = null
-/** An object's box on the page, in page pixels. */
+/** An object's box on the page, in page pixels (the view found again: a panel shown or hidden moves it). */
 async function screenBox(id) {
   const frame = (await nodeOf(id))?.frame
-  if (!frame || !view) return null
+  const view = await calibrate()
+  if (!frame) return null
   const a = view.toScreen(frame.x, frame.y)
   const b = view.toScreen(frame.x + frame.width, frame.y + frame.height)
   return { x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y }
@@ -271,15 +271,24 @@ async function closeMenu() {
 }
 /** A press on the empty artboard below the type: nothing selected. */
 async function pressEmpty() {
-  const spot = view.toScreen(600, 540)
+  const spot = (await calibrate()).toScreen(600, 540)
   await page.mouse.click(spot.x, spot.y)
   await until(async () => (await selection()).length === 0, 20)
 }
-async function selectObject(id) {
+/** Picks the Selection tool, as a person does after typing (Escape, then the tool's button). */
+async function selectionTool() {
   if ((await typing())?.editing !== null) {
     await page.keyboard.press('Escape')
     await until(async () => (await typing())?.editing === null, 20)
   }
+  const button = kit.getByTestId('vector-tool-selection')
+  if ((await button.getAttribute('aria-pressed').catch(() => null)) !== 'true') {
+    await button.click()
+    await until(async () => (await button.getAttribute('aria-pressed').catch(() => null)) === 'true', 20)
+  }
+}
+async function selectObject(id) {
+  await selectionTool()
   const at = await centre(id)
   await page.mouse.click(at.x, at.y)
   await until(async () => same(await selection(), [id]), 20)
@@ -299,7 +308,6 @@ async function openDrawing(role) {
   await kit.locator('.kui-app[data-ready="true"]').waitFor({ timeout: 60000 })
   await surface.waitFor()
   await page.waitForTimeout(1200)
-  view = await calibrate()
 }
 let posted = null
 let words = null
@@ -335,6 +343,10 @@ try {
     await page.mouse.down()
     await page.mouse.move(to, y, { steps: 10 })
     await page.mouse.up()
+    await until(async () => {
+      const t = await typing()
+      return t.editing === text && SENTENCE.slice(t.start, t.end) === WORDS
+    }, 30)
     const now = await typing()
     words = now.editing === text ? SENTENCE.slice(now.start, now.end) : null
     check(words && words.trim().length > 3, `no words are selected after the drag (${JSON.stringify(now)})`)
@@ -434,13 +446,13 @@ try {
     await workspace()
     await page.keyboard.press(`${mod}+0`)
     await page.waitForTimeout(500)
-    view = await calibrate()
+    const before = (await nodeOf(text)).frame
     const from = await selectObject(text)
     await page.mouse.move(from.x, from.y)
     await page.mouse.down()
     for (let i = 1; i <= 10; i += 1) await page.mouse.move(from.x + 8 * i, from.y - 6 * i)
     await page.mouse.up()
-    check(await until(async () => (await nodeOf(text)).frame.y < 390, 30), 'the type was not dragged')
+    check(await until(async () => (await nodeOf(text)).frame.y < before.y - 20, 30), 'the type was not dragged')
     check(await until(async () => pinOnCorner(posted.id, text), 30), 'the pin does not follow the type when it is dragged')
     await snap('moved')
     // Words typed at the start of the type: the thread stays on it, and the pin at its corner.
@@ -565,15 +577,18 @@ try {
     // The menu on the empty artboard: a thread at the point pressed.
     await showPanel(false)
     await pressEmpty()
-    const blank = view.toScreen(650, 520)
+    const blank = (await calibrate()).toScreen(650, 520)
     row = await contextRow(blank.x, blank.y)
     if (row) await row.click()
     let blankNote = row ? null : 'the menu on the empty artboard has no New Comment'
     if (row) {
       if (!(await opened())) blankNote = 'the menu on the empty artboard does not start a comment'
       else {
+        // The field shows in the panel and the canvas narrows: the point pressed, where it is now.
+        await page.waitForTimeout(400)
+        const now = (await calibrate()).toScreen(650, 520)
         const mark = await boxOf(pending)
-        if (!mark || !near(mark.x + mark.width / 2, blank.x, 14) || !near(mark.y + mark.height / 2, blank.y, 14)) blankNote = `the point pressed is not marked: ${JSON.stringify({ mark, blank })}`
+        if (!mark || !near(mark.x + mark.width / 2, now.x, 6) || !near(mark.y + mark.height / 2, now.y, 6)) blankNote = `the point pressed is not marked: ${JSON.stringify({ mark, now })}`
       }
     }
     entries.push(['the menu on the empty artboard', blankNote])
@@ -621,7 +636,9 @@ try {
     await workspace()
     await page.keyboard.press(NEW_COMMENT_KEY)
     check(await until(async () => visible(placeMode), 20), 'New Comment does not ask for a place again')
-    const spot = view.toScreen(640, 500)
+    // The panel shows the new comment's field and the canvas narrows: the place is found where it is now.
+    await page.waitForTimeout(400)
+    const spot = (await calibrate()).toScreen(640, 500)
     await page.mouse.click(spot.x, spot.y)
     check(await until(async () => visible(composer), 20), 'pressing a place does not open the comment field')
     check(await until(async () => visible(pending), 20), 'the place pressed is not marked while the comment is written')
@@ -692,10 +709,17 @@ try {
     const first = (await threads()).find((t) => !t.orphaned && !t.resolved && t.anchor.ids?.length)
     check(first, 'no thread to open', 'missing')
     check(await until(async () => visible(marker(first.id)), 30), 'a viewer sees no pins')
+    const zoom = (await calibrate()).zoom
     await marker(first.id).click()
     check(await until(async () => (await visible(popover(first.id))) || (await visible(panel)), 20), 'pressing a pin shows no thread')
     await snap('thread', true)
     check(await visible(popover(first.id)), 'the pin opens the panel, not the thread beside it')
+    // The object, from its pin at its top-right corner (the view may have moved to make room).
+    const frame = (await nodeOf(Number(first.anchor.ids[0].replace('shape:', ''))))?.frame
+    const pin = await pinAt(first.id)
+    const about = frame && pin ? { x: pin.x - frame.width * zoom, y: pin.y, width: frame.width * zoom, height: frame.height * zoom } : null
+    const shown = await boxOf(popover(first.id))
+    check(!overlaps(shown, about), `the thread covers the object it is about: ${JSON.stringify({ thread: shown, object: about })}`)
     await page.keyboard.press('Escape')
     await showPanel(true)
     check(!(await visible(kit.getByTestId('vector-comments-panel-new'))) && !(await visible(kit.getByTestId('vector-comments-panel-empty-new'))), 'a viewer has New in the panel')

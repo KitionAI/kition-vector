@@ -58,6 +58,37 @@ platform rules are kition-sdk's (`docs/platform/kits/engine.md`,
 `kition-vector-kit` keeps passing `kition_kit::testing::check_contract`, and `kit.json` passes
 kition-sdk's `tools/check-manifest.mjs`.
 
+### Comments
+
+A drawing's comment threads are kition-sdk's shared `CommentThread` and `Comment` objects in its
+replica, beside the drawing (`crates/kdm/kdm-model/src/comments.rs`): nothing in the drawing points
+at a thread. The commands are kition-sdk's shared `comment.*` (`kition_kit::comments`) with the
+drawing's anchor, `kdm.CommentAnchor` in two forms: on objects, `{ ids: ["shape:…"], point?, quote?,
+label? }` (the pin at the first object's frame's top-right corner, or at `point` from its top-left
+corner; `quote` the words selected in type when the thread was made: a thread is on the object,
+never on a range of its characters), or at a point of an artboard, `{ page: "artboard:…", point,
+label? }` (from the artboard's top-left corner). The anchor names objects and artboards by their
+tool ids, which a save and an open keep. A comment write is one transaction of its caller that is no
+undo step (`VectorSession::write_comments`), so Undo never takes a comment back; `comment.list`
+marks a thread whose objects (or artboard) are all gone `orphaned`, and it keeps its anchor, so Undo
+of the deletion gives it its place again. The editor's `comment.goto`, `comment.next` and
+`comment.previous` answer a thread and its anchor. A person who may only comment runs the writes on
+a read-only drawing (the engine manifest's `commentCommands`, kit.json `collaboration.comments`). An
+agent is not offered the comment commands yet (`agent.editorOnly`).
+
+In the editor (`web/src/canvas/CommentPins.tsx`, `web/src/canvas/comments.ts`; by hand:
+`web/tests/comments-by-hand.mjs`) New Comment comes from the frame's comments panel, the canvas
+menu (on objects, on type being edited and on the empty canvas) and Cmd/Ctrl+Alt+Shift+M
+(Cmd/Ctrl+Alt+M is Object › Envelope Distort › Make with Mesh…). It goes at the point the menu was
+opened at on the empty canvas; on the type being edited, quoting its selected words; on the
+selected objects; else the editor asks for a place (a crosshair and a hint; a press puts it there,
+Escape cancels). While it is written its place stays marked (the objects outlined with a dashed
+line, or a dashed dot). Each open thread has a pin; a press shows its thread beside the pin, on its
+right (a pin too near the canvas's right edge moves the view first, so the thread does not cover
+the object); a thread selected in the panel moves the view to its place, keeping the zoom, and
+selects its objects. A resolved thread has no pin unless it is selected in the panel; a thread
+whose objects are gone has none, and the panel marks it.
+
 ## Rendering
 
 The canvas is rasterized on the CPU by `vello_cpu`, with caches per object and per effect: multithreaded in
@@ -96,6 +127,10 @@ whose markup another app changed since, or one with no editing data, opens as it
 as a `.kvector`, never over that SVG. `.svg` is also among `exports` (KHP K5 allows an edit format
 there): File › Export and the agent's export write a plain SVG, without the editing data, as a new
 file that is not the open document.
+
+The file's content also holds the drawing's comment threads ([Comments](#comments)), each thread
+and comment under its own id, so a drawing saved and opened again has the same threads; an SVG
+carrying the drawing's editing data holds them in that `.kvector` file.
 
 ### Stored values
 

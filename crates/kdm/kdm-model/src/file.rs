@@ -18,6 +18,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 
 use kition_kit::kdm::asset::{asset_hash_of, asset_ref, is_asset_hash, sha256_hex};
+use kition_kit::kdm::comment::CommentThread;
 use kition_kit::kdm::{ActorId, DocId, KdmError, Origin, Replica};
 use kition_kit::session::{BlobSource, KitError, KitModel, MemoryBlobs};
 use kition_vector_doc::Document;
@@ -176,13 +177,17 @@ fn file_part(doc: &Document, profiles: Option<&BTreeMap<String, Vec<u8>>>) -> Do
 
 /// The content of `doc` (written into a replica of its own) and the blobs it names; the document
 /// id comes from the content itself.
-fn content_of(doc: &Document) -> Result<(Vec<u8>, String, MemoryBlobs)> {
-    content_with(doc, |_| Vec::new())
+fn content_of(doc: &Document, threads: &[CommentThread]) -> Result<(Vec<u8>, String, MemoryBlobs)> {
+    content_with(doc, threads, |_| Vec::new())
 }
 
 /// [`content_of`] with the settings `settings` gives (from the ids the write gave the objects)
 /// set in the drawing's settings map as they are after the write (`null` deletes one).
-fn content_with(doc: &Document, settings: impl FnOnce(&Ids) -> Vec<(String, Value)>) -> Result<(Vec<u8>, String, MemoryBlobs)> {
+fn content_with(
+    doc: &Document,
+    threads: &[CommentThread],
+    settings: impl FnOnce(&Ids) -> Vec<(String, Value)>,
+) -> Result<(Vec<u8>, String, MemoryBlobs)> {
     let mut blobs = MemoryBlobs::default();
     let mut ids = Ids::default();
     let seed = DocId::parse(SEED).map_err(kit_err)?;
@@ -195,7 +200,7 @@ fn content_with(doc: &Document, settings: impl FnOnce(&Ids) -> Vec<(String, Valu
                 tx.map_set(&root, "settings", &key, value)?;
             }
         }
-        Ok(())
+        crate::comments::write_threads(tx, threads)
     })
     .map_err(kit_err)?;
     let content = replica.content_snapshot().map_err(kit_err)?;
@@ -216,8 +221,14 @@ pub fn encode(doc: &Document, carry: Carry<'_>) -> Result<Vec<u8>> {
 
 /// [`encode`] with the file's other entries and the profiles to embed.
 pub fn encode_with(doc: &Document, carry: Carry<'_>, extras: Extras<'_>) -> Result<Vec<u8>> {
+    encode_with_threads(doc, carry, extras, &[])
+}
+
+/// [`encode_with`] with the drawing's comment threads ([`crate::comments`]), which the content
+/// keeps beside the drawing, each under its own ids.
+pub fn encode_with_threads(doc: &Document, carry: Carry<'_>, extras: Extras<'_>, threads: &[CommentThread]) -> Result<Vec<u8>> {
     let d = file_part(doc, extras.profiles);
-    let (content, doc_id, mut blobs) = content_of(&d)?;
+    let (content, doc_id, mut blobs) = content_of(&d, threads)?;
     let meta = Meta { kdm: KDM, schema_version: VectorModel::schema().schema_version, doc_id, ..Meta::default() };
     let entries = extras.entries.iter().filter(|(name, _)| !name.starts_with(kition_vector_format::PACKED)).cloned().collect();
     let mut container = Container { meta, content, extra: entries };
@@ -363,6 +374,16 @@ fn check_package(container: &Container, carried: &MemoryBlobs) -> Result<()> {
     Ok(())
 }
 
+/// The comment threads a `.kvector` file holds beside its drawing ([`crate::comments`]); none
+/// when it is not a drawing's file or holds none.
+pub fn threads_of(bytes: &[u8]) -> Vec<CommentThread> {
+    kition_vector_format::read(bytes)
+        .ok()
+        .and_then(|container| Replica::load(VectorModel::schema(), &container.content, ActorId::random()).ok())
+        .map(|replica| crate::comments::threads(&replica))
+        .unwrap_or_default()
+}
+
 /// The drawing a `.kvector` file holds ([`decode`]).
 pub fn load(bytes: &[u8]) -> Result<Document> {
     decode(bytes).map(|opened| opened.document)
@@ -406,7 +427,7 @@ pub fn from_document_json(v: &Value) -> Result<Vec<u8>> {
 /// and [`encode`] never writes (a mask's editing record and layer, saved selections naming objects
 /// the drawing lacks, a settings group left out).
 pub fn forge(doc: &Document, settings: impl FnOnce(&Ids) -> Vec<(String, Value)>) -> Result<Vec<u8>> {
-    let (content, doc_id, blobs) = content_with(doc, settings)?;
+    let (content, doc_id, blobs) = content_with(doc, &[], settings)?;
     let meta = Meta { kdm: KDM, schema_version: VectorModel::schema().schema_version, doc_id, ..Meta::default() };
     let mut container = Container { meta, content, extra: Vec::new() };
     let assets: Vec<(String, Vec<u8>)> =

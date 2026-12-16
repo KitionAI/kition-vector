@@ -427,6 +427,10 @@ const ROWS: ReadonlyArray<readonly [string, string, string]> = [
   ['canvasMenu', 'Canvas menu', '画布菜单'],
   ['isolation.bar', 'Isolation mode', '隔离模式'],
   ['isolation.exit', 'Exit isolation mode', '退出隔离模式'],
+  // Comments: the menus' row, the hint while a place is asked for, a thread's place without a name.
+  ['comment.new', 'New Comment', '新建批注'],
+  ['comment.place', 'Click where the comment goes (Esc cancels)', '点击放置批注的位置（Esc 取消）'],
+  ['comment.object', 'Object', '对象'],
   ['noneColor', 'None', '无'],
   ['toolDialog.rectangle', 'Rectangle', '矩形'],
   ['toolDialog.roundedRectangle', 'Rounded Rectangle', '圆角矩形'],

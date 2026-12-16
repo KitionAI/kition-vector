@@ -30,6 +30,7 @@ use std::collections::HashSet;
 use std::sync::Arc;
 
 use kdm_model::VectorSession;
+use kdm_model::kition_kit::kdm::comment::CommentThread;
 use kdm_model::kition_kit::kdm::{Origin, OriginKind, UndoScope, Version};
 use kdm_model::kition_kit::session::{Damage, MemoryBlobs};
 use kition_vector_doc::{Document, NodeId, NodeKind, TextObject};
@@ -91,11 +92,14 @@ pub struct Link {
     /// `mark` and `last` of the other undo scope's history ([`DocState::use_scope`] swaps them
     /// with the histories).
     pub(crate) other: (u64, Vec<(u64, u32)>),
+    /// The comment threads the next replica made starts with, while there is none: the threads of
+    /// the drawing's file, or of the replica this document left ([`kdm_model::comments`]).
+    pub(crate) threads: Vec<CommentThread>,
 }
 
 impl Link {
     pub(crate) fn new(doc: &Arc<Document>) -> Self {
-        Self { kdm: None, synced: doc.clone(), resets: 0, mark: 0, last: Vec::new(), other: (0, Vec::new()) }
+        Self { kdm: None, synced: doc.clone(), resets: 0, mark: 0, last: Vec::new(), other: (0, Vec::new()), threads: Vec::new() }
     }
 
     /// This link's replica and state, for the document that takes this one's place (File →
@@ -106,10 +110,33 @@ impl Link {
     }
 }
 
-/// A clone holds no replica (a replica has one owner): it makes a fresh one on its next edit.
+/// A clone holds no replica (a replica has one owner): it makes a fresh one on its next edit,
+/// holding the comment threads this one holds.
 impl Clone for Link {
     fn clone(&self) -> Self {
-        Self { kdm: None, synced: self.synced.clone(), resets: self.resets, mark: self.mark, last: Vec::new(), other: (self.other.0, Vec::new()) }
+        Self {
+            kdm: None,
+            synced: self.synced.clone(),
+            resets: self.resets,
+            mark: self.mark,
+            last: Vec::new(),
+            other: (self.other.0, Vec::new()),
+            threads: self.comment_threads(),
+        }
+    }
+}
+
+impl Link {
+    /// The drawing's comment threads: its replica's, else those the next replica starts with.
+    pub(crate) fn comment_threads(&self) -> Vec<CommentThread> {
+        self.kdm.as_ref().map_or_else(|| self.threads.clone(), VectorSession::threads)
+    }
+
+    /// A new replica of `doc`, holding the threads kept for it.
+    fn new_replica(&mut self, doc: &Arc<Document>) -> kdm_model::kition_kit::session::Result<VectorSession> {
+        let kdm = VectorSession::create_with_threads(&shared(doc), &self.threads)?;
+        self.threads.clear();
+        Ok(kdm)
     }
 }
 
@@ -187,6 +214,20 @@ impl DocState {
     /// The document's replica, if it has made one.
     pub fn kdm(&self) -> Option<&VectorSession> {
         self.link.kdm.as_ref()
+    }
+
+    /// The drawing's comment threads ([`kdm_model::comments`]): its replica's, else those its next
+    /// replica starts with.
+    pub fn comment_threads(&self) -> Vec<CommentThread> {
+        self.link.comment_threads()
+    }
+
+    /// Sets the comment threads of a drawing that has no replica yet (its file's, as it opens):
+    /// its first replica starts with them. With a replica already, nothing changes.
+    pub fn keep_comment_threads(&mut self, threads: Vec<CommentThread>) {
+        if self.link.kdm.is_none() {
+            self.link.threads = threads;
+        }
     }
 
     /// How many times the document left its replica (a write or undo the replica refused).
@@ -281,7 +322,8 @@ impl DocState {
     /// none) and answers the undo steps that took; `None` when the replica refused and was left.
     fn record_kdm(&mut self, origin: &Origin, after: &Arc<Document>) -> Option<u32> {
         if self.link.kdm.is_none() {
-            match VectorSession::create(&shared(&self.link.synced)) {
+            let synced = self.link.synced.clone();
+            match self.link.new_replica(&synced) {
                 Ok(kdm) => self.link.kdm = Some(kdm),
                 Err(error) => {
                     log::warn!("the drawing can't be held in a replica: {error}");
@@ -310,7 +352,7 @@ impl DocState {
         self.sync_kdm(origin);
         if self.link.kdm.is_none() {
             let current = self.committed();
-            match VectorSession::create(&shared(&current)) {
+            match self.link.new_replica(&current) {
                 Ok(kdm) => {
                     self.link.kdm = Some(kdm);
                     self.link.synced = current;
@@ -324,7 +366,10 @@ impl DocState {
     /// Leaves the replica: every step's replica steps were the dropped replica's, and a fresh
     /// one never holds them.
     pub(crate) fn detach_kdm(&mut self) {
-        self.link.kdm = None;
+        // The comment threads stay the drawing's: the next replica starts with them.
+        if let Some(kdm) = self.link.kdm.take() {
+            self.link.threads = kdm.threads();
+        }
         self.link.resets = self.link.resets.saturating_add(1);
         self.link.synced = self.committed();
         for history in [&mut self.history, &mut self.other_history] {
@@ -496,6 +541,24 @@ impl Session {
     fn active_kdm(&mut self) -> Result<&mut VectorSession> {
         let origin = self.origin();
         self.doc_mut()?.ensure_kdm(&origin).ok_or_else(no_replica)
+    }
+
+    /// The active document's replica, made now when it has none, for reading its comment threads.
+    pub fn comments_replica(&mut self) -> Result<&VectorSession> {
+        self.active_kdm().map(|kdm| &*kdm)
+    }
+
+    /// Writes the active document's comment threads ([`kdm_model::comments`]) as one transaction
+    /// of `origin`'s principal that is no undo step (comments are not part of the drawing's undo):
+    /// `f` gets the replica's view to check anchors against. The drawing is unchanged; its replica
+    /// is made first when it has none.
+    pub fn write_comments<R>(
+        &mut self,
+        origin: &Origin,
+        f: impl FnOnce(&kdm_model::VectorModel, &mut kdm_model::kition_kit::kdm::Tx<'_>) -> kdm_model::kition_kit::session::Result<R>,
+    ) -> std::result::Result<R, String> {
+        let kdm = self.active_kdm().map_err(|error| error.to_string())?;
+        kdm.write_comments(origin, f).map_err(|error| error.to_string())
     }
 
     /// The active document's replica version.

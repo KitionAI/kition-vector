@@ -1,6 +1,6 @@
 format: 1
 kit: vector
-updated: "2026-11-25"
+updated: "2026-12-16"
 gate_budget_s: 600
 protected: []
 features:
@@ -735,6 +735,16 @@ features:
     gap: "What needs kition-sdk: Space while drawing a shape or placing a Pen anchor, the cursor and preview following a modifier pressed without moving, autoscroll at the canvas's edge, Cmd+Space zoom, tool keys ([ ] and digits) while the engine is busy; a drag keeps its origin until the release, so art dragged off the artboards to the left or top shows as an outline until then, and the view's correction after the extent grows lags one repaint; the right-click menu goes by the selection, not by what is under the pointer; the repaint of a drag covers moves, scales and rotations of plain art (not blends, envelopes, symbols, text wrap or opacity masks, which repaint everything)."
     cases: [vector.editor.canvas/canvas-gestures, vector.editor.canvas/canvas-rules, regressions/issue-bounds-shift, regressions/issue-ghost-anchor, regressions/issue-pen-enter, regressions/issue-pasteboard, regressions/issue-tool-dialogs]
     since: "2026-11-25"
+  - id: vector.review.comments
+    title: "Comment threads on objects and points of an artboard: the frame's comments button and panel, a pin at the object's top-right corner that follows it and shows its thread beside it, replies, edits by the author, resolve, move and delete, kept in the file beside the drawing and no undo step; by hand, a thread on the selected objects (quoting the words selected in type), at a point pressed on the canvas, from the panel, Cmd/Ctrl+Alt+Shift+M and the canvas menu; a person who may only comment comments"
+    dimension: [function, collab]
+    priority: P1
+    status: partial
+    commands: [comment.list, comment.add, comment.reply, comment.edit, comment.resolve, comment.move, comment.delete, comment.goto, comment.next, comment.previous]
+    paths: [crates/kdm/kdm-model/src/comments.rs, crates/kdm/kdm-model/src/session.rs, crates/kdm/kdm-model/src/file.rs, crates/kdm/kdm-model/model/schema.json, crates/engine/engine/src/kdm_bridge.rs, bindings/wasm/src/comments.rs, bindings/wasm/src/lib.rs, bindings/wasm/tests/comments.rs, web/src/App.tsx, web/src/engine.ts, web/src/canvas/comments.ts, web/src/canvas/CommentPins.tsx, web/src/canvas/contextRows.ts, web/src/canvas/CanvasMenu.tsx, web/tests/comments-by-hand.mjs, kit.json]
+    gap: "A thread is on objects or a point of an artboard, not on a range of an object's characters (words selected in type are its quote); comments are the person's editor's: an agent is not offered the comment commands yet; no comment button beside the selection (the shared one comes with the next @kition/sdk); pins on one spot step aside rather than gather into a count; a pin is not dragged to another place (comment.move does it)."
+    cases: [vector.review.comments/threads, vector.review.comments/by-hand]
+    since: "2026-12-16"
   - id: vector.editor.paint
     title: "Colour and properties by hand: the Color Picker (saturation and brightness square, hue strip, HSB, RGB, CMYK and hex, None, new over current) for the Fill and Stroke proxies, the panels, the control bar, gradient stops and the dialogs' colours, live while it is moved and one history step on OK; the Gradient panel (type, angle, stops added, dragged, removed and recoloured, opacity, location, midpoints, reverse) that never turns a gradient flat; Properties by selection (Transform with the reference point, proportions and rotation, Appearance with opacity and blending mode, Stroke with cap, corner, limit, alignment, dashes, arrowheads and width profile, quick actions); fields that read arithmetic and units, step with the arrows, move on with Tab and scrub from their label as one step; the Swatches panel (real previews of greys, gradients and patterns, a click paints the fill or the stroke in front, New Swatch, Swatch Options, colour groups, Delete, global marked); Align (align, distribute, distribute spacing, align to the selection, key object or artboard, a word when nothing moved); Pathfinder's ten; the control bar; the eyedropper's click and Shift-click"
     dimension: [function]

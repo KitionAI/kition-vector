@@ -16,6 +16,7 @@ mod address;
 pub mod agent_text;
 pub mod check;
 mod collab;
+mod comments;
 #[cfg(test)]
 mod conformance;
 mod cursors;
@@ -81,6 +82,9 @@ pub struct VectorDocument {
     /// an SVG whose editing data restored it. Its save writes such an SVG again; a drawing read
     /// from any other SVG saves as `.kvector`, never over that file.
     own_svg: bool,
+    /// A comment was written since the drawing was opened or last saved ([`comments`]): its file
+    /// keeps the threads, so it has something to save.
+    comments_unsaved: bool,
 }
 
 /// What a `.kvector` file held beside the drawing, which a save of it writes again: its other
@@ -233,6 +237,7 @@ impl VectorDocument {
             screen: None,
             file: FileParts::default(),
             own_svg: false,
+            comments_unsaved: false,
         }
     }
 
@@ -243,6 +248,15 @@ impl VectorDocument {
         let (parts, native) = FileParts::of_file(name, bytes);
         self.file = parts;
         let native = native.filter(|_| restored);
+        // The comment threads the file keeps beside the drawing: its first replica starts with them.
+        let threads = match (&native, extension(name).as_str()) {
+            (Some(native), _) => kdm_model::file::threads_of(native),
+            (None, "svg") => Vec::new(),
+            (None, _) => kdm_model::file::threads_of(bytes),
+        };
+        if let Some(state) = self.session.active_mut() {
+            state.keep_comment_threads(threads);
+        }
         self.set_own_svg(native.is_some());
         // The drawing keeps the title its editing data holds, as a `.kvector` drawing keeps its own
         // (the engine names a drawing opened from an SVG after the file): saved again unchanged,
@@ -272,7 +286,8 @@ impl VectorDocument {
     pub fn save_package(&self) -> Result<Vec<u8>, String> {
         let state = self.active()?;
         let extras = kdm_model::file::Extras { entries: &self.file.entries, profiles: None };
-        kdm_model::file::encode_with(&state.doc, kdm_model::file::Carry::Everything, extras).map_err(|error| error.to_string())
+        kdm_model::file::encode_with_threads(&state.doc, kdm_model::file::Carry::Everything, extras, &state.comment_threads())
+            .map_err(|error| error.to_string())
     }
 
     fn active(&self) -> Result<&kition_vector_engine::DocState, String> {
@@ -316,6 +331,13 @@ impl VectorDocument {
 
     /// Both command entry points return a working copy under the open file's name.
     fn run_command(&mut self, command: &str, params: Value, origin: Option<&kition_vector_engine::Origin>) -> Result<Value, String> {
+        // Comments are beside the drawing: no undo step, and a person who may only comment writes
+        // them. They are the person's editor's (an agent is not offered them yet).
+        let agent_call = hosting::agent_face() || origin.is_some_and(|o| o.kind == kition_kit::kdm::OriginKind::Agent);
+        if comments::is_comment(command) && !agent_call {
+            self.pass.reset();
+            return self.comment_command(command, &params, origin);
+        }
         if self.session.read_only {
             let writes = match command {
                 "file.properties" => params.get("set").is_some(),
@@ -807,7 +829,7 @@ impl KitDocument for VectorDocument {
     }
 
     fn dirty(&self) -> bool {
-        self.active().is_ok_and(kition_vector_engine::DocState::is_dirty)
+        self.comments_unsaved || self.active().is_ok_and(kition_vector_engine::DocState::is_dirty)
     }
 
     /// Above 1:1 the art is drawn at the zoom, so it stays sharp; below, it is drawn at 1:1 and
@@ -910,6 +932,7 @@ impl KitDocument for VectorDocument {
         }
         let state = self.active()?;
         let extras = kdm_model::file::Extras { entries: &self.file.entries, profiles: None };
+        let threads = state.comment_threads();
         let checkpoint = match state.kdm().filter(|replica| replica.live()) {
             Some(replica) => Some(replica.checkpoint_document().map_err(engine_error)?),
             None => None,
@@ -920,13 +943,13 @@ impl KitDocument for VectorDocument {
             // numbered by the read, graphic styles by position), so the SVG of a drawing opened
             // from it and saved unchanged is the same bytes, markup and editing data alike.
             let package = |drawing: &kition_vector_doc::Document| {
-                kdm_model::file::encode_with(drawing, kdm_model::file::Carry::Everything, extras).map_err(|error| error.to_string())
+                kdm_model::file::encode_with_threads(drawing, kdm_model::file::Carry::Everything, extras, &threads).map_err(|error| error.to_string())
             };
             let settled = kdm_model::file::load(&package(drawing)?).map_err(|error| error.to_string())?;
             return kition_vector_engine::cmd::fileio::svg_with_editing_data(&settled, &package(&settled)?);
         }
         let carry = if self.file.package { kdm_model::file::Carry::Everything } else { kdm_model::file::Carry::Nothing };
-        kdm_model::file::encode_with(drawing, carry, extras).map_err(|error| error.to_string())
+        kdm_model::file::encode_with_threads(drawing, carry, extras, &threads).map_err(|error| error.to_string())
     }
 
     /// `file.text` (KitText 1.0): the drawing's words, a part per artboard in reading order
@@ -936,6 +959,7 @@ impl KitDocument for VectorDocument {
     }
 
     fn mark_saved(&mut self) {
+        self.comments_unsaved = false;
         if let Some(state) = self.session.active_mut() {
             state.mark_saved();
         }
@@ -1151,6 +1175,9 @@ impl VectorDocument {
             address::apply(command);
         }
         kition_kit::files::declare(&mut commands, files::FILES);
+        if !agent {
+            commands.extend(comments::commands());
+        }
         if agent {
             agent_face(&mut commands);
             // The agent's picture: a workspace file the host lends (`kition-vector`'s SANDBOXED).

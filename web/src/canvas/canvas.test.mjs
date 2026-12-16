@@ -9,6 +9,7 @@ import { canvasKey, singleKeyCommands } from './keys.ts'
 import { frameParams } from './bounds.ts'
 import { TOOL_DIALOG_NAMES, toolDialog } from './toolDialogs.ts'
 import { contextRows } from './contextRows.ts'
+import { objectLabel, objectOf, pinSpot, pointAnchor, utf8Slice } from './comments.ts'
 import { wheelFactor, WHEEL_STEP } from './zoomTool.ts'
 import { CATALOGS } from '../strings.ts'
 import { initialValues, paramsOf } from '../dialogs/params.ts'
@@ -116,6 +117,40 @@ test('the right-click menu follows what is selected', () => {
   assert.notEqual(rows[0].kind, 'separator')
   assert.notEqual(rows.at(-1).kind, 'separator')
   assert.ok(!rows.some((row, index) => row.kind === 'separator' && rows[index + 1]?.kind === 'separator'))
+})
+
+test('New Comment is a row of the menu wherever the person may comment', () => {
+  const ids = (rows) => rows.filter((row) => row.kind === 'item').map((row) => row.command)
+  for (const kinds of [[], ['Path'], ['Path', 'Ellipse'], ['Point Type']]) {
+    const only = kinds.length === 1 ? 4 : null
+    assert.ok(ids(contextRows({ kinds, only, isolated: false }, false, true)).includes('comment.add'), JSON.stringify(kinds))
+    assert.ok(ids(contextRows({ kinds, only, isolated: false }, true, true)).includes('comment.add'), `read-only ${JSON.stringify(kinds)}`)
+    assert.ok(!ids(contextRows({ kinds, only, isolated: false }, true)).includes('comment.add'), `viewer ${JSON.stringify(kinds)}`)
+    assert.ok(!ids(contextRows({ kinds, only, isolated: false })).includes('comment.add'))
+    const rows = contextRows({ kinds, only, isolated: false }, false, true)
+    assert.notEqual(rows.at(-1).kind, 'separator')
+    assert.ok(!rows.some((row, index) => row.kind === 'separator' && rows[index + 1]?.kind === 'separator'))
+  }
+  const row = contextRows({ kinds: ['Path'], only: 4, isolated: false }, false, true).find((item) => item.command === 'comment.add')
+  assert.equal(row.own, true, 'its label is the editor\'s own string')
+})
+
+test("a thread's pin: an object's top-right corner, a point from it, or a point of an artboard", () => {
+  const frames = { 4: { x: 10, y: 20, width: 100, height: 50 } }
+  const frame = (id) => frames[id] ?? null
+  const boards = [{ id: 'artboard:1', name: 'Artboard 1', x: 0, y: 0, width: 800, height: 600 }, { id: 'artboard:2', name: 'Detail', x: 900, y: 0, width: 200, height: 100 }]
+  assert.deepEqual(pinSpot({ ids: ['shape:4'] }, frame, boards), { x: 110, y: 20 })
+  assert.deepEqual(pinSpot({ ids: ['shape:9', 'shape:4'], point: { x: 5, y: 6 } }, frame, boards), { x: 15, y: 26 })
+  assert.equal(pinSpot({ ids: ['shape:9'] }, frame, boards), null, 'its objects are gone')
+  assert.deepEqual(pinSpot({ page: 'artboard:2', point: { x: 5, y: 6 } }, frame, boards), { x: 905, y: 6 })
+  assert.equal(pinSpot({ page: 'artboard:3', point: { x: 5, y: 6 } }, frame, boards), null)
+  assert.deepEqual(pointAnchor({ x: 950.4, y: 40 }, boards), { page: 'artboard:2', point: { x: 50, y: 40 }, label: 'Detail' })
+  assert.deepEqual(pointAnchor({ x: 850, y: 700 }, boards).page, 'artboard:1', 'off every artboard: the nearest')
+  assert.equal(objectOf('shape:12'), 12)
+  assert.equal(objectOf('layer:1'), null)
+  assert.equal(utf8Slice('Grüße aus Köln', 8, 11), 'aus')
+  assert.equal(objectLabel('A long line of type that goes on and on for more than forty characters', 'x').length, 40)
+  assert.equal(objectLabel(null, 'Rectangle'), 'Rectangle')
 })
 
 test('a mouse wheel notch with Cmd zooms by at most 1.2 times; a trackpad pinch as before', () => {

@@ -17,8 +17,11 @@ import {
   useKitEditorState,
   useKitSession,
   useKitStore,
+  type CommentAnchor,
+  type CommentsOptions,
   type FrameTab,
   type DockAreaHandle,
+  type KitFrameKey,
   type FileMenuRow,
   type HostConnection,
   type KitCanvasHandle,
@@ -52,6 +55,8 @@ import { VECTOR_ZOOM_TOOL, wheelFactor } from './canvas/zoomTool'
 import { artboardMarks, drawReadout } from './canvas/decorations'
 import { useViewerTools, ViewerToolPicker } from './canvas/viewerTools'
 import { VectorToolRail } from './canvas/VectorToolRail'
+import { CommentPins, type PlaceRequest } from './canvas/CommentPins'
+import { objectLabel, objectOf, pinSpot, pointAnchor, shapeId, utf8Slice, type PinAnchor, type Point } from './canvas/comments'
 import { TOOL_DIALOGS } from './canvas/railActions'
 import { ColorPickerOutlet, ColorPickerProvider } from './color/ColorPickerHost'
 import { colorHex, paintView, type EngineColor } from './color/paint'
@@ -90,7 +95,15 @@ const VIEWER_COMMANDS = new Set([
   'edit.copy', 'edit.selectAll', 'edit.deselectAll', 'edit.find', 'file.print', 'file.export',
   'object.isolate', 'object.exitIsolation', 'view.proofSetup', 'view.proofColors',
   'view.overprintPreview', 'view.slices.hide', 'view.transparencyGrid',
+  // Comments: the frame offers the writes only to a person who may comment.
+  'comment.list', 'comment.goto', 'comment.next', 'comment.previous',
+  'comment.add', 'comment.reply', 'comment.edit', 'comment.resolve', 'comment.move', 'comment.delete',
 ])
+/**
+ * New Comment's key. Cmd/Ctrl+Alt+M, the shared one, is Object › Envelope Distort › Make with
+ * Mesh… here (the engine's catalogue gives it that key), so the frame leaves it to that command.
+ */
+const NEW_COMMENT_KEY = 'Cmd+Alt+Shift+M'
 const VIEWER_TOGGLES = new Set(['outline', 'pixelPreview', 'rulers', 'guides', 'grid'])
 /** File › Document Setup…'s shortcut. */
 const DOCUMENT_SETUP_KEY = 'Cmd+Alt+P'
@@ -440,11 +453,94 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
     window.addEventListener('contextmenu', menu, true)
     return () => window.removeEventListener('contextmenu', menu, true)
   }, [])
+  const canComment = (host.init.document.comments ? host.init.document.comments.canComment === true : !readOnly) && editor.byId.has('comment.add')
   const menuRows = useMemo<ContextRow[]>(() => {
     if (!menuAt || !state) return []
     const kinds = state.selection.map((id) => nodePath(state.layers, id)?.node.kind ?? 'Path')
-    return contextRows({ kinds, only: state.selection.length === 1 ? state.selection[0] : null, isolated: state.isolation !== null }, readOnly)
-  }, [menuAt, state, readOnly])
+    return contextRows({ kinds, only: state.selection.length === 1 ? state.selection[0] : null, isolated: state.isolation !== null }, readOnly, canComment)
+  }, [menuAt, state, readOnly, canComment])
+
+  // Comments (KitCommon CM-C; comments-by-hand-1216): the frame's button and panel over the
+  // engine's `comment.*`; the pins are the canvas's (`canvas/CommentPins.tsx`), and a press on one
+  // shows its thread beside it. A new thread goes, in this order, at the point of the drawing the
+  // canvas menu was opened at with nothing selected; on the type being edited, carrying the words
+  // selected in it as its quote; on the selected objects; else at a place the person presses on
+  // the canvas (Escape cancels). Selecting a thread in the panel shows its place and selects its objects.
+  const [placeRequest, setPlaceRequest] = useState<PlaceRequest | null>(null)
+  // The drawing point the canvas menu was opened at, for a New Comment chosen there with nothing selected.
+  const commentAt = useRef<Point | null>(null)
+  const pointToAnchor = useCallback((point: Point): CommentAnchor | null => {
+    const boards = stateNow.current?.artboards ?? []
+    return pointAnchor(point, boards)
+  }, [])
+  /** Asks the person for a place: the anchor at the point they press on the canvas, or null. */
+  const askPlace = useCallback(
+    () =>
+      new Promise<CommentAnchor | null>((resolve) => {
+        const request: PlaceRequest = {
+          hint: t('comment.place'),
+          answer: (point) => {
+            setPlaceRequest((now) => (now === request ? null : now))
+            resolve(point ? pointToAnchor(point) : null)
+          },
+        }
+        setPlaceRequest(request)
+      }),
+    [pointToAnchor, t],
+  )
+  /** Shows a thread's place (the view moves to it, keeping the zoom) and selects its objects. */
+  const goToThread = useCallback((anchor: PinAnchor) => {
+    const info = stateNow.current
+    if (!info) return
+    const frame = (id: number) => nodePath(info.layers, id)?.node.bounds ?? null
+    const spot = pinSpot(anchor, frame, info.artboards)
+    const view = canvas.current?.view()
+    if (spot && view) {
+      const [ox, oy] = info.origin
+      canvas.current?.panTo(spot.x - ox - view.width / view.zoom / 2, spot.y - oy - view.height / view.zoom / 2)
+    }
+    const ids = (anchor.ids ?? []).map(objectOf).filter((id): id is number => id !== null && frame(id) !== null)
+    if (ids.length) void runNow.current('select.set', { ids })
+  }, [])
+  const commentOptions = useMemo<CommentsOptions>(
+    () => ({
+      markerVariant: () => 'pin',
+      markers: 'kit',
+      selectionAnchor: () => {
+        const info = stateNow.current
+        const at = commentAt.current
+        commentAt.current = null
+        if (!info) return null
+        if (at) return pointToAnchor(at)
+        const label = (id: number) => {
+          const node = nodePath(info.layers, id)?.node
+          return objectLabel(node?.text, node?.name || t('comment.object'))
+        }
+        const typing = info.typing
+        if (typing.editing !== null && nodePath(info.layers, typing.editing)) {
+          const text = nodePath(info.layers, typing.editing)?.node.text ?? ''
+          const quote = typing.end > typing.start ? utf8Slice(text, typing.start, typing.end).trim() : ''
+          return { ids: [shapeId(typing.editing)], ...(quote ? { quote } : {}), label: label(typing.editing) }
+        }
+        const ids = info.selection.filter((id) => nodePath(info.layers, id)).slice(0, 100)
+        if (ids.length) return { ids: ids.map(shapeId), label: label(ids[0]) }
+        return askPlace()
+      },
+      onActivate: (thread) => goToThread(thread.anchor),
+    }),
+    [askPlace, goToThread, pointToAnchor, t],
+  )
+  /** Moves the view `dx` screen pixels right, keeping the zoom (a pin's thread gets room beside it). */
+  const scrollCanvas = useCallback((dx: number) => {
+    const view = canvas.current?.view()
+    if (view) canvas.current?.panTo(view.x + dx / view.zoom, view.y)
+  }, [])
+  /** New Comment from the canvas menu: at `at` (nothing selected), or on what is selected. */
+  const newComment = useCallback((at: Point | null) => {
+    commentAt.current = at
+    void runNow.current('comment.add')
+  }, [])
+  const frameKeys = useMemo<KitFrameKey[]>(() => (canComment ? [{ key: NEW_COMMENT_KEY, run: () => void runNow.current('comment.add') }] : []), [canComment])
 
   /** Gives `key` to the active tool, which takes it now (`toolKeys`), and shows its answer. */
   const toTool = (key: string, mods: { shift: boolean; alt: boolean; command?: boolean }) => {
@@ -482,6 +578,7 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
       ...[...byKey].map(([key, labels]) => ({ group: t('help.tools'), label: labels.join(', '), keys: [key] })),
       { group: phrase('File'), label: withoutEllipsis(t('dialog.documentSetupMenu')), keys: [DOCUMENT_SETUP_KEY] },
       { group: phrase('Effect'), label: t('effect.lastDialogPlain'), keys: ['Cmd+Alt+Shift+E'] },
+      { group: phrase('Edit'), label: t('comment.new'), keys: [NEW_COMMENT_KEY] },
     ]
   }, [toolList, phrase, t])
   // Home first (its own ribbon; a drop-down panel in Menus), then the engine's menus (without the
@@ -567,6 +664,8 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
           onFit={() => zoomNow.current('fitArtboard')}
           zoomControl={{ min: ZOOM_MIN, sliderMin: 0.05, max: ZOOM_MAX, onActualSize: () => zoomNow.current('actualSize'), testIds: { value: 'vector-zoom-value', in: 'vector-zoom-in', out: 'vector-zoom-out' } }}
           exportOptions={exportOptions}
+          commentOptions={commentOptions}
+          frameKeys={frameKeys}
           saveCopy={readOnly ? false : { extension: 'kvector' }}
           findOptions={{ onMatch: (match) => setFindId(typeof match?.id === 'number' ? match.id : null) }}
           ownKeys={manifest.ui.keys}
@@ -744,6 +843,7 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
                   height: matchBounds.height * canvasView.zoom,
                 }} />
               ) : null}
+              {state ? <CommentPins info={state} view={viewTick >= 0 ? (canvas.current?.view() ?? null) : null} place={placeRequest} scroll={scrollCanvas} /> : null}
               {isolationPath ? <IsolationBar path={isolationPath} onExit={exitIsolation} /> : null}
               <BusyIndicator busy={busy} t={t} />
               {session.info ? (
@@ -762,7 +862,14 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
             rows={menuRows}
             onChoose={(row) => {
               setMenuAt(null)
-              if (row.params) void editor.run(row.command, row.params)
+              if (row.command === 'comment.add') {
+                // With nothing selected and no type edited, the thread goes where the menu was opened.
+                const info = stateNow.current
+                const view = canvas.current?.view()
+                const area = region.current?.querySelector('[data-testid="kit-canvas-surface"]')?.getBoundingClientRect()
+                const blank = info && !info.selection.length && info.typing.editing === null
+                newComment(blank && menuAt && view && area ? { x: view.x + (menuAt.x - area.left) / view.zoom + info.origin[0], y: view.y + (menuAt.y - area.top) / view.zoom + info.origin[1] } : null)
+              } else if (row.params) void editor.run(row.command, row.params)
               else dialogs.invoke(row.command)
             }}
             onClose={() => setMenuAt(null)}

@@ -1,0 +1,37 @@
+format: 1
+id: vector.review.comments/by-hand
+feature: vector.review.comments
+intent: >-
+  A person comments on exactly what they point at, with the real mouse and keyboard
+  (web/tests/comments-by-hand.mjs, comments-by-hand-1216): words dragged over in a line of type and
+  the canvas menu's New Comment make a thread on the type that quotes them, the type outlined while
+  the comment is written; the pin at the type's top-right corner shows the thread beside it, not
+  over the type; the thread selected in the panel brings the scrolled-away type back with the pin
+  drawn stronger and the type selected; the pin follows a drag and typed words, a deleted object
+  leaves the thread marked as having lost its place and Undo brings it back; the saved drawing
+  opens with the same threads; New Comment comes from the panel, Cmd/Ctrl+Alt+Shift+M and the canvas
+  menu on one object, on several (all of them the thread's) and on the empty artboard (at the point
+  pressed); with nothing selected it asks for a place (Escape cancels), and a resolved thread has
+  no pin until it is selected; after sending and after Escape the next key reaches the drawing; a
+  person who may only comment selects and comments from the menu; a viewer opens a thread from its
+  pin and has no New Comment.
+layer: gate
+dimension: function
+source:
+  kind: synthetic
+  from: web/tests/comments-by-hand.mjs
+  license: owned
+input: []
+steps:
+  - exec:
+      cmd: [pnpm, --dir, web, exec, node, tests/comments-by-hand.mjs, chromium]
+  - exec:
+      cmd: [pnpm, --dir, web, exec, node, tests/comments-by-hand.mjs, webkit]
+expected:
+  - actual: out:exec
+    compare: exit
+    value: 0
+tags: [browser]
+requires: [chromium, webkit]
+timeout_s: 300
+since: "2026-12-16"

@@ -30,7 +30,7 @@ export function CanvasMenu({ at, rows, onChoose, onClose }: { at: ContextMenuPoi
         row.kind === 'separator' ? (
           <MenuSeparator key={`sep-${index}`} />
         ) : (
-          <MenuItem key={`${row.command}-${index}`} label={phrase(row.label)} disabled={!enabled(row.command)} onSelect={() => onChoose(row)} testId={`vector-canvas-menu-${row.command.replace(/[:.]/g, '-')}`} />
+          <MenuItem key={`${row.command}-${index}`} label={row.own ? t(row.label) : phrase(row.label)} disabled={!enabled(row.command)} onSelect={() => onChoose(row)} testId={`vector-canvas-menu-${row.command.replace(/[:.]/g, '-')}`} />
         ),
       )}
     </ContextMenu>

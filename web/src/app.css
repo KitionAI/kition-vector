@@ -1127,5 +1127,72 @@
 }
 
 @media print {
-  .kui-collaboration-overlay, .vector-find-match { display: none !important; }
+  .kui-collaboration-overlay, .vector-find-match, .vector-comment-pins, .vector-comment-place { display: none !important; }
+}
+
+/* Comments (comments-by-hand-1216): the pins over the canvas, each at its anchor (its bottom-left
+   corner on the spot); the selected one stronger. */
+.vector-comment-pins {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.vector-comment-pin {
+  position: absolute;
+  line-height: 0;
+  pointer-events: auto;
+  transform: translateY(-100%);
+}
+
+.vector-comment-pin .kui-comment-marker[data-selected] {
+  transform: scale(1.15);
+  transform-origin: 0 100%;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--kit-primary) 35%, transparent);
+}
+
+/* The place of the comment being written: its objects outlined, or its point. */
+.vector-comment-pending {
+  position: absolute;
+  pointer-events: none;
+}
+
+.vector-comment-pending-object {
+  border: 2px dashed var(--kit-primary);
+  border-radius: var(--kui-radius-sm);
+  background: color-mix(in srgb, var(--kit-primary) 8%, transparent);
+}
+
+.vector-comment-pending-spot {
+  width: 14px;
+  height: 14px;
+  border: 2px dashed var(--kit-primary);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--kit-primary) 20%, transparent);
+  transform: translate(-50%, -50%);
+}
+
+/* New Comment with nothing selected: a press on the canvas places it (Escape cancels). */
+.vector-comment-place {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  cursor: crosshair;
+}
+
+.vector-comment-place-hint {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 10px;
+  border-radius: var(--kui-radius-sm);
+  background: var(--kit-surface);
+  box-shadow: var(--kit-shadow-card);
+  color: var(--kit-text);
+  font-size: var(--kui-font-size-sm);
+  pointer-events: none;
+  white-space: nowrap;
 }

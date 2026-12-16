@@ -1,0 +1,24 @@
+format: 1
+id: vector.review.comments/threads
+feature: vector.review.comments
+intent: >-
+  A drawing keeps comment threads with kition-sdk's shared comment commands: a thread is on objects
+  (their `shape:…` ids; on type it carries the selected words as its `quote`) or at a point of an
+  artboard (`page` and `point`); other forms are refused; a comment is no undo step, so Undo keeps
+  it; the saved `.kvector` holds the threads with their ids and opens with them, and saved again
+  unchanged is the same bytes; a deleted object leaves its thread `orphaned` until Undo brings the
+  object back; a person who may only comment writes threads on a read-only drawing and changes
+  nothing else; `comment.goto` and `comment.next` answer a thread and its anchor.
+layer: gate
+dimension: function
+source:
+  kind: synthetic
+  from: bindings/wasm/tests/comments.rs
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-vector-kit, test: comments }
+expected:
+  - actual: out:exit
+    compare: exit
+since: "2026-12-16"

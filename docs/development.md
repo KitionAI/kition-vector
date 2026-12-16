@@ -95,6 +95,7 @@ The editor only runs inside a host: `web/index.html` opened on its own says so a
 | `pnpm test:modes` | `tests/modes.mjs` in Chromium and WebKit |
 | `pnpm test:focus` | `tests/focus.mjs` in Chromium and WebKit: Escape ends a pen path and deselects |
 | `pnpm test:common` | `tests/common.mjs` in Chromium and WebKit: the shared editor test of KitCommon 1.0 on the sample drawing |
+| `pnpm test:comments-by-hand` | `tests/comments-by-hand.mjs` in Chromium and WebKit: a person comments on what they select, with the real mouse and keyboard (`--record <dir>` takes a picture after each step and goes on after a failed check) |
 
 The browser tests start the Vite dev server themselves; they need the engine built (`pnpm engine`) and
 Playwright's browsers installed.

@@ -13,6 +13,7 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
+use kition_kit::kdm::comment::CommentThread;
 use kition_kit::kdm::{ActorId, DocId, KdmError, ObjectId, Origin, Replica, Tx, UndoScope, Version};
 use kition_kit::session::{BlobSource, Damage, KitModel, MemoryBlobs};
 use kition_vector_doc::Document;
@@ -44,10 +45,17 @@ impl VectorSession {
     /// A new replica holding `document`, written in its creating transaction (not an undo step).
     /// The view is `document` itself, with its own local ids.
     pub fn create(document: &Arc<Document>) -> Result<Self> {
+        Self::create_with_threads(document, &[])
+    }
+
+    /// [`VectorSession::create`] holding `threads` too, each under its own ids: the comment
+    /// threads of the drawing's file, or of the replica this one takes the place of.
+    pub fn create_with_threads(document: &Arc<Document>, threads: &[CommentThread]) -> Result<Self> {
         let mut blobs = MemoryBlobs::default();
         let mut ids = Ids::default();
         let (mut replica, ()) = Replica::create_with(VectorModel::schema(), DocId::new(), ActorId::random(), &Origin::system("create"), |tx| {
-            write_document(tx, document, &mut ids, &mut blobs).map(|_| ())
+            write_document(tx, document, &mut ids, &mut blobs)?;
+            crate::comments::write_threads(tx, threads)
         })
         .map_err(kit_err)?;
         replica.take_changed();
@@ -110,6 +118,32 @@ impl VectorSession {
         }
         self.index.collect_garbage(&mut self.blobs);
         Ok(u32::from(scope.is_some()))
+    }
+
+    /// Writes comment threads ([`crate::comments`]) as one transaction of `origin`, which is no
+    /// undo step of anyone's whatever its kind (comments are not part of the drawing's undo): `f`
+    /// gets the view the anchors are checked against. The view is unchanged. On failure nothing
+    /// is written.
+    pub fn write_comments<R>(&mut self, origin: &Origin, f: impl FnOnce(&VectorModel, &mut Tx<'_>) -> Result<R>) -> Result<R> {
+        let origin = Origin::new(kition_kit::kdm::OriginKind::System, origin.principal.clone()).with_label("comment");
+        let model = &self.model;
+        let mut failed = None;
+        let result = self.replica.transact(&origin, |tx| {
+            f(model, tx).map_err(|error| {
+                let reason = error.to_string();
+                failed = Some(error);
+                KdmError::Engine(reason)
+            })
+        });
+        let changed = self.replica.take_changed();
+        self.index.update(&self.replica, &changed);
+        self.index.collect_garbage(&mut self.blobs);
+        result.map_err(|error| failed.unwrap_or_else(|| kit_err(error)))
+    }
+
+    /// The comment threads the replica holds ([`crate::comments::threads`]).
+    pub fn threads(&self) -> Vec<CommentThread> {
+        crate::comments::threads(&self.replica)
     }
 
     /// Whether the replica holds `document`'s content, compared id-blind ([`normalize`]) as
