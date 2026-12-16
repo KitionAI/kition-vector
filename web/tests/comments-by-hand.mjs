@@ -531,6 +531,8 @@ try {
 
   await step('9-entries', ['H3'], "Start New Comment from the panel, the shortcut, the context menus and the selection's button", async () => {
     const entries = []
+    // Entries the kit has no way to give yet: said, the step `missing` when nothing else fails.
+    const missingEntries = []
     const opened = async () => until(async () => visible(composer), 20)
     // The panel's New.
     await showPanel(false)
@@ -603,12 +605,14 @@ try {
       entries.push(["the selection's button", (await opened()) ? null : "the selection's button does not start a comment"])
       await cancelField()
     } else if (!sdkNext) skip("the selection's button", 'the installed @kition/sdk has no CommentSelectionButton (the shared selection button comes with its next release)')
-    else entries.push(["the selection's button", 'there is no comment button beside the selection'])
+    else missingEntries.push(["the selection's button", 'there is no comment button beside the selection (the kit takes up the shared one in the round after its release)'])
     await showPanel(false)
     for (const [name, why] of entries) console.log(`  ${why ? 'FAIL' : 'PASS'} ${which} 9-entries ${name}${why ? ` - ${why}` : ''}`)
+    for (const [name, why] of missingEntries) console.log(`  MISSING ${which} 9-entries ${name} - ${why}`)
     const failed = entries.filter(([, why]) => why)
     // None of the entries is there at all: the drawing has no way to start a comment.
     check(!failed.length, failed.map(([, why]) => why).join('; '), failed.length === entries.length ? 'missing' : 'fail')
+    check(!missingEntries.length, missingEntries.map(([, why]) => why).join('; '), 'missing')
   })
 
   let pointed = null
