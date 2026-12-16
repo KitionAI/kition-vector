@@ -676,6 +676,10 @@ try {
 
   await step('11-keyboard', ['H10'], 'After sending, and after Escape in the field, the next key goes to the drawing', async () => {
     await showPanel(false)
+    // The thread chosen in step 10 moved the view: the whole artboard again (Cmd+0 fits it).
+    await workspace()
+    await page.keyboard.press(`${mod}+0`)
+    await page.waitForTimeout(500)
     await selectObject(ellipse)
     check(same(await selection(), [ellipse]), `the ellipse is not selected: ${JSON.stringify({ selection: await selection(), typing: (await typing())?.editing, frame: (await nodeOf(ellipse))?.frame })}`)
     await workspace()
