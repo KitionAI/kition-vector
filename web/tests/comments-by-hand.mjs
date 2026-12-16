@@ -677,8 +677,10 @@ try {
   await step('11-keyboard', ['H10'], 'After sending, and after Escape in the field, the next key goes to the drawing', async () => {
     await showPanel(false)
     await selectObject(ellipse)
+    check(same(await selection(), [ellipse]), `the ellipse is not selected: ${JSON.stringify({ selection: await selection(), typing: (await typing())?.editing, frame: (await nodeOf(ellipse))?.frame })}`)
     await workspace()
     await page.keyboard.press(NEW_COMMENT_KEY)
+    check(await until(async () => visible(pending), 20), 'the ellipse is not marked as the new comment\'s place')
     check(await until(async () => visible(composer), 20), 'no comment field opened', (await kit.locator('.kui-frame-top [data-kit-ui-id="command:view.comments"]').count()) ? 'fail' : 'missing')
     await send('Check the keyboard.')
     await page.waitForTimeout(400)
