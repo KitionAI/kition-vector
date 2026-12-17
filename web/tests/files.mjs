@@ -388,7 +388,10 @@ try {
   await kit.locator('.kui-app').focus()
   await page.keyboard.press(`${primary}+Alt+KeyS`)
   const secondCopy = await until(async () => (await text('brand/Logo copy 2.kvector')).includes('application/vnd.kition.vector+zip'))
-  step('the copy shortcut reports the name chosen by the host', secondCopy && (await toast()).includes('Logo copy 2.kvector'))
+  // The host has the file before the kit hears back and shows its notice: wait for the notice too
+  // (until then the last one is still the first copy's).
+  const reported = await until(async () => (await toast()).includes('Logo copy 2.kvector'))
+  step('the copy shortcut reports the name chosen by the host', secondCopy && reported, await toast())
 
   await run('artboard.setProps', { id: (await details()).artboards[0].id, name: 'Front' })
   await run('artboard.new', { name: 'Back', frame: { width: 120, height: 80 } })
