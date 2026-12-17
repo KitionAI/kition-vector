@@ -229,12 +229,19 @@ fn junk_search_params_never_fail_internally() {
     for p in &cases {
         let r = s.execute("text.findFontFiles", p);
         assert!(!internal(&r), "{p}: {r:?}");
+        // A `stop` that is no flag is refused, naming it, rather than read as false.
+        if let Some(stop) = p.get("stop").filter(|v| !v.is_boolean() && !v.is_null()) {
+            let error = r.as_ref().map(|answer| format!("ran: {answer}")).unwrap_or_else(|error| error.to_string());
+            assert!(error.contains("`stop`"), "stop {stop}: {error}");
+            started += 1;
+            continue;
+        }
         if r.is_ok() && p.get("folder").is_some_and(|f| f.is_string()) {
             started += 1;
             assert_ne!(finished(&mut s)["state"], "searching", "{p}");
         }
     }
-    assert!(started > 40, "only {started} searches started");
+    assert!(started > 40, "only {started} searches started or were refused for their `stop`");
     // After a finished search, files it didn't find aren't copied.
     for v in [json!(["/no/such.ttf"]), json!([root.join("readme.ttf")])] {
         assert!(s.execute("text.addFontFiles", &json!({"files": v})).is_err());

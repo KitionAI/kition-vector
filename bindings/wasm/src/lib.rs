@@ -332,7 +332,11 @@ impl VectorDocument {
         // which comes with an agent origin): an offered command runs as one engine call in its
         // one form; a person's command is not run for an agent.
         let for_agent = origin.is_some_and(|o| o.kind == kition_kit::kdm::OriginKind::Agent);
-        if origin.is_some_and(|o| matches!(o.kind, kition_kit::kdm::OriginKind::Agent | kition_kit::kdm::OriginKind::System)) {
+        // An agent's call of a command it is not offered is refused below as unknown.
+        let offered = !for_agent
+            || kition_vector_engine::agent::catalog::is_kept(command)
+            || kition_vector_engine::agent::catalog::PASSTHROUGH.contains(&command);
+        if offered && origin.is_some_and(|o| matches!(o.kind, kition_kit::kdm::OriginKind::Agent | kition_kit::kdm::OriginKind::System)) {
             self.check_call(command, &params, for_agent)?;
         }
         if (hosting::agent_face() || for_agent) && !matches!(command, "edit.undo" | "edit.redo") {

@@ -48,8 +48,6 @@ library.removeItem	item	a libraryItem name: libraryItems are no object-model typ
 library.rename	name	a new name the command assigns, not a lookup
 library.renameGroup	name	a new name the command assigns, not a lookup
 object.addTrimMarks	style	a trim mark style ("roman", "japanese"), a value
-object.envelope.options	style	a warp style, a value
-object.envelope.resetWithWarp	style	a warp style, a value
 object.pattern.make	name	a new name the command assigns, not a lookup
 object.pattern.saveCopy	name	a new name the command assigns, not a lookup
 object.setProps	name	a new name the command assigns, not a lookup

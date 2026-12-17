@@ -5151,8 +5151,12 @@
    "bend": {
     "type": "number"
    },
-   "horizontal": {
-    "type": "boolean"
+   "orientation": {
+    "enum": [
+     "horizontal",
+     "vertical"
+    ],
+    "type": "string"
    },
    "horizontalDistortion": {
     "type": "number"
@@ -5168,8 +5172,12 @@
    "bend": {
     "type": "number"
    },
-   "horizontal": {
-    "type": "boolean"
+   "orientation": {
+    "enum": [
+     "horizontal",
+     "vertical"
+    ],
+    "type": "string"
    },
    "verticalDistortion": {
     "type": "number"
@@ -5538,6 +5546,9 @@
  "object.repeat.options": {
   "description": "Sets the options of the selected repeats (radial instances and angles, grid spacing and flips, mirror angle).",
   "params": {
+   "brickOffset": {
+    "type": "number"
+   },
    "center": {
     "items": {
      "type": "number"
@@ -5553,8 +5564,21 @@
    "flipRows": {
     "type": "boolean"
    },
+   "flipCols": {
+    "type": "boolean"
+   },
    "gridType": {
+    "enum": [
+     "grid",
+     "brickByRow",
+     "brickByColumn",
+     "hexByColumn",
+     "hexByRow"
+    ],
     "type": "string"
+   },
+   "hSpacing": {
+    "type": "number"
    },
    "instances": {
     "type": "integer"

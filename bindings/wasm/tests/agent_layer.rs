@@ -32,7 +32,7 @@ fn agent_calls(first: &Value) -> [(&'static str, Value); 2] {
     let parent = format!("layer:{first}");
     [
         ("shape.ellipse", json!({"parent": parent, "frame": {"x":10,"y":10,"width":20,"height":20}})),
-        ("text.add", json!({"parent": parent, "at": {"x":10,"y":40}, "text":"A"})),
+        ("text.add", json!({"parent": parent, "at": [10, 40], "text":"A"})),
     ]
 }
 

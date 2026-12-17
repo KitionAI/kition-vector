@@ -313,7 +313,7 @@ fn brush_options_refuses_what_it_does_not_read_and_reports_clamps() {
         (json!({"varation": {"angle": 9, "roundness": 0.1, "size": 1}}), "params.varation"),
         (json!({"angel": 33}), "params.angel"),
         (json!({"variation": [5, 0.25, 2]}), "params.variation"),
-        (json!({"variation": {"angle": 1, "sise": 2}}), "params.variation.sise"),
+        (json!({"variation": {"angle": 1, "roundness": 0, "size": 2, "sise": 2}}), "params.variation.sise"),
         (json!({"name": "Other"}), "params.name"),
         (json!({"kind": "scatter"}), "params.kind"),
     ] {
