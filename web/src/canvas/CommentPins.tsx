@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
-import { CommentMarker, useFrameComments, type CommentAnchor, type KitCanvasView } from '@kition/sdk/editor'
-import { nodePath, type VectorInfo } from '../vector'
+import { CommentMarker, CommentSelectionButton, useFrameComments, type CommentAnchor, type KitCanvasView } from '@kition/sdk/editor'
+import { nodePath, selectedNodes, type VectorInfo } from '../vector'
 import { objectOf, pinSpot, type Point } from './comments'
 
 /** New Comment asking for a place: answered with the drawing point pressed, or null (Escape, or the field closed). */
@@ -42,6 +42,8 @@ const focusComposer = () =>
  *   spot at its point.
  * - New Comment with nothing selected asks for a place: a press on the canvas answers it, Escape
  *   cancels it (and the new comment with it); the pointer is a crosshair and a hint says so.
+ * - The shared comment button beside the selection (H3, `CommentSelectionButton`) below the end of
+ *   the selected objects' frame, while no comment is being written.
  */
 export function CommentPins({ info, view, place, scroll }: Props) {
   const comments = useFrameComments()
@@ -114,6 +116,19 @@ export function CommentPins({ info, view, place, scroll }: Props) {
         return [{ id, x: a.x - PENDING_GAP, y: a.y - PENDING_GAP, width: box.width * view.zoom + 2 * PENDING_GAP, height: box.height * view.zoom + 2 * PENDING_GAP }]
       })
     : []
+  // The selected objects' frame on screen, for the comment button beside it.
+  const chosen = writing || place ? [] : selectedNodes(info).flatMap((node) => (node.visible && node.bounds ? [node.bounds] : []))
+  const selectionRect = chosen.length
+    ? (() => {
+        const left = Math.min(...chosen.map((box) => box.x))
+        const top = Math.min(...chosen.map((box) => box.y))
+        const right = Math.max(...chosen.map((box) => box.x + box.width))
+        const bottom = Math.max(...chosen.map((box) => box.y + box.height))
+        const a = toScreen({ x: left, y: top })
+        const b = toScreen({ x: right, y: bottom })
+        return b.x < 0 || b.y < 0 || a.x > view.width || a.y > view.height ? null : { x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y }
+      })()
+    : null
   const pendingPoint = pending && !pending.ids?.length ? pinSpot(pending, frame, info.artboards) : null
   const pendingSpot = pendingPoint ? toScreen(pendingPoint) : null
   // The thread beside its pin closed: it is not the selected one any more.
@@ -161,6 +176,7 @@ export function CommentPins({ info, view, place, scroll }: Props) {
           {pendingSpot ? <span className="vector-comment-pending vector-comment-pending-spot" data-testid="vector-comment-pending" style={{ left: pendingSpot.x, top: pendingSpot.y }} /> : null}
         </div>
       ) : null}
+      {selectionRect ? <CommentSelectionButton rect={selectionRect} testId="vector-selection-comment" /> : null}
       {place ? (
         <div className="vector-comment-place" data-testid="vector-comment-place" onPointerDown={press}>
           <span className="vector-comment-place-hint">{place.hint}</span>

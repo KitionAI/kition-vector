@@ -1127,7 +1127,7 @@
 }
 
 @media print {
-  .kui-collaboration-overlay, .vector-find-match, .vector-comment-pins, .vector-comment-place { display: none !important; }
+  .kui-collaboration-overlay, .vector-find-match, .vector-comment-pins, .vector-comment-place, .kui-comment-selection-button { display: none !important; }
 }
 
 /* Comments (comments-by-hand-1216): the pins over the canvas, each at its anchor (its bottom-left
@@ -1151,6 +1151,11 @@
   transform: scale(1.15);
   transform-origin: 0 100%;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--kit-primary) 35%, transparent);
+}
+
+/* The shared comment button beside the selection: the canvas's overlay takes no presses. */
+.vector-canvas-area .kui-comment-selection-button {
+  pointer-events: auto;
 }
 
 /* The place of the comment being written: its objects outlined, or its point. */
