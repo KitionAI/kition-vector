@@ -179,7 +179,8 @@ try {
   await page.mouse.move(label.x + label.width / 2, label.y + label.height / 2)
   await page.mouse.down()
   for (let i = 1; i <= 8; i += 1) await page.mouse.move(label.x + label.width / 2 + i * 6, label.y + label.height / 2)
-  await page.waitForTimeout(400)
+  // With the button still held: the live value lands a moment after the moves on a slow machine.
+  await until(async () => (await run('transparency.info', {}))?.opacity > 0.5)
   const midway = (await run('transparency.info', {}))?.opacity
   await page.mouse.up()
   await until(async () => (await run('transparency.info', {}))?.opacity === 0.74)
