@@ -5863,6 +5863,7 @@
     "type": "string"
    },
    "target": {
+    "description": "The link's HTML target attribute, such as \"_blank\"; not an object.",
     "type": "string"
    },
    "text": {
