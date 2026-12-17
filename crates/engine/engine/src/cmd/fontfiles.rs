@@ -226,7 +226,7 @@ fn font_list(v: &Value) -> Option<Vec<(String, String)>> {
 fn find(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "text.findFontFiles";
     static NEXT: AtomicU64 = AtomicU64::new(1);
-    if bool_or(p, "stop", false) {
+    if bool_or(p, "stop", false)? {
         if let Some(f) = &s.font_search {
             f.search.stop();
         }

@@ -454,7 +454,7 @@ fn transfer(s: &mut Session, p: &Value) -> Result<Value> {
     if source == target {
         return Err(bad(C, "`source` and `id` are the same object"));
     }
-    let copy = bool_or(p, "copy", false);
+    let copy = bool_or(p, "copy", false)?;
     s.edit(if copy { "Copy Appearance" } else { "Move Appearance" }, |d, _| {
         let src = d.node(source).cloned().ok_or(EngineError::NoNode(source))?;
         let to = d.node_mut(target).ok_or(EngineError::NoNode(target))?;
@@ -721,7 +721,7 @@ fn target_contents(s: &mut Session, p: &Value) -> Result<Value> {
 fn copy_from(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "appearance.copyFrom";
     let clicked = id_param(p, "source")?.ok_or_else(|| bad(C, "missing `source` id"))?;
-    let (reverse, append) = (bool_or(p, "reverse", false), bool_or(p, "append", false));
+    let (reverse, append) = (bool_or(p, "reverse", false)?, bool_or(p, "append", false)?);
     let attrs = s.prefs.eyedropper.attrs(p).map_err(|e| bad(C, e))?;
     let selected = match ids_param(p, "ids")? {
         Some(v) => v,

@@ -87,7 +87,7 @@ fn set_origin(s: &mut Session, p: &Value) -> Result<Value> {
     let doc = &s.doc()?.doc;
     let current = settings(SET, doc, &json!({}))?;
     let mut set = current.clone();
-    set.tile_origin = if bool_or(p, "reset", false) {
+    set.tile_origin = if bool_or(p, "reset", false)? {
         TileOrigin::default()
     } else {
         let at = point(p, "origin").filter(|q| q.x.is_finite() && q.y.is_finite());

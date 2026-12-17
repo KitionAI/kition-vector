@@ -184,7 +184,7 @@ fn rect_transform(r: Rect, p: &Value, cmd: &str) -> Result<Affine> {
 
 fn rectangle(s: &mut Session, p: &Value) -> Result<Value> {
     let r = rect_of(p, "shape.rectangle")?;
-    let radius = f64_or(p, "radius", 0.0).max(0.0);
+    let radius = f64_or(p, "radius", 0.0)?.max(0.0);
     let live = LiveShape::Rectangle {
         w: r.width(),
         h: r.height(),
@@ -206,7 +206,7 @@ fn polygon(s: &mut Session, p: &Value) -> Result<Value> {
     let c = Point::new(f64_req(p, "cx", "shape.polygon")?, f64_req(p, "cy", "shape.polygon")?);
     let r = f64_req(p, "radius", "shape.polygon")?.abs();
     let sides = p.get("sides").and_then(Value::as_u64).unwrap_or(6).clamp(3, 1000) as u32;
-    let rot = f64_or(p, "rotation", 0.0);
+    let rot = f64_or(p, "rotation", 0.0)?;
     let xf = Affine::translate(c.to_vec2()) * Affine::rotate(rot.to_radians());
     let live = LiveShape::Polygon { radius: r, sides, xf, radii: vec![], kinds: vec![] };
     add_art(s, "Polygon", path_kind(live.to_path(), Some(live)), None)
@@ -215,9 +215,9 @@ fn polygon(s: &mut Session, p: &Value) -> Result<Value> {
 fn star(s: &mut Session, p: &Value) -> Result<Value> {
     let c = Point::new(f64_req(p, "cx", "shape.star")?, f64_req(p, "cy", "shape.star")?);
     let r1 = f64_req(p, "radius1", "shape.star")?.abs();
-    let r2 = f64_or(p, "radius2", r1 / 2.0).abs();
+    let r2 = f64_or(p, "radius2", r1 / 2.0)?.abs();
     let n = p.get("points").and_then(Value::as_u64).unwrap_or(5).clamp(2, 1000) as u32;
-    let path = shapes::star(c, r1, r2, n, f64_or(p, "rotation", 0.0));
+    let path = shapes::star(c, r1, r2, n, f64_or(p, "rotation", 0.0)?);
     add_art(s, "Star", path_kind(path, None), None)
 }
 
@@ -226,23 +226,23 @@ fn star(s: &mut Session, p: &Value) -> Result<Value> {
 fn flare(s: &mut Session, p: &Value) -> Result<Value> {
     use kition_vector_color::{BlendMode, Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop, Paint};
     let c = Point::new(f64_req(p, "cx", "shape.flare")?, f64_req(p, "cy", "shape.flare")?);
-    let pct = |k: &str, d: f64| f64_or(p, k, d).clamp(0.0, 10.0);
-    let r = (f64_or(p, "diameter", 100.0) / 2.0).max(0.5);
-    let opacity = pct("opacity", 0.5).min(1.0) as f32;
-    let brightness = pct("brightness", 0.3).min(1.0) as f32;
-    let growth = pct("growth", 0.2);
-    let fuzz = pct("fuzziness", 0.5).min(1.0);
+    let pct = |k: &str, d: f64| -> Result<f64> { Ok(f64_or(p, k, d)?.clamp(0.0, 10.0)) };
+    let r = (f64_or(p, "diameter", 100.0)? / 2.0).max(0.5);
+    let opacity = pct("opacity", 0.5)?.min(1.0) as f32;
+    let brightness = pct("brightness", 0.3)?.min(1.0) as f32;
+    let growth = pct("growth", 0.2)?;
+    let fuzz = pct("fuzziness", 0.5)?.min(1.0);
     let rays = p.get("rays").and_then(Value::as_u64).unwrap_or(15).min(50) as usize;
-    let longest = pct("longest", 3.0);
-    let ray_fuzz = pct("rayFuzziness", 1.0).min(1.0);
+    let longest = pct("longest", 3.0)?;
+    let ray_fuzz = pct("rayFuzziness", 1.0)?.min(1.0);
     let rings = p.get("rings").and_then(Value::as_u64).unwrap_or(10).min(50) as usize;
-    let largest = pct("largest", 0.5);
+    let largest = pct("largest", 0.5)?;
     let end = match (p.get("x2").and_then(Value::as_f64), p.get("y2").and_then(Value::as_f64)) {
         (Some(x), Some(y)) => Point::new(x, y),
         _ => {
             // Clockwise from x+ (toward y+, y down).
-            let a = f64_or(p, "direction", -45.0).to_radians();
-            c + kition_vector_geom::Vec2::new(a.cos(), a.sin()) * f64_or(p, "pathLength", 300.0)
+            let a = f64_or(p, "direction", -45.0)?.to_radians();
+            c + kition_vector_geom::Vec2::new(a.cos(), a.sin()) * f64_or(p, "pathLength", 300.0)?
         }
     };
     // Deterministic pseudo-random sizes (same parameters → same flare).
@@ -339,9 +339,9 @@ fn spiral(s: &mut Session, p: &Value) -> Result<Value> {
     let path = shapes::spiral(
         c,
         f64_req(p, "radius", "shape.spiral")?,
-        f64_or(p, "decay", 80.0),
+        f64_or(p, "decay", 80.0)?,
         p.get("segments").and_then(Value::as_u64).unwrap_or(10).clamp(2, 1000) as u32,
-        bool_or(p, "clockwise", true),
+        bool_or(p, "clockwise", true)?,
     );
     add_art(s, "Spiral", path_kind(path, None), None)
 }
@@ -349,7 +349,7 @@ fn spiral(s: &mut Session, p: &Value) -> Result<Value> {
 fn arc(s: &mut Session, p: &Value) -> Result<Value> {
     let a = Point::new(f64_req(p, "x1", "shape.arc")?, f64_req(p, "y1", "shape.arc")?);
     let b = Point::new(f64_req(p, "x2", "shape.arc")?, f64_req(p, "y2", "shape.arc")?);
-    add_art(s, "Arc", path_kind(shapes::arc(a, b, 0.0, bool_or(p, "closed", false)), None), None)
+    add_art(s, "Arc", path_kind(shapes::arc(a, b, 0.0, bool_or(p, "closed", false)?), None), None)
 }
 
 fn grid_group(s: &mut Session, label: &str, paths: Vec<PathData>) -> Result<Value> {
@@ -421,7 +421,7 @@ fn path_create(s: &mut Session, p: &Value) -> Result<Value> {
         if anchors.is_empty() {
             return Err(bad("path.add", "need at least one anchor"));
         }
-        PathData::single(SubPath::new(anchors, bool_or(p, "closed", false)))
+        PathData::single(SubPath::new(anchors, bool_or(p, "closed", false)?))
     };
     let mut look = s.new_art_look(s.paint.fill.clone(), s.paint.stroke.clone(), s.paint.stroke_width);
     // Open paths drawn with a stroke of None would be invisible: keep what the user set.
@@ -441,12 +441,12 @@ fn text_create(s: &mut Session, p: &Value) -> Result<Value> {
     t.para = new_type_para();
     new_type_alignment(s, p, "text.add", &mut t)?;
     if let Some(a) = p.get("area") {
-        let w = f64_or(a, "width", 200.0);
-        let h = f64_or(a, "height", 100.0);
+        let w = f64_or(a, "width", 200.0)?;
+        let h = f64_or(a, "height", 100.0)?;
         t.kind = kition_vector_doc::TextKind::Area { frame: shapes::rectangle(Rect::new(0.0, 0.0, w, h)) };
         t.area.fit = new_area_fit(s, a, "text.add")?;
     }
-    if bool_or(p, "placeholder", false) {
+    if bool_or(p, "placeholder", false)? {
         super::typemenu::fill_with_placeholder(&mut t);
     } else {
         // Lays the text out (and sizes an Auto Size frame).

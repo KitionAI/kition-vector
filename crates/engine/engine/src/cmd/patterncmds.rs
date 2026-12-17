@@ -129,7 +129,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Options…",
             ["Object", "Repeat"],
             None,
-            "{instances?, radius?, reverseOverlap?, startAngle?, endAngle?, center?: [x,y] | hSpacing?, vSpacing?, rows?, cols?, gridType?, flipRows?, flipCols? | angle?} set the options of the selected repeats",
+            "{instances?: 1..1000, radius?: px, reverseOverlap?: bool, startAngle?: deg, endAngle?: deg, center?: [x,y] (radial repeats), hSpacing?: px, vSpacing?: px, rows?: 1..500, cols?: 1..500, gridType?: grid|brickByRow|brickByColumn|hexByColumn|hexByRow, brickOffset?: ratio (0.5; the brick types' offset), flipRows?: bool, flipCols?: bool (grid repeats), angle?: deg (mirror repeats)} set the options of the selected repeats",
             has_repeat,
             repeat_options
         ),
@@ -285,7 +285,7 @@ fn pattern_make(s: &mut Session, p: &Value) -> Result<Value> {
     if w.is_some_and(|v| !(v.is_finite() && v > 0.0)) || h.is_some_and(|v| !(v.is_finite() && v > 0.0)) {
         return Err(bad(C, "width/height must be > 0"));
     }
-    let edit = bool_or(p, "edit", true);
+    let edit = bool_or(p, "edit", true)?;
     let wanted = str_param(p, "name").map(str::to_string);
     let name = s.edit("Make Pattern", |d, sel| {
         let name = match &wanted {
@@ -642,7 +642,7 @@ fn make_repeat(s: &mut Session, p: &Value, label: &str, make: impl Fn(Vec<Arc<No
 }
 
 fn repeat_radial(s: &mut Session, p: &Value) -> Result<Value> {
-    let n = f64_or(p, "instances", 8.0);
+    let n = f64_or(p, "instances", 8.0)?;
     if !(1.0..=1000.0).contains(&n) {
         return Err(bad("object.repeat.radial", "instances must be 1..1000"));
     }
@@ -666,8 +666,8 @@ fn repeat_grid(s: &mut Session, p: &Value) -> Result<Value> {
 }
 
 fn repeat_mirror(s: &mut Session, p: &Value) -> Result<Value> {
-    let angle = f64_or(p, "angle", 90.0);
-    let offset = f64_or(p, "offset", 10.0);
+    let angle = f64_or(p, "angle", 90.0)?;
+    let offset = f64_or(p, "offset", 10.0)?;
     make_repeat(s, p, "Mirror Repeat", |src| RepeatSpec::mirror(src, angle, offset))
 }
 
@@ -729,18 +729,43 @@ fn repeat_expand(s: &mut Session, _: &Value) -> Result<Value> {
 fn repeat_options(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "object.repeat.options";
     let reps = selected_repeats(s);
-    let num = |k: &str| p.get(k).and_then(Value::as_f64).filter(|v| v.is_finite());
-    let flag = |k: &str| p.get(k).and_then(Value::as_bool);
+    // Every value is read and checked before anything changes.
+    let mut nums = std::collections::HashMap::new();
+    for k in ["instances", "radius", "startAngle", "endAngle", "hSpacing", "vSpacing", "rows", "cols", "brickOffset", "angle"] {
+        if let Some(v) = f64_opt(p, k)? {
+            nums.insert(k, v);
+        }
+    }
+    let mut flags = std::collections::HashMap::new();
+    for k in ["reverseOverlap", "flipRows", "flipCols"] {
+        if let Some(v) = bool_opt(p, k)? {
+            flags.insert(k, v);
+        }
+    }
+    let num = |k: &str| nums.get(k).copied();
+    let flag = |k: &str| flags.get(k).copied();
     if num("instances").is_some_and(|n| !(1.0..=1000.0).contains(&n)) {
         return Err(bad(C, "instances must be 1..1000"));
     }
-    let grid_type = match str_param(p, "gridType") {
-        Some(t) => Some(
+    for k in ["rows", "cols"] {
+        if let Some(n) = num(k).filter(|n| !(1.0..=500.0).contains(n)) {
+            return Err(bad(C, format!("`{k}` must be 1..500, not {n}")));
+        }
+    }
+    if p.get("center").is_some_and(|c| !c.is_null()) && point_param(p, "center").is_none() {
+        return Err(bad(C, format!("`center` must be [x, y], not {}", p["center"])));
+    }
+    let grid_type = match p.get("gridType").filter(|t| !t.is_null()) {
+        Some(Value::String(t)) => Some(
             TileType::parse(t, num("brickOffset"))
                 .ok_or_else(|| bad(C, format!("`gridType` must be one of {}, not `{t}`", kition_vector_doc::pattern::TileType::IDS.join("|"))))?,
         ),
+        Some(other) => return Err(bad(C, format!("`gridType` must be one of {}, not {other}", kition_vector_doc::pattern::TileType::IDS.join("|")))),
         None => None,
     };
+    if num("brickOffset").is_some() && !matches!(grid_type, Some(TileType::BrickByRow { .. } | TileType::BrickByColumn { .. })) {
+        return Err(bad(C, "`brickOffset` goes with `gridType` \"brickByRow\" or \"brickByColumn\""));
+    }
     let center = point_param(p, "center");
     s.edit("Repeat Options", |d, _| {
         for r in &reps {

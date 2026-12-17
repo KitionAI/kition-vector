@@ -72,7 +72,7 @@ fn new_view(s: &mut Session, p: &Value) -> Result<Value> {
     if st.doc.views.iter().any(|v| v.name == name) {
         return Err(bad(C, format!("a view named `{name}` exists")));
     }
-    let view = SavedView { name: name.clone(), center, zoom, rotation: f64_or(p, "rotation", 0.0) };
+    let view = SavedView { name: name.clone(), center, zoom, rotation: f64_or(p, "rotation", 0.0)? };
     let index = s.edit("New View", |d, _| {
         d.views.push(view);
         Ok(d.views.len() - 1)
@@ -84,7 +84,7 @@ fn edit_views(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "view.saved.edit";
     let Some(name) = str_param(p, "name") else { return list_views(s, p) };
     let i = s.doc()?.doc.views.iter().position(|v| v.name == name).ok_or_else(|| bad(C, format!("no view named `{name}`")))?;
-    if bool_or(p, "delete", false) {
+    if bool_or(p, "delete", false)? {
         s.edit("Delete View", |d, _| {
             d.views.remove(i);
             Ok(())

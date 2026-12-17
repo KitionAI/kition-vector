@@ -148,7 +148,7 @@ fn swatch_new(s: &mut Session, p: &Value) -> Result<Value> {
         (Some(cs), _) => {
             // Each colour takes the document's colour model as `color` does (an RGB colour in a
             // CMYK document, unless keepModel).
-            let model = super::paint::new_color_model(s, p);
+            let model = super::paint::new_color_model(s, p)?;
             let in_model = |c: Color| match (c, model) {
                 (Color::Rgb { .. }, Some(m)) => c.in_model(m),
                 _ => c,
@@ -178,8 +178,8 @@ fn swatch_new(s: &mut Session, p: &Value) -> Result<Value> {
             }
         }
     };
-    let spot = bool_or(p, "spot", false);
-    let global = spot || bool_or(p, "global", false);
+    let spot = bool_or(p, "spot", false)?;
+    let global = spot || bool_or(p, "global", false)?;
     let mode = str_param(p, "mode");
     let group = str_param(p, "group");
     let paints = paints
@@ -252,7 +252,7 @@ fn swatch_delete(s: &mut Session, p: &Value) -> Result<Value> {
         }
         global.extend(swatches.iter().filter(|w| w.global).map(|w| w.name.clone()));
     }
-    if !bool_or(p, "unlink", true) {
+    if !bool_or(p, "unlink", true)? {
         global.clear();
     }
     let mut unlink =
@@ -323,9 +323,9 @@ fn swatch_new_group(s: &mut Session, p: &Value) -> Result<Value> {
             .map_err(|e| bad(C, e))?,
         Some(v) => return Err(bad(C, format!("`colors` is an array of kdm.Color objects, not {v}"))),
     };
-    let from_art = bool_or(p, "fromArtwork", false);
-    let to_global = from_art && bool_or(p, "toGlobal", true);
-    let tints = bool_or(p, "includeTints", false);
+    let from_art = bool_or(p, "fromArtwork", false)?;
+    let to_global = from_art && bool_or(p, "toGlobal", true)?;
+    let tints = bool_or(p, "includeTints", false)?;
     let requested = name_param(p, "name");
     let (name, members, linked) = s.edit("New Color Group", |d, sel| {
         // New swatches: (colour, global).
@@ -538,7 +538,7 @@ fn swatch_edit(s: &mut Session, p: &Value) -> Result<Value> {
     }
     let given = |k: &str| p.get(k).is_some_and(|v| !v.is_null());
     let solid = sw.paint.color();
-    if solid.is_none() && (given("color") || given("mode") || bool_or(p, "spot", false)) {
+    if solid.is_none() && (given("color") || given("mode") || bool_or(p, "spot", false)?) {
         return Err(bad(C, "colour, mode and spot apply to solid-colour swatches only"));
     }
     if let Some((base, _)) = sw.tint_of()
@@ -565,8 +565,8 @@ fn swatch_edit(s: &mut Session, p: &Value) -> Result<Value> {
     if let (Some(c), Some(m)) = (color, str_param(p, "mode")) {
         color = Some(convert_to_mode(c, m, C)?);
     }
-    let spot = bool_or(p, "spot", sw.spot);
-    let global = spot || bool_or(p, "global", sw.global);
+    let spot = bool_or(p, "spot", sw.spot)?;
+    let global = spot || bool_or(p, "global", sw.global)?;
     let to = name_param(p, "newName").filter(|n| *n != name).map_or_else(|| name.clone(), |n| d.free_swatch_name(&n));
     let relink = Relink { from: name.clone(), to: to.clone(), color: color.filter(|_| global).map(|c| d.linked_color(c, spot)), keep: global };
     let relinked = s.edit("Swatch Options", |d, _| {
@@ -663,8 +663,8 @@ fn swatch_sort(s: &mut Session, _: &Value) -> Result<Value> {
 
 fn swatch_add_used(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "swatch.addUsedColors";
-    let global = bool_or(p, "global", false);
-    let only_selection = bool_or(p, "selection", false);
+    let global = bool_or(p, "global", false)?;
+    let only_selection = bool_or(p, "selection", false)?;
     let (added, linked) = s.edit("Add Used Colors", |d, sel| {
         let ids: Vec<NodeId> = if only_selection { sel.objects.clone() } else { d.layers.iter().map(|l| l.id).collect() };
         if only_selection && ids.is_empty() {

@@ -424,10 +424,10 @@ fn sample_color(s: &mut Session, p: &Value) -> Result<Value> {
 
 fn artboard_move(s: &mut Session, p: &Value) -> Result<Value> {
     let i = super::layer::artboard_index(s, p, "artboard.move", None)?;
-    let dv = Vec2::new(f64_or(p, "dx", 0.0), f64_or(p, "dy", 0.0));
-    let art = super::panelcmds::artboard_art(s, i, bool_or(p, "moveArt", false))?;
+    let dv = Vec2::new(f64_or(p, "dx", 0.0)?, f64_or(p, "dy", 0.0)?);
+    let art = super::panelcmds::artboard_art(s, i, bool_or(p, "moveArt", false)?)?;
     let scale_strokes = s.prefs.scale_strokes;
-    let copy = bool_or(p, "copy", false);
+    let copy = bool_or(p, "copy", false)?;
     let (index, moved) = s.edit(if copy { "Duplicate Artboard" } else { "Move Artboard" }, |d, _| {
         // A copy keeps the artboard (and its art) where they are and moves duplicates instead.
         if copy {

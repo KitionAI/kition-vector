@@ -80,7 +80,7 @@ fn clean_name(name: &str) -> Option<String> {
 
 fn add(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "asset.add";
-    let multiple = bool_or(p, "multiple", true);
+    let multiple = bool_or(p, "multiple", true)?;
     let ids = if p.get("ids").is_some_and(|v| !v.is_null()) {
         // An explicit list is authoritative: never silently drop malformed or stale ids, nor
         // replace one by another object. Each object given is collected (one inside another one

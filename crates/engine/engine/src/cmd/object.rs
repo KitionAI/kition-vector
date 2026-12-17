@@ -221,25 +221,25 @@ fn origin_of(s: &Session, p: &Value, ids: &[NodeId], cmd: &str) -> Result<Point>
 /// What a transform command scales besides geometry: Scale Strokes & Effects and Scale Corners from
 /// its `strokes` and `corners` params, else the preferences. The values join the command's journal
 /// entry, so replaying it scales the same way whatever the preferences are then.
-pub(crate) fn scaling(s: &mut Session, p: &Value) -> Scaling {
-    let strokes = bool_or(p, "strokes", s.prefs.scale_strokes);
-    let corners = bool_or(p, "corners", s.prefs.scale_corners);
+pub(crate) fn scaling(s: &mut Session, p: &Value) -> Result<Scaling> {
+    let strokes = bool_or(p, "strokes", s.prefs.scale_strokes)?;
+    let corners = bool_or(p, "corners", s.prefs.scale_corners)?;
     s.note_journal("strokes", json!(strokes));
     s.note_journal("corners", json!(corners));
-    Scaling {
+    Ok(Scaling {
         strokes,
         effects: strokes.then_some(kition_vector_render::effects::scale_effect),
         keep_type_strokes: !strokes,
         keep_corners: !corners,
         ..Scaling::default()
-    }
+    })
 }
 
 /// Transform Patterns: do the pattern fills and strokes of `ids` transform with them (`patterns`
 /// param, else General › Transform Pattern Tiles)? Noted in the journal when they use a pattern,
 /// so a replay moves their tiles alike whatever the preference is then.
 pub(crate) fn transform_patterns(s: &mut Session, p: &Value, ids: &[NodeId]) -> Result<bool> {
-    let on = bool_or(p, "patterns", s.prefs.transform_pattern_tiles);
+    let on = bool_or(p, "patterns", s.prefs.transform_pattern_tiles)?;
     let d = &s.doc()?.doc;
     let mut uses = false;
     for n in ids.iter().filter_map(|id| d.node(*id)) {
@@ -255,9 +255,9 @@ pub(crate) fn transform_patterns(s: &mut Session, p: &Value, ids: &[NodeId]) -> 
 /// `patterns`: see [`transform_patterns`]; `typeAreas`: see [`resize_type_area`]). Records
 /// Transform Again.
 pub(crate) fn apply_transform(s: &mut Session, label: &str, ids: Vec<NodeId>, xf: Affine, p: &Value) -> Result<Value> {
-    let copy = bool_or(p, "copy", false);
-    let areas = bool_or(p, "typeAreas", false);
-    let mut sc = if Scaling::factor(xf).is_some() { scaling(s, p) } else { Scaling::default() };
+    let copy = bool_or(p, "copy", false)?;
+    let areas = bool_or(p, "typeAreas", false)?;
+    let mut sc = if Scaling::factor(xf).is_some() { scaling(s, p)? } else { Scaling::default() };
     sc.patterns = transform_patterns(s, p, &ids)?;
     let ids = s.edit(label, |d, sel| {
         let targets = if copy { duplicate_in(d, sel, &ids, Affine::IDENTITY)? } else { ids.clone() };
@@ -297,22 +297,22 @@ fn transform(s: &mut Session, p: &Value) -> Result<Value> {
 
 fn move_cmd(s: &mut Session, p: &Value) -> Result<Value> {
     let ids = selected_roots(s)?;
-    apply_transform(s, "Move", ids, Affine::translate((f64_or(p, "dx", 0.0), f64_or(p, "dy", 0.0))), p)
+    apply_transform(s, "Move", ids, Affine::translate((f64_or(p, "dx", 0.0)?, f64_or(p, "dy", 0.0)?)), p)
 }
 
 fn nudge(s: &mut Session, p: &Value) -> Result<Value> {
-    let k = s.prefs.keyboard_increment * if bool_or(p, "big", false) { 10.0 } else { 1.0 };
-    let dx = f64_or(p, "dx", 0.0) * k;
-    let dy = f64_or(p, "dy", 0.0) * k;
+    let k = s.prefs.keyboard_increment * if bool_or(p, "big", false)? { 10.0 } else { 1.0 };
+    let dx = f64_or(p, "dx", 0.0)? * k;
+    let dy = f64_or(p, "dy", 0.0)? * k;
     if !s.doc()?.selection.anchors.is_empty() {
         // Anchors move; there is no copy of an anchor to make.
-        if bool_or(p, "copy", false) {
+        if bool_or(p, "copy", false)? {
             return Err(bad("object.nudge", "copy nudges whole objects: select them (not anchor points) to nudge a copy"));
         }
         return super::path::move_anchors(s, &json!({ "dx": dx, "dy": dy }));
     }
     if s.doc()?.selection.is_empty() {
-        return super::docmenu::guide_move(s, &json!({ "dx": dx, "dy": dy, "copy": bool_or(p, "copy", false) }));
+        return super::docmenu::guide_move(s, &json!({ "dx": dx, "dy": dy, "copy": bool_or(p, "copy", false)? }));
     }
     let ids = selected_roots(s)?;
     apply_transform(s, "Move", ids, Affine::translate((dx, dy)), p)
@@ -327,8 +327,8 @@ fn rotate(s: &mut Session, p: &Value) -> Result<Value> {
     let o = origin_of(s, p, &ids, "object.rotate")?;
     // The angle is clockwise (from x+ toward y+, y down), as `Affine::rotate` turns; the bounding
     // box's angle is kept counter-clockwise.
-    let mut angle = f64_or(p, "angle", 0.0);
-    if bool_or(p, "absolute", false) {
+    let mut angle = f64_or(p, "angle", 0.0)?;
+    if bool_or(p, "absolute", false)? {
         angle = kition_vector_geom::normalize_deg(angle + s.doc()?.doc.bbox_angle(&ids));
     }
     let a = about(o, Affine::rotate(angle.to_radians()));
@@ -339,7 +339,7 @@ fn scale(s: &mut Session, p: &Value) -> Result<Value> {
     let ids = selected_roots(s)?;
     let o = origin_of(s, p, &ids, "object.scale")?;
     let sx = f64_req(p, "sx", "object.scale")?;
-    let sy = f64_or(p, "sy", sx);
+    let sy = f64_or(p, "sy", sx)?;
     if sx == 0.0 || sy == 0.0 {
         return Err(bad("object.scale", "scale must be non-zero"));
     }
@@ -366,7 +366,7 @@ fn reflect(s: &mut Session, p: &Value) -> Result<Value> {
 fn shear(s: &mut Session, p: &Value) -> Result<Value> {
     let ids = selected_roots(s)?;
     let o = origin_of(s, p, &ids, "object.shear")?;
-    let t = f64_or(p, "angle", 0.0).clamp(-89.0, 89.0).to_radians().tan();
+    let t = f64_or(p, "angle", 0.0)?.clamp(-89.0, 89.0).to_radians().tan();
     let vertical = match p.get("axis") {
         None | Some(Value::Null) => false,
         Some(Value::String(a)) if a == "horizontal" || a == "vertical" => a == "vertical",
@@ -1175,7 +1175,7 @@ fn set_frame(s: &mut Session, p: &Value) -> Result<Value> {
     }
     // The geometric scale that gives the size asked for: the margins grow by the strokes' scale
     // (exact for proportional scales, which scale the visual box alike).
-    let strokes = bool_or(p, "strokes", s.prefs.scale_strokes);
+    let strokes = bool_or(p, "strokes", s.prefs.scale_strokes)?;
     let stroke_scale = |sx: f64, sy: f64| if strokes { (sx * sy).abs().sqrt() } else { 1.0 };
     let changed = |new: f64, old: f64| (new - old).abs() > EPS;
     let f0 = stroke_scale(if changed(w, w0) { w / w0 } else { 1.0 }, if changed(h, h0) { h / h0 } else { 1.0 });

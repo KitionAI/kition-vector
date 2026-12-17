@@ -350,7 +350,7 @@ fn check_options(cmd: &str, p: &Value) -> Result<()> {
 /// Layers panel → Paste Remembers Layers.
 fn paste_remembers_layers(s: &mut Session, p: &Value) -> Result<Value> {
     let cur = s.doc()?.doc.paste_remembers_layers;
-    let on = bool_or(p, "on", !cur);
+    let on = bool_or(p, "on", !cur)?;
     if on != cur {
         s.edit("Paste Remembers Layers", |d, _| {
             d.paste_remembers_layers = on;
@@ -437,9 +437,10 @@ fn add_layer(s: &mut Session, p: &Value, cmd: &str, label: &str, place: impl FnO
 }
 
 fn new_layer(s: &mut Session, p: &Value) -> Result<Value> {
+    let top = bool_or(p, "top", false)?;
     let st = s.doc()?;
     // Above the current layer, at its level; on top of everything with `top`.
-    let cur = st.current_layer().filter(|_| !bool_or(p, "top", false));
+    let cur = st.current_layer().filter(|_| !top);
     add_layer(s, p, "layer.new", "New Layer", |d| match cur.and_then(|c| d.position(c)) {
         Some((parent, i, _)) => Ok((parent, i + 1)),
         None => Ok((None, usize::MAX)),
@@ -606,7 +607,7 @@ fn collect(s: &mut Session, p: &Value) -> Result<Value> {
 fn select_art(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "layer.selectAll";
     let id = id_param(p, "id")?.ok_or_else(|| bad(C, "missing id"))?;
-    let add = bool_or(p, "add", false);
+    let add = bool_or(p, "add", false)?;
     let st = s.doc()?;
     let n = st.doc.node(id).ok_or(EngineError::NoNode(id))?;
     let ids: Vec<NodeId> = if !st.doc.is_editable(id) {
@@ -656,7 +657,7 @@ fn move_rows(s: &mut Session, p: &Value) -> Result<Value> {
         "inside" | "into" => Place::Inside,
         other => return Err(bad(C, format!("place is above, below or inside, not `{other}`"))),
     };
-    let copy = bool_or(p, "copy", false);
+    let copy = bool_or(p, "copy", false)?;
     let st = s.doc()?;
     let d = &st.doc;
     d.node(target).ok_or(EngineError::NoNode(target))?;
@@ -902,24 +903,24 @@ fn artboard_set(s: &mut Session, p: &Value) -> Result<Value> {
     let resized = (now.width() - was.width()).abs() > 1e-6 || (now.height() - was.height()).abs() > 1e-6;
     // Scale Artwork with Artboard: resized, it takes the art fully inside it (as Move Artwork with
     // Artboard gathers it) and its guides from the old rectangle onto the new one.
-    let scale_art = bool_or(p, "scaleArt", false);
+    let scale_art = bool_or(p, "scaleArt", false)?;
     let fit = if scale_art && resized { rect_map(was, now) } else { None };
     // Position fields honor Move Artwork independently of Scale Artwork. A resize still
     // leaves the art alone unless scaling was requested. Fit-to-art callers keep the default.
     let delta = now.origin() - was.origin();
-    let moving = !resized && bool_or(p, "moveArt", false) && delta != kition_vector_geom::Vec2::ZERO;
+    let moving = !resized && bool_or(p, "moveArt", false)? && delta != kition_vector_geom::Vec2::ZERO;
     let transform = fit.or_else(|| moving.then(|| Affine::translate(delta)));
     let art = if transform.is_some() {
         // Locked and hidden art too? Noted in the journal, so a replay transforms the same objects
         // whatever the preference is then.
-        let all = bool_or(p, "lockedAndHidden", s.prefs.move_locked_with_artboard);
+        let all = bool_or(p, "lockedAndHidden", s.prefs.move_locked_with_artboard)?;
         s.note_journal("lockedAndHidden", json!(all));
         s.doc()?.doc.art_on_artboard(was, all)
     } else {
         vec![]
     };
     let mut sc = match fit {
-        Some(xf) if Scaling::factor(xf).is_some() => super::object::scaling(s, p),
+        Some(xf) if Scaling::factor(xf).is_some() => super::object::scaling(s, p)?,
         _ => Scaling::default(),
     };
     sc.patterns = super::object::transform_patterns(s, p, &art)?;

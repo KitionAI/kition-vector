@@ -163,13 +163,13 @@ pub(crate) struct Scope {
 }
 
 impl Scope {
-    pub(crate) fn of(p: &Value) -> Self {
-        Self {
-            fill: bool_or(p, "fill", true),
-            stroke: bool_or(p, "stroke", true),
-            images: bool_or(p, "includeImages", true),
-            patterns: bool_or(p, "includePatterns", true),
-        }
+    pub(crate) fn of(p: &Value) -> Result<Self> {
+        Ok(Self {
+            fill: bool_or(p, "fill", true)?,
+            stroke: bool_or(p, "stroke", true)?,
+            images: bool_or(p, "includeImages", true)?,
+            patterns: bool_or(p, "includePatterns", true)?,
+        })
     }
 }
 
@@ -323,7 +323,7 @@ impl ColorVisitor for Visit<'_, '_> {
 }
 
 pub(crate) fn recolor(s: &mut Session, p: &Value, label: &str, f: &dyn Fn(Color) -> Color) -> Result<Value> {
-    run_pass(s, p, label, Recolor::new(Scope::of(p), f))
+    run_pass(s, p, label, Recolor::new(Scope::of(p)?, f))
 }
 
 /// Run `pass` on the `ids` param's objects (default: the selection) as one undo step.
@@ -341,7 +341,7 @@ fn run_pass(s: &mut Session, p: &Value, label: &str, pass: Recolor) -> Result<Va
 }
 
 fn saturate(s: &mut Session, p: &Value) -> Result<Value> {
-    let i = f64_or(p, "intensity", 0.0).clamp(-1.0, 1.0) as f32;
+    let i = f64_or(p, "intensity", 0.0)?.clamp(-1.0, 1.0) as f32;
     recolor(s, p, "Saturate", &move |c| {
         let [h, sat, v] = c.to_hsb();
         if sat <= 0.0 {
@@ -362,32 +362,32 @@ fn adjust_balance(s: &mut Session, p: &Value) -> Result<Value> {
         None if given(&["tint"]) => "global".into(),
         None => return Err(bad(C, "give a mode or r/g/b, c/m/y/k, gray or tint adjustments")),
     };
-    let g = |k: &str| f64_or(p, k, 0.0).clamp(-1.0, 1.0) as f32;
+    let g = |k: &str| -> Result<f32> { Ok(f64_or(p, k, 0.0)?.clamp(-1.0, 1.0) as f32) };
     let cl = |v: f32| v.clamp(0.0, 1.0);
     let adjust: Box<dyn Fn(Color) -> Color> = match mode.as_str() {
         "rgb" => {
-            let (dr, dg, db) = (g("r"), g("g"), g("b"));
+            let (dr, dg, db) = (g("r")?, g("g")?, g("b")?);
             Box::new(move |c| {
                 let [r, gg, b] = c.to_rgb();
                 Color::rgb(cl(r + dr), cl(gg + dg), cl(b + db))
             })
         }
         "cmyk" => {
-            let (dc, dm, dy, dk) = (g("c"), g("m"), g("y"), g("k"));
+            let (dc, dm, dy, dk) = (g("c")?, g("m")?, g("y")?, g("k")?);
             Box::new(move |c| {
                 let [cc, m, y, k] = c.to_cmyk();
                 Color::cmyk(cl(cc + dc), cl(m + dm), cl(y + dy), cl(k + dk))
             })
         }
         "grayscale" => {
-            let dgray = g("gray");
+            let dgray = g("gray")?;
             Box::new(move |c| Color::gray(cl(gray_level(c) + dgray)))
         }
         "global" => {
             // Each linked colour moves to the shifted tint of its global swatch's current colour.
             let d = &s.doc()?.doc;
             let bases: HashMap<String, Color> = d.swatches_iter().filter_map(|w| Some((w.name.clone(), d.global_color(&w.name)?))).collect();
-            let dt = g("tint");
+            let dt = g("tint")?;
             let shift = move |c: &mut Color, link: &mut Option<String>, tint: &mut f32| {
                 let Some(base) = link.as_ref().and_then(|l| bases.get(l)) else { return false };
                 let t = cl(*tint + dt);
@@ -397,11 +397,11 @@ fn adjust_balance(s: &mut Session, p: &Value) -> Result<Value> {
                 (*tint, *c) = (t, base.tinted(t));
                 true
             };
-            return run_pass(s, p, "Adjust Colors", Recolor::links(Scope::of(p), &shift));
+            return run_pass(s, p, "Adjust Colors", Recolor::links(Scope::of(p)?, &shift));
         }
         other => return Err(bad(C, format!("unknown mode `{other}`: the modes are {}", listed(["rgb", "cmyk", "grayscale", "global"])))),
     };
-    let convert = bool_or(p, "convert", false);
+    let convert = bool_or(p, "convert", false)?;
     recolor(s, p, "Adjust Colors", &move |c| {
         let out = adjust(c);
         if convert { out } else { keep_model(c, out) }

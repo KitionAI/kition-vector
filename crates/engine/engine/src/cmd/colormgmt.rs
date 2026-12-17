@@ -162,7 +162,7 @@ fn color_settings(s: &mut Session, p: &Value) -> Result<Value> {
     if let Some(i) = intent_param(p, C)? {
         st.intent = i;
     }
-    st.bpc = bool_or(p, "bpc", st.bpc);
+    st.bpc = bool_or(p, "bpc", st.bpc)?;
     if st != before {
         cms::set_active(&st).map_err(|e| bad(C, e.to_string()))?;
         touch_all(s);
@@ -265,7 +265,7 @@ pub(crate) fn convert_mode(s: &mut Session, p: &Value) -> Result<Value> {
     if s.doc()?.doc.color_mode == mode {
         return Ok(json!({ "changed": 0 }));
     }
-    let convert = bool_or(p, "convert", true);
+    let convert = bool_or(p, "convert", true)?;
     let mut changed = 0usize;
     s.edit("Document Color Mode", |d, _| {
         changed = set_color_mode(d, mode, convert, intent, grays);
@@ -442,7 +442,7 @@ fn proof_setup(s: &mut Session, p: &Value) -> Result<Value> {
     if let Some(i) = intent_param(p, C)? {
         v.setup.intent = i;
     }
-    v.setup.simulate_paper = bool_or(p, "simulatePaper", v.setup.simulate_paper);
+    v.setup.simulate_paper = bool_or(p, "simulatePaper", v.setup.simulate_paper)?;
     if let Some(on) = p.get("proof").and_then(Value::as_bool) {
         v.proof_colors = on;
     }
@@ -509,7 +509,7 @@ fn separations(s: &mut Session, p: &Value) -> Result<Value> {
 fn set_spot(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "swatch.setSpot";
     let name = str_param(p, "name").ok_or_else(|| bad(C, "missing `name`"))?.to_string();
-    let spot = bool_or(p, "spot", true);
+    let spot = bool_or(p, "spot", true)?;
     let d = &s.doc()?.doc;
     let sw = d.swatch(&name).ok_or_else(|| bad(C, format!("no swatch `{name}`")))?.clone();
     if !matches!(sw.paint, Paint::Solid { .. }) {

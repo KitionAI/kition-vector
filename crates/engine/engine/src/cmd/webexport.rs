@@ -1038,7 +1038,7 @@ fn export(s: &mut Session, p: &Value) -> Result<Value> {
 fn preview(s: &mut Session, p: &Value) -> Result<Value> {
     const P: &str = "file.exportForWeb.preview";
     let settings = s.web_settings(p).map_err(|e| bad(P, e))?;
-    let kbps = f64_or(p, "kbps", 56.6);
+    let kbps = f64_or(p, "kbps", 56.6)?;
     if !(kbps.is_finite() && kbps > 0.0) {
         return Err(bad(P, format!("kbps must be a positive number, not {kbps}")));
     }
@@ -1075,7 +1075,7 @@ fn preview(s: &mut Session, p: &Value) -> Result<Value> {
             .collect();
         out["mappedToTransparent"] = o.mapped.iter().map(|c| json!(hex(*c))).collect();
     }
-    if bool_or(p, "image", false) {
+    if bool_or(p, "image", false)? {
         out["dataBase64"] = json!(kition_vector_format::base64_encode(&o.bytes));
     }
     Ok(out)
@@ -1083,7 +1083,7 @@ fn preview(s: &mut Session, p: &Value) -> Result<Value> {
 
 fn settings(s: &mut Session, p: &Value) -> Result<Value> {
     const S: &str = "webExport.settings";
-    let base = if bool_or(p, "reset", false) { WebSettings::default() } else { s.last_web_settings() };
+    let base = if bool_or(p, "reset", false)? { WebSettings::default() } else { s.last_web_settings() };
     let next = s.web_settings_over(&base, p).map_err(|e| bad(S, e))?;
     if p.as_object().is_some_and(|o| !o.is_empty()) {
         s.prefs.web_export_settings = Some(next.clone());

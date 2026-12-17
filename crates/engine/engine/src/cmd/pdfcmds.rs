@@ -190,7 +190,7 @@ fn import(s: &mut Session, p: &Value) -> Result<Value> {
     for q in &file.presets {
         q.settings.check_values().map_err(|e| bad(C, format!("`{}`: {e}", q.name)))?;
     }
-    let replace = bool_or(p, "replace", false);
+    let replace = bool_or(p, "replace", false)?;
     let mut imported = vec![];
     for mut preset in file.presets {
         preset.settings.clear_passwords();

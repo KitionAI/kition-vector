@@ -294,7 +294,7 @@ pub struct SaveJob {
 /// The artboards a native or `.ai` save also writes to files of their own: with
 /// `separateArtboards`, those `range` names (default all).
 fn separate_boards(cmd: &str, f: &Format, doc: &Document, p: &Value) -> Result<Vec<usize>> {
-    if !is_native(f) || !bool_or(p, "separateArtboards", false) {
+    if !is_native(f) || !bool_or(p, "separateArtboards", false)? {
         return Ok(vec![]);
     }
     let range = str_param(p, "range").filter(|r| !r.trim().is_empty()).map(str::to_string);
@@ -364,7 +364,7 @@ pub(super) fn ai_params(params: &mut Value) {
 /// `cmd`: its pages (blank with `pdfCompatible: false`, which it then notes), carrying the native
 /// document. File › Save As writes it, and so do the exports (`file.export`, the CLI).
 pub(super) fn encode_ai(cmd: &str, f: &Format, doc: &Document, params: &Value) -> Result<Encoded> {
-    let compatible = bool_or(params, "pdfCompatible", true);
+    let compatible = bool_or(params, "pdfCompatible", true)?;
     let pages = doc.without_edit_modes();
     let pages = if compatible { pages } else { std::borrow::Cow::Owned(blank_pages(&pages)) };
     let native = || super::native::ai_native(cmd, f, doc, params);

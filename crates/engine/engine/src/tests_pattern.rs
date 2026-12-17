@@ -365,6 +365,25 @@ fn grid_repeat_and_options() {
     assert_eq!((rows, cols, flip_cols), (2, 4, true));
     assert_eq!(grid_type, TileType::BrickByRow { offset: 0.5 });
     assert_eq!(spec.expand().len(), 8);
+    // A value in another form, or out of its range, is refused, naming it; nothing changes.
+    for (bad, named) in [
+        (json!({"hSpacing": "12"}), "hSpacing"),
+        (json!({"flipCols": "true"}), "flipCols"),
+        (json!({"rows": 0}), "rows"),
+        (json!({"cols": 900}), "cols"),
+        (json!({"gridType": 2}), "gridType"),
+        (json!({"brickOffset": 0.2}), "brickOffset"),
+        (json!({"center": "middle"}), "center"),
+    ] {
+        let error = s.execute("object.repeat.options", &bad).unwrap_err().to_string();
+        assert!(error.contains(named), "{bad}: {error}");
+    }
+    let NodeKind::Repeat(after) = node(&s, id).kind else { panic!() };
+    assert_eq!(after.expand().len(), 8, "a refused call changes nothing");
+    s.execute("object.repeat.options", &json!({"gridType": "brickByColumn", "brickOffset": 0.25})).unwrap();
+    let NodeKind::Repeat(spec) = node(&s, id).kind else { panic!() };
+    let RepeatKind::Grid { grid_type, .. } = spec.kind else { panic!() };
+    assert_eq!(grid_type, TileType::BrickByColumn { offset: 0.25 });
 }
 
 #[test]

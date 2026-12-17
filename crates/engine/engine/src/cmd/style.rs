@@ -321,7 +321,7 @@ impl Session {
 fn style_apply(s: &mut Session, p: &Value) -> Result<Value> {
     let name = str_param(p, "name").ok_or_else(|| bad("graphicStyle.apply", "missing name"))?;
     let i = style_index(&s.doc()?.doc, name)?;
-    let add = bool_or(p, "add", false);
+    let add = bool_or(p, "add", false)?;
     let chars = s.prefs.override_char_color;
     let ids = super::appearance::appearance_targets(s, p)?;
     if ids.is_empty() {

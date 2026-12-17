@@ -192,14 +192,15 @@ fn add(s: &mut Session, p: &Value) -> Result<Value> {
     });
     let first = picked.first().map(|g| doc_name(&g.name));
     // What graphicStyle.apply is given: the objects (`ids`, `id`) and `scope`, as the caller gave them.
-    let mut params = json!({"add": bool_or(p, "add", false)});
+    let mut params = json!({"add": bool_or(p, "add", false)?});
     for k in ["ids", "id", "scope"] {
         if let Some(v) = p.get(k).filter(|v| !v.is_null()) {
             params[k] = v.clone();
         }
     }
     let targets = p.get("ids").is_some() || !super::appearance::appearance_targets(s, &params)?.is_empty();
-    if let Some(name) = first.filter(|_| bool_or(p, "apply", false) && targets) {
+    let apply = bool_or(p, "apply", false)?;
+    if let Some(name) = first.filter(|_| apply && targets) {
         params["name"] = json!(name);
         s.execute("graphicStyle.apply", &params)?;
         // Adding and applying undo together.

@@ -306,11 +306,11 @@ impl<'a> Collector<'a> {
 
 fn package(s: &mut Session, p: &Value) -> Result<Value> {
     let o = Options {
-        copy_links: bool_or(p, "copyLinks", true),
-        links_folder: bool_or(p, "linksFolder", true),
-        relink: bool_or(p, "relink", true),
-        copy_fonts: bool_or(p, "copyFonts", true),
-        report: bool_or(p, "report", true),
+        copy_links: bool_or(p, "copyLinks", true)?,
+        links_folder: bool_or(p, "linksFolder", true)?,
+        relink: bool_or(p, "relink", true)?,
+        copy_fonts: bool_or(p, "copyFonts", true)?,
+        report: bool_or(p, "report", true)?,
     };
     let doc_path = s.doc()?.path.clone().ok_or_else(|| bad(C, "save the document first: Package collects a saved document"))?;
     let stem = Path::new(&doc_path).file_stem().map_or_else(|| "Untitled".into(), |s| s.to_string_lossy().into_owned());

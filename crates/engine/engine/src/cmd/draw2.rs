@@ -545,8 +545,8 @@ fn freehand(s: &mut Session, p: &Value) -> Result<Value> {
     let samples = samples_param(p, "points", C)?;
     let pressure = stroke_pressure(&samples);
     let mut pts: Vec<Point> = samples.into_iter().map(|(pt, _)| pt).collect();
-    let tol = f64_or(p, "fidelity", 1.5).clamp(0.05, 100.0);
-    let closed = bool_or(p, "closed", false);
+    let tol = f64_or(p, "fidelity", 1.5)?.clamp(0.05, 100.0);
+    let closed = bool_or(p, "closed", false)?;
     let brush = str_param(p, "style") == Some("brush");
     if let Some(ext) = p.get("extend").filter(|v| !v.is_null()) {
         let id = id_param(ext, "id")?.ok_or_else(|| bad(C, "extend needs id"))?;
@@ -618,7 +618,7 @@ fn freehand(s: &mut Session, p: &Value) -> Result<Value> {
         return Err(bad(C, "need at least two points"));
     }
     let sp = fit_freehand(&pts, tol, closed);
-    let fill = if bool_or(p, "fill", false) { s.paint.fill.clone() } else { Paint::None };
+    let fill = if bool_or(p, "fill", false)? { s.paint.fill.clone() } else { Paint::None };
     let mut look = s.new_art_look(fill, stroke_paint(s), s.paint.stroke_width.max(0.1));
     if let Some(st) = look.appearance.stroke_mut() {
         st.pressure = pressure;
@@ -644,7 +644,7 @@ fn curvature(s: &mut Session, p: &Value) -> Result<Value> {
     if pts.is_empty() {
         return Err(bad(C, "need at least one point"));
     }
-    let sp = kition_vector_tools::draw2::catmull_rom(&pts, bool_or(p, "closed", false));
+    let sp = kition_vector_tools::draw2::catmull_rom(&pts, bool_or(p, "closed", false)?);
     if let Some(id) = id_param(p, "id")? {
         s.edit("Curvature", |d, sel| {
             *path_mut(d, id)? = PathData::single(sp);
@@ -691,7 +691,7 @@ fn curvature_edit(s: &mut Session, p: &Value) -> Result<Value> {
     };
     let op = match str_param(p, "op") {
         Some("move") => CurvatureOp::Move(usize_req(p, "anchor", C)?, to()?),
-        Some("insert") => CurvatureOp::Insert(usize_req(p, "segment", C)?, f64_or(p, "t", 0.5), at),
+        Some("insert") => CurvatureOp::Insert(usize_req(p, "segment", C)?, f64_or(p, "t", 0.5)?, at),
         Some("extend") => CurvatureOp::Extend(to()?),
         Some("close") => CurvatureOp::Close,
         Some(o) => return Err(bad(C, format!("`op` must be \"move\", \"insert\", \"extend\" or \"close\", not {o:?}"))),
@@ -827,8 +827,8 @@ fn reshape_segment(s: &mut Session, p: &Value) -> Result<Value> {
     let id = id_param(p, "id")?.ok_or_else(|| bad(C, "missing id"))?;
     let si = p.get("subpath").and_then(Value::as_u64).unwrap_or(0) as usize;
     let seg = usize_req(p, "segment", C)?;
-    let t = f64_or(p, "t", 0.5).clamp(0.05, 0.95);
-    let dv = Vec2::new(f64_or(p, "dx", 0.0), f64_or(p, "dy", 0.0));
+    let t = f64_or(p, "t", 0.5)?.clamp(0.05, 0.95);
+    let dv = Vec2::new(f64_or(p, "dx", 0.0)?, f64_or(p, "dy", 0.0)?);
     if !(dv.x.is_finite() && dv.y.is_finite()) {
         return Err(bad(C, "invalid delta"));
     }
@@ -865,7 +865,7 @@ fn split(s: &mut Session, p: &Value) -> Result<Value> {
     if anchor.is_none() && seg.is_none() {
         return Err(bad(C, "need `anchor` or `segment` + `t`"));
     }
-    let t = f64_or(p, "t", 0.5);
+    let t = f64_or(p, "t", 0.5)?;
     if !t.is_finite() || p.get("t").is_some_and(|v| !v.is_f64() && !v.is_i64() && !v.is_u64()) {
         return Err(bad(C, "invalid t"));
     }
@@ -952,7 +952,7 @@ fn knife(s: &mut Session, p: &Value) -> Result<Value> {
 fn erase_region(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "path.eraseRegion";
     let pts = points_param(p, "points", C)?;
-    let size = f64_or(p, "size", 10.0);
+    let size = f64_or(p, "size", 10.0)?;
     if !(size.is_finite() && size > 0.0) {
         return Err(bad(C, "size must be positive"));
     }
@@ -992,7 +992,7 @@ fn apply_plan(s: &mut Session, label: &str, plan: Vec<(NodeId, Vec<PathData>)>) 
 fn erase_segments(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "path.eraseSegments";
     let pts = points_param(p, "points", C)?;
-    let w = f64_or(p, "width", 8.0);
+    let w = f64_or(p, "width", 8.0)?;
     if !(w.is_finite() && w > 0.0) {
         return Err(bad(C, "width must be positive"));
     }
@@ -1087,8 +1087,8 @@ fn smooth_open(anchors: &[Anchor], marked: &[bool], tol: f64) -> Vec<Anchor> {
 fn smooth_region(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "path.smoothRegion";
     let pts = points_param(p, "points", C)?;
-    let radius = f64_or(p, "radius", 12.0).max(0.0);
-    let tol = f64_or(p, "fidelity", 2.5).clamp(0.05, 100.0);
+    let radius = f64_or(p, "radius", 12.0)?.max(0.0);
+    let tol = f64_or(p, "fidelity", 2.5)?.clamp(0.05, 100.0);
     let st = s.doc()?;
     let near = |q: Point| dist_to_polyline(&pts, q) <= radius;
     let mut plan = vec![];
@@ -1135,7 +1135,7 @@ fn smooth_region(s: &mut Session, p: &Value) -> Result<Value> {
 fn join_scrub(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "path.joinScrub";
     let pts = points_param(p, "points", C)?;
-    let tol = f64_or(p, "tolerance", 12.0).max(0.0);
+    let tol = f64_or(p, "tolerance", 12.0)?.max(0.0);
     let st = s.doc()?;
     // Open endpoints near the scrub, ordered along it: (order, id, subpath, at_start).
     let poly = {
@@ -1234,7 +1234,7 @@ fn join_scrub(s: &mut Session, p: &Value) -> Result<Value> {
 fn blob(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "path.blob";
     let pts = points_param(p, "points", C)?;
-    let size = f64_or(p, "size", 10.0);
+    let size = f64_or(p, "size", 10.0)?;
     if !(size.is_finite() && size > 0.0) {
         return Err(bad(C, "size must be positive"));
     }
@@ -1251,7 +1251,7 @@ fn blob(s: &mut Session, p: &Value) -> Result<Value> {
     };
     let st = s.doc()?;
     let mut merge_ids = vec![];
-    if bool_or(p, "merge", true) {
+    if bool_or(p, "merge", true)? {
         let all = Selection::default();
         for id in target_paths(&st.doc, &all, poly_bounds(&pts, size)) {
             let Some(n) = st.doc.node(id) else { continue };

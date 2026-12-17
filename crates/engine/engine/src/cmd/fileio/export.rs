@@ -317,7 +317,7 @@ fn only(doc: &Document, ids: &[NodeId]) -> Option<Document> {
 /// The document an export of `st` writes: the whole document, or with `selectedOnly` just the
 /// selected objects, each in its layers and groups (a clipping group keeps its clipping path).
 pub fn export_source<'a>(st: &'a DocState, p: &Value) -> Result<Cow<'a, Document>> {
-    if !bool_or(p, "selectedOnly", false) {
+    if !bool_or(p, "selectedOnly", false)? {
         return Ok(Cow::Borrowed(&*st.doc));
     }
     let keep: HashSet<NodeId> = edit::roots_of(&st.doc, st.selection.in_paint_order(&st.doc)).into_iter().collect();

@@ -147,17 +147,7 @@ const EXTRA: &[(&str, &[(&str, Kind)])] = &[
     ("object.distributeSpacing", &[("ids", Kind::Array), ("id", Kind::IndexOrName)]),
     ("object.envelope.makeWithMesh", &[("columns", Kind::Number)]),
     ("object.envelope.makeWithTopObject", &[("id", Kind::IndexOrName)]),
-    (
-        "object.envelope.makeWithWarp",
-        &[("vertical", Kind::Number), ("orientation", Kind::String), ("horizontalDistortion", Kind::Number), ("verticalDistortion", Kind::Number)],
-    ),
-    (
-        "object.envelope.options",
-        &[("vertical", Kind::Number), ("orientation", Kind::String), ("horizontalDistortion", Kind::Number), ("verticalDistortion", Kind::Number)],
-    ),
-    ("object.envelope.release", &[("bend", Kind::Number), ("horizontal", Kind::Number), ("vertical", Kind::Number), ("orientation", Kind::String)]),
     ("object.envelope.resetWithMesh", &[("columns", Kind::Number)]),
-    ("object.envelope.resetWithWarp", &[("vertical", Kind::Number), ("horizontalDistortion", Kind::Number), ("verticalDistortion", Kind::Number)]),
     ("object.expand", &[("on", Kind::Boolean)]),
     ("object.liquify", &[("id", Kind::IndexOrName), ("bend", Kind::Number), ("orientation", Kind::String)]),
     ("object.mesh.add", &[("columns", Kind::Number)]),

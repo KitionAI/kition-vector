@@ -74,7 +74,7 @@ pub fn specs() -> Vec<CommandSpec> {
             Some("Cmd+Shift+."),
             "{by?: steps (1), id?, ids?, start?: byte, end?: byte} text.step {attribute: size} of the same text",
             has_selection,
-            |s, p| type_step(s, &size_step(p, f64_or(p, "by", 1.0)))
+            |s, p| type_step(s, &size_step(p, f64_or(p, "by", 1.0)?))
         ),
         cmd!(
             "format.decreaseFontSize",
@@ -83,7 +83,7 @@ pub fn specs() -> Vec<CommandSpec> {
             Some("Cmd+Shift+,"),
             "{by?: steps (1), id?, ids?, start?: byte, end?: byte} text.step {attribute: size, by: -by} of the same text",
             has_selection,
-            |s, p| type_step(s, &size_step(p, -f64_or(p, "by", 1.0)))
+            |s, p| type_step(s, &size_step(p, -f64_or(p, "by", 1.0)?))
         ),
         cmd!(
             "text.discardEmpty",
@@ -521,7 +521,7 @@ fn create_in_path(s: &mut Session, p: &Value) -> Result<Value> {
     if !on_path {
         t.area.fit = super::create::new_area_fit(s, p, C)?;
     }
-    if bool_or(p, "placeholder", false) {
+    if bool_or(p, "placeholder", false)? {
         super::typemenu::fill_with_placeholder(&mut t);
     } else {
         refresh_bounds(&mut t);
@@ -581,7 +581,7 @@ fn type_step(s: &mut Session, p: &Value) -> Result<Value> {
         Some("baselineShift") => Step::BaselineShift,
         _ => return Err(bad(C, "attribute must be size|leading|tracking|kerning|baselineShift")),
     };
-    let by = f64_or(p, "by", 1.0);
+    let by = f64_or(p, "by", 1.0)?;
     if !by.is_finite() {
         return Err(bad(C, "by must be a number"));
     }

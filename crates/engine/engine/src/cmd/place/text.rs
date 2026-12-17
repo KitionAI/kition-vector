@@ -59,8 +59,8 @@ impl TextOptions {
         Ok(Self {
             ansi: choice("characterSet", ["unicode", "ansi"])?,
             mac: choice("platform", ["windows", "mac"])?,
-            remove_line_returns: bool_or(t, "removeLineReturns", false),
-            remove_paragraph_returns: bool_or(t, "removeParagraphReturns", false),
+            remove_line_returns: bool_or(t, "removeLineReturns", false)?,
+            remove_paragraph_returns: bool_or(t, "removeParagraphReturns", false)?,
             spaces_to_tab,
         })
     }

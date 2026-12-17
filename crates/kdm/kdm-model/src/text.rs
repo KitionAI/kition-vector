@@ -116,6 +116,26 @@ fn object_of(v: Value) -> Map<String, Value> {
     }
 }
 
+/// `given` (the default look `base` with a run's attributes over it) as a style: an attribute whose
+/// value does not read takes its value in `base`, so one bad attribute never resets the others.
+fn each_readable<T: serde::de::DeserializeOwned + Default>(base: &Map<String, Value>, given: Map<String, Value>) -> T {
+    if let Ok(style) = serde_json::from_value(Value::Object(given.clone())) {
+        return style;
+    }
+    let mut kept = base.clone();
+    for (key, value) in given {
+        if base.get(&key) == Some(&value) {
+            continue;
+        }
+        let mut one = base.clone();
+        one.insert(key.clone(), value.clone());
+        if serde_json::from_value::<T>(Value::Object(one)).is_ok() {
+            kept.insert(key, value);
+        }
+    }
+    serde_json::from_value(Value::Object(kept)).unwrap_or_default()
+}
+
 /// `style`'s character marks.
 fn char_marks(style: &CharStyle, names: &Names) -> KdmResult<Marks> {
     let mut v = crate::write::stored(style)?;
@@ -233,10 +253,10 @@ pub(crate) fn decode(delta: &[Delta], locals: &Locals) -> KdmResult<Story> {
                 chars.insert(key.clone(), value);
             }
         }
-        // A value no build of this kit wrote (another program's batch) gives the default look
-        // rather than no drawing.
-        let style: CharStyle = serde_json::from_value(Value::Object(chars)).unwrap_or_default();
-        let para: ParaStyle = serde_json::from_value(Value::Object(para)).unwrap_or_default();
+        // A value no build of this kit wrote (another program's batch) gives that attribute its
+        // default; the run's other attributes keep theirs.
+        let style: CharStyle = each_readable(&base_char, chars);
+        let para: ParaStyle = each_readable(&base_para, para);
         let breaks = d.insert.matches('\n').count();
         paras.extend(std::iter::repeat_n(para, breaks));
         let push = |runs: &mut Vec<TextRun>, text: &str| {
@@ -348,6 +368,17 @@ mod tests {
         let back = round_trip(&runs, &paras);
         assert_eq!(back.runs, runs);
         assert_eq!(back.paras, paras);
+    }
+
+    #[test]
+    fn an_attribute_that_does_not_read_leaves_the_others() {
+        let runs = vec![TextRun::new("Hello", CharStyle { size: 30.0, ..bold() })];
+        let mut delta = encode(&runs, &[], &Names::default()).unwrap();
+        delta[0].attributes.insert("tracking".into(), Value::String("0.1".into()));
+        let back = decode(&delta, &Locals::default()).unwrap();
+        assert_eq!(back.runs[0].style.size, 30.0, "the size stays");
+        assert_eq!(back.runs[0].style.font_style, "Bold", "the style stays");
+        assert_eq!(back.runs[0].style.tracking, CharStyle::default().tracking, "the bad attribute takes its default");
     }
 
     #[test]

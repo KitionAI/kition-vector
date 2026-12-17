@@ -143,8 +143,8 @@ fn reduce(s: &mut Session, p: &Value) -> Result<Value> {
     let method = method_param(p, C, Method::ScaleTints)?;
     let palette = super::swatchlib::limit_param(s, p, C)?;
     let def = Preserve::default();
-    let flag = |k: &str, d: bool| p.get("preserve").map_or(d, |v| bool_or(v, k, d));
-    let preserve = Preserve { white: flag("white", def.white), black: flag("black", def.black), grays: flag("grays", def.grays) };
+    let flag = |k: &str, d: bool| p.get("preserve").map_or(Ok(d), |v| bool_or(v, k, d));
+    let preserve = Preserve { white: flag("white", def.white)?, black: flag("black", def.black)?, grays: flag("grays", def.grays)? };
     let st = s.doc()?;
     let (kept, used): (Vec<Used>, Vec<Used>) = used_colors(&st.doc, &st.selection.objects).into_iter().partition(|u| preserve.keeps(&u.color));
     // Units that stay together: the tints of a global swatch, else one colour each.
@@ -245,7 +245,7 @@ fn parse_rows(p: &Value, cmd: &str) -> Result<Vec<Row>> {
                     Some(v) => vec![cur(v)?],
                     None => return Err(bad(cmd, "each row needs `from`")),
                 };
-                Ok(Row { from, to: new(r.get("to"))?, exclude: bool_or(r, "exclude", false) })
+                Ok(Row { from, to: new(r.get("to"))?, exclude: bool_or(r, "exclude", false)? })
             })
             .collect(),
         _ => Err(bad(cmd, "missing `map` (rows [{from, to}] or {current: new})")),
@@ -300,7 +300,7 @@ fn apply(s: &mut Session, p: &Value) -> Result<Value> {
     }
     let map = ColorMap::new(&rows, method);
     let f = |c: Color| map.map(c);
-    let scope = Scope { fill: true, stroke: true, ..Scope::of(p) };
+    let scope = Scope { fill: true, stroke: true, ..Scope::of(p)? };
     let label = if ids.is_empty() { "Edit Color Group" } else { "Recolor Artwork" };
     let new: Vec<Color> = match p.get("groupColors").filter(|v| !v.is_null()) {
         Some(Value::Array(cs)) => cs
@@ -328,10 +328,10 @@ fn randomize(_: &mut Session, p: &Value) -> Result<Value> {
     let rows = parse_rows(p, C)?;
     let mut rng = Rng::new(p.get("seed").and_then(Value::as_u64).unwrap_or(0));
     let mut news: Vec<Color> = rows.iter().filter_map(Row::new_color).collect();
-    if bool_or(p, "order", true) {
+    if bool_or(p, "order", true)? {
         rng.shuffle(&mut news);
     }
-    if bool_or(p, "saturationBrightness", false) {
+    if bool_or(p, "saturationBrightness", false)? {
         news = news.into_iter().map(|c| rng.saturation_brightness(c)).collect();
     }
     let mut news = news.into_iter();

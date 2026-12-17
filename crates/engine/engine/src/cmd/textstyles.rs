@@ -380,7 +380,7 @@ fn apply(s: &mut Session, p: &Value, kind: Kind) -> Result<Value> {
     let d = &s.doc()?.doc;
     let attrs = kind.attrs(d, &name).ok_or_else(|| bad(&c, format!("no style `{name}`")))?;
     let normal = kind.attrs(d, kind.normal()).unwrap_or_default();
-    let clear = bool_or(p, "clearOverrides", false);
+    let clear = bool_or(p, "clearOverrides", false)?;
     let style_name = (name != kind.normal()).then(|| name.clone());
     // A Type tool range or whole text objects.
     let text_range = super::typecmd::TextRange::parse(p, &c)?;

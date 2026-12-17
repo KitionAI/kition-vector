@@ -164,7 +164,7 @@ fn append_anchor(s: &mut Session, p: &Value) -> Result<Value> {
 fn close(s: &mut Session, p: &Value) -> Result<Value> {
     let id = id_param(p, "id")?.ok_or_else(|| bad("path.close", "missing id"))?;
     let h_in = point_param(p, "in");
-    let independent = bool_or(p, "independent", false);
+    let independent = bool_or(p, "independent", false)?;
     s.edit("Close Path", |d, sel| {
         let path = path_mut(d, id)?;
         let sp = path.subpaths.iter_mut().rev().find(|s| !s.closed).ok_or_else(|| EngineError::Other("path is already closed".into()))?;
@@ -183,7 +183,7 @@ fn close(s: &mut Session, p: &Value) -> Result<Value> {
 }
 
 pub(crate) fn move_anchors(s: &mut Session, p: &Value) -> Result<Value> {
-    let d = Vec2::new(f64_or(p, "dx", 0.0), f64_or(p, "dy", 0.0));
+    let d = Vec2::new(f64_or(p, "dx", 0.0)?, f64_or(p, "dy", 0.0)?);
     let st = s.doc()?;
     let sel = st.selection.clone();
     s.edit("Move", |doc, _| {
@@ -215,7 +215,7 @@ fn set_handle(s: &mut Session, p: &Value) -> Result<Value> {
     let ai = p.get("anchor").and_then(Value::as_u64).ok_or_else(|| bad("path.setHandle", "missing anchor"))? as usize;
     let out = str_param(p, "which") != Some("in");
     let pos = Point::new(f64_req(p, "x", "path.setHandle")?, f64_req(p, "y", "path.setHandle")?);
-    let independent = bool_or(p, "independent", false);
+    let independent = bool_or(p, "independent", false)?;
     s.edit("Reshape", |d, _| {
         let path = path_mut(d, id)?;
         let a = path.anchor_mut(si, ai).ok_or_else(|| EngineError::Other("no such anchor".into()))?;
@@ -589,8 +589,8 @@ pub(crate) fn delete_anchors(s: &mut Session, _: &Value) -> Result<Value> {
 fn reshape(s: &mut Session, p: &Value) -> Result<Value> {
     let id = id_param(p, "id")?.ok_or_else(|| bad("path.reshape", "missing id"))?;
     let at = Point::new(f64_req(p, "x", "path.reshape")?, f64_req(p, "y", "path.reshape")?);
-    let delta = Vec2::new(f64_or(p, "dx", 0.0), f64_or(p, "dy", 0.0));
-    let tol = f64_or(p, "tol", 3.0).max(0.0);
+    let delta = Vec2::new(f64_or(p, "dx", 0.0)?, f64_or(p, "dy", 0.0)?);
+    let tol = f64_or(p, "tol", 3.0)?.max(0.0);
     let radius = p.get("radius").and_then(Value::as_f64);
     s.edit("Reshape", |d, _| {
         let path = path_mut(d, id)?;
@@ -628,7 +628,7 @@ fn insert_anchor(s: &mut Session, p: &Value) -> Result<Value> {
     let id = id_param(p, "id")?.ok_or_else(|| bad("path.insertAnchor", "missing id"))?;
     let si = p.get("subpath").and_then(Value::as_u64).unwrap_or(0) as usize;
     let seg = p.get("segment").and_then(Value::as_u64).ok_or_else(|| bad("path.insertAnchor", "missing segment"))? as usize;
-    let t = f64_or(p, "t", 0.5).clamp(0.0, 1.0);
+    let t = f64_or(p, "t", 0.5)?.clamp(0.0, 1.0);
     let idx = s.edit("Add Anchor Point", |d, _| {
         let path = path_mut(d, id)?;
         let sp = path.subpaths.get_mut(si).ok_or_else(|| EngineError::Other("no such subpath".into()))?;

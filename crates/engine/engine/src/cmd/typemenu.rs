@@ -237,10 +237,10 @@ pub(crate) fn smarten(text: &str, prev: &mut Option<char>, quotes: Option<&Quote
 }
 
 fn smart_punctuation(s: &mut Session, p: &Value) -> Result<Value> {
-    let (d, e) = (bool_or(p, "dashes", true), bool_or(p, "ellipsis", true));
+    let (d, e) = (bool_or(p, "dashes", true)?, bool_or(p, "ellipsis", true)?);
     let st = s.doc()?;
     // Quotes in the document's style (Document Setup → Type).
-    let q = bool_or(p, "quotes", true).then_some(st.doc.setup.quotes);
+    let q = bool_or(p, "quotes", true)?.then_some(st.doc.setup.quotes);
     // `scope: "selection"` takes the selected text only: with nothing selected there is none (the
     // default, no scope, is the selection or else the whole document, as the dialog offers).
     let scope = match p.get("scope").filter(|v| !v.is_null()) {
@@ -420,7 +420,7 @@ fn path_options(s: &mut Session, p: &Value) -> Result<Value> {
     let start = fraction("start")?;
     // `end: null` puts the end bracket back at the end of the path.
     let end = p.get("end").map(|_| fraction("end")).transpose()?;
-    let flip = bool_or(p, "flip", false);
+    let flip = bool_or(p, "flip", false)?;
     let effect = match str_param(p, "effect") {
         Some(e) => Some(kition_vector_doc::PathEffect::parse(e).ok_or_else(|| {
             bad(
@@ -673,7 +673,7 @@ struct Query {
 impl Query {
     fn of(cmd: &str, p: &Value) -> Result<Self> {
         let text = str_param(p, "text").filter(|f| !f.is_empty()).ok_or_else(|| bad(cmd, "missing `text`"))?.to_string();
-        Ok(Self { text, match_case: bool_or(p, "matchCase", false), whole_word: bool_or(p, "wholeWord", false) })
+        Ok(Self { text, match_case: bool_or(p, "matchCase", false)?, whole_word: bool_or(p, "wholeWord", false)? })
     }
 
     /// How often it occurs in text object `id` of `d` (0 for another object).
@@ -724,7 +724,7 @@ fn select_next(s: &mut Session, q: &Query, backward: bool) -> Result<()> {
 
 fn find(s: &mut Session, p: &Value) -> Result<Value> {
     let q = Query::of("edit.find", p)?;
-    select_next(s, &q, bool_or(p, "backward", false))?;
+    select_next(s, &q, bool_or(p, "backward", false)?)?;
     find_answer(s, &q)
 }
 
@@ -733,7 +733,7 @@ fn replace(s: &mut Session, p: &Value) -> Result<Value> {
     let q = Query::of(C, p)?;
     let rep = str_param(p, "replacement").unwrap_or("").to_string();
     let st = s.doc()?;
-    let ids = if bool_or(p, "all", false) {
+    let ids = if bool_or(p, "all", false)? {
         match ids_param(p, "ids")? {
             Some(v) => text_ids(&st.doc, &v),
             None => all_texts(&st.doc),
@@ -761,7 +761,7 @@ fn replace(s: &mut Session, p: &Value) -> Result<Value> {
             out.push_str(&text[last..]);
             out
         })?;
-        if !bool_or(p, "all", false) {
+        if !bool_or(p, "all", false)? {
             select_next(s, &q, false)?;
         }
     }

@@ -195,6 +195,23 @@ impl VectorDocument {
         schemas.get(command).map_or(Ok(()), |schema| kition_kit::schema::refuse_unknown(command, schema, params))
     }
 
+    /// The check kition-headless gives every call, for a call through the person's editor that an
+    /// agent (`agent`: the commands an agent is offered) or the host makes: a parameter the
+    /// command's schema does not name, or a value in a form it does not take, is refused before
+    /// anything changes. A person's own calls keep [`Self::refuse_unknown`] alone.
+    pub(crate) fn check_call(&self, command: &str, params: &Value, agent: bool) -> Result<(), String> {
+        type Schemas = std::collections::HashMap<String, Value>;
+        static OFFERED: std::sync::OnceLock<Schemas> = std::sync::OnceLock::new();
+        static LISTED: std::sync::OnceLock<Schemas> = std::sync::OnceLock::new();
+        let schemas_of = |list: Vec<KitCommand>| -> Schemas { list.into_iter().filter_map(|command| Some((command.id, command.schema?))).collect() };
+        let schemas = if agent || hosting::agent_face() {
+            OFFERED.get_or_init(|| schemas_of(self.agent_commands()))
+        } else {
+            LISTED.get_or_init(|| schemas_of(self.commands()))
+        };
+        schemas.get(command).map_or(Ok(()), |schema| gate::check_params(command, schema, params))
+    }
+
     /// A document over a session the caller set up (its active drawing is the one shown).
     fn from_session(session: Session, name: &str) -> Self {
         Self {
@@ -315,6 +332,9 @@ impl VectorDocument {
         // which comes with an agent origin): an offered command runs as one engine call in its
         // one form; a person's command is not run for an agent.
         let for_agent = origin.is_some_and(|o| o.kind == kition_kit::kdm::OriginKind::Agent);
+        if origin.is_some_and(|o| matches!(o.kind, kition_kit::kdm::OriginKind::Agent | kition_kit::kdm::OriginKind::System)) {
+            self.check_call(command, &params, for_agent)?;
+        }
         if (hosting::agent_face() || for_agent) && !matches!(command, "edit.undo" | "edit.redo") {
             if kition_vector_engine::agent::catalog::is_kept(command) {
                 let call = kition_vector_engine::agent::wrap(command, params);

@@ -380,7 +380,7 @@ fn presets_import(s: &mut Session, p: &Value) -> Result<Value> {
     let base = GridDefinition::default();
     let check = |v: &Value| base.merged(v).map_err(|e| bad(C, format!("`{}`: {e}", v["name"].as_str().unwrap_or("?"))));
     let presets = file.presets.iter().map(check).collect::<Result<Vec<_>>>()?;
-    let replace = bool_or(p, "replace", false);
+    let replace = bool_or(p, "replace", false)?;
     let mut imported = vec![];
     for mut preset in presets {
         // A built-in view comes in as a saved copy ("2P-Normal View"…): the built-in one stays.
@@ -433,14 +433,17 @@ fn rulers(s: &mut Session, p: &Value) -> Result<Value> {
 /// Snap to Grid for a move of `ids` from page point `from` to `to` (unless `p` says `snap: false`):
 /// the plane and depth of the first one and the plane-space correction that lands the edge of the
 /// joint bounds of the objects there nearer a gridline on it.
-pub(crate) fn snap_fix(doc: &Document, ids: &[NodeId], p: &Value, (from, to): (Point, Point)) -> Option<(Plane, f64, Vec2)> {
+pub(crate) fn snap_fix(doc: &Document, ids: &[NodeId], p: &Value, (from, to): (Point, Point)) -> Result<Option<(Plane, f64, Vec2)>> {
     let g = grid_of(doc);
-    if !bool_or(p, "snap", g.snap) {
-        return None;
+    if !bool_or(p, "snap", g.snap)? {
+        return Ok(None);
     }
-    let (plane, depth, b) = g.plane_bounds(doc, ids)?;
-    let dv = g.plane_delta(plane, depth, from, to)?;
-    Some((plane, depth, g.snap_offset(b, dv) - dv))
+    let fix = || {
+        let (plane, depth, b) = g.plane_bounds(doc, ids)?;
+        let dv = g.plane_delta(plane, depth, from, to)?;
+        Some((plane, depth, g.snap_offset(b, dv) - dv))
+    };
+    Ok(fix())
 }
 
 fn widget_options(s: &mut Session, p: &Value) -> Result<Value> {

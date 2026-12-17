@@ -83,7 +83,7 @@ fn artboard_reorder(s: &mut Session, p: &Value) -> Result<Value> {
 fn board_and_art(s: &Session, p: &Value, cmd: &str) -> Result<(usize, bool)> {
     let t = s.tool_options_of("artboard");
     let i = super::layer::artboard_index(s, p, cmd, Some(super::layer::tool_artboard(s)))?;
-    Ok((i, bool_or(p, "art", t["moveArt"].as_bool().unwrap_or(true))))
+    Ok((i, bool_or(p, "art", t["moveArt"].as_bool().unwrap_or(true))?))
 }
 
 /// The art that goes with artboard `i` when `art`: the objects fully inside it (locked and hidden

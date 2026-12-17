@@ -80,7 +80,7 @@ enum GradientTo {
 
 impl GradientTo {
     fn parse(p: &Value) -> Result<Self> {
-        let steps = f64_or(p, "steps", DEFAULT_STEPS as f64).round();
+        let steps = f64_or(p, "steps", DEFAULT_STEPS as f64)?.round();
         if !(1.0..=MAX_STEPS as f64).contains(&steps) {
             return Err(bad(C, format!("steps must be 1..{MAX_STEPS}")));
         }
@@ -153,9 +153,9 @@ fn gradient_fill(i: &AppearanceItem) -> Option<(&FillLayer, &GradientPaint)> {
 }
 
 fn expand(s: &mut Session, p: &Value) -> Result<Value> {
-    let object = bool_or(p, "object", true);
-    let fill = bool_or(p, "fill", true);
-    let stroke = bool_or(p, "stroke", true);
+    let object = bool_or(p, "object", true)?;
+    let fill = bool_or(p, "fill", true)?;
+    let stroke = bool_or(p, "stroke", true)?;
     let to = GradientTo::parse(p)?;
     // All or nothing: a part that fails takes back the parts done before it.
     let st = s.doc()?;

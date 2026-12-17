@@ -591,7 +591,7 @@ fn scribble(s: &mut Session, p: &Value) -> Result<Value> {
         .iter()
         .map(|v| point_param(&json!({"p": v}), "p").filter(|p| finite(*p)).ok_or_else(|| bad(C, "invalid point")))
         .collect::<Result<Vec<_>>>()?;
-    let tolerance = f64_or(p, "tolerance", 4.0);
+    let tolerance = f64_or(p, "tolerance", 4.0)?;
     if !tolerance.is_finite() || !(0.01..=1000.0).contains(&tolerance) {
         return Err(bad(C, "invalid tolerance"));
     }
@@ -729,7 +729,7 @@ pub(super) fn group_at(d: &Document, point: Point, construction: bool) -> Option
 fn select(s: &mut Session, p: &Value) -> Result<Value> {
     let point = point_param(p, "point").filter(|p| finite(*p)).ok_or_else(|| bad("shaper.select", "missing point"))?;
     let st = s.doc()?;
-    let source = bool_or(p, "source", false);
+    let source = bool_or(p, "source", false)?;
     let Some(group) = group_at(&st.doc, point, source) else { return Ok(json!({"id": null})) };
     let node = st.doc.node(group).ok_or(EngineError::NoNode(group))?;
     let target = if source {

@@ -417,6 +417,22 @@ mod tests {
         assert!(doc.can_undo());
     }
 
+    /// An agent's and the host's calls through the person's editor get the check kition-headless
+    /// gives every call: a value in a form the command's schema does not take is refused, naming
+    /// the parameter, and nothing changes.
+    #[test]
+    fn an_agents_and_the_hosts_calls_are_checked_against_the_schema() {
+        let mut doc = VectorDocument::open("Logo.kvector", &fixture()).unwrap();
+        let before = doc.version().unwrap();
+        for origin in [Origin::agent("agent:helper"), Origin::system("host")] {
+            let refused = doc.execute_as("layer.new", json!({ "name": 5 }), &origin).unwrap_err();
+            assert!(refused.contains("`layer.new`") && refused.contains("name"), "{refused}");
+            assert_eq!(doc.version().unwrap(), before, "a refused call changes nothing");
+        }
+        doc.execute_as("layer.new", json!({ "name": "Notes" }), &Origin::system("host")).unwrap();
+        assert_ne!(doc.version().unwrap(), before, "the declared form runs");
+    }
+
     /// `docId` is `None` before any replica exists, and the replica's own id (not the file's
     /// `name`, and stable across a save/reopen with that same replica) once one does.
     #[test]

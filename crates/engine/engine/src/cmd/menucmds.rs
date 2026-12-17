@@ -290,15 +290,15 @@ fn about(o: Point, a: Affine) -> Affine {
 fn transform_each(s: &mut Session, p: &Value) -> Result<Value> {
     let roots = selected_roots(s)?;
     // Bounded so coordinates stay finite (and the document stays serializable).
-    let sh = f64_or(p, "scaleH", 1.0).clamp(-1_000.0, 1_000.0);
-    let sv = f64_or(p, "scaleV", 1.0).clamp(-1_000.0, 1_000.0);
-    let mh = f64_or(p, "moveH", 0.0).clamp(-1.0e7, 1.0e7);
-    let mv = f64_or(p, "moveV", 0.0).clamp(-1.0e7, 1.0e7);
+    let sh = f64_or(p, "scaleH", 1.0)?.clamp(-1_000.0, 1_000.0);
+    let sv = f64_or(p, "scaleV", 1.0)?.clamp(-1_000.0, 1_000.0);
+    let mh = f64_or(p, "moveH", 0.0)?.clamp(-1.0e7, 1.0e7);
+    let mv = f64_or(p, "moveV", 0.0)?.clamp(-1.0e7, 1.0e7);
     // Clockwise (from x+ toward y+), as `Affine::rotate` turns on the y-down page.
-    let rot = f64_or(p, "rotation", 0.0);
-    let rx = bool_or(p, "reflectX", false);
-    let ry = bool_or(p, "reflectY", false);
-    let random = bool_or(p, "random", false);
+    let rot = f64_or(p, "rotation", 0.0)?;
+    let rx = bool_or(p, "reflectX", false)?;
+    let ry = bool_or(p, "reflectY", false)?;
+    let random = bool_or(p, "random", false)?;
     if p.get("reference").is_some() {
         let words = super::object::ORIGINS.join("\"|\"");
         return Err(bad(
@@ -309,12 +309,12 @@ fn transform_each(s: &mut Session, p: &Value) -> Result<Value> {
         ));
     }
     let origin = super::object::origin_param(p, "object.transformEach")?;
-    let copy = bool_or(p, "copy", false);
+    let copy = bool_or(p, "copy", false)?;
     if sh == 0.0 || sv == 0.0 {
         return Err(bad("object.transformEach", "scale must be non-zero"));
     }
     let mut rng = Rng(p.get("seed").and_then(Value::as_u64).unwrap_or(0x9E37_79B9_7F4A_7C15).max(1));
-    let mut sc = if sh != 1.0 || sv != 1.0 { super::object::scaling(s, p) } else { Default::default() };
+    let mut sc = if sh != 1.0 || sv != 1.0 { super::object::scaling(s, p)? } else { Default::default() };
     sc.patterns = super::object::transform_patterns(s, p, &roots)?;
     let ids = s.edit("Transform Each", |d, sel| {
         let targets = if copy { duplicate_in(d, sel, &roots, Affine::IDENTITY)? } else { roots.clone() };
@@ -391,7 +391,7 @@ fn rasterize(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "object.rasterize";
     let roots = selected_roots(s)?;
     let st = s.doc()?;
-    let ppi = f64_or(p, "ppi", st.doc.raster_effects_ppi);
+    let ppi = f64_or(p, "ppi", st.doc.raster_effects_ppi)?;
     if !(1.0..=2400.0).contains(&ppi) {
         return Err(bad(C, "ppi must be between 1 and 2400"));
     }
@@ -490,11 +490,11 @@ fn object_mosaic(s: &mut Session, p: &Value) -> Result<Value> {
     let raster = kition_vector_trace::Raster::decode(&blob.bytes).map_err(|e| bad(C, e.to_string()))?;
     let cols = p.get("columns").and_then(Value::as_u64).unwrap_or(10).clamp(1, 1000) as u32;
     let rows = p.get("rows").and_then(Value::as_u64).unwrap_or(10).clamp(1, 1000) as u32;
-    let gray = bool_or(p, "gray", false);
+    let gray = bool_or(p, "gray", false)?;
     let colors = kition_vector_trace::mosaic(&raster, cols, rows);
     // Tiles in image space, placed by the image transform (scaled to a new size if asked).
     let b = node.geometric_bounds().ok_or_else(|| bad(C, "image has no bounds"))?;
-    let (nw, nh) = (f64_or(p, "width", b.width()).max(0.1), f64_or(p, "height", b.height()).max(0.1));
+    let (nw, nh) = (f64_or(p, "width", b.width())?.max(0.1), f64_or(p, "height", b.height())?.max(0.1));
     let resize = Affine::translate(b.origin().to_vec2())
         * Affine::scale_non_uniform(nw / b.width().max(1e-9), nh / b.height().max(1e-9))
         * Affine::translate(-b.origin().to_vec2());
@@ -503,8 +503,8 @@ fn object_mosaic(s: &mut Session, p: &Value) -> Result<Value> {
     // Spacing is in points; convert to image pixels along each axis.
     let ppx = (xf * Point::new(1.0, 0.0) - xf * Point::ZERO).hypot().max(1e-9);
     let ppy = (xf * Point::new(0.0, 1.0) - xf * Point::ZERO).hypot().max(1e-9);
-    let (gx, gy) = ((f64_or(p, "spacingX", 0.0).max(0.0) / ppx).min(tw * 0.9), (f64_or(p, "spacingY", 0.0).max(0.0) / ppy).min(th * 0.9));
-    let delete = bool_or(p, "deleteRaster", false);
+    let (gx, gy) = ((f64_or(p, "spacingX", 0.0)?.max(0.0) / ppx).min(tw * 0.9), (f64_or(p, "spacingY", 0.0)?.max(0.0) / ppy).min(th * 0.9));
+    let delete = bool_or(p, "deleteRaster", false)?;
     let (gid, n) = s.edit("Create Object Mosaic", |d, sel| {
         let mut tiles = vec![];
         for r in 0..rows {
@@ -701,13 +701,13 @@ fn trim_marks(s: &mut Session, p: &Value) -> Result<Value> {
     let d = TrimMarks::default();
     let marks = TrimMarks {
         style,
-        offset: f64_or(p, "offset", d.offset).max(0.0),
-        length: f64_or(p, "length", d.length).max(0.1),
-        bleed: f64_or(p, "bleed", d.bleed).max(0.0),
-        stroke_width: f64_or(p, "strokeWidth", d.stroke_width).max(0.01),
+        offset: f64_or(p, "offset", d.offset)?.max(0.0),
+        length: f64_or(p, "length", d.length)?.max(0.1),
+        bleed: f64_or(p, "bleed", d.bleed)?.max(0.0),
+        stroke_width: f64_or(p, "strokeWidth", d.stroke_width)?.max(0.01),
     };
     let st = s.doc()?;
-    let all = bool_or(p, "allArtboards", st.selection.is_empty());
+    let all = bool_or(p, "allArtboards", st.selection.is_empty())?;
     let roots = if all { vec![] } else { selected_roots(s)? };
     let rects: Vec<Rect> = if all { st.doc.artboards.iter().map(|a| a.rect).collect() } else { st.doc.bounds_of(&roots, true).into_iter().collect() };
     if rects.is_empty() {
@@ -860,15 +860,15 @@ fn rearrange_artboards(s: &mut Session, p: &Value) -> Result<Value> {
     let count = s.doc()?.doc.artboards.len();
     let n_ab = count.max(1);
     // Columns of a grid by row, rows of a grid by column (NaN casts to 0).
-    let lines = (f64_or(p, "columns", 2.0).clamp(1.0, n_ab as f64) as usize).max(1);
+    let lines = (f64_or(p, "columns", 2.0)?.clamp(1.0, n_ab as f64) as usize).max(1);
     let (rows, cols) = match layout {
         L::GridByRow => (n_ab.div_ceil(lines), lines),
         L::GridByColumn => (lines, n_ab.div_ceil(lines)),
         L::Row => (1, n_ab),
         L::Column => (n_ab, 1),
     };
-    let spacing = f64_or(p, "spacing", 20.0).clamp(-1.0e5, 1.0e5);
-    let move_art = bool_or(p, "moveArtwork", true);
+    let spacing = f64_or(p, "spacing", 20.0)?.clamp(-1.0e5, 1.0e5);
+    let move_art = bool_or(p, "moveArtwork", true)?;
     let locked_and_hidden = s.prefs.move_locked_with_artboard;
     let scale_strokes = false;
     s.edit("Rearrange Artboards", |d, _| {

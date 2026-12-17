@@ -136,11 +136,11 @@ fn halftone(s: &mut Session, p: &Value) -> Result<Value> {
             .ok_or_else(|| bad(C, format!("unknown shape `{v}`: the shapes are {}", listed(["circle", "ellipse", "square", "diamond", "line"]))))?,
         None => DotShape::Circle,
     };
-    let frequency = f64_or(p, "frequency", 20.0);
+    let frequency = f64_or(p, "frequency", 20.0)?;
     if !(1.0..=300.0).contains(&frequency) {
         return Err(bad(C, "frequency must be between 1 and 300 lines per inch"));
     }
-    let angle = f64_or(p, "angle", 45.0);
+    let angle = f64_or(p, "angle", 45.0)?;
     if !angle.is_finite() {
         return Err(bad(C, "invalid angle"));
     }
@@ -150,7 +150,7 @@ fn halftone(s: &mut Session, p: &Value) -> Result<Value> {
         other => return Err(bad(C, format!("unknown mode `{other}` (mono|cmyk)"))),
     };
     let color = color_opt(p, "color", C)?.unwrap_or(Color::BLACK);
-    let (invert, clip, keep) = (bool_or(p, "invert", false), bool_or(p, "clip", true), bool_or(p, "keepOriginal", false));
+    let (invert, clip, keep) = (bool_or(p, "invert", false)?, bool_or(p, "clip", true)?, bool_or(p, "keepOriginal", false)?);
     let cell = kition_vector_doc::PX_PER_IN / frequency;
 
     let roots = selected_roots(s)?;

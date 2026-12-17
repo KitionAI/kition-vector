@@ -259,7 +259,7 @@ fn data_param(p: &Value, cmd: &str) -> Result<Vec<u8>> {
 }
 
 fn export_png(s: &mut Session, p: &Value) -> Result<Value> {
-    let scale = f64_or(p, "scale", 1.0);
+    let scale = f64_or(p, "scale", 1.0)?;
     if !(scale > 0.0 && scale <= 64.0) {
         return Err(bad("clipboard.exportPng", "scale must be a number above 0, at most 64"));
     }

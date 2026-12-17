@@ -84,14 +84,21 @@ pub fn may_run(command: &str, params: &Value) -> Result<(), String> {
             "`{command}` is not available to the agent: it names files by path, and the host opens, saves, places and exports documents (KHP A28, A29). file.export without a path answers an export's bytes"
         ));
     }
-    if let Some(schema) = &known.schema {
-        kition_kit::schema::refuse_unknown(command, schema, params)?;
-        let given = params.as_object().cloned().unwrap_or_default();
-        if let Some(error) = kition_kit::schema::param_errors(schema, &given).first() {
-            return Err(format!("`{command}`: {}", error.message));
-        }
+    match &known.schema {
+        Some(schema) => check_params(command, schema, params),
+        None => Ok(()),
     }
-    Ok(())
+}
+
+/// `params` against `command`'s parameter schema, as kition-headless checks a call: a parameter
+/// the schema does not name, or a value in a form it does not take, is refused, naming it.
+pub(crate) fn check_params(command: &str, schema: &Value, params: &Value) -> Result<(), String> {
+    kition_kit::schema::refuse_unknown(command, schema, params)?;
+    let given = params.as_object().cloned().unwrap_or_default();
+    match kition_kit::schema::param_errors(schema, &given).first() {
+        Some(error) => Err(format!("`{command}`: {}", error.message)),
+        None => Ok(()),
+    }
 }
 
 /// Whether `params` give one of the file parameters `schema` types (any key, without a schema).

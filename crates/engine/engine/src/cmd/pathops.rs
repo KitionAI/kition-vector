@@ -686,7 +686,7 @@ fn simplify(s: &mut Session, p: &Value) -> Result<Value> {
     let opts = po::SimplifyOptions {
         tolerance: len_param(p, "tolerance").unwrap_or(1.0).clamp(1e-4, 1e4),
         corner_angle_deg: num_param(p, "cornerAngle").unwrap_or(30.0).clamp(0.0, 180.0),
-        straight_lines: bool_or(p, "straightLines", false),
+        straight_lines: bool_or(p, "straightLines", false)?,
     };
     let (ids, before, after) = edit_paths(s, "Simplify", |path| po::simplify_with(path, &opts))?;
     Ok(json!({ "ids": ids.iter().map(|i| i.0).collect::<Vec<_>>(), "before": before, "after": after }))
@@ -745,9 +745,9 @@ fn is_painted(a: &Appearance) -> bool {
 }
 
 fn clean_up(s: &mut Session, p: &Value) -> Result<Value> {
-    let stray = bool_or(p, "strayPoints", true);
-    let unpainted = bool_or(p, "unpaintedObjects", true);
-    let empty_text = bool_or(p, "emptyTextPaths", true);
+    let stray = bool_or(p, "strayPoints", true)?;
+    let unpainted = bool_or(p, "unpaintedObjects", true)?;
+    let empty_text = bool_or(p, "emptyTextPaths", true)?;
     let found = {
         let d = &s.doc()?.doc;
         let mut v = vec![];

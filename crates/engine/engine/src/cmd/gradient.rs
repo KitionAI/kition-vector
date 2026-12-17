@@ -181,7 +181,7 @@ pub(crate) fn parse_gradient(g: &Value) -> Parsed<GradientPaint> {
     let stops = g.get("stops").map(parse_stops).transpose()?.unwrap_or_else(|| Gradient::default().stops);
     let mut gp = GradientPaint::new(Gradient { kind, stops });
     // Given clockwise (from x+ toward y+), kept counter-clockwise.
-    gp.angle = 0.0 - f64_or(g, "angle", 0.0);
+    gp.angle = 0.0 - f64_or(g, "angle", 0.0).map_err(|e| e.to_string())?;
     gp.swatch = str_param(g, "swatch").map(str::to_string);
     let geom = GeomEdit::parse(g)?;
     if let Some((start, end)) = geom.vector {
@@ -266,12 +266,12 @@ pub(crate) fn apply_gradient_edit_in(
             switched = true;
         }
     }
-    let recolor = p.get("stops").is_some() || bool_or(p, "reverse", false);
+    let recolor = p.get("stops").is_some() || bool_or(p, "reverse", false).map_err(|e| e.to_string())?;
     if let Some(stops) = p.get("stops") {
         gp.gradient.stops = parse_stops(stops)?;
         gp.swatch = None;
     }
-    if bool_or(p, "reverse", false) {
+    if bool_or(p, "reverse", false).map_err(|e| e.to_string())? {
         // Midpoints mirrored with their segments.
         gp.gradient.reverse();
     }

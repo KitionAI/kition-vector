@@ -94,6 +94,21 @@ fn reset_with_warp_and_mesh_switch_the_kind_and_keep_the_content() {
     s.execute("object.envelope.resetWithWarp", &json!({"bend": -0.2})).unwrap();
     assert!(matches!(kind(&s, e), EnvelopeKind::Warp { ref style, bend, horizontal: false, .. } if style == "arch" && bend == -20.0));
     assert!(s.execute("object.envelope.resetWithWarp", &json!({"style": "nope"})).is_err());
+    // A value in another form, or out of its range, is refused, naming it; nothing changes.
+    for (bad, named) in [
+        (json!({"horizontalDistortion": "0.5", "bend": 0.3}), "horizontalDistortion"),
+        (json!({"bend": 1.5}), "bend"),
+        (json!({"verticalDistortion": [0.1]}), "verticalDistortion"),
+        (json!({"orientation": true}), "orientation"),
+        (json!({"style": 3}), "style"),
+    ] {
+        let error = s.execute("object.envelope.resetWithWarp", &bad).unwrap_err().to_string();
+        assert!(error.contains(named), "{bad}: {error}");
+        assert!(
+            matches!(kind(&s, e), EnvelopeKind::Warp { ref style, bend, h, horizontal: false, .. } if style == "arch" && bend == -20.0 && h == 0.0)
+        );
+    }
+    assert!(s.execute("object.envelope.options", &json!({"fidelity": "90"})).is_err(), "fidelity as a string");
     // Back to a mesh that keeps the arch's shape: the top middle point is where the warp put it.
     s.execute("object.envelope.resetWithWarp", &json!({"style": "arch", "bend": 0.5, "orientation": "horizontal"})).unwrap();
     let top = live::EnvelopeMap::of(&node(&s, e)).unwrap().surface_mesh(2, 2, kition_vector_color::Color::BLACK);

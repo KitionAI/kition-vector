@@ -62,7 +62,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Brush Options…",
             [],
             None,
-            "{name, params?: {…fields to change (brush.get shows them; values outside their ranges are clamped). calligraphic: angle −180..180° (clockwise), roundness 0..1, size 0..1296 px, variation: {angle: °, roundness: ratio, size: px}, modes: {angle, roundness, size: fixed|random|pressure} (pressure goes from value − variation at the lightest pen pressure to value + variation at the heaviest). scatter: size {min, max} 0.01..100, spacing {min, max} 0.01..100, scatter {min, max} −10..10 (ratios), rotation {min, max} −180..180°, modes: {size, spacing, scatter, rotation: fixed|random|pressure} (fixed: min; random: between min and max; pressure: min at the lightest pen pressure to max at the heaviest), rotationRelativeToPath. art: width 0.01..10 (a ratio), scale: {kind: proportional|stretch|betweenGuides, start, end: 0..1 of the art length}, direction: leftToRight|rightToLeft|topToBottom|bottomToTop, flipAlong, flipAcross. pattern: scale 0.01..100, spacing 0..100 (ratios), fit: stretch|addSpace|approximate, flipAlong, flipAcross. scatter, art and pattern: colorization: {kind: none|tints|tintsAndShades|hueShift, key: colour (hueShift: the art colour that becomes the stroke colour)}}, newName?} edit a brush definition (strokes using it update) → {name}",
+            "{name, params?: {…fields to change (brush.get shows them; values outside their ranges are clamped). calligraphic: angle −180..180° (clockwise), roundness 0..1, size 0..1296 px, variation: {angle: °, roundness: ratio, size: px}, modes: {angle, roundness, size: fixed|random|pressure} (pressure goes from value − variation at the lightest pen pressure to value + variation at the heaviest). scatter: size {min, max} 0.01..100, spacing {min, max} 0.01..100, scatter {min, max} −10..10 (ratios), rotation {min, max} −180..180°, modes: {size, spacing, scatter, rotation: fixed|random|pressure} (fixed: min; random: between min and max; pressure: min at the lightest pen pressure to max at the heaviest), rotationRelativeToPath. art: width 0.01..10 (a ratio), scale: {kind: proportional|stretch|betweenGuides, start, end: 0..1 of the art length}, direction: leftToRight|rightToLeft|topToBottom|bottomToTop, flipAlong, flipAcross. pattern: scale 0.01..100, spacing 0..100 (ratios), fit: stretch|addSpace|approximate, flipAlong, flipAcross. scatter, art and pattern: colorization: {kind: none|tints|tintsAndShades|hueShift, key: colour (hueShift: the art colour that becomes the stroke colour)}}, newName?} edit a brush definition (strokes using it update) → {name, params: the given fields as the brush now stores them (a clamped value as clamped)}",
             has_doc,
             brush_options
         ),
@@ -408,7 +408,17 @@ fn brush_options(s: &mut Session, p: &Value) -> Result<Value> {
     let mut lib = brush::library(&s.doc()?.doc);
     let i = lib.iter().position(|b| b.name == name).ok_or_else(|| bad(C, format!("no brush named `{name}`")))?;
     let mut v = serde_json::to_value(&lib[i]).unwrap_or_default();
-    if let Some(params) = p.get("params") {
+    let params = p.get("params").filter(|v| !v.is_null());
+    if let Some(params) = params {
+        if !params.is_object() {
+            return Err(bad(C, format!("`params` must be an object of the fields to change (brush.get shows them), not {params}")));
+        }
+        if let Some(given) = params.get("name") {
+            return Err(bad(C, format!("`params.name` ({given}): rename a brush with `newName`")));
+        }
+        if let Some(given) = params.get("kind").filter(|k| k.as_str() != Some(lib[i].kind.type_id())) {
+            return Err(bad(C, format!("`params.kind` ({given}): `{name}` is a {} brush; brush.new makes another kind", lib[i].kind.type_id())));
+        }
         merge(&mut v, params);
     }
     let new_name = str_param(p, "newName").filter(|n| !n.trim().is_empty() && *n != name).map(str::to_string);
@@ -422,10 +432,40 @@ fn brush_options(s: &mut Session, p: &Value) -> Result<Value> {
     }
     v["kind"] = json!(lib[i].kind.type_id());
     lib[i] = parse_brush(C, v)?;
+    // Every member given must have been read: one the brush has no place for, or a list where it
+    // keeps an object, is refused rather than left out.
+    let stored = serde_json::to_value(&lib[i]).unwrap_or_default();
+    if let Some(params) = params
+        && let Some(why) = unread(params, &stored, "params")
+    {
+        return Err(bad(C, why));
+    }
     let out = lib[i].name.clone();
+    let as_stored: serde_json::Map<String, Value> = params
+        .and_then(Value::as_object)
+        .map(|given| given.keys().filter_map(|k| Some((k.clone(), stored.get(k)?.clone()))).collect())
+        .unwrap_or_default();
     let rename = new_name.map(|nn| (name, Some(nn)));
     save_library(s, "Brush Options", lib, rename)?;
-    Ok(json!({ "name": out }))
+    Ok(json!({ "name": out, "params": as_stored }))
+}
+
+/// Why a member of `given` (at `path`) was not read into the brush `stored`: a member the brush
+/// has no place for, or a list where the brush keeps an object. `None` when every member was read.
+fn unread(given: &Value, stored: &Value, path: &str) -> Option<String> {
+    match (given, stored) {
+        (Value::Object(given), Value::Object(stored)) => given.iter().filter(|(_, v)| !v.is_null()).find_map(|(k, v)| match stored.get(k) {
+            None => Some(format!(
+                "`{path}.{k}` is not a member of this brush (got {v}); brush.get shows the members it has: {}",
+                listed(stored.keys().filter(|key| *key != "name" && *key != "kind"))
+            )),
+            Some(own) => unread(v, own, &format!("{path}.{k}")),
+        }),
+        (Value::Array(_), Value::Object(own)) => {
+            Some(format!("`{path}` must be an object {{{}}}, not the list {given}", own.keys().cloned().collect::<Vec<_>>().join(", ")))
+        }
+        _ => None,
+    }
 }
 
 fn expand_brush(s: &mut Session, p: &Value) -> Result<Value> {
@@ -592,7 +632,7 @@ fn symbol_place(s: &mut Session, p: &Value) -> Result<Value> {
     let d = &s.doc()?.doc;
     let name = resolve_symbol(d, p, "symbol.place")?;
     let centre = d.artboards.first().map(|a| a.rect.center()).unwrap_or(Point::ZERO);
-    let c = Point::new(f64_or(p, "x", centre.x), f64_or(p, "y", centre.y));
+    let c = Point::new(f64_or(p, "x", centre.x)?, f64_or(p, "y", centre.y)?);
     let size = natural_size(d, &name);
     let parent = s.target_parent()?;
     let id = s.edit("Place Symbol Instance", |d, sel| {
@@ -719,7 +759,7 @@ fn symbol_delete(s: &mut Session, p: &Value) -> Result<Value> {
     if !s.doc()?.doc.symbols.iter().any(|x| x.name == name) {
         return Err(bad(C, format!("no symbol named `{name}`")));
     }
-    let expand = bool_or(p, "expandInstances", true);
+    let expand = bool_or(p, "expandInstances", true)?;
     s.edit("Delete Symbol", |d, _| {
         let inst = instances_of(d, Some(&name));
         if expand {
@@ -828,10 +868,10 @@ fn symbol_spray(s: &mut Session, p: &Value) -> Result<Value> {
     let pts = points(p, C)?;
     let st = s.doc()?;
     let name = resolve_symbol(&st.doc, p, C)?;
-    let radius = f64_or(p, "radius", 40.0).clamp(1.0, 2000.0);
-    let density = f64_or(p, "density", 5.0).clamp(1.0, 10.0);
-    let scale = f64_or(p, "scale", 1.0).clamp(0.01, 100.0);
-    let alt = bool_or(p, "alt", false);
+    let radius = f64_or(p, "radius", 40.0)?.clamp(1.0, 2000.0);
+    let density = f64_or(p, "density", 5.0)?.clamp(1.0, 10.0);
+    let scale = f64_or(p, "scale", 1.0)?.clamp(0.01, 100.0);
+    let alt = bool_or(p, "alt", false)?;
     let size = natural_size(&st.doc, &name);
     let set = st.selection.objects.first().copied().filter(|id| st.selection.len() == 1 && st.doc.node(*id).is_some_and(is_symbol_set));
     // The Symbol Sprayer adds to (or takes from) the selected set only where it may edit it.
@@ -924,9 +964,9 @@ fn symbol_adjust(s: &mut Session, p: &Value) -> Result<Value> {
         return Err(bad(C, format!("`tool` must be shift, scrunch, size, spin, stain, screen or style, not `{tool}`")));
     }
     let pts = points(p, C)?;
-    let radius = f64_or(p, "radius", 40.0).clamp(1.0, 2000.0);
-    let intensity = f64_or(p, "intensity", 5.0).clamp(1.0, 10.0) / 10.0;
-    let alt = bool_or(p, "alt", false);
+    let radius = f64_or(p, "radius", 40.0)?.clamp(1.0, 2000.0);
+    let intensity = f64_or(p, "intensity", 5.0)?.clamp(1.0, 10.0) / 10.0;
+    let alt = bool_or(p, "alt", false)?;
     let st = s.doc()?;
     let color = match color_opt(p, "color", C)? {
         Some(c) => c,

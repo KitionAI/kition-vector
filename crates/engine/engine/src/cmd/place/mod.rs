@@ -170,7 +170,8 @@ fn load(p: &Value, cmd: &str, board: Option<Rect>) -> Result<Loaded> {
     // A Kition Vector document: placed linked from its file, else as an editable copy.
     if matches!(format.id, "kvector" | "template") {
         let page = page as u32;
-        if let Some(path) = src.path.filter(|_| bool_or(p, "link", true)) {
+        let link = bool_or(p, "link", true)?;
+        if let Some(path) = src.path.filter(|_| link) {
             let s = document::source(src.name, &src.bytes, Some(path), page, !crop, cmd)?;
             let link = LinkInfo { page: Some(page), ..super::links::link_info(path, &src.bytes) };
             let (natural, warnings) = (s.frame, s.warnings.clone());
@@ -350,8 +351,8 @@ fn fit(natural: Rect, r: Rect) -> Affine {
 }
 
 fn place(s: &mut Session, p: &Value) -> Result<Value> {
-    let replace = bool_or(p, "replace", false);
-    let template = bool_or(p, "template", false);
+    let replace = bool_or(p, "replace", false)?;
+    let template = bool_or(p, "template", false)?;
     let at = at_param(p)?;
     let rect = rect_param(p)?;
     if replace && (template || at.is_some() || rect.is_some()) {
@@ -393,7 +394,8 @@ fn place(s: &mut Session, p: &Value) -> Result<Value> {
     };
     let parent = s.insertion_parent()?;
     let below = st.current_layer().or_else(|| parent.and_then(|p| st.doc.layer_of(p)));
-    let link = loaded.link.take().filter(|_| bool_or(p, "link", true));
+    let keep_link = bool_or(p, "link", true)?;
+    let link = loaded.link.take().filter(|_| keep_link);
     let linked = link.is_some();
     let (name, format, warnings) = (loaded.name.clone(), loaded.format.id, std::mem::take(&mut loaded.warnings));
     let (id, size) = s.edit("Place", |d, sel| {

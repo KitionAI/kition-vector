@@ -302,6 +302,49 @@ fn brush_options_set_variation_modes() {
     assert_eq!(s.execute("brush.get", &json!({"name": "3 pt. Round"})).unwrap(), b, "a refused edit changes nothing");
 }
 
+/// Brush Options refuses a member the brush has no place for, a list where it keeps an object,
+/// and a name or kind given among the fields, naming the member; nothing changes. A value out of
+/// its range is clamped, and the answer says what the brush now stores.
+#[test]
+fn brush_options_refuses_what_it_does_not_read_and_reports_clamps() {
+    let mut s = session();
+    let before = s.execute("brush.get", &json!({"name": "3 pt. Round"})).unwrap();
+    for (bad, named) in [
+        (json!({"varation": {"angle": 9, "roundness": 0.1, "size": 1}}), "params.varation"),
+        (json!({"angel": 33}), "params.angel"),
+        (json!({"variation": [5, 0.25, 2]}), "params.variation"),
+        (json!({"variation": {"angle": 1, "sise": 2}}), "params.variation.sise"),
+        (json!({"name": "Other"}), "params.name"),
+        (json!({"kind": "scatter"}), "params.kind"),
+    ] {
+        let error = s.execute("brush.options", &json!({"name": "3 pt. Round", "params": bad})).unwrap_err().to_string();
+        assert!(error.contains(named), "{bad}: {error}");
+        assert_eq!(s.execute("brush.get", &json!({"name": "3 pt. Round"})).unwrap(), before, "a refused edit changes nothing");
+    }
+    assert!(s.execute("brush.options", &json!({"name": "3 pt. Round", "params": [1]})).is_err(), "params as a list");
+    assert!(s.execute("brush.options", &json!({"name": "Dots", "params": {"size": [0.5, 2]}})).is_err(), "a scatter size as a list");
+    let answer = s.execute("brush.options", &json!({"name": "3 pt. Round", "params": {"roundness": 7, "angle": 30}})).unwrap();
+    let stored = s.execute("brush.get", &json!({"name": "3 pt. Round"})).unwrap();
+    assert_eq!(answer["params"], json!({"roundness": stored["roundness"], "angle": stored["angle"]}), "{answer}");
+    assert_eq!(stored["roundness"], json!(1.0), "roundness is clamped to 0..1");
+}
+
+/// A number or a flag given in another form (`"6"`, `"true"`) is refused, naming the parameter,
+/// rather than taken as its default.
+#[test]
+fn a_number_or_flag_in_another_form_is_refused() {
+    let mut s = session();
+    let r = rect(&mut s, 10.0, 10.0, 40.0, 40.0);
+    select(&mut s, &[r]);
+    let error = s.execute("object.textWrap.make", &json!({"offset": "6"})).unwrap_err().to_string();
+    assert!(error.contains("`offset`") && error.contains("\"6\""), "{error}");
+    let error = s.execute("object.textWrap.make", &json!({"invert": "true"})).unwrap_err().to_string();
+    assert!(error.contains("`invert`"), "{error}");
+    assert!(s.doc().unwrap().doc.node(r).unwrap().wrap.is_none(), "nothing changed");
+    s.execute("object.textWrap.make", &json!({"offset": 6, "invert": null})).unwrap();
+    assert_eq!(s.doc().unwrap().doc.node(r).unwrap().wrap.map(|w| w.offset), Some(6.0), "absent or null takes the default");
+}
+
 /// The bounds of the brush art `id`'s strokes draw.
 fn brushed_bounds(s: &Session, id: NodeId) -> Rect {
     let st = s.doc().unwrap();

@@ -43,13 +43,13 @@ fn targets(s: &Session, p: &Value) -> Result<Vec<NodeId>> {
     }
 }
 
-fn wrap_param(p: &Value, base: TextWrap) -> TextWrap {
-    TextWrap { offset: f64_or(p, "offset", base.offset).clamp(-1000.0, 1000.0), invert: bool_or(p, "invert", base.invert) }
+fn wrap_param(p: &Value, base: TextWrap) -> Result<TextWrap> {
+    Ok(TextWrap { offset: f64_or(p, "offset", base.offset)?.clamp(-1000.0, 1000.0), invert: bool_or(p, "invert", base.invert)? })
 }
 
 fn make(s: &mut Session, p: &Value) -> Result<Value> {
     let ids = targets(s, p)?;
-    let w = wrap_param(p, TextWrap::default());
+    let w = wrap_param(p, TextWrap::default())?;
     s.edit("Make Text Wrap", |d, _| {
         for id in &ids {
             let n = d.node_mut(*id).ok_or(EngineError::NoNode(*id))?;
@@ -107,13 +107,13 @@ fn options(s: &mut Session, p: &Value) -> Result<Value> {
     if wraps.is_empty() {
         return Err(bad("object.textWrap.options", "select text wrap objects (object.textWrap.make makes them)"));
     }
-    let w = wrap_param(p, current);
+    let w = wrap_param(p, current)?;
     s.edit("Text Wrap Options", |d, _| {
         for id in &wraps {
             if let Some(n) = d.node_mut(*id)
                 && let Some(own) = n.wrap
             {
-                n.wrap = Some(wrap_param(p, own));
+                n.wrap = Some(wrap_param(p, own)?);
             }
         }
         Ok(())

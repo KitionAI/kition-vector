@@ -255,9 +255,9 @@ fn sb_merge(s: &mut Session, p: &Value) -> Result<Value> {
     if pts.is_empty() || !pts.iter().all(|q| finite(*q)) {
         return Err(bad(C, "points must be a non-empty list of finite [x,y]"));
     }
-    let erase = bool_or(p, "erase", false);
+    let erase = bool_or(p, "erase", false)?;
     // Line pieces and edges are only deleted (erase mode), never merged.
-    let piece_tol = erase.then(|| f64_or(p, "tolerance", 2.0).clamp(0.0, 1000.0));
+    let piece_tol = if erase { Some(f64_or(p, "tolerance", 2.0)?.clamp(0.0, 1000.0)) } else { None };
     let fill = fill_param(s, p, C)?;
     let current_fill = s.paint.fill.clone();
     let roots = root_ids(s, p)?;
@@ -627,7 +627,7 @@ fn lp_stroke_edge(s: &mut Session, p: &Value) -> Result<Value> {
     if !(0.0..=1000.0).contains(&width) {
         return Err(bad(C, "width out of range"));
     }
-    let tol = f64_or(p, "tolerance", 4.0).clamp(0.0, 1000.0);
+    let tol = f64_or(p, "tolerance", 4.0)?.clamp(0.0, 1000.0);
     let edge = s.edit("Region Paint Bucket", |d, _| {
         let n = d.node(g).filter(|n| is_region_paint(n)).ok_or_else(|| bad(C, format!("{g} is not a Region Paint group")))?;
         let eid = edge_near(n, pt, tol).map(|e| e.id).ok_or_else(|| EngineError::Other("no Region Paint edge near that point".into()))?;

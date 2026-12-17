@@ -273,7 +273,7 @@ fn width_point_set(s: &mut Session, p: &Value) -> Result<Value> {
     if !(left.is_finite() && right.is_finite()) || left < 0.0 || right < 0.0 || left.max(right) > 1.0e5 {
         return Err(bad(C, "left/right must be non-negative widths"));
     }
-    let adjust = bool_or(p, "adjustAdjoining", false);
+    let adjust = bool_or(p, "adjustAdjoining", false)?;
     let pos = s.edit("Width Point", |d, _| {
         let st = weighted_stroke(d, id)?;
         let half = st.width / 2.0;
@@ -667,7 +667,7 @@ fn pin_warp(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "object.pinWarp";
     let pins = points_of(p, "pins").ok_or_else(|| bad(C, "pins must be [[x,y]…]"))?;
     let moved = points_of(p, "moved").ok_or_else(|| bad(C, "moved must be [[x,y]…]"))?;
-    let rest = bool_or(p, "rest", false);
+    let rest = bool_or(p, "rest", false)?;
     if (pins.is_empty() && !rest) || pins.len() != moved.len() {
         return Err(bad(C, "pins and moved must be non-empty lists of the same length"));
     }
@@ -677,7 +677,7 @@ fn pin_warp(s: &mut Session, p: &Value) -> Result<Value> {
     // Without ids both ways warp the selected roots (a compound path member stands for its
     // compound), as the Pin Warp tool does.
     let ids = pin_warp_ids(p, || Ok(kition_vector_tools::distort::pin_warp_targets(&s.doc()?.doc, &s.doc()?.selection)))?;
-    let expand = f64_or(p, "expand", 3.0).clamp(0.0, 1000.0);
+    let expand = f64_or(p, "expand", 3.0)?.clamp(0.0, 1000.0);
     let angles: Vec<Option<f64>> = match p.get("angles") {
         None | Some(Value::Null) => vec![None; pins.len()],
         Some(Value::Array(a)) if a.len() == pins.len() => a.iter().map(|v| v.as_f64().filter(|d| d.is_finite()).map(f64::to_radians)).collect(),
@@ -715,7 +715,7 @@ pub(crate) fn drop_warp_pins(st: &mut crate::DocState) {
 
 fn warp_pins(s: &mut Session, p: &Value) -> Result<Value> {
     let ids = pin_warp_ids(p, || Ok(kition_vector_tools::distort::pin_warp_targets(&s.doc()?.doc, &s.doc()?.selection)))?;
-    let expand = f64_or(p, "expand", 3.0).clamp(0.0, 1000.0);
+    let expand = f64_or(p, "expand", 3.0)?.clamp(0.0, 1000.0);
     let set = PinSet::of(&s.doc()?.doc, &ids, expand).ok_or_else(|| EngineError::Other("nothing to warp".into()))?;
     let mut v = set.params(&set.pins, expand);
     v["auto"] = json!(set.auto);
@@ -750,7 +750,7 @@ pub(crate) fn silent(s: &mut Session, f: impl FnOnce(&mut PerspectiveGrid)) -> R
 fn grid_set(s: &mut Session, p: &Value) -> Result<Value> {
     let old = grid_of(&s.doc()?.doc);
     let g = old.merged(p).map_err(|e| bad("perspective.grid.set", e))?;
-    let reproject = bool_or(p, "reproject", false);
+    let reproject = bool_or(p, "reproject", false)?;
     s.edit("Define Perspective Grid", |d, _| {
         if reproject {
             old.adopt_stored_attachments(d);
@@ -935,9 +935,9 @@ fn persp_move(s: &mut Session, p: &Value) -> Result<Value> {
         return Err(bad(C, "from and to must be finite"));
     }
     let fallback = plane_param(&grid_of(&s.doc()?.doc), p, C).ok();
-    let (perp, copy) = (bool_or(p, "perpendicular", false), bool_or(p, "copy", false));
+    let (perp, copy) = (bool_or(p, "perpendicular", false)?, bool_or(p, "copy", false)?);
     // Snap to Grid: a correction for the objects on the first one's plane and depth.
-    let fix = if perp { None } else { super::perspgrid::snap_fix(&s.doc()?.doc, &ids, p, (from, to)) };
+    let fix = if perp { None } else { super::perspgrid::snap_fix(&s.doc()?.doc, &ids, p, (from, to))? };
     let snapped = move |pl: Plane, depth: f64, dv: kition_vector_geom::Vec2| {
         dv + fix.filter(|f| f.0 == pl && f.1 == depth).map_or(kition_vector_geom::Vec2::ZERO, |f| f.2)
     };
@@ -972,13 +972,13 @@ fn persp_move(s: &mut Session, p: &Value) -> Result<Value> {
 fn persp_transform(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "perspective.transform";
     let m = matrix_param(p, "matrix").ok_or_else(|| bad(C, "missing matrix [a,b,c,d,e,f]"))?;
-    let dz = f64_or(p, "depth", 0.0);
+    let dz = f64_or(p, "depth", 0.0)?;
     if !m.as_coeffs().iter().all(|v| v.is_finite()) || m.determinant().abs() < 1e-12 || !dz.is_finite() {
         return Err(bad(C, "matrix must be finite and invertible, depth finite"));
     }
     let ids = roots(s, p)?;
     let fallback = plane_param(&grid_of(&s.doc()?.doc), p, C).ok();
-    let copy = bool_or(p, "copy", false);
+    let copy = bool_or(p, "copy", false)?;
     let step = |g: &PerspectiveGrid, pl: Plane, depth: f64| -> Result<(Homography, f64)> {
         let to = depth + dz;
         if to.abs() > persp::MAX_DEPTH {
@@ -1065,11 +1065,11 @@ fn plane_match(s: &mut Session, p: &Value) -> Result<Value> {
 
 fn persp_nudge(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "perspective.nudge";
-    let (dx, dy) = (f64_or(p, "dx", 0.0), f64_or(p, "dy", 0.0));
+    let (dx, dy) = (f64_or(p, "dx", 0.0)?, f64_or(p, "dy", 0.0)?);
     if !(dx.is_finite() && dy.is_finite()) || (dx == 0.0 && dy == 0.0) {
         return Err(bad(C, "dx and dy give the arrow's direction"));
     }
-    let k = s.prefs.keyboard_increment * if bool_or(p, "big", false) { 10.0 } else { 1.0 };
+    let k = s.prefs.keyboard_increment * if bool_or(p, "big", false)? { 10.0 } else { 1.0 };
     let ids = selected_roots(s)?;
     // The step is measured on the page at the centre of the selection's perspective box.
     let st = s.doc()?;
@@ -1079,7 +1079,7 @@ fn persp_nudge(s: &mut Session, p: &Value) -> Result<Value> {
     let to = from + kition_vector_geom::Vec2::new(dx.clamp(-1.0, 1.0), dy.clamp(-1.0, 1.0)) * k;
     persp_move(
         s,
-        &json!({"ids": ids.iter().map(|i| i.0).collect::<Vec<_>>(), "from": [from.x, from.y], "to": [to.x, to.y], "copy": bool_or(p, "copy", false)}),
+        &json!({"ids": ids.iter().map(|i| i.0).collect::<Vec<_>>(), "from": [from.x, from.y], "to": [to.x, to.y], "copy": bool_or(p, "copy", false)?}),
     )
 }
 
@@ -1089,7 +1089,7 @@ fn persp_draw(s: &mut Session, p: &Value) -> Result<Value> {
     let params = p.get("params").cloned().unwrap_or_else(|| json!({}));
     let mut g = grid_of(&s.doc()?.doc);
     let plane = plane_param(&g, p, C)?;
-    let snap = bool_or(p, "snap", g.snap);
+    let snap = bool_or(p, "snap", g.snap)?;
     // A click-to-size dialog's shape keeps its sizes in plane units from the click.
     let map = match point_param(p, "at") {
         Some(at) => Some(g.size_homography(plane, at, snap).ok_or_else(beyond_horizon)?),

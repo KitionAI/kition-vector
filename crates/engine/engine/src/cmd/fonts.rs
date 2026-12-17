@@ -139,7 +139,7 @@ fn text(d: &Document, id: NodeId) -> Option<&kition_vector_doc::TextObject> {
 }
 
 fn fonts(s: &mut Session, p: &Value) -> Result<Value> {
-    let ids = scope(s, bool_or(p, "selectionOnly", false))?;
+    let ids = scope(s, bool_or(p, "selectionOnly", false)?)?;
     let d = &s.doc()?.doc;
     let db = kition_vector_text::FontDb::global();
     let mut found: BTreeMap<UsedFont, (usize, Vec<NodeId>, String)> = BTreeMap::new();
@@ -200,7 +200,7 @@ fn replace(s: &mut Session, p: &Value) -> Result<Value> {
         Some((f, m)) if m != kition_vector_text::FontMatch::Missing => f.family.clone(),
         _ => return Err(bad(C, format!("font family `{tf}` is not available"))),
     };
-    let ids = scope(s, bool_or(p, "selectionOnly", false))?;
+    let ids = scope(s, bool_or(p, "selectionOnly", false)?)?;
     let matches = |st: &kition_vector_doc::CharStyle| {
         st.font_family.eq_ignore_ascii_case(&ff) && fs.as_ref().is_none_or(|x| st.font_style.eq_ignore_ascii_case(x))
     };

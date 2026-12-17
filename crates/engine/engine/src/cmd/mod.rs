@@ -311,8 +311,13 @@ pub(crate) fn listed<S: AsRef<str>>(names: impl IntoIterator<Item = S>) -> Strin
     let names: Vec<String> = names.into_iter().map(|n| format!("`{}`", n.as_ref())).collect();
     if names.is_empty() { "none".into() } else { names.join(", ") }
 }
-pub(crate) fn f64_or(p: &Value, key: &str, default: f64) -> f64 {
-    p.get(key).and_then(Value::as_f64).unwrap_or(default)
+/// The number `key` gives: `default` when it is absent or null, an error naming it when it is
+/// there in another form (`"2"`, `[2]`), so a command never acts on its default instead.
+pub(crate) fn f64_or(p: &Value, key: &str, default: f64) -> Result<f64> {
+    match p.get(key).filter(|v| !v.is_null()) {
+        None => Ok(default),
+        Some(v) => v.as_f64().ok_or_else(|| EngineError::Other(format!("`{key}` must be a number, not {v}"))),
+    }
 }
 
 /// A `frame` parameter, `{x, y, width, height}` (the shared frame), as its rectangle: `None` when
@@ -326,11 +331,33 @@ pub(crate) fn frame_param(p: &Value, key: &str, cmd: &str) -> Result<Option<kiti
     }
 }
 
+/// The number `key` gives: `None` when it is absent or null, an error naming it when it is there
+/// in another form or is not finite.
+pub(crate) fn f64_opt(p: &Value, key: &str) -> Result<Option<f64>> {
+    match p.get(key).filter(|v| !v.is_null()) {
+        None => Ok(None),
+        Some(v) => v.as_f64().filter(|n| n.is_finite()).map(Some).ok_or_else(|| EngineError::Other(format!("`{key}` must be a number, not {v}"))),
+    }
+}
+/// The flag `key` gives: `None` when it is absent or null, an error naming it when it is there in
+/// another form.
+pub(crate) fn bool_opt(p: &Value, key: &str) -> Result<Option<bool>> {
+    match p.get(key).filter(|v| !v.is_null()) {
+        None => Ok(None),
+        Some(v) => v.as_bool().map(Some).ok_or_else(|| EngineError::Other(format!("`{key}` must be true or false, not {v}"))),
+    }
+}
+
 pub(crate) fn f64_req(p: &Value, key: &str, cmd: &str) -> Result<f64> {
     p.get(key).and_then(Value::as_f64).ok_or_else(|| bad(cmd, format!("missing number `{key}`")))
 }
-pub(crate) fn bool_or(p: &Value, key: &str, default: bool) -> bool {
-    p.get(key).and_then(Value::as_bool).unwrap_or(default)
+/// The flag `key` gives: `default` when it is absent or null, an error naming it when it is there
+/// in another form (`"true"`, `1`), so a command never acts on its default instead.
+pub(crate) fn bool_or(p: &Value, key: &str, default: bool) -> Result<bool> {
+    match p.get(key).filter(|v| !v.is_null()) {
+        None => Ok(default),
+        Some(v) => v.as_bool().ok_or_else(|| EngineError::Other(format!("`{key}` must be true or false, not {v}"))),
+    }
 }
 pub(crate) fn str_param<'a>(p: &'a Value, key: &str) -> Option<&'a str> {
     p.get(key).and_then(Value::as_str)

@@ -385,7 +385,7 @@ fn edit_saved(s: &mut Session, p: &Value) -> Result<Value> {
         let name = str_param(e, "name").ok_or_else(|| bad(C, "missing name"))?;
         let i = *index.get(name).ok_or_else(|| bad(C, format!("no saved selection `{name}`")))?;
         let Some(slot) = after.get_mut(i) else { continue };
-        if bool_or(e, "delete", false) {
+        if bool_or(e, "delete", false)? {
             *slot = None;
         } else if let Some(n) = str_param(e, "newName").and_then(SavedSelection::clean_name)
             && let Some(x) = slot
@@ -531,7 +531,7 @@ fn clear_guides(s: &mut Session, _: &Value) -> Result<Value> {
 
 fn guide_add(s: &mut Session, p: &Value) -> Result<Value> {
     let pos = f64_req(p, "pos", "guide.add")?;
-    let vertical = bool_or(p, "vertical", false);
+    let vertical = bool_or(p, "vertical", false)?;
     let d = &s.doc()?.doc;
     let artboard = super::layer::artboard_ref(d, p, "artboard", "guide.add")?.map(|i| d.artboards[i].id);
     let st = s.doc()?;
@@ -587,7 +587,7 @@ fn editable_guide_index(s: &Session, v: Option<&Value>, cmd: &str) -> Result<usi
 fn guide_select(s: &mut Session, p: &Value) -> Result<Value> {
     let list = p.get("indexes").and_then(Value::as_array).ok_or_else(|| bad("guide.select", "missing indexes"))?;
     let picked = list.iter().map(|v| guide_index(s, Some(v), "guide.select")).collect::<Result<Vec<_>>>()?;
-    if bool_or(p, "toggle", false) {
+    if bool_or(p, "toggle", false)? {
         // Added to (or taken from) what is selected, the art included.
         s.select(|_, sel| {
             for i in picked {
@@ -663,7 +663,7 @@ pub(crate) fn guide_move(s: &mut Session, p: &Value) -> Result<Value> {
     if moving.is_empty() {
         return Err(bad("guide.move", "no guide selected (or give an index)"));
     }
-    let (dx, dy, copy) = (f64_or(p, "dx", 0.0), f64_or(p, "dy", 0.0), bool_or(p, "copy", false));
+    let (dx, dy, copy) = (f64_or(p, "dx", 0.0)?, f64_or(p, "dy", 0.0)?, bool_or(p, "copy", false)?);
     s.edit(if copy { "Copy Guide" } else { "Move Guide" }, |d, sel| {
         let mut copies = vec![];
         for &i in &moving {

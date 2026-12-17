@@ -229,7 +229,7 @@ fn info(s: &mut Session, p: &Value) -> Result<Value> {
     };
     let st = s.doc()?;
     let d = &st.doc;
-    let selection_only = bool_or(p, "selectionOnly", false);
+    let selection_only = bool_or(p, "selectionOnly", false)?;
     let roots: Vec<&Node> =
         if selection_only { st.selection.objects.iter().filter_map(|id| d.node(*id)).collect() } else { d.layers.iter().map(|l| &**l).collect() };
     let mut counts: BTreeMap<&str, usize> = BTreeMap::new();

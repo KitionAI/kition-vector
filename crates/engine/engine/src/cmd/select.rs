@@ -369,7 +369,7 @@ fn anchors_many(s: &mut Session, p: &Value) -> Result<Value> {
     let mode = match str_param(p, "mode") {
         Some(m @ ("set" | "add" | "toggle" | "subtract")) => m,
         Some(m) => return Err(bad("select.anchorsMany", format!("`mode` must be \"set\", \"add\", \"toggle\" or \"subtract\", not {m:?}"))),
-        None if bool_or(p, "add", false) => "add",
+        None if bool_or(p, "add", false)? => "add",
         None => "set",
     };
     s.select(|d, sel| {

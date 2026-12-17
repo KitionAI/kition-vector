@@ -66,7 +66,7 @@ pub fn specs() -> Vec<CommandSpec> {
 }
 
 fn set(s: &mut Session, p: &Value) -> Result<Value> {
-    if bool_or(p, "reset", false) {
+    if bool_or(p, "reset", false)? {
         s.menu.wand = WandSettings::default();
     }
     let mut v = serde_json::to_value(&s.menu.wand).map_err(|e| EngineError::Other(e.to_string()))?;

@@ -349,7 +349,7 @@ fn stroke_advanced(s: &mut Session, p: &Value) -> Result<Value> {
         Some("across") => Some(false),
         Some(o) => return Err(bad(C, format!("flipProfile must be along|across, got {o}"))),
     };
-    let swap = bool_or(p, "swapArrows", false);
+    let swap = bool_or(p, "swapArrows", false)?;
     let brush = match p.get("brush") {
         None => None,
         Some(Value::Null) => Some(None),

@@ -827,7 +827,7 @@ fn create(s: &mut Session, p: &Value) -> Result<Value> {
         .transpose()?
         .unwrap_or_default();
     let (x, y) = (f64_req(p, "x", C)?, f64_req(p, "y", C)?);
-    let (w, h) = (f64_or(p, "width", 200.0).abs().max(1.0), f64_or(p, "height", 150.0).abs().max(1.0));
+    let (w, h) = (f64_or(p, "width", 200.0)?.abs().max(1.0), f64_or(p, "height", 150.0)?.abs().max(1.0));
     let mut spec = GraphSpec { kind, rect: Rect::new(x, y, x + w, y + h), ..GraphSpec::default() };
     if !apply_data(&mut spec, p) {
         // Starter data so the new graph shows something (edit it with Object → Graph → Data…).
@@ -1099,7 +1099,7 @@ fn set_type(s: &mut Session, p: &Value) -> Result<Value> {
             }
         }
     }
-    spec.separate_scales = bool_or(p, "separateScales", spec.separate_scales);
+    spec.separate_scales = bool_or(p, "separateScales", spec.separate_scales)?;
     for (key, slot) in [
         ("tickLength", &mut spec.tick_length),
         ("rightTickLength", &mut spec.right_tick_length),
@@ -1114,7 +1114,7 @@ fn set_type(s: &mut Session, p: &Value) -> Result<Value> {
     {
         *slot = count_param(p, key, MAX_TICK_MARKS as u64).map_or(*slot, |n| n.max(1));
     }
-    spec.ticks_between_labels = bool_or(p, "ticksBetweenLabels", spec.ticks_between_labels);
+    spec.ticks_between_labels = bool_or(p, "ticksBetweenLabels", spec.ticks_between_labels)?;
     for (key, slot) in
         [("prefix", &mut spec.prefix), ("suffix", &mut spec.suffix), ("rightPrefix", &mut spec.right_prefix), ("rightSuffix", &mut spec.right_suffix)]
     {
@@ -1135,10 +1135,10 @@ fn set_type(s: &mut Session, p: &Value) -> Result<Value> {
         p.get("columnWidth").and_then(Value::as_f64).map_or(spec.column_width, kition_vector_doc::stored::percent::from_fraction).clamp(1.0, 1000.0);
     spec.cluster_width =
         p.get("clusterWidth").and_then(Value::as_f64).map_or(spec.cluster_width, kition_vector_doc::stored::percent::from_fraction).clamp(1.0, 100.0);
-    spec.legend = bool_or(p, "legend", spec.legend);
-    spec.mark_points = bool_or(p, "markPoints", spec.mark_points);
-    spec.connect_points = bool_or(p, "connectPoints", spec.connect_points);
-    spec.edge_to_edge = bool_or(p, "edgeToEdge", spec.edge_to_edge);
+    spec.legend = bool_or(p, "legend", spec.legend)?;
+    spec.mark_points = bool_or(p, "markPoints", spec.mark_points)?;
+    spec.connect_points = bool_or(p, "connectPoints", spec.connect_points)?;
+    spec.edge_to_edge = bool_or(p, "edgeToEdge", spec.edge_to_edge)?;
     spec.ticks = count_param(p, "ticks", 100).unwrap_or(spec.ticks);
     if let Some(v) = p.get("axisMin") {
         spec.axis_min = v.as_f64();

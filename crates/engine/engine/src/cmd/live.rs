@@ -128,7 +128,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Make with Warp…",
             ["Object", "Envelope Distort"],
             Some("Cmd+Alt+Shift+W"),
-            "{ids?, style?: arc|arcLower|arcUpper|arch|bulge|shellLower|shellUpper|flag|wave|fish|rise|fisheye|inflate|squeeze|twist (arc), bend?: ratio -1..1 (0.5), horizontalDistortion?: ratio -1..1 (0), verticalDistortion?: ratio -1..1 (0), horizontal?: bool (true) | orientation?: horizontal|vertical} envelope the selected objects with a warp (Envelope Options from object.envelope.options with nothing selected) → {id}",
+            "{ids?, style?: arc|arcLower|arcUpper|arch|bulge|shellLower|shellUpper|flag|wave|fish|rise|fisheye|inflate|squeeze|twist (arc), bend?: ratio -1..1 (0.5), horizontalDistortion?: ratio -1..1 (0), verticalDistortion?: ratio -1..1 (0), orientation?: horizontal|vertical (horizontal)} envelope the selected objects with a warp (Envelope Options from object.envelope.options with nothing selected) → {id}",
             has_selection,
             env_make_warp
         ),
@@ -155,7 +155,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Reset with Warp…",
             ["Object", "Envelope Distort"],
             None,
-            "{style?, bend?, horizontalDistortion?, verticalDistortion?, orientation? (as makeWithWarp; unset: the envelope's current warp, else arc at 0.5)} make the selected envelopes warp envelopes, keeping their content",
+            "{style?: arc|arcLower|arcUpper|arch|bulge|shellLower|shellUpper|flag|wave|fish|rise|fisheye|inflate|squeeze|twist, bend?: ratio -1..1, horizontalDistortion?: ratio -1..1, verticalDistortion?: ratio -1..1, orientation?: horizontal|vertical (as makeWithWarp; unset: the envelope's current warp, else arc at 0.5)} make the selected envelopes warp envelopes, keeping their content",
             has_envelope,
             env_reset_warp
         ),
@@ -191,7 +191,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Envelope Options…",
             ["Object", "Envelope Distort"],
             None,
-            "{fidelity?: 0..100, antiAlias?: bool, preserveShape?: clippingMask|transparency, distortAppearance?: bool, distortLinearGradients?: bool, distortPatternFills?: bool (the last two work with distortAppearance), style?, bend?, horizontalDistortion?, verticalDistortion?, horizontal? (warp envelopes)} set the selected envelopes' options; with no envelope selected, the options new envelopes get (see object.envelope.info)",
+            "{fidelity?: 0..100, antiAlias?: bool, preserveShape?: clippingMask|transparency, distortAppearance?: bool, distortLinearGradients?: bool, distortPatternFills?: bool (the last two work with distortAppearance), style?: arc|arcLower|arcUpper|arch|bulge|shellLower|shellUpper|flag|wave|fish|rise|fisheye|inflate|squeeze|twist, bend?: ratio -1..1, horizontalDistortion?: ratio -1..1, verticalDistortion?: ratio -1..1, orientation?: horizontal|vertical (warp envelopes)} set the selected envelopes' options; with no envelope selected, the options new envelopes get (see object.envelope.info)",
             has_doc,
             env_options
         ),
@@ -397,7 +397,7 @@ fn spacing_param(p: &Value, cmd: &str, current: BlendSpacing) -> Result<BlendSpa
                 BlendSpacing::Steps(n as u32)
             } else if let Some(d) = num("distance") {
                 BlendSpacing::Distance(d)
-            } else if bool_or(p, "smooth", false) {
+            } else if bool_or(p, "smooth", false)? {
                 BlendSpacing::SmoothColor
             } else {
                 current
@@ -610,7 +610,7 @@ fn spine_move_anchor(s: &mut Session, p: &Value) -> Result<Value> {
         Some("in") => Some(false),
         Some(_) => return Err(bad(C, "handle must be in or out")),
     };
-    let independent = bool_or(p, "independent", false);
+    let independent = bool_or(p, "independent", false)?;
     edit_spine(s, p, C, "Reshape Spine", |sp, anchors, keys| {
         let a = sp.anchors.get_mut(index).ok_or_else(|| bad(C, "no such spine point"))?;
         if let Some(out) = handle {
@@ -908,7 +908,8 @@ fn warp_kind(p: &Value, cmd: &str, cur: Option<&EnvelopeKind>) -> Result<Envelop
     if let Some(EnvelopeKind::Warp { style: s0, bend: b0, h: h0, v: v0, horizontal: z0 }) = cur {
         (style, bend, h, v, horizontal) = (s0.clone(), *b0, *h0, *v0, *z0);
     }
-    if let Some(s) = str_param(p, "style") {
+    if let Some(given) = p.get("style").filter(|s| !s.is_null()) {
+        let s = given.as_str().ok_or_else(|| bad(cmd, format!("`style` is a warp style name such as \"arc\", not {given}")))?;
         let s = s.strip_prefix("warp.").unwrap_or(s);
         if live::WarpStyle::from_id(s).is_none() {
             return Err(bad(
@@ -921,13 +922,20 @@ fn warp_kind(p: &Value, cmd: &str, cur: Option<&EnvelopeKind>) -> Result<Envelop
         style = s.to_string();
     }
     // Ratios (-1..1), kept in percent.
-    bend = p.get("bend").and_then(Value::as_f64).map_or(bend, kition_vector_doc::stored::percent::from_fraction).clamp(-100.0, 100.0);
-    h = p.get("horizontalDistortion").and_then(Value::as_f64).map_or(h, kition_vector_doc::stored::percent::from_fraction).clamp(-100.0, 100.0);
-    v = p.get("verticalDistortion").and_then(Value::as_f64).map_or(v, kition_vector_doc::stored::percent::from_fraction).clamp(-100.0, 100.0);
-    horizontal = match str_param(p, "orientation") {
-        Some("vertical") => false,
-        Some("horizontal") => true,
-        Some(other) => return Err(bad(cmd, format!("orientation is horizontal or vertical, not `{other}`"))),
+    let ratio = |key: &str, current: f64| -> Result<f64> {
+        match f64_opt(p, key)? {
+            None => Ok(current),
+            Some(r) if (-1.0..=1.0).contains(&r) => Ok(kition_vector_doc::stored::percent::from_fraction(r)),
+            Some(r) => Err(bad(cmd, format!("`{key}` is a ratio from -1 to 1, not {r}"))),
+        }
+    };
+    bend = ratio("bend", bend)?;
+    h = ratio("horizontalDistortion", h)?;
+    v = ratio("verticalDistortion", v)?;
+    horizontal = match p.get("orientation").filter(|o| !o.is_null()) {
+        Some(o) if o == "vertical" => false,
+        Some(o) if o == "horizontal" => true,
+        Some(other) => return Err(bad(cmd, format!("`orientation` is \"horizontal\" or \"vertical\", not {other}"))),
         None => horizontal,
     };
     Ok(EnvelopeKind::Warp { style, bend, h, v, horizontal })
@@ -944,8 +952,8 @@ fn envelope(id: NodeId, content: Vec<Arc<Node>>, kind: EnvelopeKind, (options, f
 
 /// `rows` and `cols` (or `columns`), 1..50 each, defaulting to `default`.
 fn rows_cols(p: &Value, cmd: &str, default: (u32, u32)) -> Result<(u32, u32)> {
-    let rows = f64_or(p, "rows", default.0 as f64);
-    let cols = f64_or(p, "cols", f64_or(p, "columns", default.1 as f64));
+    let rows = f64_or(p, "rows", default.0 as f64)?;
+    let cols = f64_or(p, "cols", f64_or(p, "columns", default.1 as f64)?)?;
     if !(1.0..=50.0).contains(&rows) || !(1.0..=50.0).contains(&cols) {
         return Err(bad(cmd, "rows and cols must be 1..50"));
     }
@@ -1062,7 +1070,7 @@ fn env_reset_warp(s: &mut Session, p: &Value) -> Result<Value> {
 
 fn env_reset_mesh(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "object.envelope.resetWithMesh";
-    let maintain = bool_or(p, "maintainShape", true);
+    let maintain = bool_or(p, "maintainShape", true)?;
     let kinds = reshaped(s, |env, kind| {
         let own = match kind {
             EnvelopeKind::Mesh { rows, cols, .. } => (*rows, *cols),
@@ -1093,11 +1101,11 @@ fn options_param(p: &Value, cmd: &str, cur: EnvelopeOptions) -> Result<EnvelopeO
         None => cur.preserve_shape,
     };
     Ok(EnvelopeOptions {
-        anti_alias: bool_or(p, "antiAlias", cur.anti_alias),
+        anti_alias: bool_or(p, "antiAlias", cur.anti_alias)?,
         preserve_shape,
-        distort_appearance: bool_or(p, "distortAppearance", cur.distort_appearance),
-        distort_linear_gradients: bool_or(p, "distortLinearGradients", cur.distort_linear_gradients),
-        distort_pattern_fills: bool_or(p, "distortPatternFills", cur.distort_pattern_fills),
+        distort_appearance: bool_or(p, "distortAppearance", cur.distort_appearance)?,
+        distort_linear_gradients: bool_or(p, "distortLinearGradients", cur.distort_linear_gradients)?,
+        distort_pattern_fills: bool_or(p, "distortPatternFills", cur.distort_pattern_fills)?,
     })
 }
 
@@ -1187,7 +1195,7 @@ fn env_release(s: &mut Session, _: &Value) -> Result<Value> {
 
 fn env_options(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "object.envelope.options";
-    let fid = p.get("fidelity").and_then(Value::as_f64);
+    let fid = f64_opt(p, "fidelity")?;
     if fid.is_some_and(|f| !(0.0..=100.0).contains(&f)) {
         return Err(bad(C, "fidelity must be 0..100"));
     }
@@ -1270,7 +1278,7 @@ fn env_expand(s: &mut Session, _: &Value) -> Result<Value> {
 fn env_edit_contents(s: &mut Session, p: &Value) -> Result<Value> {
     let envs = selected_of(s, is_envelope);
     let cur = matches!(envs.first().and_then(|e| s.doc().ok()?.doc.node(*e)).map(|n| &n.kind), Some(NodeKind::Envelope { editing: true, .. }));
-    let want = bool_or(p, "editing", !cur);
+    let want = bool_or(p, "editing", !cur)?;
     s.edit(if want { "Edit Contents" } else { "Edit Envelope" }, |d, sel| {
         let mut content_ids = vec![];
         for e in &envs {
@@ -1331,7 +1339,7 @@ fn mesh_create(s: &mut Session, p: &Value) -> Result<Value> {
         None => MeshAppearance::Flat,
     };
     // A ratio (0..1), kept in percent.
-    let highlight = kition_vector_doc::stored::percent::from_fraction(f64_or(p, "highlight", 1.0).clamp(0.0, 1.0));
+    let highlight = kition_vector_doc::stored::percent::from_fraction(f64_or(p, "highlight", 1.0)?.clamp(0.0, 1.0));
     let at = point_param(p, "at");
     let (rows, cols) = if at.is_some() { (1, 1) } else { (rows, cols) };
     let roots = roots_param(s, p, C)?;

@@ -174,7 +174,7 @@ pub(super) fn pdf_info(_: &mut Session, p: &Value) -> Result<Value> {
         let page = usize::try_from(n).ok().and_then(|n| n.checked_sub(1)).filter(|i| *i < info.pages.len());
         let page = page.ok_or_else(|| bad(INFO, format!("thumbnail: no page {n} (the PDF has {})", info.pages.len())))?;
         let (doc, _) = page_document(&bytes, page, &o)?;
-        let size = f64_or(p, "thumbnailSize", 160.0).clamp(16.0, 1024.0);
+        let size = f64_or(p, "thumbnailSize", 160.0)?.clamp(16.0, 1024.0);
         let r = doc.artboards.first().map(|a| a.rect).ok_or_else(|| err("the page has no area"))?;
         let png = super::encode(&doc, "png", &json!({"scale": size / r.width().max(r.height()).max(1.0)}))?;
         out["thumbnail"] = json!(kition_vector_format::base64_encode(&png));

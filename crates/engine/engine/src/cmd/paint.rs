@@ -293,9 +293,11 @@ fn stroke_param(s: &Session, p: &Value) -> bool {
 
 /// The model RGB colours given in `p` are stored in: the document's in a CMYK document (`None` in
 /// an RGB one, or with `keepModel`).
-pub(crate) fn new_color_model(s: &Session, p: &Value) -> Option<kition_vector_color::cms::Model> {
-    let mode = s.active()?.doc.color_mode;
-    (mode != kition_vector_doc::ColorMode::Rgb && !bool_or(p, "keepModel", false)).then(|| mode.model())
+pub(crate) fn new_color_model(s: &Session, p: &Value) -> Result<Option<kition_vector_color::cms::Model>> {
+    let keep = bool_or(p, "keepModel", false)?;
+    let Some(st) = s.active() else { return Ok(None) };
+    let mode = st.doc.color_mode;
+    Ok((mode != kition_vector_doc::ColorMode::Rgb && !keep).then(|| mode.model()))
 }
 
 /// Parse a paint from params (color / none / swatch / gradient). None = no paint keys given. A
@@ -304,12 +306,12 @@ pub(crate) fn paint_from(s: &Session, p: &Value) -> Result<Option<Paint>> {
     if let Some(v) = p.get("paint").filter(|v| !v.is_null()) {
         return stored_paint(s, v).map(Some);
     }
-    let model = new_color_model(s, p);
+    let model = new_color_model(s, p)?;
     let new_color = |c: Color| match (c, model) {
         (Color::Rgb { .. }, Some(m)) => c.in_model(m),
         _ => c,
     };
-    if bool_or(p, "none", false) {
+    if bool_or(p, "none", false)? {
         return Ok(Some(Paint::None));
     }
     if let Some(name) = str_param(p, "swatch") {
@@ -492,7 +494,7 @@ fn apply_paint(s: &mut Session, p: &Value, paint: Paint, fill: bool) -> Result<V
     } else {
         s.paint.stroke = unplaced(&paint);
     }
-    if bool_or(p, "focus", true) {
+    if bool_or(p, "focus", true)? {
         s.fill_active = fill;
     }
     s.remember_paint(&paint);

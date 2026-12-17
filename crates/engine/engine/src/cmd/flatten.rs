@@ -422,7 +422,7 @@ fn presets_import(s: &mut Session, p: &Value) -> Result<Value> {
     for q in &file.presets {
         FlattenOptions::from_params(&json!({ "options": q.options })).map_err(|m| bad(C, format!("`{}`: {m}", q.name)))?;
     }
-    let replace = bool_or(p, "replace", false);
+    let replace = bool_or(p, "replace", false)?;
     let mut imported = vec![];
     for mut preset in file.presets {
         let base = Some(preset.name.trim()).filter(|n| !n.is_empty()).unwrap_or("Flattener Preset").to_string();
