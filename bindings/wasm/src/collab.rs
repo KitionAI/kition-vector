@@ -32,12 +32,37 @@ impl VectorDocument {
     /// Empty `bytes` mean there is no file yet, only the replica (a host opening a shared
     /// drawing for the first time from its sync room's snapshot, to save it as a new file):
     /// the drawing is the replica's alone.
+    ///
+    /// A `.kvector`, and an SVG carrying its editing data, hold their comments: their comment
+    /// threads replace the replica's (the file wins), as
+    /// [`VectorDocument::open_with_replica_keeping`] with `file_unchanged` false.
     pub fn open_with_replica(name: &str, bytes: &[u8], snapshot: &[u8], blobs: &[u8]) -> Result<Self, String> {
+        Self::open_with_replica_keeping(name, bytes, snapshot, blobs, false)
+    }
+
+    /// [`VectorDocument::open_with_replica`] told whether the file is unchanged since the replica
+    /// was stored (the frame's `fileUnchanged`, the fifth argument of `openWithReplica`): when it
+    /// is, the replica's comments stay (a commenter's live there alone); when it is not, the
+    /// comment threads of a file that holds them (a `.kvector`, an SVG with its editing data)
+    /// replace them. A file with no place for comments (a plain SVG) leaves them as they are.
+    pub fn open_with_replica_keeping(name: &str, bytes: &[u8], snapshot: &[u8], blobs: &[u8], file_unchanged: bool) -> Result<Self, String> {
         let restored = (|| -> Result<Session, String> {
             let blobs = decode_blobs(blobs)?;
             let mut session = crate::kit_session();
             // The new drawing is the active one, as after `open`.
             session.open_with_replica(name, bytes, snapshot, blobs).map_err(engine_error)?;
+            if !file_unchanged && !bytes.is_empty() {
+                // Where the file keeps its comments, as `adopt_file` reads them.
+                let (_, native) = crate::FileParts::of_file(name, bytes);
+                let package = match native {
+                    Some(native) => Some(native),
+                    None if crate::extension(name) == "svg" => None,
+                    None => Some(bytes.to_vec()),
+                };
+                if let Some(package) = package {
+                    session.take_file_comments(&package).map_err(engine_error)?;
+                }
+            }
             Ok(session)
         })();
         match restored {

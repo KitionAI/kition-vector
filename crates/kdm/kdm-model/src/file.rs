@@ -377,11 +377,13 @@ fn check_package(container: &Container, carried: &MemoryBlobs) -> Result<()> {
 /// The comment threads a `.kvector` file holds beside its drawing ([`crate::comments`]); none
 /// when it is not a drawing's file or holds none.
 pub fn threads_of(bytes: &[u8]) -> Vec<CommentThread> {
-    kition_vector_format::read(bytes)
-        .ok()
-        .and_then(|container| Replica::load(VectorModel::schema(), &container.content, ActorId::random()).ok())
-        .map(|replica| crate::comments::threads(&replica))
-        .unwrap_or_default()
+    replica_of(bytes).map(|replica| crate::comments::threads(&replica)).unwrap_or_default()
+}
+
+/// The content of the `.kvector` file `bytes` as a replica (of a fresh actor), its comment
+/// threads among it; `None` when the bytes are not a drawing's file.
+pub fn replica_of(bytes: &[u8]) -> Option<Replica> {
+    kition_vector_format::read(bytes).ok().and_then(|container| Replica::load(VectorModel::schema(), &container.content, ActorId::random()).ok())
 }
 
 /// The drawing a `.kvector` file holds ([`decode`]).

@@ -797,6 +797,18 @@ impl Session {
         }
         Ok(index)
     }
+
+    /// After [`Session::open_with_replica`] of a file changed since its replica was stored: the
+    /// comment threads of the `.kvector` package `package` (the file itself, or the editing data
+    /// an SVG carries) replace the active drawing's replica's, since such a file holds its
+    /// comments and the file wins. Each thread and comment keeps its object id (the file's
+    /// document id is its content's, not the replica's, so it is not compared). Nothing when
+    /// `package` is not a drawing's file. Answers whether the replica changed.
+    pub fn take_file_comments(&mut self, package: &[u8]) -> Result<bool> {
+        let Some(file) = kdm_model::file::replica_of(package) else { return Ok(false) };
+        let kdm = self.doc_mut()?.link.kdm.as_mut().ok_or_else(no_replica)?;
+        kdm.take_comments(&file).map_err(kdm_error)
+    }
 }
 
 /// Takes `steps` of `scope`'s replica steps back (`undo`) or forward and answers how many the

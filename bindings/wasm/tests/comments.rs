@@ -111,3 +111,45 @@ fn goto_answers_the_thread_and_its_anchor() {
     assert_eq!(went["anchor"]["ids"], json!([format!("shape:{rect}")]));
     assert_eq!(doc.execute("comment.next", json!({})).unwrap()["id"], id);
 }
+
+fn bodies(doc: &mut VectorDocument) -> Vec<String> {
+    let mut all: Vec<String> = threads(doc).iter().map(|t| t["comments"][0]["body"].as_str().unwrap().to_owned()).collect();
+    all.sort();
+    all
+}
+
+/// regressions/issue-changed-kvector-brings-its-comments: a `.kvector` holds its comments, so when
+/// the file changed since the host stored its replica (saved by another copy with other comments),
+/// the file's threads replace the replica's; while the file is unchanged, the replica's stay, a
+/// commenter's (which lives in the replica alone) among them.
+#[test]
+fn a_changed_kvector_brings_its_own_comments_and_an_unchanged_one_keeps_the_replicas() {
+    let (mut doc, rect, _) = drawing();
+    doc.execute("comment.add", json!({"anchor": {"ids": [format!("shape:{rect}")]}, "body": "In the file"})).unwrap();
+    let saved = doc.save(None).unwrap();
+    doc.mark_saved();
+    // A commenter's thread: written to the replica the host stores, never to the file.
+    let board = artboard(&doc);
+    doc.execute("comment.add", json!({"anchor": {"page": board, "point": {"x": 300, "y": 250}}, "body": "From the commenter"})).unwrap();
+    let stored = doc.snapshot().unwrap();
+    let blobs = doc.blobs().unwrap();
+
+    // The file is the one the replica was stored with: the commenter's thread stays.
+    let mut same = VectorDocument::open_with_replica_keeping("Notes.kvector", &saved, &stored, &blobs, true).unwrap();
+    assert!(same.has_replica());
+    assert_eq!(bodies(&mut same), ["From the commenter", "In the file"]);
+
+    // Another copy changed the file's comments and saved it.
+    let mut other = VectorDocument::open("Notes.kvector", &saved).unwrap();
+    let first = threads(&mut other)[0]["id"].clone();
+    other.execute("comment.delete", json!({"id": first})).unwrap();
+    other.execute("comment.add", json!({"anchor": {"ids": [format!("shape:{rect}")]}, "body": "Saved elsewhere"})).unwrap();
+    let changed = other.save(None).unwrap();
+    for mut reopened in [
+        VectorDocument::open_with_replica_keeping("Notes.kvector", &changed, &stored, &blobs, false).unwrap(),
+        VectorDocument::open_with_replica("Notes.kvector", &changed, &stored, &blobs).unwrap(),
+    ] {
+        assert!(reopened.has_replica());
+        assert_eq!(bodies(&mut reopened), ["Saved elsewhere"], "the changed file's comments win");
+    }
+}

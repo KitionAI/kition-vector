@@ -141,6 +141,35 @@ impl VectorSession {
         result.map_err(|error| failed.unwrap_or_else(|| kit_err(error)))
     }
 
+    /// Makes this replica's comment threads and comments those of `file` (a `.kvector` file's
+    /// content, opened as a replica of the same document: [`crate::file::replica_of`]): the
+    /// threads `file` lacks are deleted, its own are written, as one `system` transaction labelled
+    /// `import` that is no undo step. The drawing is untouched. What a host's reopen does when the
+    /// file changed since the replica was stored: a `.kvector` holds its comments, and the file
+    /// wins (data model 7.3). Answers whether anything changed.
+    pub fn take_comments(&mut self, file: &Replica) -> Result<bool> {
+        use kition_kit::session::{state, write_state};
+        let is_comment = |object: &serde_json::Value| {
+            kition_kit::kdm::comment::is_comment_type(object.get("$type").and_then(serde_json::Value::as_str).unwrap_or_default())
+        };
+        let before = state(&self.replica)?;
+        let mut after = before.clone();
+        after.retain(|_, object| !is_comment(object));
+        after.extend(state(file)?.into_iter().filter(|(_, object)| is_comment(object)));
+        if before == after {
+            return Ok(false);
+        }
+        let schema = VectorModel::schema();
+        let result = self
+            .replica
+            .transact(&Origin::system("import"), |tx| write_state(tx, &schema, &before, &after).map_err(|error| KdmError::Engine(error.to_string())));
+        let changed = self.replica.take_changed();
+        self.index.update(&self.replica, &changed);
+        self.index.collect_garbage(&mut self.blobs);
+        result.map_err(kit_err)?;
+        Ok(true)
+    }
+
     /// The comment threads the replica holds ([`crate::comments::threads`]).
     pub fn threads(&self) -> Vec<CommentThread> {
         crate::comments::threads(&self.replica)
