@@ -1,4 +1,4 @@
-use kition_vector_color::{Color, Gradient, GradientPaint, GradientStop, Paint};
+use kition_vector_color::{Color, GradientPaint, GradientStop, Paint, PaintGradient};
 use kition_vector_doc::{ArrowAlign, Arrowhead, Dash, LineCap, LineJoin, StrokeAlign, StrokeGradientMode, StrokeLayer, WidthProfile};
 use kition_vector_geom::FillRule;
 use kurbo::{BezPath, Point, Shape, Vec2};
@@ -6,7 +6,7 @@ use kurbo::{BezPath, Point, Shape, Vec2};
 use super::*;
 
 fn stroke(width: f64, mode: StrokeGradientMode) -> StrokeLayer {
-    let mut st = StrokeLayer::new(Paint::Gradient(Box::new(GradientPaint::new(Gradient::default()))), width);
+    let mut st = StrokeLayer::new(Paint::Gradient(Box::new(GradientPaint::new(PaintGradient::default()))), width);
     st.gradient_mode = mode;
     st
 }
@@ -58,8 +58,8 @@ fn assert_covered(bp: &BezPath, st: &StrokeLayer) {
 
 #[test]
 fn span_is_the_part_of_the_gradient_between_two_positions() {
-    let g = Gradient::default();
-    let grey = |g: &Gradient, t: f32| g.sample(t).0.to_rgb()[0];
+    let g = PaintGradient::default();
+    let grey = |g: &PaintGradient, t: f32| g.sample(t).0.to_rgb()[0];
     let s = g.span(0.25, 0.75);
     assert_eq!(s.stops.len(), 2);
     assert!((grey(&s, 0.0) - 0.75).abs() < 1e-5 && (grey(&s, 1.0) - 0.25).abs() < 1e-5);
@@ -70,7 +70,7 @@ fn span_is_the_part_of_the_gradient_between_two_positions() {
     let c = g.span(0.4, 0.4);
     assert!((grey(&c, 0.0) - grey(&c, 1.0)).abs() < 1e-6);
     // Stops and off-centre midpoints inside the span keep their colours.
-    let mut g3 = Gradient::default();
+    let mut g3 = PaintGradient::default();
     g3.stops.insert(1, GradientStop::new(0.5, Color::rgb(1.0, 0.0, 0.0)));
     g3.stops[0].midpoint = 0.25;
     let s3 = g3.span(0.0, 1.0);
@@ -193,7 +193,7 @@ fn slices_cover_everything_the_stroke_paints() {
 
 #[test]
 fn meshes_colour_the_stroke_as_the_slices_do() {
-    let g = Gradient::default();
+    let g = PaintGradient::default();
     let shape = poly(&[(0.0, 0.0), (100.0, 0.0), (100.0, 60.0)], false);
     for mode in [StrokeGradientMode::Along, StrokeGradientMode::Across] {
         let st = stroke(10.0, mode);

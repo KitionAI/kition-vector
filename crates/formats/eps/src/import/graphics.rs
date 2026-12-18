@@ -5,7 +5,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use kition_vector_color::swatch::REGISTRATION;
-use kition_vector_color::{Color, Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop, Paint};
+use kition_vector_color::{Color, GradientGeom, GradientKind, GradientPaint, GradientStop, Paint, PaintGradient};
 use kition_vector_doc::clipnest::{Clip, Drawn, MAX_NEST, deep_clips};
 use kition_vector_doc::pattern::PatternDef;
 use kition_vector_doc::{Appearance, AppearanceItem, Dash, Document, FillLayer, LineCap, LineJoin, Node, NodeId, NodeKind, PT_PER_PX, StrokeLayer};
@@ -1044,7 +1044,7 @@ impl Interp<'_> {
         } else {
             (GradientKind::Linear, GradientGeom { start: m * Point::new(c(0), c(1)), end: m * Point::new(c(2), c(3)), aspect: 1.0, focal: None })
         };
-        let mut g = GradientPaint::new(Gradient { kind: gk, stops });
+        let mut g = GradientPaint::new(PaintGradient { kind: gk, stops });
         g.geom = Some(geom);
         Ok(Some(g))
     }

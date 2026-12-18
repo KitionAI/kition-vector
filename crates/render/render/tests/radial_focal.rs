@@ -1,7 +1,7 @@
 //! Off-centre (focal) radial gradients: the pixels follow the model's gradient parameter, with
 //! and without an aspect ratio, and differ from the centred gradient.
 
-use kition_vector_color::{Gradient, GradientGeom, GradientKind, GradientPaint, Paint};
+use kition_vector_color::{GradientGeom, GradientKind, GradientPaint, Paint, PaintGradient};
 use kition_vector_doc::{Appearance, Document};
 use kition_vector_geom::{Point, Rect, shapes};
 use kition_vector_testkit::fixtures::DocBuilder;
@@ -9,7 +9,7 @@ use kition_vector_testkit::raster::{Image, render_view};
 
 /// A 100 pt square filled with a white-to-black radial on `geom`.
 fn radial(geom: GradientGeom) -> Document {
-    let mut gp = GradientPaint::new(Gradient { kind: GradientKind::Radial, ..Gradient::default() });
+    let mut gp = GradientPaint::new(PaintGradient { kind: GradientKind::Radial, ..PaintGradient::default() });
     gp.geom = Some(geom);
     let mut b = DocBuilder::new(100.0, 100.0);
     b.path(shapes::rectangle(Rect::new(0.0, 0.0, 100.0, 100.0)), Appearance::basic(Paint::Gradient(Box::new(gp)), Paint::None, 0.0), |_| {});

@@ -1696,8 +1696,8 @@ mod tests {
 
     #[test]
     fn unplaced_gradients_pin_only_when_a_refit_would_differ() {
-        use kition_vector_color::{Gradient, GradientGeom, GradientKind, GradientPaint, Paint};
-        let grad = || Paint::Gradient(Box::new(GradientPaint::new(Gradient::default())));
+        use kition_vector_color::{GradientGeom, GradientKind, GradientPaint, Paint, PaintGradient};
+        let grad = || Paint::Gradient(Box::new(GradientPaint::new(PaintGradient::default())));
         let fresh = || Node::path(NodeId(2), shapes::rectangle(Rect::new(0.0, 0.0, 100.0, 50.0)), Appearance::basic(grad(), grad(), 2.0));
         let geoms = |n: &Node| match (n.appearance.fill_paint(), n.appearance.stroke_paint()) {
             (Paint::Gradient(f), Paint::Gradient(s)) => (f.geom, s.geom),

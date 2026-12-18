@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use kition_vector_affinity::model::{self as af, Align as AfAlign, Blend, Kind, Pixels};
 use kition_vector_affinity::paint::{self as ap, Cap, GradientKind as AfKind, Join};
-use kition_vector_color::{BlendMode, Color, Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop, Paint};
+use kition_vector_color::{BlendMode, Color, GradientGeom, GradientKind, GradientPaint, GradientStop, Paint, PaintGradient};
 use kition_vector_doc::appearance::{Appearance, AppearanceItem, Dash, FillLayer, LineCap, LineJoin, StrokeAlign, StrokeLayer};
 use kition_vector_doc::geom::{FillRule, PathData, shapes};
 use kition_vector_doc::text::{CharStyle, Justify, TextKind, TextObject, TextRun};
@@ -373,7 +373,7 @@ impl Builder {
                 }
                 let aspect = if u.hypot() > 0.0 { (v.hypot() / u.hypot()).clamp(0.01, 100.0) } else { 1.0 };
                 let geom = GradientGeom { start: o, end: x, aspect: if kind == GradientKind::Radial { aspect } else { 1.0 }, focal: None };
-                let mut gp = GradientPaint::new(Gradient { kind, stops });
+                let mut gp = GradientPaint::new(PaintGradient { kind, stops });
                 gp.angle = (-(u.y)).atan2(u.x).to_degrees();
                 gp.geom = Some(geom);
                 Some((Paint::Gradient(Box::new(gp)), 1.0))

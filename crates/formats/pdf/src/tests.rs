@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use kition_vector_color::{BlendMode, Color, Gradient, GradientKind, GradientPaint, Paint};
+use kition_vector_color::{BlendMode, Color, GradientKind, GradientPaint, Paint, PaintGradient};
 use kition_vector_doc::{
     Appearance, AppearanceItem, Artboard, CharStyle, Dash, Document, ImageBlob, ImageObject, LineCap, LineJoin, Node, NodeId, NodeKind, TextObject,
 };
@@ -218,11 +218,11 @@ impl Exact for kition_vector_geom::BezPath {
 #[test]
 fn gradients_exported_as_shadings_and_reimported() {
     let mut d = doc(300.0, 100.0);
-    let lin = GradientPaint::new(Gradient::default());
+    let lin = GradientPaint::new(PaintGradient::default());
     let mut n = rect_node(Rect::new(0.0, 0.0, 140.0, 100.0), Color::BLACK);
     n.appearance.set_fill(Paint::Gradient(Box::new(lin)));
     add(&mut d, n);
-    let rad = GradientPaint::new(Gradient { kind: GradientKind::Radial, ..Gradient::default() });
+    let rad = GradientPaint::new(PaintGradient { kind: GradientKind::Radial, ..PaintGradient::default() });
     let mut n = rect_node(Rect::new(150.0, 0.0, 250.0, 100.0), Color::BLACK);
     n.appearance.set_fill(Paint::Gradient(Box::new(rad)));
     add(&mut d, n);

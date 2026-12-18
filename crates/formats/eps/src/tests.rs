@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use kition_vector_color::{Color, Gradient, GradientKind, GradientPaint, GradientStop, Paint, Swatch};
+use kition_vector_color::{Color, GradientKind, GradientPaint, GradientStop, Paint, PaintGradient, Swatch};
 use kition_vector_doc::{Appearance, AppearanceItem, Dash, Document, ImageBlob, ImageObject, LineCap, LineJoin, Node, NodeKind};
 use kition_vector_geom::{Affine, PathData, Point, Rect, shapes};
 
@@ -151,7 +151,7 @@ fn gradient_doc(kind: GradientKind) -> Document {
         GradientStop::new(0.4, Color::rgb(1.0, 1.0, 0.0)),
         GradientStop::new(1.0, Color::rgb(0.0, 0.0, 1.0)),
     ];
-    let paint = Paint::Gradient(Box::new(GradientPaint::new(Gradient { kind, stops })));
+    let paint = Paint::Gradient(Box::new(GradientPaint::new(PaintGradient { kind, stops })));
     doc_with(|d| vec![path(d, shapes::rectangle(Rect::new(20.0, 20.0, 180.0, 120.0)), paint, Paint::None, 0.0)])
 }
 

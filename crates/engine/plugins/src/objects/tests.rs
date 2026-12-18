@@ -44,7 +44,7 @@ fn targets_are_selected_paths_in_paint_order() {
 #[test]
 fn objects_round_trip_through_the_json_model() {
     let (mut d, ids, _) = doc();
-    let mut g = kition_vector_color::GradientPaint::new(kition_vector_color::Gradient::default());
+    let mut g = kition_vector_color::GradientPaint::new(kition_vector_color::PaintGradient::default());
     g.gradient.stops[0].swatch = Some("White".into());
     d.node_mut(ids[0]).unwrap().appearance.set_stroke(Paint::Gradient(Box::new(g)));
     let input: Value = serde_json::from_slice(&encode_input(&d, &ids)).unwrap();

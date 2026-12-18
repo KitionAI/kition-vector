@@ -480,7 +480,7 @@
         },
         "gradient": {
           "members": {
-            "gradient": { "type": "Gradient" },
+            "gradient": { "type": "PaintGradient" },
             "geometry": {
               "type": "GradientGeom",
               "description": "Where the gradient lies; left out: fitted to the object's bounds at `angle`.",
@@ -500,7 +500,7 @@
       },
       "description": "A fill or stroke paint."
     },
-    "Gradient": {
+    "PaintGradient": {
       "members": { "kind": { "values": ["linear", "radial", "freeform"] }, "stops": { "items": { "type": "GradientStop" } } },
       "description": "A gradient's kind and colour stops."
     },

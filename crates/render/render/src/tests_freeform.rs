@@ -2,7 +2,7 @@
 
 use super::*;
 use kition_vector_color::freeform::spread_scale;
-use kition_vector_color::{Color, Freeform, FreeformPoint, Gradient, GradientKind, GradientPaint, Paint};
+use kition_vector_color::{Color, Freeform, FreeformPoint, GradientKind, GradientPaint, Paint, PaintGradient};
 use kition_vector_doc::{Appearance, Node};
 use kition_vector_geom::{Point, shapes};
 
@@ -20,7 +20,7 @@ fn freeform() -> Freeform {
 }
 
 fn paint(f: Option<Freeform>) -> Paint {
-    let mut g = GradientPaint::new(Gradient { kind: GradientKind::Freeform, ..Default::default() });
+    let mut g = GradientPaint::new(PaintGradient { kind: GradientKind::Freeform, ..Default::default() });
     g.freeform = f;
     Paint::Gradient(Box::new(g))
 }
@@ -76,7 +76,7 @@ fn the_grid_is_clipped_to_the_path_and_takes_the_object_opacity() {
 fn unplaced_freeform_gradients_seed_points_on_the_box() {
     // Without points: the automatic ones, coloured white → black along the default stops.
     let r = render(&doc(shapes::rectangle(Rect::new(0.0, 0.0, 100.0, 100.0)), paint(None), 1.0));
-    let auto = Freeform::auto(Rect::new(0.0, 0.0, 100.0, 100.0), &Gradient::default(), &|_| true);
+    let auto = Freeform::auto(Rect::new(0.0, 0.0, 100.0, 100.0), &PaintGradient::default(), &|_| true);
     let at = |i: usize| auto.points[i].at;
     // (Pixel centres sit half a pixel off the points.)
     assert!(near(r.pixel(at(0).x as u32, at(0).y as u32), [255, 255, 255, 255], 3));

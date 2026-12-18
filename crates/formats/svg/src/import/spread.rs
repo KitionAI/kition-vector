@@ -2,7 +2,7 @@
 //! repeated (every other period mirrored, for reflect) as many times as the painted area needs,
 //! and the gradient stretched over those periods.
 
-use kition_vector_color::{Gradient, GradientGeom, GradientKind, GradientStop};
+use kition_vector_color::{GradientGeom, GradientKind, GradientStop, PaintGradient};
 use kition_vector_geom::{Point, Rect};
 
 /// Most periods a gradient is expanded to.
@@ -80,7 +80,7 @@ fn whole_period(stops: &[GradientStop]) -> Vec<GradientStop> {
 
 /// A period mirrored: the stops in reverse, each midpoint measured from the other side.
 fn mirror(period: &[GradientStop]) -> Vec<GradientStop> {
-    let mut g = Gradient { kind: GradientKind::Linear, stops: period.to_vec() };
+    let mut g = PaintGradient { kind: GradientKind::Linear, stops: period.to_vec() };
     g.reverse();
     g.stops
 }

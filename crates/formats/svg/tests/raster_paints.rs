@@ -5,7 +5,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use kition_vector_color::freeform::spread_scale;
-use kition_vector_color::{Color, Freeform, FreeformPoint, Gradient, GradientKind, GradientPaint, Paint};
+use kition_vector_color::{Color, Freeform, FreeformPoint, GradientKind, GradientPaint, Paint, PaintGradient};
 use kition_vector_doc::{Appearance, AppearanceItem, Document, Node, NodeId, NodeKind};
 use kition_vector_geom::{Point, Rect, shapes};
 use kition_vector_svg::{ExportOptions, ImageMode, export_full, import};
@@ -23,7 +23,7 @@ fn freeform() -> Paint {
         ],
         ..Default::default()
     };
-    let mut g = GradientPaint::new(Gradient { kind: GradientKind::Freeform, ..Default::default() });
+    let mut g = GradientPaint::new(PaintGradient { kind: GradientKind::Freeform, ..Default::default() });
     g.freeform = Some(f);
     Paint::Gradient(Box::new(g))
 }

@@ -1314,7 +1314,7 @@ impl Renderer {
         st: &StrokeLayer,
         pieces: &effects::stroke::StrokePieces,
         width: f64,
-        g: &kition_vector_color::Gradient,
+        g: &kition_vector_color::PaintGradient,
     ) {
         let level = (f.px * 0.25).log2().floor() as i32;
         let make = || -> Slices {

@@ -16,7 +16,7 @@ use kdm_model::kition_kit::kdm::testing::conformance;
 use kdm_model::kition_kit::kdm::{ActorId, DocId, Origin, Replica};
 use kdm_model::kition_kit::session::{KitModel, MemoryBlobs, sha256_hex};
 use kdm_model::{Ids, VectorModel, write_document};
-use kition_vector_doc::color::{Color, Gradient, GradientKind, GradientPaint, GradientStop, Paint};
+use kition_vector_doc::color::{Color, GradientKind, GradientPaint, GradientStop, Paint, PaintGradient};
 use kition_vector_doc::geom::{Affine, Anchor, AnchorKind, PathData, Point, SubPath};
 use kition_vector_doc::{Appearance, CharStyle, Document, Effect, ImageBlob, ImageObject, Node, NodeKind, TextKind, TextObject, TextRun};
 use kition_vector_engine::Session;
@@ -233,7 +233,7 @@ fn a_path_text_gradient_and_image_are_stored_as_the_rules_give() {
     let path_id = doc.insert(Some(layer), usize::MAX, path).unwrap();
 
     let id = doc.alloc_id();
-    let gradient = Gradient { kind: GradientKind::Linear, stops: vec![GradientStop::new(0.0, red), GradientStop::new(1.0, blue)] };
+    let gradient = PaintGradient { kind: GradientKind::Linear, stops: vec![GradientStop::new(0.0, red), GradientStop::new(1.0, blue)] };
     let fill = Paint::Gradient(Box::new(GradientPaint::new(gradient)));
     let mut ramp =
         Node::path(id, PathData::single(SubPath::new(vec![Anchor::corner(Point::new(0.0, 0.0))], false)), Appearance::basic(fill, Paint::None, 0.0));

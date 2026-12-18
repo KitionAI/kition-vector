@@ -76,24 +76,24 @@ fn half() -> f32 {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct Gradient {
+pub struct PaintGradient {
     pub kind: GradientKind,
     pub stops: Vec<GradientStop>,
 }
 
-impl Default for Gradient {
+impl Default for PaintGradient {
     /// The default "White, Black" gradient.
     fn default() -> Self {
         Self { kind: GradientKind::Linear, stops: vec![GradientStop::new(0.0, Color::WHITE), GradientStop::new(1.0, Color::BLACK)] }
     }
 }
 
-impl Gradient {
+impl PaintGradient {
     /// Colour and opacity at `t` (honours midpoints).
     pub fn sample(&self, t: f32) -> (Color, f32) {
         self.sample_with(t, Color::lerp)
     }
-    /// [`Gradient::sample`] with neighbouring stop colours mixed by `mix` (e.g. in their own colour
+    /// [`PaintGradient::sample`] with neighbouring stop colours mixed by `mix` (e.g. in their own colour
     /// model rather than display RGB).
     pub fn sample_with(&self, t: f32, mix: impl Fn(&Color, &Color, f32) -> Color) -> (Color, f32) {
         let stops = &self.stops;
@@ -155,7 +155,7 @@ impl Gradient {
     /// The part of the gradient from `from` to `to` (0..1, either way round) as a linear gradient
     /// of its own running 0 → 1: the same colours (midpoints become stops, as in
     /// [`Self::expanded_stops`]). One colour throughout when `from == to`.
-    pub fn span(&self, from: f32, to: f32) -> Gradient {
+    pub fn span(&self, from: f32, to: f32) -> PaintGradient {
         if to < from {
             let mut g = self.span(to, from);
             g.reverse();
@@ -176,7 +176,7 @@ impl Gradient {
             );
         }
         stops.push(stop(1.0, to));
-        Gradient { kind: GradientKind::Linear, stops }
+        PaintGradient { kind: GradientKind::Linear, stops }
     }
 }
 
@@ -194,7 +194,7 @@ fn place_stop(stops: &mut Vec<GradientStop>, s: GradientStop) -> usize {
 
 /// Insert a stop at `offset`, coloured by sampling the gradient there. Returns the new stops and
 /// the new stop's index.
-pub fn insert_stop(g: &Gradient, offset: f32) -> (Vec<GradientStop>, usize) {
+pub fn insert_stop(g: &PaintGradient, offset: f32) -> (Vec<GradientStop>, usize) {
     let offset = offset.clamp(0.0, 1.0);
     let (color, opacity) = g.sample(offset);
     let mut stops = g.stops.clone();
@@ -457,7 +457,7 @@ fn rebase_point(p: Point, from: Rect, to: Rect) -> Point {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GradientPaint {
-    pub gradient: Gradient,
+    pub gradient: PaintGradient,
     /// None = fit to the object's bounds at `angle` each render (fresh gradients behave like this).
     /// Stored as `geometry`.
     #[serde(default, rename = "geometry", skip_serializing_if = "Option::is_none")]
@@ -489,7 +489,7 @@ mod clockwise {
 }
 
 impl GradientPaint {
-    pub fn new(gradient: Gradient) -> Self {
+    pub fn new(gradient: PaintGradient) -> Self {
         Self { gradient, geom: None, angle: 0.0, swatch: None, freeform: None }
     }
     /// The freeform gradient drawn on box `bounds`: its own points, else the automatic ones
@@ -564,7 +564,7 @@ mod tests {
 
     #[test]
     fn sample_endpoints_and_mid() {
-        let g = Gradient::default();
+        let g = PaintGradient::default();
         assert_eq!(g.sample(0.0).0.to_hex(), "#ffffff");
         assert_eq!(g.sample(1.0).0.to_hex(), "#000000");
         let mid = g.sample(0.5).0.to_rgb()[0];
@@ -573,7 +573,7 @@ mod tests {
 
     #[test]
     fn midpoint_shifts() {
-        let mut g = Gradient::default();
+        let mut g = PaintGradient::default();
         g.stops[0].midpoint = 0.25;
         // At t = 0.25 we should be half way.
         assert!((g.sample(0.25).0.to_rgb()[0] - 0.5).abs() < 1e-5);
@@ -593,7 +593,7 @@ mod tests {
 
     #[test]
     fn reverse_stops() {
-        let mut g = Gradient::default();
+        let mut g = PaintGradient::default();
         g.reverse();
         assert_eq!(g.stops[0].color.to_hex(), "#000000");
         assert_eq!(g.stops[0].offset, 0.0);
@@ -604,9 +604,11 @@ mod tests {
     #[test]
     fn reverse_mirrors_midpoints() {
         let stop = |offset, hex, midpoint| GradientStop { midpoint, ..GradientStop::new(offset, Color::from_hex(hex).unwrap()) };
-        let two = Gradient { kind: GradientKind::Linear, stops: vec![stop(0.0, "#ff0000", 0.2), stop(1.0, "#0000ff", 0.5)] };
-        let three =
-            Gradient { kind: GradientKind::Linear, stops: vec![stop(0.0, "#ff0000", 0.2), stop(0.3, "#00ff00", 0.8), stop(1.0, "#0000ff", 0.5)] };
+        let two = PaintGradient { kind: GradientKind::Linear, stops: vec![stop(0.0, "#ff0000", 0.2), stop(1.0, "#0000ff", 0.5)] };
+        let three = PaintGradient {
+            kind: GradientKind::Linear,
+            stops: vec![stop(0.0, "#ff0000", 0.2), stop(0.3, "#00ff00", 0.8), stop(1.0, "#0000ff", 0.5)],
+        };
         for g in [two, three] {
             let mut r = g.clone();
             r.reverse();
@@ -687,15 +689,15 @@ mod tests {
         assert!((e.param_at(GradientKind::Linear, Point::new(5.0, 7.0)) - 0.5).abs() < 1e-12);
     }
 
-    fn g3() -> Gradient {
-        let mut g = Gradient::default();
+    fn g3() -> PaintGradient {
+        let mut g = PaintGradient::default();
         g.stops.insert(1, GradientStop::new(0.5, Color::rgb(1.0, 0.0, 0.0)));
         g
     }
 
     #[test]
     fn insert_samples_color_and_sorts() {
-        let g = Gradient::default();
+        let g = PaintGradient::default();
         let (stops, i) = insert_stop(&g, 0.25);
         assert_eq!(stops.len(), 3);
         assert_eq!(i, 1);
@@ -768,14 +770,14 @@ mod tests {
         h.rebase(Rect::new(0.0, 10.0, 10.0, 10.0), Rect::new(0.0, 0.0, 20.0, 40.0));
         assert!(close(h.start, Point::new(0.0, 22.0)) && close(h.end, Point::new(20.0, 20.0)), "{h:?}");
         // Unplaced paints have nothing to move.
-        let mut p = GradientPaint::new(Gradient::default());
+        let mut p = GradientPaint::new(PaintGradient::default());
         p.rebase(Rect::new(0.0, 0.0, 1.0, 1.0), Rect::new(5.0, 5.0, 9.0, 9.0));
         assert_eq!(p.geom, None);
     }
 
     #[test]
     fn pin_fixes_the_fit_once() {
-        let mut p = GradientPaint::new(Gradient::default());
+        let mut p = GradientPaint::new(PaintGradient::default());
         p.angle = 90.0;
         let b = Rect::new(0.0, 0.0, 100.0, 50.0);
         p.pin(b);

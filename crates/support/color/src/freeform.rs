@@ -11,7 +11,7 @@
 use kurbo::{Affine, BezPath, CubicBez, ParamCurve, ParamCurveNearest, Point, Rect};
 use serde::{Deserialize, Serialize};
 
-use crate::{Color, Gradient, GradientStop};
+use crate::{Color, GradientStop, PaintGradient};
 
 /// The spread a new point gets.
 pub const DEFAULT_SPREAD: f32 = 0.0;
@@ -134,7 +134,7 @@ impl Freeform {
     /// The points the first application places on an object with box `b`: a 2 × n grid (n = 2–4
     /// along the longer side), each moved to the nearest spot `inside` the shape when its grid
     /// position isn't. They take colours along `g`, in a loop around the grid.
-    pub fn auto(b: Rect, g: &Gradient, inside: &dyn Fn(Point) -> bool) -> Self {
+    pub fn auto(b: Rect, g: &PaintGradient, inside: &dyn Fn(Point) -> bool) -> Self {
         let (w, h) = (b.width().max(1e-9), b.height().max(1e-9));
         let long = ((2.0 * w.max(h) / w.min(h)).round() as usize).clamp(2, 4);
         let (cols, rows) = if w >= h { (long, 2) } else { (2, long) };
@@ -164,7 +164,7 @@ impl Freeform {
     }
 
     /// Colour the points along `g`, first to last.
-    pub fn recolor(&mut self, g: &Gradient) {
+    pub fn recolor(&mut self, g: &PaintGradient) {
         let n = self.points.len();
         for (k, p) in self.points.iter_mut().enumerate() {
             let (color, opacity) = g.sample(k as f32 / (n - 1).max(1) as f32);
@@ -178,7 +178,7 @@ impl Freeform {
         let n = self.points.len();
         let stop = |offset: f32, p: &FreeformPoint| GradientStop { opacity: p.opacity, ..GradientStop::new(offset, p.color) };
         match n {
-            0 => Gradient::default().stops,
+            0 => PaintGradient::default().stops,
             1 => vec![stop(0.0, &self.points[0]), stop(1.0, &self.points[0])],
             _ => self.points.iter().enumerate().map(|(i, p)| stop(i as f32 / (n - 1) as f32, p)).collect(),
         }
@@ -537,7 +537,7 @@ mod tests {
 
     #[test]
     fn auto_places_four_or_more_points_inside_the_shape() {
-        let g = Gradient::default();
+        let g = PaintGradient::default();
         let b = Rect::new(0.0, 0.0, 200.0, 100.0);
         // A triangle with its apex at the top middle.
         let inside = |p: Point| p.y >= 0.0 && p.y <= 100.0 && (p.x - 100.0).abs() <= p.y;

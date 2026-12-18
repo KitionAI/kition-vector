@@ -13,7 +13,7 @@
 //! fill them ([`gradient_slices`]); Outline Stroke turns the strip into a gradient mesh
 //! ([`gradient_meshes`]).
 
-use kition_vector_doc::color::{Gradient, GradientGeom, GradientPaint, Paint};
+use kition_vector_doc::color::{GradientGeom, GradientPaint, Paint, PaintGradient};
 use kition_vector_doc::live::{H_DOWN, H_LEFT, H_RIGHT, H_UP, lerp_color};
 use kition_vector_doc::{GradientMesh, LineJoin, MeshPoint, StrokeAlign, StrokeGradientMode, StrokeLayer};
 use kition_vector_geom::FillRule;
@@ -257,7 +257,7 @@ pub struct Slice {
 
 impl Slice {
     /// The slice's paint: its piece of `g` as a linear gradient placed from `from` to `to`.
-    pub fn paint(&self, g: &Gradient) -> Paint {
+    pub fn paint(&self, g: &PaintGradient) -> Paint {
         let gradient = g.span(self.span.0 as f32, self.span.1 as f32);
         let end = if self.from.distance(self.to) > 1e-9 { self.to } else { self.from + Vec2::new(1.0, 0.0) };
         let geom = GradientGeom { start: self.from, end, aspect: 1.0, focal: None };
@@ -373,7 +373,7 @@ pub fn written_slices(bp: &BezPath, rule: FillRule, st: &StrokeLayer, outlines: 
 /// Outline Stroke of stroke `st` of `bp` (filled with `rule`) whose gradient `g` runs along or
 /// across it: a gradient mesh per subpath over all the stroke can paint there (clip it to the
 /// stroke's outline), coloured as [`gradient_slices`] paint it.
-pub fn gradient_meshes(bp: &BezPath, rule: FillRule, st: &StrokeLayer, g: &Gradient) -> Vec<GradientMesh> {
+pub fn gradient_meshes(bp: &BezPath, rule: FillRule, st: &StrokeLayer, g: &PaintGradient) -> Vec<GradientMesh> {
     let across = st.gradient_mode == StrokeGradientMode::Across;
     let color = |t: f64| g.sample_with(t.clamp(0.0, 1.0) as f32, lerp_color);
     // Along: a column at each stop (colours are linear between columns), close enough to look smooth.

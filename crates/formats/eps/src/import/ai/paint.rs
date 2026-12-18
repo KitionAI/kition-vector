@@ -14,7 +14,7 @@
 
 use std::collections::HashMap;
 
-use kition_vector_color::gradient::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
+use kition_vector_color::gradient::{GradientGeom, GradientKind, GradientPaint, GradientStop, PaintGradient};
 use kition_vector_color::{Color, Paint};
 use kurbo::{Affine, Point, Vec2};
 
@@ -106,7 +106,7 @@ fn stop_color(style: f64, comps: &[V]) -> Option<(Color, Option<Named>)> {
 #[derive(Debug)]
 pub(super) struct GradientDef {
     pub name: String,
-    pub gradient: Gradient,
+    pub gradient: PaintGradient,
 }
 
 impl GradientDef {
@@ -115,7 +115,7 @@ impl GradientDef {
         let name = vals.iter().find_map(|v| if let V::Str(_) = v { v.text() } else { None })?;
         let nums: Vec<f64> = vals.iter().filter_map(V::num).collect();
         let kind = if nums.first().copied() == Some(1.0) { GradientKind::Radial } else { GradientKind::Linear };
-        Some(Self { name, gradient: Gradient { kind, stops: vec![] } })
+        Some(Self { name, gradient: PaintGradient { kind, stops: vec![] } })
     }
 
     /// A stop (`Bs`).
@@ -142,7 +142,7 @@ impl GradientDef {
     }
 
     /// The finished gradient (`BD`): stops in order of their ramp points.
-    pub fn finish(mut self) -> Option<(String, Gradient)> {
+    pub fn finish(mut self) -> Option<(String, PaintGradient)> {
         if self.gradient.stops.is_empty() {
             return None;
         }
@@ -207,7 +207,7 @@ impl Instance {
     }
 
     /// The paint, through `to_doc` (art space → the document), when the gradient is defined.
-    pub fn paint(&self, defs: &HashMap<String, Gradient>, to_doc: Affine) -> Option<Paint> {
+    pub fn paint(&self, defs: &HashMap<String, PaintGradient>, to_doc: Affine) -> Option<Paint> {
         let name = self.name.as_ref()?;
         let gradient = defs.get(name)?.clone();
         let m = to_doc * self.bm.unwrap_or(Affine::IDENTITY) * self.bg;

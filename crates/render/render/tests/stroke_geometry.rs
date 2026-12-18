@@ -3,7 +3,7 @@
 // Integration tests: unwrapping and panicking on failure is fine here, unlike in shipped code (docs/development.md, Never crash).
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use kition_vector_color::{Color, Gradient, GradientKind, GradientPaint, GradientStop, Paint};
+use kition_vector_color::{Color, GradientKind, GradientPaint, GradientStop, Paint, PaintGradient};
 use kition_vector_doc::{Appearance, AppearanceItem, ArrowAlign, Arrowhead, Dash, Document, LineCap, StrokeLayer};
 use kition_vector_geom::{Point, Rect, Shape, shapes};
 use kition_vector_render::{Renderer, effects};
@@ -157,7 +157,7 @@ fn line_and_head_take_the_opacity_once() {
 #[test]
 fn a_gradient_runs_on_into_the_head() {
     let stops = vec![GradientStop::new(0.0, Color::rgb(1.0, 0.0, 0.0)), GradientStop::new(1.0, Color::rgb(0.0, 0.0, 1.0))];
-    let paint = Paint::Gradient(Box::new(GradientPaint::new(Gradient { kind: GradientKind::Linear, stops })));
+    let paint = Paint::Gradient(Box::new(GradientPaint::new(PaintGradient { kind: GradientKind::Linear, stops })));
     let d = arrow_doc(Arrowhead::Square, ArrowAlign::Tip, 1.0, |s| s.paint = paint);
     let h = head_of(&d);
     let img = render(&d);

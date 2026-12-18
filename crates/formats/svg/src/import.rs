@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 use std::str::FromStr;
 use std::sync::Arc;
 
-use kition_vector_color::{BlendMode, Color, Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop, Paint};
+use kition_vector_color::{BlendMode, Color, GradientGeom, GradientKind, GradientPaint, GradientStop, Paint, PaintGradient};
 use kition_vector_doc::{
     Appearance, AppearanceItem, Dash, Document, FillLayer, ImageBlob, ImageObject, LayerColor, LineCap, LineJoin, Node, NodeId, NodeKind, PatternDef,
     StrokeLayer, Unit,
@@ -1263,7 +1263,7 @@ impl Importer {
             }
         }
         Paint::Gradient(Box::new(GradientPaint {
-            gradient: Gradient { kind, stops },
+            gradient: PaintGradient { kind, stops },
             geom: Some(geom),
             angle: geom.angle_deg(),
             swatch: None,

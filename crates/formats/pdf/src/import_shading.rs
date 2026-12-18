@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use hayro_interpret::pattern::ShadingPattern;
 use hayro_interpret::shading::{ShadingFunction, ShadingType};
-use kition_vector_color::{Color, Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop, Paint};
+use kition_vector_color::{Color, GradientGeom, GradientKind, GradientPaint, GradientStop, Paint, PaintGradient};
 use kition_vector_doc::live::{GradientMesh, lerp_color};
 use kition_vector_doc::{Node, NodeKind, OpacityMask};
 use kurbo::{BezPath, Circle, Point, Rect, Shape, Vec2};
@@ -78,7 +78,7 @@ pub(crate) fn shading_gradient(sp: &ShadingPattern, colors: &mut Colors<'_>) -> 
         let stops = ts.iter().map(|&t| stop_at(t, (r0 + (r1 - r0) * t) / r1)).collect();
         (GradientKind::Radial, geom, stops)
     };
-    let mut g = GradientPaint::new(Gradient { kind, stops });
+    let mut g = GradientPaint::new(PaintGradient { kind, stops });
     g.geom = Some(geom);
     Some((g, *extend))
 }

@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use kition_vector_color::{Color, Gradient, GradientPaint, Paint};
+use kition_vector_color::{Color, GradientPaint, Paint, PaintGradient};
 use kition_vector_doc::live::EnvelopeOptions;
 use kition_vector_doc::{AppearanceItem, Node, NodeKind, PatternDef, Symbol};
 use kition_vector_geom::{Affine, Point, Rect, shapes};
@@ -240,7 +240,7 @@ fn linear_gradients_bend_when_asked() {
     let mut s = session();
     let a = rect(&mut s);
     s.edit("gradient", |d, _| {
-        d.node_mut(a).unwrap().appearance.set_fill(Paint::Gradient(Box::new(GradientPaint::new(Gradient::default()))));
+        d.node_mut(a).unwrap().appearance.set_fill(Paint::Gradient(Box::new(GradientPaint::new(PaintGradient::default()))));
         Ok(())
     })
     .unwrap();

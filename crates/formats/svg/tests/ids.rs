@@ -5,7 +5,7 @@
 
 use std::collections::HashSet;
 
-use kition_vector_color::{Color, Gradient, GradientPaint, Paint};
+use kition_vector_color::{Color, GradientPaint, Paint, PaintGradient};
 use kition_vector_doc::{Appearance, Document, Node};
 use kition_vector_geom::{Rect, shapes};
 use kition_vector_svg::{ExportOptions, ObjectIds, Styling, export, import};
@@ -18,7 +18,7 @@ fn doc(title: &str, shift: f64) -> Document {
     let mut a = Node::path(d.alloc_id(), shapes::rectangle(Rect::new(10.0 + shift, 10.0, 60.0, 60.0)), Appearance::default_art());
     a.name = Some("Logo mark (v2)".into());
     d.insert(Some(l), usize::MAX, a).unwrap();
-    let g = Paint::Gradient(Box::new(GradientPaint::new(Gradient::default())));
+    let g = Paint::Gradient(Box::new(GradientPaint::new(PaintGradient::default())));
     let b = Node::path(d.alloc_id(), shapes::rectangle(Rect::new(80.0, 10.0, 120.0, 60.0)), Appearance::basic(g, Paint::None, 0.0));
     d.insert(Some(l), usize::MAX, b).unwrap();
     d.add_layer(Some("Top & Front"));

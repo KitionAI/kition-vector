@@ -136,7 +136,7 @@ pub(crate) fn ellipse_path(c: Point, rx: f64, ry: f64, angle_deg: f64) -> kition
 #[cfg(test)]
 mod tests {
     use super::*;
-    use kition_vector_color::{Gradient, GradientPaint, Paint};
+    use kition_vector_color::{GradientPaint, Paint, PaintGradient};
     use kition_vector_doc::Appearance;
     use kition_vector_geom::{Affine, PathData, Rect, shapes};
 
@@ -164,7 +164,7 @@ mod tests {
 
     #[test]
     fn warp_pins_and_maps_gradients_once() {
-        let grad = Paint::Gradient(Box::new(GradientPaint::new(Gradient::default())));
+        let grad = Paint::Gradient(Box::new(GradientPaint::new(PaintGradient::default())));
         let mut n =
             Node::path(kition_vector_doc::NodeId(1), shapes::rectangle(Rect::new(0.0, 0.0, 10.0, 10.0)), Appearance::basic(grad, Paint::None, 0.0));
         warp_node_with(&mut n, &|p| Point::new(p.x * 2.0, p.y + 1.0));

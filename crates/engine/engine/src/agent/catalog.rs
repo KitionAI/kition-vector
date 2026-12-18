@@ -413,7 +413,7 @@ pub fn kept() -> Vec<Kept> {
             schema: json!({
                 "name": json!({ "type": "string", "description": "its name (left out: from its values)" }),
                 "color": json!({ "description": "a kdm.Color" }),
-                "gradient": json!({ "type": "object", "x-khp-type": "vector.Gradient", "description": format!("a gradient {GRADIENT_FORM}") }),
+                "gradient": json!({ "type": "object", "x-khp-type": "vector.PaintGradient", "description": format!("a gradient {GRADIENT_FORM}") }),
                 "global": json!({ "type": "boolean", "description": "true: art using it follows its edits (left out: false)" }),
             }),
             mutates: true,

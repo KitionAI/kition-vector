@@ -1,7 +1,7 @@
 //! Gradients through commands: lossless, validated params, transforms, the active
 //! proxy and type and the interactive annotator.
 
-use kition_vector_color::{Color, Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop, Paint};
+use kition_vector_color::{Color, GradientGeom, GradientKind, GradientPaint, GradientStop, Paint, PaintGradient};
 use kition_vector_geom::Point;
 use kition_vector_tools::{Mods, PointerEvent, PointerKind, ToolKey};
 use serde_json::{Value, json};
@@ -33,7 +33,7 @@ fn fill_gradient(s: &Session, id: NodeId) -> GradientPaint {
 /// A three-stop freeform gradient with a 0.3 midpoint, partial opacity and a placed vector.
 fn three_stops() -> GradientPaint {
     let stop = |offset, color, opacity, midpoint| GradientStop { opacity, midpoint, ..GradientStop::new(offset, color) };
-    let mut g = GradientPaint::new(Gradient {
+    let mut g = GradientPaint::new(PaintGradient {
         kind: GradientKind::Freeform,
         stops: vec![
             stop(0.0, Color::rgb(1.0, 0.0, 0.0), 1.0, 0.3),

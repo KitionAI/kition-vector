@@ -8,7 +8,7 @@
 
 use std::sync::{Arc, OnceLock};
 
-use kition_vector_color::{BlendMode, Color, Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop, Paint};
+use kition_vector_color::{BlendMode, Color, GradientGeom, GradientKind, GradientPaint, GradientStop, Paint, PaintGradient};
 use kition_vector_geom::Point;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -190,8 +190,8 @@ fn fx(id: &str, params: Value) -> Effect {
 }
 
 /// A gradient of `(offset, colour, opacity)` stops.
-fn gradient(kind: GradientKind, stops: &[(f32, &str, f32)]) -> Gradient {
-    Gradient { kind, stops: stops.iter().map(|&(offset, c, opacity)| GradientStop { opacity, ..GradientStop::new(offset, hex(c)) }).collect() }
+fn gradient(kind: GradientKind, stops: &[(f32, &str, f32)]) -> PaintGradient {
+    PaintGradient { kind, stops: stops.iter().map(|&(offset, c, opacity)| GradientStop { opacity, ..GradientStop::new(offset, hex(c)) }).collect() }
 }
 
 /// A linear gradient fitted to each object's box at `angle` degrees (90: upwards).

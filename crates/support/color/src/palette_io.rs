@@ -637,7 +637,7 @@ impl UniqueNames {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Gradient, GradientPaint, GradientStop};
+    use crate::{GradientPaint, GradientStop, PaintGradient};
     use proptest::prelude::*;
 
     /// A color book's string: a `u32` count of UTF-16 code units, then the units.
@@ -703,7 +703,7 @@ mod tests {
     }
 
     fn sample() -> SwatchLibrary {
-        let grad = Paint::Gradient(Box::new(GradientPaint::new(Gradient {
+        let grad = Paint::Gradient(Box::new(GradientPaint::new(PaintGradient {
             kind: GradientKind::Linear,
             stops: vec![
                 GradientStop { midpoint: 0.4, ..GradientStop::new(0.0, Color::cmyk(0.1, 0.2, 0.3, 0.0)) },

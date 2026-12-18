@@ -220,7 +220,7 @@ mod tests {
 
     #[test]
     fn gradient_sampled_along_vector() {
-        let g = kition_vector_color::GradientPaint::new(kition_vector_color::Gradient::default());
+        let g = kition_vector_color::GradientPaint::new(kition_vector_color::PaintGradient::default());
         let paint = Paint::Gradient(Box::new(g));
         let r = kition_vector_geom::Rect::new(0.0, 0.0, 100.0, 10.0);
         assert_eq!(paint_color_at(&paint, Some(r), Point::new(0.0, 5.0)).unwrap().to_hex(), "#ffffff");
@@ -229,7 +229,7 @@ mod tests {
 
     #[test]
     fn type_gradients_are_sampled_in_text_space() {
-        use kition_vector_color::{Gradient, GradientGeom, GradientPaint};
+        use kition_vector_color::{GradientGeom, GradientPaint, PaintGradient};
         use kition_vector_doc::{CharStyle, Document, Node, NodeKind, TextObject};
         let mut d = Document::new(500.0, 500.0);
         let l = d.layers[0].id;
@@ -237,7 +237,7 @@ mod tests {
         // Type turned 90°: its baseline runs down from (100, 100).
         let mut t = TextObject::point(Point::ZERO, "Gradient", CharStyle { size: 20.0, ..Default::default() });
         t.xf = kition_vector_geom::Affine::translate((100.0, 100.0)) * kition_vector_geom::Affine::rotate(std::f64::consts::FRAC_PI_2);
-        let mut g = GradientPaint::new(Gradient::default());
+        let mut g = GradientPaint::new(PaintGradient::default());
         g.geom = Some(GradientGeom { start: Point::ZERO, end: Point::new(100.0, 0.0), aspect: 1.0, focal: None });
         t.runs[0].style.fill = Paint::Gradient(Box::new(g));
         d.insert(Some(l), 0, Node::new(id, NodeKind::Text(Box::new(t)))).unwrap();
@@ -250,7 +250,7 @@ mod tests {
 
     #[test]
     fn radial_sample_honours_aspect() {
-        let mut g = kition_vector_color::GradientPaint::new(kition_vector_color::Gradient {
+        let mut g = kition_vector_color::GradientPaint::new(kition_vector_color::PaintGradient {
             kind: kition_vector_color::GradientKind::Radial,
             ..Default::default()
         });

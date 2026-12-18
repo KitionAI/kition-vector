@@ -224,7 +224,7 @@ fn star(s: &mut Session, p: &Value) -> Result<Value> {
 /// Flare tool: a lens flare built from radial-gradient paths in Screen mode — a bright centre, a halo
 /// ring, rays of varying length and rings along the path to the end point.
 fn flare(s: &mut Session, p: &Value) -> Result<Value> {
-    use kition_vector_color::{BlendMode, Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop, Paint};
+    use kition_vector_color::{BlendMode, GradientGeom, GradientKind, GradientPaint, GradientStop, Paint, PaintGradient};
     let c = Point::new(f64_req(p, "cx", "shape.flare")?, f64_req(p, "cy", "shape.flare")?);
     let pct = |k: &str, d: f64| -> Result<f64> { Ok(f64_or(p, k, d)?.clamp(0.0, 10.0)) };
     let r = (f64_or(p, "diameter", 100.0)? / 2.0).max(0.5);
@@ -255,7 +255,7 @@ fn flare(s: &mut Session, p: &Value) -> Result<Value> {
     };
     let stop = |offset: f32, opacity: f32| GradientStop { opacity, ..GradientStop::new(offset, kition_vector_color::Color::WHITE) };
     let radial = |centre: Point, radius: f64, stops: Vec<GradientStop>| {
-        let mut g = GradientPaint::new(Gradient { kind: GradientKind::Radial, stops });
+        let mut g = GradientPaint::new(PaintGradient { kind: GradientKind::Radial, stops });
         g.geom = Some(GradientGeom { start: centre, end: centre + kition_vector_geom::Vec2::new(radius, 0.0), aspect: 1.0, focal: None });
         Paint::Gradient(Box::new(g))
     };

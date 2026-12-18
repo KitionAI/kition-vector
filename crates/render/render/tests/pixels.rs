@@ -3,7 +3,7 @@
 // Integration tests: unwrapping and panicking on failure is fine here, unlike in shipped code (docs/development.md, Never crash).
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use kition_vector_color::{BlendMode, Color, Gradient, GradientKind, GradientPaint, GradientStop, Paint};
+use kition_vector_color::{BlendMode, Color, GradientKind, GradientPaint, GradientStop, Paint, PaintGradient};
 use kition_vector_doc::{Appearance, AppearanceItem, Arrowhead, Dash, Document, Effect, FillLayer, LineCap, Node, StrokeAlign, StrokeLayer};
 use kition_vector_geom::{Point, Rect, shapes};
 use kition_vector_testkit::fixtures::{DocBuilder, exec, session_with};
@@ -21,7 +21,7 @@ fn stops(a: Color, b: Color) -> Vec<GradientStop> {
 }
 
 fn gradient(kind: GradientKind, a: Color, b: Color, angle: f64) -> Paint {
-    let mut gp = GradientPaint::new(Gradient { kind, stops: stops(a, b) });
+    let mut gp = GradientPaint::new(PaintGradient { kind, stops: stops(a, b) });
     gp.angle = angle;
     Paint::Gradient(Box::new(gp))
 }

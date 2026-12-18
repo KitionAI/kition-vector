@@ -4,7 +4,7 @@
 // Integration tests: unwrapping and panicking on failure is fine here, unlike in shipped code (docs/development.md, Never crash).
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use kition_vector_color::{BlendMode, Color, Gradient, GradientGeom, GradientKind, GradientPaint, Paint};
+use kition_vector_color::{BlendMode, Color, GradientGeom, GradientKind, GradientPaint, Paint, PaintGradient};
 use kition_vector_doc::{Appearance, CharStyle, Document, Effect, Justify, LiveShape, Node, NodeId, NodeKind, TextObject};
 use kition_vector_geom::shapes::{self, CornerKind};
 use kition_vector_geom::{Affine, Point, Rect};
@@ -188,19 +188,19 @@ fn shared_properties_read_as_svg_export_writes_them() {
 fn gradients_give_css_gradients() {
     let mut d = doc();
     let mut n = rect(&mut d, (0.0, 0.0, 200.0, 100.0), 0.0);
-    n.appearance = Appearance::basic(Paint::Gradient(Box::new(GradientPaint::new(Gradient::default()))), Paint::None, 0.0);
+    n.appearance = Appearance::basic(Paint::Gradient(Box::new(GradientPaint::new(PaintGradient::default()))), Paint::None, 0.0);
     let id = add(&mut d, n);
     let r = one(&d, id, &CssOptions::default());
     assert_eq!(prop(&r, "background-image"), Some("linear-gradient(90deg, #ffffff 0%, #000000 100%)"));
     // Placed top to bottom over the upper half: the stops sit on the vertical gradient line.
-    let mut g = GradientPaint::new(Gradient::default());
+    let mut g = GradientPaint::new(PaintGradient::default());
     g.geom = Some(GradientGeom { start: Point::new(100.0, 0.0), end: Point::new(100.0, 50.0), aspect: 1.0, focal: None });
     let mut n = rect(&mut d, (0.0, 0.0, 200.0, 100.0), 0.0);
     n.appearance = Appearance::basic(Paint::Gradient(Box::new(g)), Paint::None, 0.0);
     let id = add(&mut d, n);
     assert_eq!(prop(&one(&d, id, &CssOptions::default()), "background-image"), Some("linear-gradient(180deg, #ffffff 0%, #000000 50%)"));
     // Radial: a circle at the box's centre.
-    let radial = GradientPaint::new(Gradient { kind: GradientKind::Radial, ..Gradient::default() });
+    let radial = GradientPaint::new(PaintGradient { kind: GradientKind::Radial, ..PaintGradient::default() });
     let mut n = rect(&mut d, (0.0, 0.0, 100.0, 100.0), 0.0);
     n.appearance = Appearance::basic(Paint::Gradient(Box::new(radial)), Paint::None, 0.0);
     let id = add(&mut d, n);

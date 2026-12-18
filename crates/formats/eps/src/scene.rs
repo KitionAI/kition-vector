@@ -607,7 +607,7 @@ impl<'a> Scene<'a> {
 
     /// The colour space a gradient's stops are written in, and its stops in it from offset 0 to 1
     /// (midpoints as stops of their own).
-    fn gradient_stops(&mut self, g: &kition_vector_color::Gradient) -> (Space, Vec<(f64, [f32; 4])>) {
+    fn gradient_stops(&mut self, g: &kition_vector_color::PaintGradient) -> (Space, Vec<(f64, [f32; 4])>) {
         if g.stops.iter().any(|s| s.opacity < 1.0) {
             self.warn(TRANSPARENCY);
         }

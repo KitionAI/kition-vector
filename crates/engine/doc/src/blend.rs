@@ -18,7 +18,7 @@
 use std::f64::consts::PI;
 use std::sync::Arc;
 
-use kition_vector_color::{Color, Gradient, GradientPaint, GradientStop, Paint};
+use kition_vector_color::{Color, GradientPaint, GradientStop, Paint, PaintGradient};
 use kition_vector_geom::kurbo::ParamCurveArclen;
 use kition_vector_geom::{Affine, Anchor, BezPath, FillRule, PathData, Point, SubPath, Vec2};
 
@@ -50,7 +50,7 @@ fn lerp_f64(x: f64, y: f64, t: f64) -> f64 {
     x + (y - x) * t
 }
 
-fn solid_gradient(c: Color, like: &Gradient) -> Gradient {
+fn solid_gradient(c: Color, like: &PaintGradient) -> PaintGradient {
     let mut g = like.clone();
     for s in &mut g.stops {
         s.color = c;
@@ -60,7 +60,7 @@ fn solid_gradient(c: Color, like: &Gradient) -> Gradient {
 }
 
 /// `g` with its stops at `offsets`, each painting what `g` paints there (midpoints centred).
-fn resample_stops(g: &Gradient, offsets: &[f32]) -> Gradient {
+fn resample_stops(g: &PaintGradient, offsets: &[f32]) -> PaintGradient {
     let mut out = g.clone();
     out.stops = offsets
         .iter()
@@ -73,7 +73,7 @@ fn resample_stops(g: &Gradient, offsets: &[f32]) -> Gradient {
 }
 
 /// Where a gradient changes: its stop offsets and its off-centre midpoints.
-fn gradient_breaks(g: &Gradient, out: &mut Vec<f32>) {
+fn gradient_breaks(g: &PaintGradient, out: &mut Vec<f32>) {
     for (i, s) in g.stops.iter().enumerate() {
         out.push(s.offset);
         if let Some(n) = g.stops.get(i + 1)
@@ -86,7 +86,7 @@ fn gradient_breaks(g: &Gradient, out: &mut Vec<f32>) {
 
 /// Two gradients of one kind with the same number of stops: as they are when the counts match,
 /// else both resampled at every place either changes.
-fn common_stops(a: &Gradient, b: &Gradient) -> Option<(Gradient, Gradient)> {
+fn common_stops(a: &PaintGradient, b: &PaintGradient) -> Option<(PaintGradient, PaintGradient)> {
     if a.kind != b.kind {
         return None;
     }
@@ -1123,7 +1123,7 @@ mod tests {
     #[test]
     fn gradients_with_different_stop_counts_interpolate() {
         let g = |stops: &[(f32, Color)]| {
-            let gradient = Gradient { stops: stops.iter().map(|(o, c)| GradientStop::new(*o, *c)).collect(), ..Gradient::default() };
+            let gradient = PaintGradient { stops: stops.iter().map(|(o, c)| GradientStop::new(*o, *c)).collect(), ..PaintGradient::default() };
             Paint::Gradient(Box::new(GradientPaint::new(gradient)))
         };
         let a = g(&[(0.0, Color::BLACK), (1.0, Color::BLACK)]);

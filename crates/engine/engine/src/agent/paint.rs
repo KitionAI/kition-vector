@@ -6,7 +6,7 @@
 //! `miterLimit`, `dash`, `dashOffset`, `start`, `end`). What a list read gives, written back,
 //! changes nothing.
 
-use kition_vector_color::{BlendMode, Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop, Paint};
+use kition_vector_color::{BlendMode, GradientGeom, GradientKind, GradientPaint, GradientStop, Paint, PaintGradient};
 use kition_vector_doc::{Appearance, AppearanceItem, Arrowhead, Dash, Document, FillLayer, LineCap, LineJoin, StrokeAlign, StrokeLayer};
 use kition_vector_geom::Point;
 use serde_json::{Map, Value, json};
@@ -451,7 +451,7 @@ fn parse_gradient(cmd: &str, v: &Value, path: &str) -> Result<GradientPaint> {
         _ => return Err(bad(cmd, format!("`{path}` gives only one of `from` and `to`: give both, or `angle`"))),
     };
     let angle = number(cmd, obj, "angle", &format!("{path}.angle"), -3600.0, 3600.0)?.unwrap_or(0.0);
-    Ok(GradientPaint { gradient: Gradient { kind, stops: parsed }, geom, angle: -angle, swatch: None, freeform: None })
+    Ok(GradientPaint { gradient: PaintGradient { kind, stops: parsed }, geom, angle: -angle, swatch: None, freeform: None })
 }
 
 pub const FILL_FORM: &str = "a fill item is a paint, one of {color: kdm.Color}, {gradient}, {swatch: \"swatch:…\", tint?}, {pattern: \"pattern:…\"}, {none: true}, with opacity?: 0..1, blend?, hidden?";

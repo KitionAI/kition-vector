@@ -1,6 +1,6 @@
 //! The Gradient panel and the Gradient tool: in-place gradient edits and the gradient vector.
 
-use kition_vector_color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop, Paint};
+use kition_vector_color::{GradientGeom, GradientKind, GradientPaint, GradientStop, Paint, PaintGradient};
 use kition_vector_doc::appearance::stroke_paint_bounds;
 use kition_vector_doc::{Document, Node, NodeKind, StrokeGradientMode};
 use kition_vector_geom::{Affine, Point, Rect};
@@ -178,8 +178,8 @@ pub(crate) fn parse_gradient(g: &Value) -> Parsed<GradientPaint> {
         return Err("`gradient` must be an object".into());
     }
     let kind = str_param(g, "kind").map(parse_kind).transpose()?.unwrap_or_default();
-    let stops = g.get("stops").map(parse_stops).transpose()?.unwrap_or_else(|| Gradient::default().stops);
-    let mut gp = GradientPaint::new(Gradient { kind, stops });
+    let stops = g.get("stops").map(parse_stops).transpose()?.unwrap_or_else(|| PaintGradient::default().stops);
+    let mut gp = GradientPaint::new(PaintGradient { kind, stops });
     // Given clockwise (from x+ toward y+), kept counter-clockwise.
     gp.angle = 0.0 - f64_or(g, "angle", 0.0).map_err(|e| e.to_string())?;
     gp.swatch = str_param(g, "swatch").map(str::to_string);
@@ -254,7 +254,7 @@ pub(crate) fn apply_gradient_edit_in(
 ) -> std::result::Result<Paint, String> {
     let mut gp = match paint {
         Paint::Gradient(g) => (**g).clone(),
-        _ => GradientPaint::new(Gradient::default()),
+        _ => GradientPaint::new(PaintGradient::default()),
     };
     let mut switched = false;
     if let Some(k) = str_param(p, "kind") {
@@ -477,7 +477,7 @@ fn vector_paint(cur: &Paint, e: &GeomEdit, to_doc: Affine, bounds: Option<Rect>)
     let from_doc = invert(to_doc)?;
     let mut gp = match cur {
         Paint::Gradient(g) => (**g).clone(),
-        _ => GradientPaint::new(Gradient::default()),
+        _ => GradientPaint::new(PaintGradient::default()),
     };
     let kind = gp.gradient.kind;
     let map = |mut g: GradientGeom, a: Affine| {

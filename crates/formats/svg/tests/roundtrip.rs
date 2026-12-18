@@ -2,7 +2,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 use std::sync::Arc;
 
-use kition_vector_color::{BlendMode, Color, Gradient, GradientGeom, GradientKind, GradientPaint, Paint};
+use kition_vector_color::{BlendMode, Color, GradientGeom, GradientKind, GradientPaint, Paint, PaintGradient};
 use kition_vector_doc::{
     Appearance, AppearanceItem, CharStyle, Dash, Document, FillLayer, ImageBlob, ImageObject, LineCap, LineJoin, Node, NodeId, NodeKind, StrokeAlign,
     StrokeLayer, TextKind, TextObject,
@@ -225,7 +225,7 @@ fn stroke_attributes_roundtrip() {
 #[test]
 fn linear_gradient_roundtrip() {
     let mut d = Document::new(200.0, 200.0);
-    let mut g = Gradient::default();
+    let mut g = PaintGradient::default();
     g.stops[1].opacity = 0.5;
     let gp = GradientPaint {
         gradient: g,
@@ -251,7 +251,7 @@ fn linear_gradient_roundtrip() {
 #[test]
 fn radial_gradient_and_fit_roundtrip() {
     let mut d = Document::new(200.0, 200.0);
-    let g = Gradient { kind: GradientKind::Radial, ..Gradient::default() };
+    let g = PaintGradient { kind: GradientKind::Radial, ..PaintGradient::default() };
     // geom None: resolved against the object bounds.
     let n = rect_node(
         &mut d,
@@ -521,7 +521,7 @@ fn unique_sanitized_ids() {
     let mut c = rect_node(
         &mut d,
         Rect::new(0.0, 0.0, 1.0, 1.0),
-        Appearance::basic(Paint::Gradient(Box::new(GradientPaint::new(Gradient::default()))), Paint::None, 1.0),
+        Appearance::basic(Paint::Gradient(Box::new(GradientPaint::new(PaintGradient::default()))), Paint::None, 1.0),
     );
     c.name = Some("linear-gradient-1".into());
     let s = export(&doc_with(vec![a, b, c]), &ExportOptions::default());

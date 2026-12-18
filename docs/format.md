@@ -293,6 +293,27 @@ tool id `charStyle:` + `key`.
 | --- | --- | --- | --- | --- |
 | `attrs` | [`CharAttrs`](#charattrs) |  | required | The attributes the style sets. |
 
+### `Comment`
+
+tool id `comment:` + `$id`.
+
+| Field | Kind | Value | Notes |
+| --- | --- | --- | --- |
+| `author` | string |  |  |
+| `body` | text | plain text |  |
+| `created` | string |  | optional, When it was written, ISO 8601 UTC; left out when the time is not known. |
+| `name` | string |  | optional |
+
+### `CommentThread`
+
+tool id `thread:` + `$id`.
+
+| Field | Kind | Value | Notes |
+| --- | --- | --- | --- |
+| `anchor` | json | [`kdm.CommentAnchor`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcommentanchor) |  |
+| `comments` | list | `Comment` |  |
+| `resolved` | boolean |  | optional |
+
 ### `GraphicStyle`
 
 tool id `style:` + `key`.
@@ -1017,15 +1038,6 @@ A rectangle by its top-left corner and size, in the drawing's space (y down).
 | `opacity` | number | fraction | required |  |
 | `spread` | number | fraction | required | The radius of the disc of pure colour around the point. |
 
-### `Gradient`
-
-A gradient's kind and colour stops.
-
-| Member | Value | Unit | Default | Meaning |
-| --- | --- | --- | --- | --- |
-| `kind` | one of `linear`, `radial`, `freeform` |  | required |  |
-| `stops` | array of [`GradientStop`](#gradientstop) |  | required |  |
-
 ### `GradientGeom`
 
 | Member | Value | Unit | Default | Meaning |
@@ -1355,8 +1367,17 @@ Told apart by `kind`:
 
 - `none`: no further members
 - `solid`: `color`: [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor); `swatch`: [`NameRef`](#nameref) (optional); `tint`: number (optional)
-- `gradient`: `gradient`: [`Gradient`](#gradient); `geometry`: [`GradientGeom`](#gradientgeom) (optional); `angle`: number; `swatch`: [`NameRef`](#nameref) (optional); `freeform`: [`Freeform`](#freeform) (optional)
+- `gradient`: `gradient`: [`PaintGradient`](#paintgradient); `geometry`: [`GradientGeom`](#gradientgeom) (optional); `angle`: number; `swatch`: [`NameRef`](#nameref) (optional); `freeform`: [`Freeform`](#freeform) (optional)
 - `pattern`: `pattern`: [`NameRef`](#nameref); `xf`: [`Affine`](#affine) (optional)
+
+### `PaintGradient`
+
+A gradient's kind and colour stops.
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `kind` | one of `linear`, `radial`, `freeform` |  | required |  |
+| `stops` | array of [`GradientStop`](#gradientstop) |  | required |  |
 
 ### `ParaAttrs`
 
@@ -1955,6 +1976,7 @@ The shared types this format stores, defined in kition-sdk:
 
 - [`kdm.AssetRef`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmassetref)
 - [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor)
+- [`kdm.CommentAnchor`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcommentanchor)
 
 ## Not yet described
 

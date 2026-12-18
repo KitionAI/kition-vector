@@ -23,7 +23,7 @@
 //! On a freeform gradient the tool edits its points instead (see `freeform`).
 
 use kition_vector_color::gradient::{duplicate_stop, insert_stop, midpoint_from_pos, midpoint_pos, move_stop, remove_stop, set_midpoint};
-use kition_vector_color::{Gradient, GradientGeom, GradientKind, GradientStop};
+use kition_vector_color::{GradientGeom, GradientKind, GradientStop, PaintGradient};
 use kition_vector_doc::NodeId;
 use kition_vector_doc::hit::hit_test;
 use kition_vector_geom::{Affine, Point, Shape, Vec2, constrain_angle_from};
@@ -67,7 +67,7 @@ const NUDGE_BIG: f32 = 0.1;
 #[derive(Clone, Debug, PartialEq)]
 pub struct Annotator {
     pub geom: GradientGeom,
-    pub gradient: Gradient,
+    pub gradient: PaintGradient,
 }
 
 /// A part of the annotator.
@@ -97,7 +97,7 @@ impl Annotator {
     }
     /// An annotator showing `stops` on `geom` (the state a drag started from).
     fn with(geom: GradientGeom, stops: &[GradientStop]) -> Self {
-        Self { geom, gradient: Gradient { kind: GradientKind::Linear, stops: stops.to_vec() } }
+        Self { geom, gradient: PaintGradient { kind: GradientKind::Linear, stops: stops.to_vec() } }
     }
     fn radial(&self) -> bool {
         self.gradient.kind == GradientKind::Radial
@@ -548,7 +548,7 @@ impl Tool for GradientTool {
             (Some(a), _) => annotator_overlays(cx, &a),
             // A vector drawn on a paint that isn't a gradient yet.
             (None, Some((s, e))) => {
-                annotator_overlays(cx, &Annotator::with(GradientGeom { start: s, end: e, aspect: 1.0, focal: None }, &Gradient::default().stops))
+                annotator_overlays(cx, &Annotator::with(GradientGeom { start: s, end: e, aspect: 1.0, focal: None }, &PaintGradient::default().stops))
             }
             _ => vec![],
         };
@@ -602,7 +602,7 @@ mod tests {
     /// The test rectangle (100..200) with a horizontal gradient of `stops` from (100,150) to (200,150).
     fn graded(stops: Vec<GradientStop>) -> (Document, Selection) {
         let (mut d, id) = doc_with_rect();
-        let mut g = GradientPaint::new(Gradient { kind: GradientKind::Linear, stops });
+        let mut g = GradientPaint::new(PaintGradient { kind: GradientKind::Linear, stops });
         g.geom = Some(GradientGeom { start: Point::new(100.0, 150.0), end: Point::new(200.0, 150.0), aspect: 1.0, focal: None });
         d.node_mut(id).unwrap().appearance.set_fill(Paint::Gradient(Box::new(g)));
         let mut s = Selection::default();
@@ -611,11 +611,11 @@ mod tests {
     }
 
     fn two() -> Vec<GradientStop> {
-        Gradient::default().stops
+        PaintGradient::default().stops
     }
 
     fn three() -> Vec<GradientStop> {
-        insert_stop(&Gradient::default(), 0.5).0
+        insert_stop(&PaintGradient::default(), 0.5).0
     }
 
     fn preview(a: &[Action]) -> &Value {
@@ -661,7 +661,7 @@ mod tests {
     #[test]
     fn stroke_proxy_drags_and_annotates_the_stroke() {
         let (mut d, id) = doc_with_rect();
-        d.node_mut(id).unwrap().appearance.set_stroke(Paint::Gradient(Box::new(GradientPaint::new(Gradient::default()))));
+        d.node_mut(id).unwrap().appearance.set_stroke(Paint::Gradient(Box::new(GradientPaint::new(PaintGradient::default()))));
         let mut s = Selection::default();
         s.add(id);
         let p = paint();

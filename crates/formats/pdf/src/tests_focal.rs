@@ -1,6 +1,6 @@
 //! Radial gradients' focal points as two-point radial shadings, out and back in.
 
-use kition_vector_color::{Gradient, GradientGeom, GradientKind, GradientPaint, Paint};
+use kition_vector_color::{GradientGeom, GradientKind, GradientPaint, Paint, PaintGradient};
 use kition_vector_doc::{Appearance, Document, Node};
 use kition_vector_geom::{Point, Rect, shapes};
 use kition_vector_testkit::raster::{assert_similar, render_artboard};
@@ -11,7 +11,7 @@ use crate::*;
 fn doc(start: Point, end: Point, aspect: f64, focal: Point) -> Document {
     let mut geom = GradientGeom { start, end, aspect, focal: None };
     geom.set_focal(Some(focal));
-    let mut gp = GradientPaint::new(Gradient { kind: GradientKind::Radial, ..Gradient::default() });
+    let mut gp = GradientPaint::new(PaintGradient { kind: GradientKind::Radial, ..PaintGradient::default() });
     gp.geom = Some(geom);
     let mut d = Document::new(200.0, 200.0);
     let l = d.layers[0].id;

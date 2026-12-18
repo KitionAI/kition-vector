@@ -1,7 +1,7 @@
 //! Real text: type exported as selectable, searchable text in embedded subset fonts with a
 //! ToUnicode map, where the outlines would be; fonts whose licence forbids it stay outlines.
 
-use kition_vector_color::{Color, Gradient, GradientPaint, Paint};
+use kition_vector_color::{Color, GradientPaint, Paint, PaintGradient};
 use kition_vector_doc::{CharStyle, Document, Node, NodeKind, TextKind, TextObject, TextRun};
 use kition_vector_geom::{Affine, BezPath, PathData, Point, Rect};
 use kition_vector_text::{FALLBACK_FAMILY, FontDb};
@@ -134,7 +134,7 @@ fn variable_font_instances_are_real_text_in_their_own_glyphs() {
 
 #[test]
 fn gradients_on_real_text_stay_where_they_were() {
-    let fill = Paint::Gradient(Box::new(GradientPaint::new(Gradient::default())));
+    let fill = Paint::Gradient(Box::new(GradientPaint::new(PaintGradient::default())));
     let mut t = TextObject::point(Point::new(30.0, 80.0), "Gradient", CharStyle { fill, ..style(40.0) });
     t.xf *= Affine::rotate(0.3);
     let d = doc(vec![t]);

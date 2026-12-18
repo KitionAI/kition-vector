@@ -16,7 +16,7 @@ pub mod swatch;
 
 pub use blend::BlendMode;
 pub use freeform::{Freeform, FreeformMode, FreeformPoint};
-pub use gradient::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
+pub use gradient::{GradientGeom, GradientKind, GradientPaint, GradientStop, PaintGradient};
 /// The shared colour every kit stores (`kdm.Color`), which [`Color`] is written as.
 pub use kition_kdm::color::Color as KdmColor;
 pub use libraries::SwatchLibrary;
@@ -617,7 +617,7 @@ mod tests {
         let mut p = Paint::Solid { color: Color::gray(0.4), swatch: Some("Ink".into()), tint: 0.4 };
         assert!(p.map_links(&mut |_, l, _| l.take().is_some()));
         assert_eq!(p, Paint::solid(Color::gray(0.4)));
-        let mut g = Paint::Gradient(Box::new(GradientPaint::new(Gradient::default())));
+        let mut g = Paint::Gradient(Box::new(GradientPaint::new(PaintGradient::default())));
         g.map_links(&mut |_, l, t| {
             *l = Some("Ink".into());
             *t = 0.5;

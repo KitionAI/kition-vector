@@ -9,7 +9,7 @@ use std::sync::{Arc, OnceLock};
 
 use serde::{Deserialize, Serialize};
 
-use crate::{Color, Gradient, GradientKind, GradientPaint, GradientStop, Paint, Swatch, SwatchGroup};
+use crate::{Color, GradientKind, GradientPaint, GradientStop, Paint, PaintGradient, Swatch, SwatchGroup};
 
 /// A library: its name, its ungrouped swatches and its colour groups.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -175,7 +175,7 @@ pub(crate) fn gradient(name: &str, kind: GradientKind, stops: &[(f32, Color, f32
     Swatch {
         uid: Default::default(),
         name: name.into(),
-        paint: Paint::Gradient(Box::new(GradientPaint::new(Gradient { kind, stops }))),
+        paint: Paint::Gradient(Box::new(GradientPaint::new(PaintGradient { kind, stops }))),
         global: false,
         spot: false,
     }

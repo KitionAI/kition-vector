@@ -1,7 +1,7 @@
 //! Metafiles read back: Kition Vector's own EMF and WMF round-trip, hand-built records of other
 //! writers play as they draw, and damaged files fail or import partly without a panic.
 
-use kition_vector_color::{Gradient, GradientPaint, Paint};
+use kition_vector_color::{GradientPaint, Paint, PaintGradient};
 use kition_vector_doc::{AppearanceItem, Dash, Document, Node, NodeKind};
 use kition_vector_geom::{Affine, Rect, shapes};
 
@@ -90,7 +90,7 @@ fn wmf_output_round_trips() {
 fn dashes_gradients_and_images_round_trip_through_emf() {
     let mut line = path(shapes::line((10.0, 90.0).into(), (190.0, 90.0).into()), Paint::None, red(), 2.0);
     line.appearance.stroke_mut().unwrap().dash = Some(Dash { pattern: vec![6.0, 3.0], offset: 0.0, align_corners: false });
-    let g = Paint::Gradient(Box::new(GradientPaint::new(Gradient::default())));
+    let g = Paint::Gradient(Box::new(GradientPaint::new(PaintGradient::default())));
     let mut d = doc_with(200.0, 100.0, vec![line, path(shapes::rectangle(Rect::new(10.0, 10.0, 60.0, 30.0)), g, Paint::None, 0.0)]);
     let img = image_node(&mut d, png(4, 2, [0, 200, 0, 255]), 4, 2, Affine::translate((100.0, 10.0)) * Affine::scale(5.0));
     add(&mut d, img);

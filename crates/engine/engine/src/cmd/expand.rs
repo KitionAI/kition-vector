@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use kition_vector_color::cms::Model;
 use kition_vector_color::freeform::spread_scale;
-use kition_vector_color::{Color, Gradient, GradientKind, GradientPaint, Paint};
+use kition_vector_color::{Color, GradientKind, GradientPaint, Paint, PaintGradient};
 use kition_vector_doc::appearance::{AppearanceItem, FillLayer};
 use kition_vector_doc::live::{GradientMesh, lerp_color};
 use kition_vector_doc::{Appearance, Document, Node, NodeId, NodeKind};
@@ -354,7 +354,7 @@ fn shared_model(mut colors: impl Iterator<Item = Color>) -> Option<Model> {
 /// off the centre, as (parameter, colour, opacity) in order, with more between them where they
 /// are over `max_gap` apart. The colour is linear in display RGB between neighbours, as the
 /// canvas draws it.
-fn breaks(g: &Gradient, t0: f64, t1: f64, max_gap: f64) -> Vec<(f64, (Color, f32))> {
+fn breaks(g: &PaintGradient, t0: f64, t1: f64, max_gap: f64) -> Vec<(f64, (Color, f32))> {
     let at = |t: f64| (t, g.sample_with(t as f32, lerp_color));
     let mut v = vec![at(t0)];
     for (i, s) in g.stops.iter().enumerate() {
@@ -433,7 +433,7 @@ impl Frame {
 
     /// A gradient mesh covering the box: columns (linear) or rings (radial) where the colour
     /// changes, so it paints the gradient exactly.
-    fn mesh(&self, g: &Gradient) -> GradientMesh {
+    fn mesh(&self, g: &PaintGradient) -> GradientMesh {
         // Rings as close as the columns around them, so the mesh draws smoothly.
         let gap = if self.radial { (self.t1 - self.t0) / RADIAL_MESH_COLS as f64 } else { f64::INFINITY };
         let br = breaks(g, self.t0, self.t1, gap);
@@ -452,7 +452,7 @@ impl Frame {
     /// end, for a radial one, nested ellipses (largest first). Each paints over the ones
     /// below except its band, so no seam shows between bands. With translucent stops each shape
     /// is just its band, so nothing doubles up.
-    fn pieces(&self, g: &Gradient, n: usize) -> Vec<(PathData, (Color, f32))> {
+    fn pieces(&self, g: &PaintGradient, n: usize) -> Vec<(PathData, (Color, f32))> {
         let step = (self.t1 - self.t0) / n as f64;
         let color = |k: usize| g.sample_with((self.t0 + (k as f64 + 0.5) * step) as f32, lerp_color);
         let opaque = g.stops.iter().all(|s| s.opacity >= 1.0);

@@ -307,7 +307,7 @@ fn the_writers_own_output_reads_back() {
         s.cap = LineCap::Round;
     }
     d.insert(Some(layer), 0, red).unwrap();
-    let mut g = kition_vector_color::GradientPaint::new(kition_vector_color::Gradient::default());
+    let mut g = kition_vector_color::GradientPaint::new(kition_vector_color::PaintGradient::default());
     g.geom = Some(kition_vector_color::GradientGeom { start: Point::new(110.0, 50.0), end: Point::new(190.0, 50.0), aspect: 1.0, focal: None });
     let grad = Node::path(
         d.alloc_id(),
@@ -402,7 +402,7 @@ fn embedded_font_programs_are_skipped() {
 /// A document with what the writer writes in its own ways: gradients, type, an image with
 /// transparent pixels, a clipping group, a spot colour, dashes.
 fn rich_doc() -> Document {
-    use kition_vector_color::{Gradient, GradientGeom, GradientPaint, Swatch};
+    use kition_vector_color::{GradientGeom, GradientPaint, PaintGradient, Swatch};
     use kition_vector_doc::{Appearance, CharStyle, ImageBlob, ImageObject, TextObject};
     use kition_vector_geom::{Affine, shapes};
     let mut d = Document::new(300.0, 200.0);
@@ -416,7 +416,7 @@ fn rich_doc() -> Document {
     );
     add(&mut d, n);
     for (kind, r) in [(GradientKind::Linear, Rect::new(110.0, 10.0, 190.0, 90.0)), (GradientKind::Radial, Rect::new(200.0, 10.0, 290.0, 90.0))] {
-        let mut g = GradientPaint::new(Gradient { kind, ..Gradient::default() });
+        let mut g = GradientPaint::new(PaintGradient { kind, ..PaintGradient::default() });
         g.geom = Some(GradientGeom::fit(kind, r, 0.0));
         let n = Node::path(d.alloc_id(), shapes::ellipse(r), Appearance::basic(Paint::Gradient(Box::new(g)), Paint::None, 0.0));
         add(&mut d, n);

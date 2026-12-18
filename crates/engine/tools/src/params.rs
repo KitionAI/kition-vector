@@ -73,12 +73,12 @@ pub fn gradient_params(g: &GradientPaint) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use kition_vector_color::{Gradient, GradientGeom, GradientKind};
+    use kition_vector_color::{GradientGeom, GradientKind, PaintGradient};
     use kition_vector_geom::Point;
 
     #[test]
     fn gradient_params_carry_placement_only_when_placed() {
-        let mut g = GradientPaint::new(Gradient { kind: GradientKind::Radial, ..Default::default() });
+        let mut g = GradientPaint::new(PaintGradient { kind: GradientKind::Radial, ..Default::default() });
         let v = gradient_params(&g);
         assert_eq!(v["kind"], "radial");
         assert!(v.get("start").is_none() && v.get("aspect").is_none());

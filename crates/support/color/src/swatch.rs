@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::cms::Model;
-use crate::{Color, Gradient, GradientKind, GradientStop, Paint};
+use crate::{Color, GradientKind, GradientStop, Paint, PaintGradient};
 
 /// The persistent identity of a named entry (a swatch, a graphic style, a character or paragraph
 /// style, a symbol, a pattern): what its tool id is made of (`swatch:<uid>`), kept across renames
@@ -173,7 +173,7 @@ fn base_swatches() -> (Vec<Swatch>, Vec<SwatchGroup>) {
     let grad = |name: &str, a: &str, b: &str, kind: GradientKind| Swatch {
         uid: Default::default(),
         name: name.into(),
-        paint: Paint::Gradient(Box::new(crate::GradientPaint::new(Gradient {
+        paint: Paint::Gradient(Box::new(crate::GradientPaint::new(PaintGradient {
             kind,
             stops: vec![
                 GradientStop::new(0.0, Color::from_hex(a).unwrap_or(Color::WHITE)),

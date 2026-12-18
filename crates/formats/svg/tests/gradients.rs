@@ -3,13 +3,13 @@
 // Integration tests: unwrapping and panicking on failure is fine here, unlike in shipped code (docs/development.md, Never crash).
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use kition_vector_color::{Color, Gradient, GradientKind, GradientPaint, GradientStop, Paint};
+use kition_vector_color::{Color, GradientKind, GradientPaint, GradientStop, Paint, PaintGradient};
 use kition_vector_doc::{Appearance, CharStyle, Document, Node, NodeKind, TextObject};
 use kition_vector_geom::{Point, Rect, shapes};
 use kition_vector_svg::{ExportOptions, export, import};
 
 fn black_to_white() -> GradientPaint {
-    GradientPaint::new(Gradient {
+    GradientPaint::new(PaintGradient {
         kind: GradientKind::Linear,
         stops: vec![GradientStop::new(0.0, Color::BLACK), GradientStop::new(1.0, Color::WHITE)],
     })

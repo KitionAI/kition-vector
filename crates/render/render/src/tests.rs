@@ -1,5 +1,5 @@
 use super::*;
-use kition_vector_color::{Color, Gradient, GradientPaint, Paint};
+use kition_vector_color::{Color, GradientPaint, Paint, PaintGradient};
 use kition_vector_doc::{Appearance, Node};
 use kition_vector_geom::shapes;
 
@@ -100,8 +100,13 @@ fn multiply_blend() {
 #[test]
 fn linear_gradient_goes_white_to_black() {
     let mut d = Document::new(100.0, 100.0);
-    let n =
-        rect_node(&mut d, Rect::new(0.0, 0.0, 100.0, 100.0), Paint::Gradient(Box::new(GradientPaint::new(Gradient::default()))), Paint::None, 0.0);
+    let n = rect_node(
+        &mut d,
+        Rect::new(0.0, 0.0, 100.0, 100.0),
+        Paint::Gradient(Box::new(GradientPaint::new(PaintGradient::default()))),
+        Paint::None,
+        0.0,
+    );
     let l = d.layers[0].id;
     d.insert(Some(l), 0, n).unwrap();
     let r = render(&d);

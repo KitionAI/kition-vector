@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use kition_vector_color::{Color, Gradient, GradientPaint, Paint};
+use kition_vector_color::{Color, GradientPaint, Paint, PaintGradient};
 use kition_vector_doc::{Appearance, CharStyle, Dash, Document, ImageBlob, ImageObject, LineCap, LineJoin, Node, NodeId, NodeKind, TextObject};
 use kition_vector_geom::{Affine, PathData, Point, Rect, shapes};
 
@@ -225,7 +225,7 @@ fn emf_dashes_are_pen_styles() {
 
 #[test]
 fn emf_clips_gradients_and_images() {
-    let g = Paint::Gradient(Box::new(GradientPaint::new(Gradient::default())));
+    let g = Paint::Gradient(Box::new(GradientPaint::new(PaintGradient::default())));
     let mut d = doc_with(100.0, 100.0, vec![path(shapes::rectangle(Rect::new(10.0, 10.0, 60.0, 30.0)), g, Paint::None, 0.0)]);
     let opaque = image_node(&mut d, png(4, 4, [10, 20, 30, 255]), 4, 4, Affine::translate((0.0, 50.0)));
     let clear = image_node(&mut d, png(4, 4, [10, 20, 30, 100]), 4, 4, Affine::translate((50.0, 50.0)) * Affine::rotate(0.3));
@@ -299,7 +299,7 @@ fn wmf_sizes_fit_sixteen_bits() {
 
 #[test]
 fn wmf_reports_what_it_leaves_out() {
-    let g = Paint::Gradient(Box::new(GradientPaint::new(Gradient::default())));
+    let g = Paint::Gradient(Box::new(GradientPaint::new(PaintGradient::default())));
     let mut clip = path(shapes::rectangle(Rect::new(0.0, 0.0, 20.0, 20.0)), Paint::None, Paint::None, 0.0);
     if let NodeKind::Path { clipping, .. } = &mut clip.kind {
         *clipping = true;

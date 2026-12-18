@@ -32,7 +32,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::Arc;
 
-use kition_vector_color::gradient::Gradient;
+use kition_vector_color::gradient::PaintGradient;
 use kition_vector_color::swatch::Swatch;
 use kition_vector_color::{BlendMode, Paint};
 use kition_vector_doc::{
@@ -244,7 +244,7 @@ struct Reader<'a> {
     to_doc: Option<Affine>,
     cropmarks: Option<Rect>,
     artboards: Vec<(String, Rect)>,
-    gradients: HashMap<String, Gradient>,
+    gradients: HashMap<String, PaintGradient>,
     gradient_def: Option<GradientDef>,
     instance: Option<Instance>,
     pending_fill: Option<Paint>,
