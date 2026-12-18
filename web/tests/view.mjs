@@ -187,7 +187,7 @@ try {
   await page.mouse.up()
   await until(async () => (await steps()) !== before, 30)
   const guides = (await run('guide.list', {})) ?? []
-  step('a guide dragged out of the top ruler shows as it goes and is made where it is released', live && guides.length === 1 && guides[0].vertical === false && Math.abs(guides[0].pos - guideY) <= 1.5 / screen.zoom + 1, JSON.stringify(guides))
+  step('a guide dragged out of the top ruler shows as it goes and is made where it is released', live && guides.length === 1 && guides[0].vertical === false && Math.abs(guides[0].position - guideY) <= 1.5 / screen.zoom + 1, JSON.stringify(guides))
   const withGuide = await steps()
 
   // ---------- A moved rectangle snaps onto the guide; not with Smart Guides off ----------
@@ -203,18 +203,18 @@ try {
   }
   const top = async () => (await nodes()).find((node) => node.id === rect)?.frame?.y
   // The bottom edge from 250 to 2.5 points short of the guide.
-  await drag(guides[0].pos - board.y - 250 - 2.5)
+  await drag(guides[0].position - board.y - 250 - 2.5)
   await until(async () => Math.abs((await top()) - (board.y + 100)) > 0.5, 30)
   const snapped = await top()
-  step('a moved rectangle\'s edge snaps onto the guide', Math.abs(snapped + 150 - guides[0].pos) < 0.05, JSON.stringify({ snapped, guide: guides[0].pos }))
+  step('a moved rectangle\'s edge snaps onto the guide', Math.abs(snapped + 150 - guides[0].position) < 0.05, JSON.stringify({ snapped, guide: guides[0].position }))
   await page.keyboard.press(`${primary}+z`)
   await until(async () => Math.abs((await top()) - (board.y + 100)) < 0.01, 30)
   await page.keyboard.press(`${primary}+u`)
   await page.waitForTimeout(300)
-  await drag(guides[0].pos - board.y - 250 - 2.5)
+  await drag(guides[0].position - board.y - 250 - 2.5)
   await until(async () => Math.abs((await top()) - (board.y + 100)) > 0.5, 30)
   const free = await top()
-  step('with Smart Guides off (Cmd+U) it stays where the pointer puts it', Math.abs(free + 150 - guides[0].pos) > 1 && Math.abs(free + 150 - (guides[0].pos - 2.5)) < 1.5, JSON.stringify({ free, guide: guides[0].pos }))
+  step('with Smart Guides off (Cmd+U) it stays where the pointer puts it', Math.abs(free + 150 - guides[0].position) > 1 && Math.abs(free + 150 - (guides[0].position - 2.5)) < 1.5, JSON.stringify({ free, guide: guides[0].position }))
   await page.keyboard.press(`${primary}+z`)
   await until(async () => Math.abs((await top()) - (board.y + 100)) < 0.01, 30)
   await kit.getByTestId('vector-menu-View').click()
@@ -231,7 +231,7 @@ try {
 
   // ---------- A guide is selected with the Selection tool and deleted with Delete ----------
   await run('edit.deselectAll', {})
-  const onGuide = screen.at(board.x + 450, guides[0].pos)
+  const onGuide = screen.at(board.x + 450, guides[0].position)
   await page.mouse.click(onGuide.x, onGuide.y)
   const picked = await until(async () => ((await run('guide.list', {})) ?? [])[0]?.selected === true, 30)
   await page.keyboard.press('Delete')

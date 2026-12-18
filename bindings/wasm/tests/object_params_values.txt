@@ -94,10 +94,10 @@ object.blend.moveSpineAnchor	subpath	a position inside the target blend's spine,
 object.blend.options	steps	a value, no object: a count of steps
 object.blend.options	value	a value, no object: a blend option value
 object.blend.removeSpineAnchor	anchor	a position inside the target object's own geometry or paint, held by the target's premise (anchors of the blend's spine (first subpath, 0-based))
-object.envelope.makeWithMesh	cols	a value, no object: a count of columns
+object.envelope.makeWithMesh	columns	a value, no object: a count of columns
 object.envelope.makeWithMesh	rows	a value, no object: a count of rows
 object.envelope.options	fidelity	a value, no object: an envelope fidelity
-object.envelope.resetWithMesh	cols	a value, no object: a count of columns
+object.envelope.resetWithMesh	columns	a value, no object: a count of columns
 object.envelope.resetWithMesh	rows	a value, no object: a count of rows
 object.envelope.setMeshPoint	handle	a position inside the target object's own geometry or paint, held by the target's premise (handles of the point (0 right,1 left,2 down,3 up))
 object.envelope.setMeshPoint	index	a position inside the target object's own geometry or paint, held by the target's premise (envelope mesh points (0-based, flat list `points`))
@@ -106,7 +106,7 @@ object.flattenTransparency	gradientPpi	a value, no object: a resolution
 object.flattenTransparency	lineArtPpi	a value, no object: a resolution
 object.liquify	complexity	a value, no object: a complexity level
 object.liquify	detail	a value, no object: a detail level
-object.mesh.add	cols	a value, no object: a count of columns
+object.mesh.add	columns	a value, no object: a count of columns
 object.mesh.add	rows	a value, no object: a count of rows
 object.mesh.deletePoint	index	a position inside the target object's own geometry or paint, held by the target's premise (mesh points (0-based))
 object.mesh.movePoint	handle	a position inside the target object's own geometry or paint, held by the target's premise (handles of point (0 right,1 left,2 down,3 up))
@@ -117,9 +117,9 @@ object.nudge	dy	a value, no object: a distance
 object.path.offsetPath	miterLimit	a value, no object: a miter limit
 object.path.splitIntoGrid	columns	a value, no object: a count of columns
 object.path.splitIntoGrid	rows	a value, no object: a count of rows
-object.repeat.grid	cols	a value, no object: a count of columns
+object.repeat.grid	columns	a value, no object: a count of columns
 object.repeat.grid	rows	a value, no object: a count of rows
-object.repeat.options	cols	a value, no object: a count of columns
+object.repeat.options	columns	a value, no object: a count of columns
 object.repeat.options	instances	a value, no object: a count of instances
 object.repeat.options	rows	a value, no object: a count of rows
 object.repeat.radial	instances	a value, no object: a count of instances

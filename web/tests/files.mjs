@@ -194,7 +194,7 @@ try {
   await page.waitForTimeout(1200)
   const reopened = await nodes()
   const guidesAgain = (await run('guide.list', {})) ?? []
-  step('opened again, the drawing is the same, its guide included', shape(reopened) === shape(drawn) && guidesAgain.length === 1 && Math.abs(guidesAgain[0].pos - guides[0].pos) < 0.01, JSON.stringify({ before: shape(drawn), after: shape(reopened), guides: guidesAgain }))
+  step('opened again, the drawing is the same, its guide included', shape(reopened) === shape(drawn) && guidesAgain.length === 1 && Math.abs(guidesAgain[0].position - guides[0].position) < 0.01, JSON.stringify({ before: shape(drawn), after: shape(reopened), guides: guidesAgain }))
 
   // ---------- File › Place…: a picture picked through the host ----------
   await page.evaluate((bytes) => {
