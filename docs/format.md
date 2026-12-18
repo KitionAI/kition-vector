@@ -330,7 +330,7 @@ tool id `style:` + `key`.
 | --- | --- | --- | --- | --- |
 | `appearance` | [`Appearance`](#appearance) |  | required |  |
 | `opacity` | number | fraction | `1` |  |
-| `blend` | [`BlendMode`](#blendmode) |  | `"normal"` |  |
+| `blend` | [`kdm.BlendMode`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmblendmode) |  | `"normal"` |  |
 | `isolate` | boolean |  | `false` |  |
 | `knockout` | one of `neutral`, `off`, `on` |  | `"neutral"` |  |
 | `unitBox` | boolean |  | `false` | Scaled to the object's box. |
@@ -687,12 +687,6 @@ Told apart by `kind`:
 | `children` | array of [`Art`](#art) |  |  | The key objects. Left out of a Node's `data`: there they are the node's children in the tree. |
 | `spec` | [`BlendSpec`](#blendspec) |  | required |  |
 
-### `BlendMode`
-
-A blending mode.
-
-Value: one of `normal`, `darken`, `multiply`, `colorBurn`, `lighten`, `screen`, `colorDodge`, `overlay`, `softLight`, `hardLight`, `difference`, `exclusion` and 4 more.
-
 ### `BlendSpacing`
 
 Value: object tagged by `kind`: `smoothColor`, `steps`, `distance`.
@@ -1005,7 +999,7 @@ Told apart by `kind`:
 | --- | --- | --- | --- | --- |
 | `paint` | [`Paint`](#paint) |  | required |  |
 | `opacity` | number | fraction | `1` |  |
-| `blend` | [`BlendMode`](#blendmode) |  | `"normal"` |  |
+| `blend` | [`kdm.BlendMode`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmblendmode) |  | `"normal"` |  |
 | `hidden` | boolean |  | `false` |  |
 | `effects` | array of [`Effect`](#effect) |  |  |  |
 | `overprint` | boolean |  | `false` |  |
@@ -1307,7 +1301,7 @@ Everything of an object besides its name, visibility, lock, appearance and data.
 | Member | Value | Unit | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `opacity` | number | fraction | `1` |  |
-| `blend` | [`BlendMode`](#blendmode) |  | `"normal"` |  |
+| `blend` | [`kdm.BlendMode`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmblendmode) |  | `"normal"` |  |
 | `isolate` | boolean |  | `false` | Isolate Blending. |
 | `knockout` | one of `neutral`, `off`, `on` |  | `"neutral"` | Knockout Group. |
 | `knockoutShape` | boolean |  | `false` |  |
@@ -1763,7 +1757,7 @@ A Shaper group's edits over its source paths.
 | `profile` | [`WidthProfile`](#widthprofile) |  |  |  |
 | `brush` | string |  |  | The brush applied to the stroke, by name. |
 | `opacity` | number | fraction | `1` |  |
-| `blend` | [`BlendMode`](#blendmode) |  | `"normal"` |  |
+| `blend` | [`kdm.BlendMode`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmblendmode) |  | `"normal"` |  |
 | `hidden` | boolean |  | `false` |  |
 | `effects` | array of [`Effect`](#effect) |  |  |  |
 | `arrowAlign` | one of `extend`, `tip` |  | `"extend"` |  |
@@ -1975,6 +1969,7 @@ Value: [number, number].
 The shared types this format stores, defined in kition-sdk:
 
 - [`kdm.AssetRef`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmassetref)
+- [`kdm.BlendMode`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmblendmode)
 - [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor)
 - [`kdm.CommentAnchor`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcommentanchor)
 

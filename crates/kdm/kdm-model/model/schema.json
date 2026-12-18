@@ -206,7 +206,7 @@
           "members": {
             "appearance": { "type": "Appearance" },
             "opacity": { "unit": "ratio", "default": 1 },
-            "blend": { "type": "BlendMode", "default": "normal" },
+            "blend": { "type": "kdm.BlendMode", "default": "normal" },
             "isolate": { "kind": "boolean", "default": false },
             "knockout": { "values": ["neutral", "off", "on"], "default": "neutral" },
             "unitBox": { "kind": "boolean", "description": "Scaled to the object's box.", "default": false }
@@ -446,27 +446,6 @@
         { "kind": "integer", "description": "The number of a graphic style the drawing lacks." }
       ]
     },
-    "BlendMode": {
-      "values": [
-        "normal",
-        "darken",
-        "multiply",
-        "colorBurn",
-        "lighten",
-        "screen",
-        "colorDodge",
-        "overlay",
-        "softLight",
-        "hardLight",
-        "difference",
-        "exclusion",
-        "hue",
-        "saturation",
-        "color",
-        "luminosity"
-      ],
-      "description": "A blending mode."
-    },
     "Paint": {
       "tag": "kind",
       "variants": {
@@ -558,7 +537,7 @@
       "members": {
         "paint": { "type": "Paint" },
         "opacity": { "unit": "ratio", "default": 1 },
-        "blend": { "type": "BlendMode", "default": "normal" },
+        "blend": { "type": "kdm.BlendMode", "default": "normal" },
         "hidden": { "kind": "boolean", "default": false },
         "effects": { "items": { "type": "Effect" }, "optional": true },
         "overprint": { "kind": "boolean", "default": false }
@@ -671,7 +650,7 @@
         "profile": { "type": "WidthProfile", "optional": true },
         "brush": { "kind": "string", "description": "The brush applied to the stroke, by name.", "optional": true },
         "opacity": { "unit": "ratio", "default": 1 },
-        "blend": { "type": "BlendMode", "default": "normal" },
+        "blend": { "type": "kdm.BlendMode", "default": "normal" },
         "hidden": { "kind": "boolean", "default": false },
         "effects": { "items": { "type": "Effect" }, "optional": true },
         "arrowAlign": { "values": ["extend", "tip"], "default": "extend" },
@@ -1191,7 +1170,7 @@
     "NodeProps": {
       "members": {
         "opacity": { "unit": "ratio", "default": 1 },
-        "blend": { "type": "BlendMode", "default": "normal" },
+        "blend": { "type": "kdm.BlendMode", "default": "normal" },
         "isolate": { "kind": "boolean", "description": "Isolate Blending.", "default": false },
         "knockout": { "values": ["neutral", "off", "on"], "description": "Knockout Group.", "default": "neutral" },
         "knockoutShape": { "kind": "boolean", "default": false },

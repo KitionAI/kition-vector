@@ -408,6 +408,42 @@ async fn each_command_kept_for_a_person_is_refused_naming_the_kept_way() {
     ws.close().await;
 }
 
+/// A blend mode is a word of the shared `kdm.BlendMode`, of the subset the kit draws: `kit.json`
+/// declares that subset (`agent.values`) in the kit's order, and a shared word outside it is
+/// refused naming every word the kit takes.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_blend_mode_outside_the_kits_subset_is_refused_naming_its_words() {
+    let words = kition_vector_engine::agent::paint::blend_words();
+    let manifest: Value = serde_json::from_str(MANIFEST).unwrap();
+    let declared: Vec<&str> = manifest["agent"]["values"]["kdm.BlendMode"].as_array().unwrap().iter().map(|w| w.as_str().unwrap()).collect();
+    assert_eq!(declared, words, "kit.json declares the words the kit draws, in its order");
+    let shared = kition_kit::kdm::words::BLEND_MODES;
+    assert!(words.iter().all(|w| shared.contains(w)), "every word the kit draws is a word of kdm.BlendMode");
+    let outside = shared.iter().copied().find(|w| !words.contains(w)).unwrap();
+
+    let ws = Workspace::new("blend");
+    ws.ok("vector_create", json!({ "path": "Plan.svg" })).await;
+    let made = ws
+        .step(
+            "Plan.svg",
+            "shape.rectangle",
+            json!({ "parent": "layer:1", "frame": { "x": 10, "y": 10, "width": 40, "height": 30 }, "fills": [{ "color": red() }], "strokes": [] }),
+        )
+        .await;
+    let target = made["id"].as_str().unwrap().to_owned();
+    let before = ws.read("Plan.svg");
+    let listed = words.join(", ");
+    for params in [json!({ "ids": [target], "blend": outside }), json!({ "ids": [target], "fills": [{ "color": red(), "blend": outside }] })] {
+        let refused = ws.step_refused("Plan.svg", "object.setProps", params.clone()).await;
+        assert!(refused.contains(outside) && refused.contains(&listed), "{params}: {refused}");
+    }
+    assert_eq!(ws.read("Plan.svg"), before, "nothing ran");
+    for word in &words {
+        ws.step("Plan.svg", "object.setProps", json!({ "ids": [target], "blend": word })).await;
+    }
+    ws.close().await;
+}
+
 // Ids.
 
 #[tokio::test(flavor = "multi_thread")]
