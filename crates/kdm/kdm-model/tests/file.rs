@@ -549,13 +549,13 @@ fn the_default_composer_is_not_written() {
     assert!(c.len() > 1 && c[0] == Composer::SingleLine && c[1..].iter().all(|c| *c == Composer::EveryLine), "{c:?}");
     let bytes = save(&d);
     let text = content(&bytes);
-    assert!(text.contains("\"paraComposer\":\"singleLine\""));
+    assert!(text.contains("\"paragraphComposer\":\"singleLine\""));
     assert!(!text.contains("everyLine"), "the default isn't written");
     assert_eq!(composers(&load(&bytes).unwrap()), c);
     let mut every = Document::new(100.0, 100.0);
     let id = every.alloc_id();
     place(&mut every, Node::new(id, NodeKind::Text(Box::new(TextObject::point(Point::new(10.0, 10.0), "Hi", CharStyle::default())))));
-    assert!(!content(&save(&every)).contains("paraComposer"), "Every-line text has no composer mark");
+    assert!(!content(&save(&every)).contains("paragraphComposer"), "Every-line text has no composer mark");
 }
 
 /// The comparison of drawings with a tolerance holds for a drawing and itself at none, and tells

@@ -4479,7 +4479,7 @@
     "name": {
      "type": "json"
     },
-    "paraStyles": {
+    "paragraphStyles": {
      "type": "array"
     }
    },
@@ -4514,7 +4514,7 @@
     "name": {
      "type": "json"
     },
-    "paraStyles": {
+    "paragraphStyles": {
      "type": "json"
     }
    },
@@ -5093,7 +5093,7 @@
     "bend": {
      "type": "json"
     },
-    "cols": {
+    "columns": {
      "type": "json"
     },
     "distortAppearance": {
@@ -5555,7 +5555,7 @@
     },
     "type": "array"
    },
-   "cols": {
+   "columns": {
     "type": "integer"
    },
    "endAngle": {
@@ -5564,7 +5564,7 @@
    "flipRows": {
     "type": "boolean"
    },
-   "flipCols": {
+   "flipColumns": {
     "type": "boolean"
    },
    "gridType": {

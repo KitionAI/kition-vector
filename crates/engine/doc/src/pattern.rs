@@ -388,7 +388,7 @@ pub enum RepeatKind {
         v_spacing: f64,
         #[serde(default = "three")]
         rows: u32,
-        #[serde(default = "three")]
+        #[serde(default = "three", rename = "columns")]
         cols: u32,
         #[serde(default)]
         grid_type: TileType,
@@ -396,7 +396,7 @@ pub enum RepeatKind {
         #[serde(default)]
         flip_rows: bool,
         /// Flip alternate columns horizontally.
-        #[serde(default)]
+        #[serde(default, rename = "flipColumns")]
         flip_cols: bool,
     },
     /// The source plus its reflection across the axis through `center` at `angle` degrees

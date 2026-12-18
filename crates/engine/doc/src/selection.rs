@@ -233,7 +233,7 @@ mod tests {
         assert!(d.guides.iter().all(|g| g.layer == Some(layer)));
         assert_eq!(d.adopt_guides(), 0, "once");
         // A guide saved before guides had layers reads as one on no layer.
-        let old: crate::Guide = serde_json::from_str(r#"{"vertical": true, "pos": 5.0}"#).unwrap();
+        let old: crate::Guide = serde_json::from_str(r#"{"vertical": true, "position": 5.0}"#).unwrap();
         assert_eq!(old.layer, None);
         assert!(!serde_json::to_string(&crate::Guide::new(true, 5.0)).unwrap().contains("layer"), "nothing new written");
     }

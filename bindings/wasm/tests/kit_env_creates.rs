@@ -57,7 +57,7 @@ fn every_list_of_the_drawing_takes_a_create_as_kit_env_makes_it() {
         ("SwatchGroup", "swatchGroups", Some("name")),
         ("GraphicStyle", "graphicStyles", Some("name")),
         ("CharStyle", "charStyles", Some("name")),
-        ("ParaStyle", "paraStyles", Some("name")),
+        ("ParaStyle", "paragraphStyles", Some("name")),
         ("Symbol", "symbols", Some("name")),
         ("Pattern", "patterns", Some("name")),
         ("Artboard", "artboards", None),

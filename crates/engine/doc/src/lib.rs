@@ -421,6 +421,7 @@ impl SavedSelection {
 pub struct Guide {
     /// true = vertical guide at `pos` (x), false = horizontal at `pos` (y).
     pub vertical: bool,
+    #[serde(rename = "position")]
     pub pos: f64,
     /// An artboard guide: the [`Artboard::id`] it belongs to. It runs across that artboard only
     /// and moves, is copied and is deleted with it. None: a canvas guide, across the whole canvas.
@@ -602,7 +603,7 @@ pub struct Document {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub char_styles: Vec<TextStyleDef>,
     /// Paragraph styles (besides the built-in [Normal Paragraph Style]).
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default, rename = "paragraphStyles", skip_serializing_if = "Vec::is_empty")]
     pub para_styles: Vec<TextStyleDef>,
     /// Threaded text: area-type frames one story flows through, in order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -942,7 +943,7 @@ impl Document {
         table("swatches", swatches.chain(groups), &mut out);
         table("graphicStyles", self.graphic_styles.iter_mut().map(|s| &mut s.name), &mut out);
         table("charStyles", self.char_styles.iter_mut().map(|s| &mut s.name), &mut out);
-        table("paraStyles", self.para_styles.iter_mut().map(|s| &mut s.name), &mut out);
+        table("paragraphStyles", self.para_styles.iter_mut().map(|s| &mut s.name), &mut out);
         table("symbols", self.symbols.iter_mut().map(|s| &mut s.name), &mut out);
         table("patterns", self.patterns.iter_mut().map(|s| &mut s.name), &mut out);
         out

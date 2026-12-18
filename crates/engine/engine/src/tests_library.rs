@@ -255,13 +255,13 @@ fn a_library_is_exported_and_imported() {
     assert_eq!(out["name"], "Brand");
     let data = out["data"].as_str().unwrap().to_string();
     let r = run(&mut s, "library.import", json!({"data": data}));
-    let counts = ["graphics", "colors", "charStyles", "paraStyles", "groups"].map(|k| r[k].as_u64().unwrap());
+    let counts = ["graphics", "colors", "charStyles", "paragraphStyles", "groups"].map(|k| r[k].as_u64().unwrap());
     assert_eq!((r["name"].as_str(), counts), (Some("Brand (2)"), [1, 1, 1, 0, 1]));
     let id = r["id"].as_str().unwrap().to_string();
     assert_eq!(run(&mut s, "library.list", json!({}))["current"], id, "the imported library is the current one");
     let a = run(&mut s, "library.get", json!({"library": "Brand"}));
     let b = run(&mut s, "library.get", json!({"library": id}));
-    for k in ["graphics", "colors", "charStyles", "paraStyles", "groups"] {
+    for k in ["graphics", "colors", "charStyles", "paragraphStyles", "groups"] {
         assert_eq!(a[k], b[k], "{k}");
     }
     // Again: the next number; given a name, that name.

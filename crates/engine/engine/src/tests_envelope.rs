@@ -77,7 +77,7 @@ fn options_with_nothing_selected_are_the_defaults_for_new_envelopes() {
     s.execute("object.envelope.options", &json!({"distortAppearance": false, "fidelity": 20})).unwrap();
     let info = s.execute("object.envelope.info", &json!({})).unwrap();
     assert_eq!((info["id"].clone(), info["distortAppearance"].clone(), info["fidelity"].clone()), (Value::Null, json!(false), json!(20.0)));
-    let (_, e) = enveloped(&mut s, "object.envelope.makeWithMesh", json!({"rows": 2, "cols": 3}));
+    let (_, e) = enveloped(&mut s, "object.envelope.makeWithMesh", json!({"rows": 2, "columns": 3}));
     let (o, f) = options(&s, e);
     assert_eq!((o.distort_appearance, f), (false, 20.0));
     assert!(matches!(kind(&s, e), EnvelopeKind::Mesh { rows: 2, cols: 3, .. }));
@@ -86,7 +86,7 @@ fn options_with_nothing_selected_are_the_defaults_for_new_envelopes() {
 #[test]
 fn reset_with_warp_and_mesh_switch_the_kind_and_keep_the_content() {
     let mut s = session();
-    let (a, e) = enveloped(&mut s, "object.envelope.makeWithMesh", json!({"rows": 2, "cols": 2}));
+    let (a, e) = enveloped(&mut s, "object.envelope.makeWithMesh", json!({"rows": 2, "columns": 2}));
     s.execute("object.envelope.resetWithWarp", &json!({"style": "arch", "bend": 0.6, "orientation": "vertical"})).unwrap();
     assert!(matches!(kind(&s, e), EnvelopeKind::Warp { ref style, bend, horizontal: false, .. } if style == "arch" && bend == 60.0));
     assert_eq!(node(&s, e).children().unwrap()[0].id, a);
@@ -112,11 +112,11 @@ fn reset_with_warp_and_mesh_switch_the_kind_and_keep_the_content() {
     // Back to a mesh that keeps the arch's shape: the top middle point is where the warp put it.
     s.execute("object.envelope.resetWithWarp", &json!({"style": "arch", "bend": 0.5, "orientation": "horizontal"})).unwrap();
     let top = live::EnvelopeMap::of(&node(&s, e)).unwrap().surface_mesh(2, 2, kition_vector_color::Color::BLACK);
-    s.execute("object.envelope.resetWithMesh", &json!({"rows": 2, "cols": 2})).unwrap();
+    s.execute("object.envelope.resetWithMesh", &json!({"rows": 2, "columns": 2})).unwrap();
     let EnvelopeKind::Mesh { rows: 2, cols: 2, points, .. } = kind(&s, e) else { panic!("{:?}", kind(&s, e)) };
     assert!(points[1].distance(top.points[1].p) < 1e-9 && points[1].y < 99.0, "{:?}", points[1]);
     // Without Maintain Envelope Shape: a flat grid over the content.
-    s.execute("object.envelope.resetWithMesh", &json!({"rows": 1, "cols": 1, "maintainShape": false})).unwrap();
+    s.execute("object.envelope.resetWithMesh", &json!({"rows": 1, "columns": 1, "maintainShape": false})).unwrap();
     assert_eq!(
         kind(&s, e),
         EnvelopeKind::Mesh { rows: 1, cols: 1, points: live::grid_points(Rect::new(100.0, 100.0, 300.0, 200.0), 1, 1), handles: vec![] }
@@ -160,7 +160,7 @@ fn release_groups_several_objects_under_the_transparency() {
     let a = rect(&mut s, 100.0, 100.0, 50.0, 50.0);
     let b = rect(&mut s, 200.0, 100.0, 50.0, 50.0);
     sel(&mut s, &[a, b]);
-    let e = id_of(&s.execute("object.envelope.makeWithMesh", &json!({"rows": 1, "cols": 2})).unwrap());
+    let e = id_of(&s.execute("object.envelope.makeWithMesh", &json!({"rows": 1, "columns": 2})).unwrap());
     s.execute("transparency.set", &json!({"opacity": 0.5})).unwrap();
     let r = s.execute("object.envelope.release", &json!({})).unwrap();
     let g = node(&s, NodeId(r["ids"][0].as_u64().unwrap()));

@@ -61,7 +61,7 @@ fn edit_contents_clicks_reach_the_content_where_it_is() {
 #[test]
 fn mesh_handles_start_from_the_smooth_mesh() {
     let mut s = session();
-    let (_, e) = enveloped(&mut s, "object.envelope.makeWithMesh", json!({"rows": 2, "cols": 2}));
+    let (_, e) = enveloped(&mut s, "object.envelope.makeWithMesh", json!({"rows": 2, "columns": 2}));
     s.execute("object.envelope.setMeshPoint", &json!({"id": e.0, "index": 4, "x": 210, "y": 130})).unwrap();
     assert!(mesh(&s, e).3.is_empty(), "moving a point keeps the smooth mesh");
     let smooth = |s: &Session, u: f64, v: f64| EnvelopeMap::of(&node(s, e)).unwrap().at(u, v);
@@ -86,7 +86,7 @@ fn mesh_handles_start_from_the_smooth_mesh() {
 #[test]
 fn mesh_commands_edit_mesh_envelopes() {
     let mut s = session();
-    let (_, e) = enveloped(&mut s, "object.envelope.makeWithMesh", json!({"rows": 1, "cols": 1}));
+    let (_, e) = enveloped(&mut s, "object.envelope.makeWithMesh", json!({"rows": 1, "columns": 1}));
     let r = s.execute("object.mesh.addLine", &json!({"id": e.0, "x": 150, "y": 175})).unwrap();
     let (rows, cols, points, handles) = mesh(&s, e);
     assert_eq!((rows, cols, handles.len()), (2, 2, 9));
@@ -110,7 +110,7 @@ fn mesh_commands_edit_mesh_envelopes() {
 #[test]
 fn mesh_handles_turn_with_the_envelope_and_round_trip() {
     let mut s = session();
-    let (_, e) = enveloped(&mut s, "object.envelope.makeWithMesh", json!({"rows": 1, "cols": 1}));
+    let (_, e) = enveloped(&mut s, "object.envelope.makeWithMesh", json!({"rows": 1, "columns": 1}));
     s.execute("object.envelope.setMeshPoint", &json!({"id": e.0, "index": 0, "x": 150, "y": 100, "handle": 0})).unwrap();
     s.execute("object.rotate", &json!({"angle": -90, "origin": [200, 150]})).unwrap();
     let h = mesh(&s, e).3[0][0];
@@ -131,7 +131,7 @@ fn reset_with_mesh_keeps_the_warp_shape_along_the_grid() {
     let mut s = session();
     let (_, e) = enveloped(&mut s, "object.envelope.makeWithWarp", json!({"style": "arc", "bend": 0.6}));
     let warp = EnvelopeMap::of(&node(&s, e)).unwrap().surface_mesh(2, 2, kition_vector_color::Color::BLACK);
-    s.execute("object.envelope.resetWithMesh", &json!({"rows": 2, "cols": 2})).unwrap();
+    s.execute("object.envelope.resetWithMesh", &json!({"rows": 2, "columns": 2})).unwrap();
     let (_, _, points, handles) = mesh(&s, e);
     for (q, (p, h)) in warp.points.iter().zip(points.iter().zip(&handles)) {
         assert!(q.p.distance(*p) < 1e-9 && q.handles == *h);

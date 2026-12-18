@@ -352,7 +352,7 @@ fn envelope_mesh_identity_then_point_moves_content() {
     let a = text_rect(&mut s);
     let inner = rect(&mut s, 190.0, 140.0, 20.0, 20.0);
     sel(&mut s, &[a, inner]);
-    let e = id_of(&s.execute("object.envelope.makeWithMesh", &json!({"rows": 2, "cols": 2})).unwrap());
+    let e = id_of(&s.execute("object.envelope.makeWithMesh", &json!({"rows": 2, "columns": 2})).unwrap());
     let b0 = Rect::from_points(Point::new(100.0, 100.0), Point::new(300.0, 200.0));
     for p in all_anchors(&live::expand_live(&node(&s, e))) {
         assert!(b0.inflate(1e-6, 1e-6).contains(p), "{p:?}");
@@ -446,7 +446,7 @@ fn envelope_transform_moves_mesh_points() {
     let mut s = session();
     let a = text_rect(&mut s);
     sel(&mut s, &[a]);
-    let e = id_of(&s.execute("object.envelope.makeWithMesh", &json!({"rows": 1, "cols": 1})).unwrap());
+    let e = id_of(&s.execute("object.envelope.makeWithMesh", &json!({"rows": 1, "columns": 1})).unwrap());
     s.edit("move", |d, _| {
         d.node_mut(e).unwrap().transform(kition_vector_geom::Affine::translate((10.0, 20.0)), false);
         Ok(())
@@ -473,7 +473,7 @@ fn mesh_create_flat() {
     let a = rect(&mut s, 0.0, 0.0, 100.0, 100.0);
     fill(&mut s, a, "#0000ff");
     sel(&mut s, &[a]);
-    s.execute("object.mesh.add", &json!({"rows": 3, "cols": 2})).unwrap();
+    s.execute("object.mesh.add", &json!({"rows": 3, "columns": 2})).unwrap();
     let m = mesh_of(&s, a);
     assert_eq!((m.rows, m.cols, m.points.len()), (3, 2, 12));
     assert!(m.points.iter().all(|p| p.color.to_hex() == "#0000ff"));
@@ -487,7 +487,7 @@ fn mesh_to_center_highlight() {
     let a = rect(&mut s, 0.0, 0.0, 100.0, 100.0);
     fill(&mut s, a, "#ff0000");
     sel(&mut s, &[a]);
-    s.execute("object.mesh.add", &json!({"rows": 2, "cols": 2, "appearance": "center", "highlight": 1})).unwrap();
+    s.execute("object.mesh.add", &json!({"rows": 2, "columns": 2, "appearance": "center", "highlight": 1})).unwrap();
     let m = mesh_of(&s, a);
     assert_eq!(m.points[4].color.to_hex(), "#ffffff");
     assert_eq!(m.points[0].color.to_hex(), "#ff0000");
@@ -503,7 +503,7 @@ fn mesh_renders_corner_and_centre_colours() {
     let a = rect(&mut s, 0.0, 0.0, 100.0, 100.0);
     fill(&mut s, a, "#ff0000");
     sel(&mut s, &[a]);
-    s.execute("object.mesh.add", &json!({"rows": 2, "cols": 2, "appearance": "center", "highlight": 1})).unwrap();
+    s.execute("object.mesh.add", &json!({"rows": 2, "columns": 2, "appearance": "center", "highlight": 1})).unwrap();
     let img = render(&s, Rect::new(0.0, 0.0, 100.0, 100.0));
     let c = img.pixel(50, 50);
     assert!(c[0] > 240 && c[1] > 220 && c[2] > 220, "centre near white {c:?}");
@@ -518,7 +518,7 @@ fn mesh_point_colour_move_and_undo() {
     let mut s = session();
     let a = rect(&mut s, 0.0, 0.0, 100.0, 100.0);
     sel(&mut s, &[a]);
-    s.execute("object.mesh.add", &json!({"rows": 1, "cols": 1})).unwrap();
+    s.execute("object.mesh.add", &json!({"rows": 1, "columns": 1})).unwrap();
     s.execute("object.mesh.setPointColor", &json!({"id": a.0, "index": 3, "color": {"rgb": "#00ff00"}, "opacity": 0.5})).unwrap();
     let m = mesh_of(&s, a);
     assert_eq!(m.points[3].color.to_hex(), "#00ff00");
@@ -538,7 +538,7 @@ fn mesh_add_line_and_delete_point() {
     let mut s = session();
     let a = rect(&mut s, 0.0, 0.0, 100.0, 100.0);
     sel(&mut s, &[a]);
-    s.execute("object.mesh.add", &json!({"rows": 1, "cols": 1})).unwrap();
+    s.execute("object.mesh.add", &json!({"rows": 1, "columns": 1})).unwrap();
     let r = s.execute("object.mesh.addLine", &json!({"id": a.0, "x": 40, "y": 70, "color": {"rgb": "#123456"}})).unwrap();
     let i = r["index"].as_u64().unwrap() as usize;
     let m = mesh_of(&s, a);
@@ -574,7 +574,7 @@ fn mesh_expand_to_flat_pieces() {
     let mut s = session();
     let a = rect(&mut s, 0.0, 0.0, 100.0, 100.0);
     sel(&mut s, &[a]);
-    s.execute("object.mesh.add", &json!({"rows": 1, "cols": 2})).unwrap();
+    s.execute("object.mesh.add", &json!({"rows": 1, "columns": 2})).unwrap();
     s.execute("object.mesh.expand", &json!({})).unwrap();
     let g = node(&s, a);
     assert!(matches!(g.kind, NodeKind::Group { .. }));
@@ -587,7 +587,7 @@ fn mesh_hit_test_inside() {
     let mut s = session();
     let a = rect(&mut s, 0.0, 0.0, 100.0, 100.0);
     sel(&mut s, &[a]);
-    s.execute("object.mesh.add", &json!({"rows": 2, "cols": 2})).unwrap();
+    s.execute("object.mesh.add", &json!({"rows": 2, "columns": 2})).unwrap();
     let d = &s.doc().unwrap().doc;
     let h = kition_vector_doc::hit::hit_test(d, Point::new(50.0, 30.0), kition_vector_doc::hit::HitOptions { tol: 1.0, ..Default::default() });
     assert_eq!(h.map(|h| h.leaf), Some(a));
@@ -601,7 +601,7 @@ fn blend_of_meshes_interpolates_mesh_points() {
     fill(&mut s, a, "#000000");
     fill(&mut s, b, "#ffffff");
     sel(&mut s, &[a, b]);
-    s.execute("object.mesh.add", &json!({"rows": 1, "cols": 1})).unwrap();
+    s.execute("object.mesh.add", &json!({"rows": 1, "columns": 1})).unwrap();
     sel(&mut s, &[a, b]);
     let g = id_of(&s.execute("object.blend.make", &json!({"steps": 1})).unwrap());
     let st = steps_of(&s, g);
@@ -626,7 +626,7 @@ fn live_doc() -> Session {
     s.execute("object.envelope.makeWithWarp", &json!({"style": "wave", "bend": 0.3})).unwrap();
     let m = rect(&mut s, 400.0, 300.0, 100.0, 100.0);
     sel(&mut s, &[m]);
-    s.execute("object.mesh.add", &json!({"rows": 2, "cols": 2, "appearance": "edge", "highlight": 0.5})).unwrap();
+    s.execute("object.mesh.add", &json!({"rows": 2, "columns": 2, "appearance": "edge", "highlight": 0.5})).unwrap();
     s
 }
 

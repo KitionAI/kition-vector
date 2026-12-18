@@ -559,9 +559,9 @@ fn automatic_alignment_updates_during_edits_and_can_be_overridden() {
     assert!(kition_vector_text::layout(db, &t).lines[0].x1.abs() < 1e-6);
     let restored: TextObject = serde_json::from_value(serde_json::to_value(&t).unwrap()).unwrap();
     assert_eq!(restored.para.justify, kition_vector_doc::Justify::Auto);
-    // Legacy documents with explicit alignment retain that choice.
-    let mut legacy = serde_json::to_value(t).unwrap();
-    legacy["para"].as_object_mut().unwrap().remove("alignAuto");
-    legacy["para"]["align"] = json!("left");
-    assert_eq!(serde_json::from_value::<TextObject>(legacy).unwrap().para.justify, kition_vector_doc::Justify::Left);
+    // Auto is stored as `align: "auto"`; a stored explicit alignment keeps that choice.
+    let mut stored = serde_json::to_value(t).unwrap();
+    assert_eq!(stored["paragraph"]["align"], "auto");
+    stored["paragraph"]["align"] = json!("left");
+    assert_eq!(serde_json::from_value::<TextObject>(stored).unwrap().para.justify, kition_vector_doc::Justify::Left);
 }

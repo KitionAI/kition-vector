@@ -180,7 +180,7 @@ fn a_guide_dragged_out_of_a_ruler_is_made_where_it_is_released_over_the_canvas()
     let guides = run(&mut doc, "guide.list", json!({}));
     assert_eq!(guides.as_array().unwrap().len(), 1, "{guides}");
     assert_eq!(guides[0]["vertical"], json!(true));
-    assert!((guides[0]["pos"].as_f64().unwrap() - 150.0).abs() <= 0.5, "snapped to a whole pixel: {guides}");
+    assert!((guides[0]["position"].as_f64().unwrap() - 150.0).abs() <= 0.5, "snapped to a whole pixel: {guides}");
     assert_eq!(doc.inspect().unwrap()["history"].as_array().unwrap().len(), steps + 1, "one undo step");
     // Released back over the ruler, none is made.
     ruler(&mut doc, "drag", 60.0, true);

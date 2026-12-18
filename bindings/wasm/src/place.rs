@@ -960,7 +960,7 @@ fn then(node: &Node, before: &serde_json::Map<String, Value>) -> Option<Node> {
                 // The register holds the kind without its children (and a type object's without
                 // its characters, its `text`): keep the node's.
                 if let (Some(kind), Some(now)) = (kind.as_object_mut(), value.get("kind").and_then(Value::as_object)) {
-                    for key in ["children", "content", "source", "runs", "para", "paras"] {
+                    for key in ["children", "content", "source", "runs", "paragraph", "paragraphs"] {
                         if let Some(children) = now.get(key) {
                             kind.insert(key.to_owned(), children.clone());
                         }
@@ -1015,7 +1015,7 @@ pub(crate) fn derived(doc: &Document, ids: &[Value], names: &[String]) -> Vec<ki
             digest(&doc.graphic_styles.iter().map(|style| kition_vector_doc::GraphicStyle { id: 0, ..style.clone() }).collect::<Vec<_>>()),
         ),
         ("charStyles", digest(&doc.char_styles)),
-        ("paraStyles", digest(&doc.para_styles)),
+        ("paragraphStyles", digest(&doc.para_styles)),
         ("symbols", digest(&doc.symbols)),
         ("patterns", digest(&doc.patterns)),
         ("artboards", json!(doc.artboards.iter().map(|board| board.id).collect::<Vec<_>>())),

@@ -411,8 +411,7 @@ impl Composer {
 
 /// Paragraph attributes (the Paragraph panel).
 ///
-/// Saved through [`ParaStyleFile`], which keeps files with text openable by builds from before
-/// [`Justify::Auto`].
+/// Saved through [`ParaStyleFile`], which splits [`Justify`] into `align` and `alignLast`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(try_from = "ParaStyleFile", into = "ParaStyleFile")]
 pub struct ParaStyle {
@@ -449,10 +448,8 @@ pub struct ParaStyle {
     pub kinsoku: Kinsoku,
 }
 
-/// [`ParaStyle`] as saved. The alignment is `align` and, justified, `alignLast` (where the last
-/// line goes); [`Justify::Auto`] is written as the alignment it has in the paragraph direction
-/// (`right` for right to left, else `left`) with `align_auto` set: builds without Auto read the
-/// alignment and ignore the flag, and builds with it read Auto back.
+/// [`ParaStyle`] as saved. The alignment is `align` (`auto`: the start of the paragraph's
+/// direction) and, justified, `alignLast` (where the last line goes).
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct ParaStyleFile {
@@ -460,8 +457,6 @@ struct ParaStyleFile {
     align: Align,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     align_last: Option<AlignLast>,
-    #[serde(default, skip_serializing_if = "crate::skip::is_default")]
-    align_auto: bool,
     #[serde(default)]
     left_indent: f64,
     #[serde(default)]
@@ -494,12 +489,7 @@ struct ParaStyleFile {
 
 impl From<ParaStyle> for ParaStyleFile {
     fn from(p: ParaStyle) -> Self {
-        let align_auto = p.justify == Justify::Auto;
-        let (align, align_last) = match p.justify {
-            Justify::Auto if p.direction == Some(ParaDirection::RightToLeft) => (Align::Right, None),
-            Justify::Auto => (Align::Left, None),
-            j => j.split(),
-        };
+        let (align, align_last) = p.justify.split();
         let ParaStyle {
             left_indent,
             right_indent,
@@ -520,7 +510,6 @@ impl From<ParaStyle> for ParaStyleFile {
         Self {
             align,
             align_last,
-            align_auto,
             left_indent,
             right_indent,
             first_line_indent,
@@ -543,7 +532,6 @@ impl TryFrom<ParaStyleFile> for ParaStyle {
     type Error = String;
     fn try_from(f: ParaStyleFile) -> Result<Self, String> {
         let justify = match Justify::join(f.align, f.align_last) {
-            _ if f.align_auto => Justify::Auto,
             Some(j) => j,
             None => {
                 return Err(format!("alignLast places a justified paragraph's last line: give it with align \"justify\", not \"{}\"", f.align.id()));
@@ -1028,6 +1016,7 @@ fn reverse_from_end(path: &mut PathData) {
 /// paragraph's). Invariant (kept by [`TextObject::normalize_paras`]): `paras` is either empty —
 /// every paragraph uses `para` — or holds one style per paragraph with `paras[0] == para` and at
 /// least two different styles. Readers that only know `para` see the first paragraph's style.
+/// Stored as `paragraph` and `paragraphs`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TextObject {
@@ -1041,10 +1030,10 @@ pub struct TextObject {
     #[serde(with = "kition_vector_geom::stored::affine")]
     pub xf: Affine,
     pub runs: Vec<TextRun>,
-    #[serde(default)]
+    #[serde(default, rename = "paragraph")]
     pub para: ParaStyle,
     /// Per-paragraph attributes (see the type's docs); empty = every paragraph uses `para`.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default, rename = "paragraphs", skip_serializing_if = "Vec::is_empty")]
     pub paras: Vec<ParaStyle>,
     /// Area Type Options (area type only).
     #[serde(default, skip_serializing_if = "crate::skip::is_default")]
@@ -1355,12 +1344,13 @@ mod tests {
         assert_eq!(js(&t), [Justify::Left, Justify::Center, Justify::Center, Justify::Center]);
         t.set_paragraph_styles(vec![justified(Justify::Center); 9]);
         assert!(t.paras.is_empty() && t.para.justify == Justify::Center);
-        // Old documents (no `paras`) load; new ones keep paragraph 0 in `para`.
+        // A file without `paragraphs` loads; a save keeps paragraph 0 in `paragraph`.
         t.edit_paras(Some(3..4), |p| p.space_before = 4.0);
         let json = serde_json::to_value(&t).unwrap();
-        assert_eq!(json["para"]["align"], json["paras"][0]["align"]);
+        assert_eq!(json["paragraph"]["align"], json["paragraphs"][0]["align"]);
+        assert!(json.get("para").is_none() && json.get("paras").is_none(), "{json}");
         let mut old = json.clone();
-        old.as_object_mut().unwrap().remove("paras");
+        old.as_object_mut().unwrap().remove("paragraphs");
         let back: TextObject = serde_json::from_value(old).unwrap();
         assert!(back.paras.is_empty() && back.para_at(3).justify == Justify::Center);
         let back: TextObject = serde_json::from_value(json).unwrap();
@@ -1412,48 +1402,27 @@ mod tests {
         assert_eq!(t, before);
     }
 
-    /// Builds from before [`Justify::Auto`] read new type's alignment as Left or Right (and ignore
-    /// `alignAuto`); this build reads Auto back.
+    /// Auto alignment is stored as `align: "auto"`, one member, in either direction, and reads
+    /// back as Auto; no second member says so.
     #[test]
-    fn auto_alignment_saves_readable_by_older_builds() {
-        #[derive(Deserialize, Debug, PartialEq)]
-        #[serde(rename_all = "camelCase")]
-        enum OldJustify {
-            Left,
-            Center,
-            Right,
-            #[serde(rename = "justify")]
-            JustifyLeft,
-            JustifyCenter,
-            JustifyRight,
-            JustifyAll,
-        }
-        #[derive(Deserialize)]
-        #[serde(rename_all = "camelCase")]
-        struct OldPara {
-            align: OldJustify,
-        }
-        #[derive(Deserialize)]
-        #[serde(rename_all = "camelCase")]
-        struct OldText {
-            para: OldPara,
-        }
-        for (direction, physical) in
-            [(Some(ParaDirection::RightToLeft), OldJustify::Right), (Some(ParaDirection::LeftToRight), OldJustify::Left), (None, OldJustify::Left)]
-        {
+    fn auto_alignment_is_stored_as_align_auto() {
+        for direction in [Some(ParaDirection::RightToLeft), Some(ParaDirection::LeftToRight), None] {
             let mut t = TextObject::point(Point::ZERO, "שלום", CharStyle::default());
             t.para = ParaStyle { justify: Justify::Auto, direction, ..Default::default() };
-            let json = serde_json::to_string(&t).unwrap();
-            let old: OldText = serde_json::from_str(&json).unwrap();
-            assert_eq!(old.para.align, physical, "{json}");
-            assert_eq!(serde_json::from_str::<TextObject>(&json).unwrap(), t);
+            let json = serde_json::to_value(&t).unwrap();
+            assert_eq!(json["paragraph"]["align"], "auto", "{json}");
+            assert!(json["paragraph"].get("alignAuto").is_none() && json["paragraph"].get("alignLast").is_none(), "{json}");
+            assert_eq!(serde_json::from_value::<TextObject>(json).unwrap(), t);
         }
-        // Other alignments save as before, without the flag.
-        let p = ParaStyle { justify: Justify::Right, ..Default::default() };
-        let json = serde_json::to_string(&p).unwrap();
-        assert!(!json.contains("alignAuto"), "{json}");
-        assert_eq!(serde_json::from_str::<ParaStyle>(&json).unwrap(), p);
-        // Files from before the flag keep their alignment.
-        assert_eq!(serde_json::from_str::<ParaStyle>(r#"{"align":"center"}"#).unwrap().justify, Justify::Center);
+        // The other alignments are stored as their own word.
+        for (justify, align) in [(Justify::Left, "left"), (Justify::Center, "center"), (Justify::Right, "right"), (Justify::JustifyAll, "justify")] {
+            let p = ParaStyle { justify, ..Default::default() };
+            let json = serde_json::to_value(&p).unwrap();
+            assert_eq!(json["align"], align, "{json}");
+            assert!(json.get("alignAuto").is_none(), "{json}");
+            assert_eq!(serde_json::from_value::<ParaStyle>(json).unwrap(), p);
+        }
+        // `alignAuto` is no member: a paragraph with it keeps the alignment `align` gives.
+        assert_eq!(serde_json::from_str::<ParaStyle>(r#"{"align":"left","alignAuto":true}"#).unwrap().justify, Justify::Left);
     }
 }

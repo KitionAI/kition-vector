@@ -138,7 +138,7 @@ impl NewGuide {
                 out.push(Action::Begin("New Guide".into()));
             }
             if self.at != Some(at) {
-                let mut p = json!({ "vertical": self.vertical, "pos": at });
+                let mut p = json!({ "vertical": self.vertical, "position": at });
                 // guide.add names the artboard by its id, as file.inspect reads it.
                 if let Some(ab) = self.artboard.and_then(|i| cx.doc.artboards.get(i)) {
                     p["artboard"] = json!(format!("artboard:{}", ab.id));
@@ -373,7 +373,7 @@ mod tests {
                 Overlay::Label { text, .. } => Some(text.clone()),
                 _ => None,
             });
-            (p["pos"].as_f64().unwrap(), label)
+            (p["position"].as_f64().unwrap(), label)
         };
         assert_eq!(drag(true, 152.0), (150.0, Some("center".into())), "the line through the top and bottom midpoints");
         assert_eq!(drag(false, 103.0), (100.0, Some("path".into())), "the top edge, through two corners");
@@ -393,7 +393,7 @@ mod tests {
             let mut g = NewGuide::new(c, true, None);
             let a = g.pointer(c, &ev(PointerKind::Drag, 497.0, 50.0, Mods::default()), true);
             let Some(Action::Preview(_, p)) = a.last() else { panic!("{a:?}") };
-            (p["pos"].as_f64().unwrap(), g.overlays(c))
+            (p["position"].as_f64().unwrap(), g.overlays(c))
         };
         let (at, ov) = drag(&ToolContext { snapping_tolerance: 2.0, ..cx(&d, &s, &p) });
         assert_eq!((at, ov.len()), (497.0, 1), "3 px off is beyond 2: only the readout {ov:?}");
@@ -408,7 +408,7 @@ mod tests {
         let c = ToolContext { smart_guides: false, snap_to_point: false, ..cx(&d, &s, &p) };
         let m = Mods::default();
         let mut g = NewGuide::new(&c, false, Some(0));
-        let preview = |pos: f64| Action::Preview("guide.add".into(), json!({"vertical": false, "pos": pos, "artboard": "artboard:1"}));
+        let preview = |pos: f64| Action::Preview("guide.add".into(), json!({"vertical": false, "position": pos, "artboard": "artboard:1"}));
         // Off the canvas (still over the ruler): nothing yet.
         assert_eq!(g.pointer(&c, &ev(PointerKind::Drag, 40.0, -5.0, m), false), vec![]);
         assert_eq!(g.pointer(&c, &ev(PointerKind::Drag, 40.0, 30.0, m), true), vec![Action::Begin("New Guide".into()), preview(30.0)]);
@@ -451,7 +451,7 @@ mod tests {
         assert_eq!(moved_to(&neither, 201.5), 201.5);
         let mut g = NewGuide::new(&off, true, None);
         let a = g.pointer(&off, &ev(PointerKind::Drag, 98.5, 20.0, Mods::default()), true);
-        assert_eq!(a.last(), Some(&Action::Preview("guide.add".into(), json!({"vertical": true, "pos": 100.0}))));
+        assert_eq!(a.last(), Some(&Action::Preview("guide.add".into(), json!({"vertical": true, "position": 100.0}))));
     }
 
     /// An artboard guide runs across its artboard only: it is picked there, and pulls a

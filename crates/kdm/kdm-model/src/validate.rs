@@ -127,7 +127,7 @@ pub(crate) fn validate(tx: &mut Tx<'_>, _changed: &BTreeSet<ObjectId>) -> KdmRes
         "swatchGroups",
         "graphicStyles",
         "charStyles",
-        "paraStyles",
+        "paragraphStyles",
         "symbols",
         "patterns",
         "slices",
@@ -176,9 +176,13 @@ pub(crate) fn settle_keys(tx: &mut Tx<'_>, missing: bool) -> KdmResult<bool> {
         swatches.extend(live(tx, group, "swatches")?);
     }
     let mut tables = vec![("swatch", swatches), ("swatchGroup", groups)];
-    for (table, field) in
-        [("graphicStyle", "graphicStyles"), ("charStyle", "charStyles"), ("paraStyle", "paraStyles"), ("symbol", "symbols"), ("pattern", "patterns")]
-    {
+    for (table, field) in [
+        ("graphicStyle", "graphicStyles"),
+        ("charStyle", "charStyles"),
+        ("paraStyle", "paragraphStyles"),
+        ("symbol", "symbols"),
+        ("pattern", "patterns"),
+    ] {
         tables.push((table, live(tx, &root, field)?));
     }
     let mut wrote = false;

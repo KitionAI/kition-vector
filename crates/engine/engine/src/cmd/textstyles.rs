@@ -115,14 +115,9 @@ pub fn specs() -> Vec<CommandSpec> {
 
 // ---------- attribute plumbing ----------
 
-/// `v` as a JSON map with one key per attribute: Auto alignment, which files save as its
-/// direction's alignment plus `alignAuto` (see `kition_vector_doc::ParaStyle`), is `"align":
-/// "auto"`, so a style's `align` replaces it.
+/// `v` as a JSON map with one key per attribute (Auto alignment is `"align": "auto"`).
 fn to_map<T: Serialize>(v: &T) -> Option<Map<String, Value>> {
-    let Ok(Value::Object(mut m)) = serde_json::to_value(v) else { return None };
-    if m.remove("alignAuto") == Some(Value::Bool(true)) {
-        m.insert("align".into(), Value::from("auto"));
-    }
+    let Ok(Value::Object(m)) = serde_json::to_value(v) else { return None };
     Some(m)
 }
 
@@ -135,7 +130,6 @@ fn to_attrs<T: Serialize>(v: &T) -> Map<String, Value> {
 
 /// Every attribute name `T` reads, including those its JSON leaves out at their defaults (Auto
 /// leading and kerning, no mojikumi…): the field names serde's derive hands `deserialize_struct`.
-/// Not `alignAuto`, which [`to_map`] turns into `"align": "auto"`.
 fn attr_names<T: DeserializeOwned>() -> Vec<&'static str> {
     use serde::de::{Error as _, Visitor, value::Error};
 
@@ -158,7 +152,7 @@ fn attr_names<T: DeserializeOwned>() -> Vec<&'static str> {
     let mut fields: &'static [&'static str] = &[];
     // Always an error: the probe only records the names.
     let _ = T::deserialize(Names(&mut fields));
-    fields.iter().copied().filter(|&f| f != "alignAuto").collect()
+    fields.to_vec()
 }
 
 /// `base` with `attrs` written over it (unknown or ill-typed attributes are an error).

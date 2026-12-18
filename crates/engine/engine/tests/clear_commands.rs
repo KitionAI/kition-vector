@@ -109,7 +109,7 @@ fn clear_direct_selected_anchors_keeps_the_rest_of_the_path() {
 #[test]
 fn clear_guides_and_empty_explicit_targets_keep_their_separate_behavior() {
     let (mut s, a, _, _) = compound();
-    s.execute("guide.add", &json!({"vertical": true, "pos": 10})).unwrap();
+    s.execute("guide.add", &json!({"vertical": true, "position": 10})).unwrap();
     s.execute("guide.select", &json!({"indexes": [0]})).unwrap();
     let history = s.active().unwrap().history.undo.len();
     let selection = s.active().unwrap().selection.clone();

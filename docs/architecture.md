@@ -145,7 +145,7 @@ Affinity, DXF) are written from the Rust values, so their output does not follow
   `graphicStyle`, `swatchGroups`, `rasterEffectsPpi`); so are the keys of the `Drawing.settings`
   map (`colorMode`, `savedSelections`, `rasterEffects`, `printSetup`) and the marks of a story's
   text (`fontFamily`, `hScale`, …; a paragraph's attribute `leftIndent` is the mark
-  `paraLeftIndent`). Words are lower camelCase (`"nonZero"`, `"triangleOpen"`, `"colorBurn"`,
+  `paragraphLeftIndent`). Words are lower camelCase (`"nonZero"`, `"triangleOpen"`, `"colorBurn"`,
   `"feetInches"`, `"onPath"`, `"symbolInstance"`). A value of several shapes names its shape by
   `kind`: a node's data (`{"kind":"path",…}`), a paint (`{"kind":"solid","color":{…}}`,
   `{"kind":"gradient",…}`, `{"kind":"pattern","pattern":"Dots"}`, `{"kind":"none"}`), an

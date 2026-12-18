@@ -87,7 +87,7 @@ pub fn fixture() -> (Vec<u8>, Vec<(&'static str, u64)>) {
     let l2 = id(&ex("layer.new", json!({"name": "Layer 2"})));
     let r2 = id(&ex("shape.rectangle", json!({"x": 200, "y": 200, "width": 40, "height": 30})));
     ex("artboard.new", json!({"name": "Board 2"}));
-    ex("guide.add", json!({"vertical": true, "pos": 100}));
+    ex("guide.add", json!({"vertical": true, "position": 100}));
     let sl = id(&ex("object.slice.add", json!({"x": 0, "y": 0, "width": 50, "height": 50})));
     let asset = ex("asset.add", json!({"ids": [e]}))["assets"][0].as_u64().unwrap();
     ex("variable.define", json!({"name": "V", "kind": "text"}));
@@ -239,7 +239,7 @@ impl Names {
             ("swatchGroups", "swatchGroup"),
             ("graphicStyles", "graphicStyle"),
             ("charStyles", "charStyle"),
-            ("paraStyles", "paraStyle"),
+            ("paragraphStyles", "paraStyle"),
             ("symbols", "symbol"),
             ("patterns", "pattern"),
         ] {
@@ -990,7 +990,7 @@ const ROWS: &[Row] = &[
     // UNSURE: no envelope in the fixture; disabled. Holds = the kind check.
     r("object.envelope.expand", r#"{}"#, &["$E"], "selection", &[("$E", "data.kind", false)]),
     // object.envelope.makeWithMesh: ids or selected roots; mesh grid over their geometric bounds; envelope options from the session defaults; placed above the topmost.
-    r("object.envelope.makeWithMesh", r#"{"ids":["$R","$E"],"rows":2,"cols":2}"#, &[], "mode", &[("$R", "data", true), ("$E", "data", true)]),
+    r("object.envelope.makeWithMesh", r#"{"ids":["$R","$E"],"rows":2,"columns":2}"#, &[], "mode", &[("$R", "data", true), ("$E", "data", true)]),
     r(
         "object.envelope.makeWithMesh",
         r#"{}"#,
@@ -1012,7 +1012,7 @@ const ROWS: &[Row] = &[
     r("object.envelope.release", r#"{}"#, &["$E"], "selection", &[("$E", "data.kind", false)]),
     // object.envelope.resetWithMesh: selected envelopes' kind rebuilt as a mesh from their current map.
     // UNSURE: no envelope in the fixture; disabled. Holds = the kind check.
-    r("object.envelope.resetWithMesh", r#"{"rows":2,"cols":2}"#, &["$E"], "selection", &[("$E", "data.kind", false)]),
+    r("object.envelope.resetWithMesh", r#"{"rows":2,"columns":2}"#, &["$E"], "selection", &[("$E", "data.kind", false)]),
     // object.envelope.resetWithWarp: selected envelopes' kind set to a warp (current warp params as defaults).
     // UNSURE: no envelope in the fixture; disabled. Holds = the kind check.
     r("object.envelope.resetWithWarp", r#"{"style":"arc"}"#, &["$E"], "selection", &[("$E", "data.kind", false)]),
@@ -1143,7 +1143,7 @@ const ROWS: &[Row] = &[
     r("object.mesh.add", r#"{"ids":["$E"]}"#, &[], "", &[("$E", "*", false)]),
     r(
         "object.mesh.add",
-        r#"{"rows":2,"cols":2}"#,
+        r#"{"rows":2,"columns":2}"#,
         &["$CP"],
         "selection",
         &[("$CP", "*", false), ("children:$CP", "-", false), ("$K1", "*", false), ("$K2", "*", false)],
@@ -1432,7 +1432,7 @@ const ROWS: &[Row] = &[
     r("object.repeat.expand", r#"{}"#, &["$R"], "selection", &[]),
     // object.repeat.grid: one repeat selected and no ids → switch its kind; else ids/selected_roots moved whole into a new repeat at the topmost's place.
     r("object.repeat.grid", r#"{}"#, &["$R"], "selection", &[("$R", "*", true)]),
-    r("object.repeat.grid", r#"{"rows":2,"cols":2}"#, &["$R", "$E"], "selection", &[("$E", "*", true), ("$R", "*", false)]),
+    r("object.repeat.grid", r#"{"rows":2,"columns":2}"#, &["$R", "$E"], "selection", &[("$E", "*", true), ("$R", "*", false)]),
     // object.repeat.mirror: as grid.
     r("object.repeat.mirror", r#"{}"#, &["$E"], "selection", &[("$E", "*", true)]),
     // Pinned after review: the reading gave `ids` and `on` together (the engine refuses `ids` with nothing selected, a defect); a host refuses a step with both, so the row gives `ids` alone.
@@ -2574,7 +2574,7 @@ const ROWS: &[Row] = &[
             ("~swatchGroups", "*", false),
             ("~graphicStyles", "*", false),
             ("~charStyles", "*", false),
-            ("~paraStyles", "*", false),
+            ("~paragraphStyles", "*", false),
             ("~symbols", "*", false),
             ("~patterns", "*", false),
             ("~artboards", "*", false),
@@ -2602,7 +2602,7 @@ const ROWS: &[Row] = &[
             ("~swatchGroups", "*", false),
             ("~graphicStyles", "*", false),
             ("~charStyles", "*", false),
-            ("~paraStyles", "*", false),
+            ("~paragraphStyles", "*", false),
             ("~symbols", "*", false),
             ("~patterns", "*", false),
             ("~artboards", "*", false),
@@ -2635,7 +2635,7 @@ const ROWS: &[Row] = &[
             ("~swatchGroups", "*", false),
             ("~graphicStyles", "*", false),
             ("~charStyles", "*", false),
-            ("~paraStyles", "*", false),
+            ("~paragraphStyles", "*", false),
             ("~symbols", "*", false),
             ("~patterns", "*", false),
             ("~artboards", "*", false),
@@ -2702,7 +2702,7 @@ const ROWS: &[Row] = &[
             ("~swatchGroups", "*", false),
             ("~graphicStyles", "*", false),
             ("~charStyles", "*", false),
-            ("~paraStyles", "*", false),
+            ("~paragraphStyles", "*", false),
             ("~symbols", "*", false),
             ("~patterns", "*", false),
             ("~artboards", "*", false),
@@ -2730,7 +2730,7 @@ const ROWS: &[Row] = &[
             ("~swatchGroups", "*", false),
             ("~graphicStyles", "*", false),
             ("~charStyles", "*", false),
-            ("~paraStyles", "*", false),
+            ("~paragraphStyles", "*", false),
             ("~symbols", "*", false),
             ("~patterns", "*", false),
             ("~artboards", "*", false),
@@ -2759,7 +2759,7 @@ const ROWS: &[Row] = &[
             ("~swatchGroups", "*", false),
             ("~graphicStyles", "*", false),
             ("~charStyles", "*", false),
-            ("~paraStyles", "*", false),
+            ("~paragraphStyles", "*", false),
             ("~symbols", "*", false),
             ("~patterns", "*", false),
             ("~artboards", "*", false),
@@ -2788,7 +2788,7 @@ const ROWS: &[Row] = &[
             ("~swatchGroups", "*", false),
             ("~graphicStyles", "*", false),
             ("~charStyles", "*", false),
-            ("~paraStyles", "*", false),
+            ("~paragraphStyles", "*", false),
             ("~symbols", "*", false),
             ("~patterns", "*", false),
             ("~artboards", "*", false),
@@ -2819,7 +2819,7 @@ const ROWS: &[Row] = &[
             ("~swatchGroups", "*", false),
             ("~graphicStyles", "*", false),
             ("~charStyles", "*", false),
-            ("~paraStyles", "*", false),
+            ("~paragraphStyles", "*", false),
             ("~symbols", "*", false),
             ("~patterns", "*", false),
             ("~artboards", "*", false),
@@ -3322,10 +3322,10 @@ const ROWS: &[Row] = &[
         ],
     ),
     // guide.add: appends a guide; artboard (an artboard's id) → that artboard; layer = given, else the insertion layer (isolation / current layer if shown and unlocked, else the default layer).
-    r("guide.add", r#"{"vertical":true,"pos":200}"#, &[], "active", &[("drawing", "guides", false), ("$L1", "hidden,locked", false)]),
+    r("guide.add", r#"{"vertical":true,"position":200}"#, &[], "active", &[("drawing", "guides", false), ("$L1", "hidden,locked", false)]),
     r(
         "guide.add",
-        r#"{"vertical":false,"pos":50,"artboard":"artboard:2","layer":"$L2"}"#,
+        r#"{"vertical":false,"position":50,"artboard":"artboard:2","layer":"$L2"}"#,
         &[],
         "",
         &[("drawing", "guides", false), ("artboard:1", "-", true), ("$L2", "-", false)],
@@ -3336,7 +3336,7 @@ const ROWS: &[Row] = &[
     // guide.remove: guide index (positional), else the selected guides; removed from the list.
     r("guide.remove", r#"{"index":0}"#, &[], "", &[("drawing", "guides", false)]),
     // guide.move: index → pos set; else the selected guides moved (copy appends copies).
-    r("guide.move", r#"{"index":0,"pos":150}"#, &[], "", &[("drawing", "guides", false)]),
+    r("guide.move", r#"{"index":0,"position":150}"#, &[], "", &[("drawing", "guides", false)]),
     // UNSURE: the selected-guides path needs a guide selection, which `on` cannot give; on the fixture it fails.
     r("guide.move", r#"{"dx":10}"#, &[], "selection", &[("drawing", "guides", false)]),
     // guide.setLayer: guide index / indexes, else the selected guides, onto layer `layer` (a layer id).
@@ -3353,7 +3353,7 @@ const ROWS: &[Row] = &[
             ("~swatchGroups", "*", false),
             ("~graphicStyles", "*", false),
             ("~charStyles", "*", false),
-            ("~paraStyles", "*", false),
+            ("~paragraphStyles", "*", false),
             ("~symbols", "*", false),
             ("~patterns", "*", false),
             ("~artboards", "*", false),
@@ -3492,7 +3492,7 @@ const ROWS: &[Row] = &[
             ("~swatchGroups", "*", false),
             ("~graphicStyles", "*", false),
             ("~charStyles", "*", false),
-            ("~paraStyles", "*", false),
+            ("~paragraphStyles", "*", false),
             ("~symbols", "*", false),
             ("~patterns", "*", false),
             ("~artboards", "*", false),
@@ -3526,7 +3526,7 @@ const ROWS: &[Row] = &[
             ("~swatchGroups", "*", false),
             ("~graphicStyles", "*", false),
             ("~charStyles", "*", false),
-            ("~paraStyles", "*", false),
+            ("~paragraphStyles", "*", false),
             ("~symbols", "*", false),
             ("~patterns", "*", false),
             ("~artboards", "*", false),
@@ -3555,7 +3555,7 @@ const ROWS: &[Row] = &[
             ("~swatchGroups", "*", false),
             ("~graphicStyles", "*", false),
             ("~charStyles", "*", false),
-            ("~paraStyles", "*", false),
+            ("~paragraphStyles", "*", false),
             ("~symbols", "*", false),
             ("~patterns", "*", false),
             ("~artboards", "*", false),
@@ -3955,7 +3955,7 @@ const ROWS: &[Row] = &[
     // paraStyle.new: attrs given or the paragraph at start of the selected text, else Japanese defaults; name given or the first free 'Paragraph Style N'.
     r("paraStyle.new", r#"{"name":"Body","attrs":{"spaceAfter":6}}"#, &[], "", &[]),
     r("paraStyle.new", r#"{"name":"From"}"#, &["$T"], "selection", &[("$T", "data", false)]),
-    r("paraStyle.new", r#"{}"#, &[], "mode,selection", &[("~paraStyles", "*", false)]),
+    r("paraStyle.new", r#"{}"#, &[], "mode,selection", &[("~paragraphStyles", "*", false)]),
     // paraStyle.apply: style by name; text among ids/selection or exactly id; all paragraphs or those id+start..end touches.
     r("paraStyle.apply", r#"{"name":"Para 1","ids":["$T"]}"#, &[], "", &[("paraStyle:Para 1", "*", false), ("$T", "data", false)]),
     r("paraStyle.apply", r#"{"name":"Para 1"}"#, &["$TA"], "selection", &[("paraStyle:Para 1", "*", false), ("$TA", "data", false)]),
@@ -3999,7 +3999,7 @@ const ROWS: &[Row] = &[
         ],
     ),
     // paraStyle.duplicate: attrs copied under the first free '<name> copy N'.
-    r("paraStyle.duplicate", r#"{"name":"Para 1"}"#, &[], "", &[("paraStyle:Para 1", "*", false), ("~paraStyles", "*", false)]),
+    r("paraStyle.duplicate", r#"{"name":"Para 1"}"#, &[], "", &[("paraStyle:Para 1", "*", false), ("~paragraphStyles", "*", false)]),
     // paraStyle.rename: the style's name and every paragraph's style_name using it.
     r(
         "paraStyle.rename",

@@ -73,13 +73,13 @@ otherwise:
 A **type object**'s characters are its `Node.text` (a threaded story's, the `Thread.text` its
 frames share): the plain text and one final `\n`, every character carrying its run's character
 attributes as marks (`fontFamily`, `fontSize`, `fill`, …) and every paragraph break its paragraph's
-attributes, prefixed `para` (`paraJustify`, `paraLeftIndent`, …); an inline graphic is one U+FFFC
+attributes, prefixed `paragraph` (`paragraphAlign`, `paragraphLeftIndent`, …); an inline graphic is one U+FFFC
 with the mark `inline`. Its geometry (`textKind`, `xf`, area and path options) stays in `data`:
 
 ```json
 "data": { "kind": "text", "textKind": { "kind": "point" }, "xf": { "a": 1, "b": 0, "c": 0, "d": 1, "e": 20, "f": 40 } }
 "text": [{ "insert": "Hi", "attributes": { "fontFamily": "Source Sans 3", "fontStyle": "Regular", "fontSize": 12, "fill": { "kind": "solid", "color": { "gray": 0 } }, … } },
-         { "insert": "\n", "attributes": { …, "paraJustify": "left", "paraSpaceAfter": 0 } }]
+         { "insert": "\n", "attributes": { …, "paragraphAlign": "left", "paragraphSpaceAfter": 0 } }]
 ```
 
 Artboards, swatches (alone and in groups), graphic styles, character and paragraph styles,
@@ -172,7 +172,7 @@ Generated from the kit's `model/schema.json` (`kit.vector`, schema version 1). T
 | `guides` | list | `Guide` |  |
 | `images` | list | `Image` |  |
 | `nodes` | tree | `Node` |  |
-| `paraStyles` | list | `ParaStyle` |  |
+| `paragraphStyles` | list | `ParaStyle` |  |
 | `patterns` | list | `Pattern` |  |
 | `settings` | map | entries `version`, `title`, `template`, `units`, `colorMode`, `views`, `savedSelections`, `variables` and 16 more | Every other setting of the drawing, one entry each. |
 | `slices` | list | `Slice` |  |
@@ -341,7 +341,7 @@ tool id `style:` + `key`.
 | --- | --- | --- | --- |
 | `artboard` | ref | `Artboard` | optional |
 | `layer` | ref | `Node` | optional |
-| `pos` | number |  | optional |
+| `position` | number |  | optional |
 | `vertical` | boolean |  | optional |
 
 ### `Image`
@@ -389,23 +389,22 @@ tool id `shape:` + `id`; `layer:` where `data.kind` is `layer`.
 | `leading` | after | number | pixels |
 | `overprintFill` | after | boolean |  |
 | `overprintStroke` | after | boolean |  |
-| `paraAlign` | none | one of `auto`, `left`, `center`, `right`, `justify` |  |
-| `paraAlignAuto` | none | boolean |  |
-| `paraAlignLast` | none | one of `left`, `center`, `right`, `justify` |  |
-| `paraBurasagari` | none | one of `none`, `standard`, `forced` |  |
-| `paraComposer` | none | one of `singleLine`, `everyLine` |  |
-| `paraDirection` | none | one of `leftToRight`, `rightToLeft` |  |
-| `paraFirstLineIndent` | none | number | pixels |
-| `paraHyphenate` | none | boolean |  |
-| `paraKinsoku` | none | one of `none`, `hard`, `soft` |  |
-| `paraLeadingModel` | none | one of `romanBaseline`, `emBoxTop` |  |
-| `paraLeftIndent` | none | number | pixels |
-| `paraMojikumi` | none | one of `none`, `lineEndHalf` |  |
-| `paraRightIndent` | none | number | pixels |
-| `paraSpaceAfter` | none | number | pixels |
-| `paraSpaceBefore` | none | number | pixels |
-| `paraStyleName` | none | string |  |
-| `paraTabs` | none | array of [`TabStop`](#tabstop) |  |
+| `paragraphAlign` | none | one of `auto`, `left`, `center`, `right`, `justify` |  |
+| `paragraphAlignLast` | none | one of `left`, `center`, `right`, `justify` |  |
+| `paragraphBurasagari` | none | one of `none`, `standard`, `forced` |  |
+| `paragraphComposer` | none | one of `singleLine`, `everyLine` |  |
+| `paragraphDirection` | none | one of `leftToRight`, `rightToLeft` |  |
+| `paragraphFirstLineIndent` | none | number | pixels |
+| `paragraphHyphenate` | none | boolean |  |
+| `paragraphKinsoku` | none | one of `none`, `hard`, `soft` |  |
+| `paragraphLeadingModel` | none | one of `romanBaseline`, `emBoxTop` |  |
+| `paragraphLeftIndent` | none | number | pixels |
+| `paragraphMojikumi` | none | one of `none`, `lineEndHalf` |  |
+| `paragraphRightIndent` | none | number | pixels |
+| `paragraphSpaceAfter` | none | number | pixels |
+| `paragraphSpaceBefore` | none | number | pixels |
+| `paragraphStyleName` | none | string |  |
+| `paragraphTabs` | none | array of [`TabStop`](#tabstop) |  |
 | `position` | after | [`CharPosition`](#charposition) |  |
 | `rotation` | after | number | degrees |
 | `smallCaps` | after | number | fraction |
@@ -551,23 +550,22 @@ tool id `symbol:` + `key`.
 | `leading` | after | number | pixels |
 | `overprintFill` | after | boolean |  |
 | `overprintStroke` | after | boolean |  |
-| `paraAlign` | none | one of `auto`, `left`, `center`, `right`, `justify` |  |
-| `paraAlignAuto` | none | boolean |  |
-| `paraAlignLast` | none | one of `left`, `center`, `right`, `justify` |  |
-| `paraBurasagari` | none | one of `none`, `standard`, `forced` |  |
-| `paraComposer` | none | one of `singleLine`, `everyLine` |  |
-| `paraDirection` | none | one of `leftToRight`, `rightToLeft` |  |
-| `paraFirstLineIndent` | none | number | pixels |
-| `paraHyphenate` | none | boolean |  |
-| `paraKinsoku` | none | one of `none`, `hard`, `soft` |  |
-| `paraLeadingModel` | none | one of `romanBaseline`, `emBoxTop` |  |
-| `paraLeftIndent` | none | number | pixels |
-| `paraMojikumi` | none | one of `none`, `lineEndHalf` |  |
-| `paraRightIndent` | none | number | pixels |
-| `paraSpaceAfter` | none | number | pixels |
-| `paraSpaceBefore` | none | number | pixels |
-| `paraStyleName` | none | string |  |
-| `paraTabs` | none | array of [`TabStop`](#tabstop) |  |
+| `paragraphAlign` | none | one of `auto`, `left`, `center`, `right`, `justify` |  |
+| `paragraphAlignLast` | none | one of `left`, `center`, `right`, `justify` |  |
+| `paragraphBurasagari` | none | one of `none`, `standard`, `forced` |  |
+| `paragraphComposer` | none | one of `singleLine`, `everyLine` |  |
+| `paragraphDirection` | none | one of `leftToRight`, `rightToLeft` |  |
+| `paragraphFirstLineIndent` | none | number | pixels |
+| `paragraphHyphenate` | none | boolean |  |
+| `paragraphKinsoku` | none | one of `none`, `hard`, `soft` |  |
+| `paragraphLeadingModel` | none | one of `romanBaseline`, `emBoxTop` |  |
+| `paragraphLeftIndent` | none | number | pixels |
+| `paragraphMojikumi` | none | one of `none`, `lineEndHalf` |  |
+| `paragraphRightIndent` | none | number | pixels |
+| `paragraphSpaceAfter` | none | number | pixels |
+| `paragraphSpaceBefore` | none | number | pixels |
+| `paragraphStyleName` | none | string |  |
+| `paragraphTabs` | none | array of [`TabStop`](#tabstop) |  |
 | `position` | after | [`CharPosition`](#charposition) |  |
 | `rotation` | after | number | degrees |
 | `smallCaps` | after | number | fraction |
@@ -980,7 +978,7 @@ Value: object tagged by `kind`: `warp`, `mesh`, `topObject`.
 Told apart by `kind`:
 
 - `warp`: `style`: string; `bend`: number; `horizontalDistortion`: number; `verticalDistortion`: number; `orientation`: one of `horizontal`, `vertical`
-- `mesh`: `rows`: integer; `cols`: integer; `points`: array of [`Point`](#point); `handles`: array of [`MeshHandles`](#meshhandles) (optional)
+- `mesh`: `rows`: integer; `columns`: integer; `points`: array of [`Point`](#point); `handles`: array of [`MeshHandles`](#meshhandles) (optional)
 - `topObject`: `path`: [`PathData`](#pathdata)
 
 ### `EnvelopeOptions`
@@ -1238,8 +1236,8 @@ Told apart by `kind`:
 | Member | Value | Unit | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `rows` | integer |  | required |  |
-| `cols` | integer |  | required |  |
-| `points` | array of [`MeshPoint`](#meshpoint) |  | required | (rows + 1) × (cols + 1) points, row by row. |
+| `columns` | integer |  | required |  |
+| `points` | array of [`MeshPoint`](#meshpoint) |  | required | (rows + 1) × (columns + 1) points, row by row. |
 
 ### `MeshHandles`
 
@@ -1381,7 +1379,6 @@ Paragraph attributes. A paragraph style holds the attributes it sets.
 | --- | --- | --- | --- | --- |
 | `align` | one of `auto`, `left`, `center`, `right`, `justify` |  | `"left"` |  |
 | `alignLast` | one of `left`, `center`, `right`, `justify` |  |  | Where a justified paragraph's last line goes (align justify only). |
-| `alignAuto` | boolean |  | `false` |  |
 | `leftIndent` | number | pixels | `0` |  |
 | `rightIndent` | number | pixels | `0` |  |
 | `firstLineIndent` | number | pixels | `0` |  |
@@ -1676,7 +1673,7 @@ Value: object tagged by `kind`: `radial`, `grid`, `mirror`.
 Told apart by `kind`:
 
 - `radial`: `instances`: integer; `radius`: number; `center`: [`Point`](#point); `reverseOverlap`: boolean; `startAngle`: number; `endAngle`: number
-- `grid`: `hSpacing`: number; `vSpacing`: number; `rows`: integer; `cols`: integer; `gridType`: [`TileType`](#tiletype); `flipRows`: boolean; `flipCols`: boolean
+- `grid`: `hSpacing`: number; `vSpacing`: number; `rows`: integer; `columns`: integer; `gridType`: [`TileType`](#tiletype); `flipRows`: boolean; `flipColumns`: boolean
 - `mirror`: `angle`: number; `center`: [`Point`](#point)
 
 ### `SavedView`
@@ -1805,8 +1802,8 @@ One subpath: its anchor points in order, and whether it closes back to the first
 | `textKind` | [`TextKind`](#textkind) |  | required |  |
 | `xf` | [`Affine`](#affine) |  | required | Text space to the drawing. |
 | `runs` | array of [`TextRun`](#textrun) |  |  | The characters. Left out of a Node's `data`: there they are its `text`. |
-| `para` | [`ParaAttrs`](#paraattrs) |  |  | The attributes of every paragraph `paras` does not list. Left out of a Node's `data`. |
-| `paras` | array of [`ParaAttrs`](#paraattrs) |  |  | Each paragraph's attributes. Left out of a Node's `data`. |
+| `paragraph` | [`ParaAttrs`](#paraattrs) |  |  | The attributes of every paragraph `paragraphs` does not list. Left out of a Node's `data`. |
+| `paragraphs` | array of [`ParaAttrs`](#paraattrs) |  |  | Each paragraph's attributes. Left out of a Node's `data`. |
 | `area` | [`AreaOptions`](#areaoptions) |  |  |  |
 | `pathEffect` | one of `rainbow`, `skew`, `ribbon3d`, `stairStep`, `gravity` |  | `"rainbow"` |  |
 | `pathAlign` | one of `ascender`, `descender`, `center`, `baseline` |  | `"baseline"` |  |

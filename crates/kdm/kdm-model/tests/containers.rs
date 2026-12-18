@@ -77,7 +77,7 @@ fn a_type_objects_characters_are_its_text_not_its_data() {
     let object = ids.node(named_id(&d, "Title")).cloned().unwrap();
     assert_eq!(replica.text(&object, "text").unwrap(), "Hello world\nSecond\n", "the text ends every paragraph with a break");
     let data = replica.get(&object, "data").unwrap();
-    for key in ["runs", "para", "paras"] {
+    for key in ["runs", "paragraph", "paragraphs"] {
         assert!(data.get(key).is_none(), "data holds no {key}");
     }
     assert_eq!(replica.get(&object, "name").unwrap(), serde_json::json!("Title"), "a name is a string");

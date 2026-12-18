@@ -47,7 +47,7 @@ pub(crate) const MODELLED: &[&str] = &[
     "swatchGroups",
     "graphicStyles",
     "charStyles",
-    "paraStyles",
+    "paragraphStyles",
     "symbols",
     "patterns",
     "images",
@@ -140,7 +140,7 @@ pub fn write_changes(tx: &mut Tx<'_>, before: &Document, after: &Document, ids: 
 }
 
 /// The keys of a type object's serialized kind its `text` field holds, not `data`.
-pub(crate) const TEXT_KEYS: &[&str] = &["runs", "para", "paras"];
+pub(crate) const TEXT_KEYS: &[&str] = &["runs", "paragraph", "paragraphs"];
 
 /// A node's own registers: its name, visibility, lock, appearance, kind and geometry (`data`,
 /// without its children, and for a type object without its characters and paragraphs, which
@@ -237,7 +237,7 @@ fn thread_text(doc: &Document, frames: &[NodeId], names: &Names) -> KdmResult<Ve
 fn guide_fields(g: &Guide, ids: &Ids) -> Fields {
     let artboard = g.artboard.and_then(|a| ids.artboards.object(a)).map_or(Value::Null, oid);
     let layer = g.layer.and_then(|l| ids.nodes.object(l)).map_or(Value::Null, oid);
-    vec![("vertical", Value::Bool(g.vertical)), ("pos", json!(g.pos)), ("artboard", artboard), ("layer", layer)]
+    vec![("vertical", Value::Bool(g.vertical)), ("position", json!(g.pos)), ("artboard", artboard), ("layer", layer)]
 }
 
 /// What pairs two versions of a guide that changed: its direction and what it is on.
@@ -638,7 +638,7 @@ impl<'w, 'tx> Writer<'w, 'tx> {
         self.order(&root, "graphicStyles", &styles.objects)?;
         for (plan, b, a, field) in [
             (&chars, before.map_or(&[][..], |b| &b.char_styles[..]), &after.char_styles, "charStyles"),
-            (&paras, before.map_or(&[][..], |b| &b.para_styles[..]), &after.para_styles, "paraStyles"),
+            (&paras, before.map_or(&[][..], |b| &b.para_styles[..]), &after.para_styles, "paragraphStyles"),
         ] {
             self.write_named(
                 plan,

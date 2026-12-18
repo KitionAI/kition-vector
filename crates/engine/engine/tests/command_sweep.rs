@@ -601,7 +601,7 @@ fn envelope_commands_with_junk_params_on_envelopes() {
     let path = safe_path();
     let makes: [(&str, Value); 3] = [
         ("object.envelope.makeWithWarp", json!({"style": "twist", "bend": 0.8})),
-        ("object.envelope.makeWithMesh", json!({"rows": 2, "cols": 3})),
+        ("object.envelope.makeWithMesh", json!({"rows": 2, "columns": 3})),
         ("object.envelope.makeWithTopObject", json!({})),
     ];
     let mut failures = vec![];

@@ -53,7 +53,7 @@ fn a_file_with_a_name_twice_in_a_table_opens_with_each_name_once() {
     d["swatchGroups"][0]["swatches"].as_array_mut().unwrap().push(brand);
     // A colour group named `Brand` too.
     d["swatchGroups"].as_array_mut().unwrap().push(json!({"name":"Brand","swatches":[]}));
-    for (table, name) in [("graphicStyles", "Style"), ("charStyles", "Quiet"), ("paraStyles", "Emphasis"), ("symbols", "Mark")] {
+    for (table, name) in [("graphicStyles", "Style"), ("charStyles", "Quiet"), ("paragraphStyles", "Emphasis"), ("symbols", "Mark")] {
         let copy = named(&d[table], name).clone();
         d[table].as_array_mut().unwrap().push(copy);
     }
@@ -68,14 +68,14 @@ fn a_file_with_a_name_twice_in_a_table_opens_with_each_name_once() {
     let count = |all: &[String], name: &str| all.iter().filter(|n| *n == name).count();
     assert_eq!(count(&swatch_names, "Brand"), 1, "{swatch_names:?}");
     assert!(swatch_names.contains(&"Brand 2".to_owned()) && swatch_names.contains(&"Brand 3".to_owned()), "{swatch_names:?}");
-    for (table, name) in [("graphicStyles", "Style"), ("charStyles", "Quiet"), ("paraStyles", "Emphasis"), ("symbols", "Mark")] {
+    for (table, name) in [("graphicStyles", "Style"), ("charStyles", "Quiet"), ("paragraphStyles", "Emphasis"), ("symbols", "Mark")] {
         let all = names(&d[table]);
         assert_eq!(count(&all, name), 1, "{table}: {all:?}");
         assert!(all.contains(&format!("{name} 2")), "{table}: {all:?}");
     }
     // A character style and a paragraph style may share a name: they are different tables.
     assert_eq!(count(&names(&d["charStyles"]), "Emphasis"), 1);
-    assert_eq!(count(&names(&d["paraStyles"]), "Emphasis"), 1);
+    assert_eq!(count(&names(&d["paragraphStyles"]), "Emphasis"), 1);
     // The first keeps the name: art filled by `Brand` takes the first one's colour.
     let r = doc.execute("shape.rectangle", json!({"x":1,"y":1,"width":5,"height":5})).unwrap()["id"].clone();
     doc.execute("paint.setFill", json!({"ids":[r],"swatch":"Brand"})).unwrap();
@@ -98,5 +98,5 @@ fn a_text_style_write_rests_on_that_style_not_on_the_table() {
     assert!(ids.contains(&format!("charStyle:{}", uid("charStyles"))), "{ids:?}");
     assert!(!ids.contains(&"drawing".to_owned()), "no table digest: {:?}", under.premises);
     let under = doc.under("paraStyle.setAttrs", &json!({"name":"Emphasis","attrs":{"leading":18}})).unwrap().unwrap();
-    assert!(premise_ids(&under.premises).contains(&format!("paraStyle:{}", uid("paraStyles"))), "{:?}", under.premises);
+    assert!(premise_ids(&under.premises).contains(&format!("paraStyle:{}", uid("paragraphStyles"))), "{:?}", under.premises);
 }

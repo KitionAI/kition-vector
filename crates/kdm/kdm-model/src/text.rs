@@ -10,7 +10,8 @@
 //!   typed after a character takes its look, and two people formatting overlapping ranges with
 //!   different attributes both keep theirs;
 //! - each break carries its paragraph's attributes, one mark per attribute as [`ParaStyle`]
-//!   serializes it, prefixed `para` (`paraAlign`, `paraLeftIndent`, …), `expand: "none"`;
+//!   serializes it, prefixed `paragraph` (`paragraphAlign`, `paragraphLeftIndent`, …),
+//!   `expand: "none"`;
 //! - an inline graphic is its object replacement character ([`INLINE_CHAR`]) with the `inline`
 //!   mark holding its [`InlineArt`] (`expand: "none"`).
 //!
@@ -32,8 +33,8 @@ use crate::{KdmResult, kdm_err};
 /// The inline graphic mark.
 pub(crate) const INLINE: &str = "inline";
 /// What paragraph marks' keys start with: a paragraph attribute `leftIndent` is the mark
-/// `paraLeftIndent`.
-pub(crate) const PARA: &str = "para";
+/// `paragraphLeftIndent`.
+pub(crate) const PARA: &str = "paragraph";
 
 /// The mark of paragraph attribute `key` ([`PARA`] and the key, capitalised).
 pub(crate) fn para_mark(key: &str) -> String {
@@ -90,7 +91,6 @@ pub(crate) const CHAR_KEYS: &[&str] = &[
 pub(crate) const PARA_KEYS: &[&str] = &[
     "align",
     "alignLast",
-    "alignAuto",
     "leftIndent",
     "rightIndent",
     "firstLineIndent",

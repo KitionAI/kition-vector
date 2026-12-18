@@ -152,6 +152,7 @@ pub enum EnvelopeKind {
     /// A `(rows+1)×(cols+1)` grid of points (row-major) the content's bounding box maps onto.
     Mesh {
         rows: u32,
+        #[serde(rename = "columns")]
         cols: u32,
         points: Vec<Point>,
         /// Each point's bezier handles (offsets, see [`H_RIGHT`] …), row-major like `points`.
@@ -262,6 +263,7 @@ pub struct MeshPoint {
 #[serde(rename_all = "camelCase")]
 pub struct GradientMesh {
     pub rows: u32,
+    #[serde(rename = "columns")]
     pub cols: u32,
     pub points: Vec<MeshPoint>,
 }

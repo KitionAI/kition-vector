@@ -293,7 +293,7 @@ pub fn assert_replica_clean(replica: &Replica) {
         "swatchGroups",
         "graphicStyles",
         "charStyles",
-        "paraStyles",
+        "paragraphStyles",
         "symbols",
         "patterns",
         "slices",

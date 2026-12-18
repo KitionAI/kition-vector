@@ -169,7 +169,7 @@ fn one_command_one_transaction_reproduces_in_a_peer() {
             s.execute("swatch.new", &json!({"name": "Brand", "color": {"rgb": "#123456"}, "global": true})).unwrap();
         }),
         ("guide", |s| {
-            s.execute("guide.add", &json!({"vertical": false, "pos": 50})).unwrap();
+            s.execute("guide.add", &json!({"vertical": false, "position": 50})).unwrap();
         }),
         ("text", |s| {
             s.execute("text.add", &json!({"x": 10, "y": 500, "text": "point"})).unwrap();
@@ -587,7 +587,7 @@ fn a_draft_the_repair_takes_back_entirely_records_nothing() {
     let (mut b, base) = draft_of(&mut a);
     b.set_origin(Some(agent.clone()));
     let notes = named(doc(&b), "Notes");
-    b.execute("guide.add", &json!({"vertical": true, "pos": 120, "layer": notes})).unwrap();
+    b.execute("guide.add", &json!({"vertical": true, "position": 120, "layer": notes})).unwrap();
     assert_eq!(doc(&b).guides.len(), 1, "the draft's guide is on Notes");
     let changes = b.export_changes(&base).unwrap();
 

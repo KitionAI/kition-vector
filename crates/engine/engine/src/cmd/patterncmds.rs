@@ -102,7 +102,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Grid",
             ["Object", "Repeat"],
             None,
-            "{ids?, hSpacing?: px, vSpacing?: px (¼ of the art size), rows?: n (3), cols?: n (3)} grid repeat of the selection → {id}",
+            "{ids?, hSpacing?: px, vSpacing?: px (¼ of the art size), rows?: n (3), columns?: n (3)} grid repeat of the selection → {id}",
             has_selection,
             repeat_grid
         ),
@@ -129,7 +129,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Options…",
             ["Object", "Repeat"],
             None,
-            "{instances?: 1..1000, radius?: px, reverseOverlap?: bool, startAngle?: deg, endAngle?: deg, center?: [x,y] (radial repeats), hSpacing?: px, vSpacing?: px, rows?: 1..500, cols?: 1..500, gridType?: grid|brickByRow|brickByColumn|hexByColumn|hexByRow, brickOffset?: ratio (0.5; the brick types' offset), flipRows?: bool, flipCols?: bool (grid repeats), angle?: deg (mirror repeats)} set the options of the selected repeats",
+            "{instances?: 1..1000, radius?: px, reverseOverlap?: bool, startAngle?: deg, endAngle?: deg, center?: [x,y] (radial repeats), hSpacing?: px, vSpacing?: px, rows?: 1..500, columns?: 1..500, gridType?: grid|brickByRow|brickByColumn|hexByColumn|hexByRow, brickOffset?: ratio (0.5; the brick types' offset), flipRows?: bool, flipColumns?: bool (grid repeats), angle?: deg (mirror repeats)} set the options of the selected repeats",
             has_repeat,
             repeat_options
         ),
@@ -653,7 +653,7 @@ fn repeat_radial(s: &mut Session, p: &Value) -> Result<Value> {
 fn repeat_grid(s: &mut Session, p: &Value) -> Result<Value> {
     let (hs, vs) = (p.get("hSpacing").and_then(Value::as_f64), p.get("vSpacing").and_then(Value::as_f64));
     let rows = p.get("rows").and_then(Value::as_u64).map(|v| v.clamp(1, 500) as u32);
-    let cols = p.get("cols").and_then(Value::as_u64).map(|v| v.clamp(1, 500) as u32);
+    let cols = p.get("columns").and_then(Value::as_u64).map(|v| v.clamp(1, 500) as u32);
     make_repeat(s, p, "Grid Repeat", |src| {
         let b = kition_vector_doc::live::nodes_bounds(&src).unwrap_or(Rect::new(0.0, 0.0, 10.0, 10.0));
         let mut r = RepeatSpec::grid(src, hs.unwrap_or(b.width() / 4.0), vs.unwrap_or(b.height() / 4.0));
@@ -731,13 +731,13 @@ fn repeat_options(s: &mut Session, p: &Value) -> Result<Value> {
     let reps = selected_repeats(s);
     // Every value is read and checked before anything changes.
     let mut nums = std::collections::HashMap::new();
-    for k in ["instances", "radius", "startAngle", "endAngle", "hSpacing", "vSpacing", "rows", "cols", "brickOffset", "angle"] {
+    for k in ["instances", "radius", "startAngle", "endAngle", "hSpacing", "vSpacing", "rows", "columns", "brickOffset", "angle"] {
         if let Some(v) = f64_opt(p, k)? {
             nums.insert(k, v);
         }
     }
     let mut flags = std::collections::HashMap::new();
-    for k in ["reverseOverlap", "flipRows", "flipCols"] {
+    for k in ["reverseOverlap", "flipRows", "flipColumns"] {
         if let Some(v) = bool_opt(p, k)? {
             flags.insert(k, v);
         }
@@ -747,7 +747,7 @@ fn repeat_options(s: &mut Session, p: &Value) -> Result<Value> {
     if num("instances").is_some_and(|n| !(1.0..=1000.0).contains(&n)) {
         return Err(bad(C, "instances must be 1..1000"));
     }
-    for k in ["rows", "cols"] {
+    for k in ["rows", "columns"] {
         if let Some(n) = num(k).filter(|n| !(1.0..=500.0).contains(n)) {
             return Err(bad(C, format!("`{k}` must be 1..500, not {n}")));
         }
@@ -801,7 +801,7 @@ fn repeat_options(s: &mut Session, p: &Value) -> Result<Value> {
                     if let Some(v) = num("rows") {
                         *rows = (v as u32).clamp(1, 500);
                     }
-                    if let Some(v) = num("cols") {
+                    if let Some(v) = num("columns") {
                         *cols = (v as u32).clamp(1, 500);
                     }
                     if let Some(t) = grid_type {
@@ -810,7 +810,7 @@ fn repeat_options(s: &mut Session, p: &Value) -> Result<Value> {
                     if let Some(v) = flag("flipRows") {
                         *flip_rows = v;
                     }
-                    if let Some(v) = flag("flipCols") {
+                    if let Some(v) = flag("flipColumns") {
                         *flip_cols = v;
                     }
                 }

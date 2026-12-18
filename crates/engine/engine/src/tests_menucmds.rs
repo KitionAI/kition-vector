@@ -776,7 +776,7 @@ fn make_release_clear_guides() {
     assert!(matches!(node(&s, a).kind, NodeKind::Path { guide: false, .. }));
     sel(&mut s, &[a]);
     s.execute("view.guides.make", &json!({})).unwrap();
-    s.execute("guide.add", &json!({"vertical": true, "pos": 100})).unwrap();
+    s.execute("guide.add", &json!({"vertical": true, "position": 100})).unwrap();
     let n = undo_len(&s);
     assert_eq!(s.execute("view.guides.clear", &json!({})).unwrap()["count"], 2);
     assert!(s.doc().unwrap().doc.guides.is_empty());
@@ -787,8 +787,8 @@ fn make_release_clear_guides() {
 #[test]
 fn ruler_guides_and_lock() {
     let mut s = session();
-    assert_eq!(s.execute("guide.add", &json!({"vertical": false, "pos": 50})).unwrap()["index"], 0);
-    s.execute("guide.move", &json!({"index": 0, "pos": 70})).unwrap();
+    assert_eq!(s.execute("guide.add", &json!({"vertical": false, "position": 50})).unwrap()["index"], 0);
+    s.execute("guide.move", &json!({"index": 0, "position": 70})).unwrap();
     assert_eq!(s.doc().unwrap().doc.guides[0].pos, 70.0);
     assert_eq!(s.execute("view.guides.lock", &json!({})).unwrap()["locked"], true);
     assert!(s.guides_locked());
@@ -813,7 +813,7 @@ fn ruler_guides_select_move_and_delete() {
     let mut s = session();
     let a = rect(&mut s, 0.0, 0.0, 10.0, 10.0);
     for (vertical, pos) in [(true, 100.0), (false, 50.0), (true, 300.0)] {
-        s.execute("guide.add", &json!({"vertical": vertical, "pos": pos})).unwrap();
+        s.execute("guide.add", &json!({"vertical": vertical, "position": pos})).unwrap();
     }
     sel(&mut s, &[a]);
     // Selecting guides deselects the art; toggle adds and removes.
@@ -823,7 +823,7 @@ fn ruler_guides_select_move_and_delete() {
     let layer = s.doc().unwrap().current_layer().unwrap().0;
     assert_eq!(
         s.execute("guide.list", &json!({})).unwrap()[1],
-        json!({"index": 1, "vertical": false, "pos": 50.0, "selected": true, "layer": layer, "shown": true, "editable": true})
+        json!({"index": 1, "vertical": false, "position": 50.0, "selected": true, "layer": layer, "shown": true, "editable": true})
     );
     assert!(s.execute("guide.select", &json!({"indexes": [7]})).is_err());
     // A move takes each selected guide along its own axis, in one undo step.
@@ -853,8 +853,8 @@ fn ruler_guides_select_move_and_delete() {
     s.execute("edit.undo", &json!({})).unwrap();
     assert_eq!((guides(&s).len(), selected_guides(&s)), (3, vec![1, 2]));
     // Out of range positions are refused.
-    assert!(s.execute("guide.move", &json!({"index": 0, "pos": 1e300})).is_err());
-    assert!(s.execute("guide.add", &json!({"vertical": true, "pos": -1e300})).is_err());
+    assert!(s.execute("guide.move", &json!({"index": 0, "position": 1e300})).is_err());
+    assert!(s.execute("guide.add", &json!({"vertical": true, "position": -1e300})).is_err());
     // Locking deselects them, and they can't be picked again until unlocked.
     s.execute("view.guides.lock", &json!({"locked": true})).unwrap();
     assert!(selected_guides(&s).is_empty());
@@ -868,8 +868,8 @@ fn guides_and_art_are_shift_selected_together() {
     let mut s = session();
     let a = rect(&mut s, 10.0, 10.0, 40.0, 20.0);
     let b = rect(&mut s, 70.0, 50.0, 60.0, 30.0);
-    s.execute("guide.add", &json!({"vertical": true, "pos": 200})).unwrap();
-    s.execute("guide.add", &json!({"vertical": false, "pos": 300})).unwrap();
+    s.execute("guide.add", &json!({"vertical": true, "position": 200})).unwrap();
+    s.execute("guide.add", &json!({"vertical": false, "position": 300})).unwrap();
     // Art first, then a Shift-click on a guide: the art stays selected.
     sel(&mut s, &[a]);
     s.execute("guide.select", &json!({"indexes": [0], "toggle": true})).unwrap();
@@ -902,15 +902,15 @@ fn guides_and_art_are_shift_selected_together() {
 fn artboard_guides_go_with_their_artboard() {
     let mut s = session();
     s.execute("artboard.new", &json!({"frame": {"x": 900, "y": 0, "width": 400, "height": 300}})).unwrap();
-    s.execute("guide.add", &json!({"vertical": true, "pos": 1000, "artboard": "artboard:2"})).unwrap();
-    s.execute("guide.add", &json!({"vertical": false, "pos": 100})).unwrap();
+    s.execute("guide.add", &json!({"vertical": true, "position": 1000, "artboard": "artboard:2"})).unwrap();
+    s.execute("guide.add", &json!({"vertical": false, "position": 100})).unwrap();
     let list = |s: &mut Session| s.execute("guide.list", &json!({})).unwrap();
     let layer = s.doc().unwrap().current_layer().unwrap().0;
     assert_eq!(
         list(&mut s),
         json!([
-            {"index": 0, "vertical": true, "pos": 1000.0, "selected": false, "artboard": "artboard:2", "layer": layer, "shown": true, "editable": true},
-            {"index": 1, "vertical": false, "pos": 100.0, "selected": false, "layer": layer, "shown": true, "editable": true},
+            {"index": 0, "vertical": true, "position": 1000.0, "selected": false, "artboard": "artboard:2", "layer": layer, "shown": true, "editable": true},
+            {"index": 1, "vertical": false, "position": 100.0, "selected": false, "layer": layer, "shown": true, "editable": true},
         ])
     );
     let spans = |s: &Session| {
@@ -919,7 +919,7 @@ fn artboard_guides_go_with_their_artboard() {
     };
     assert_eq!(spans(&s), [Some((0.0, 300.0)), None]);
     for bad in [json!(5), json!(1), json!("x"), json!(-1), json!("artboard:9")] {
-        assert!(s.execute("guide.add", &json!({"vertical": true, "pos": 10, "artboard": bad})).is_err(), "{bad}");
+        assert!(s.execute("guide.add", &json!({"vertical": true, "position": 10, "artboard": bad})).is_err(), "{bad}");
     }
     // Moved, the artboard takes its guides along; in Artboard Options too, unless resized.
     s.execute("artboard.move", &json!({"id": "artboard:2", "dx": 50, "dy": 20})).unwrap();
@@ -951,7 +951,7 @@ fn artboard_guides_go_with_their_artboard() {
     assert_eq!((guides(&s).len(), selected_guides(&s)), (3, vec![0, 1]));
     assert_eq!(
         list(&mut s)[0],
-        json!({"index": 0, "vertical": false, "pos": 100.0, "selected": true, "layer": layer, "shown": true, "editable": true})
+        json!({"index": 0, "vertical": false, "position": 100.0, "selected": true, "layer": layer, "shown": true, "editable": true})
     );
     assert_eq!(undo_len(&s), n + 1);
     s.execute("edit.undo", &json!({})).unwrap();
@@ -997,7 +997,7 @@ fn guides_dragged_out_of_a_ruler_snap_and_take_the_artboard_tool_s_artboard() {
     let layer = s.doc().unwrap().current_layer().unwrap().0;
     assert_eq!(
         s.execute("guide.list", &json!({})).unwrap()[1],
-        json!({"index": 1, "vertical": false, "pos": 50.0, "selected": false, "artboard": "artboard:2", "layer": layer, "shown": true, "editable": true})
+        json!({"index": 1, "vertical": false, "position": 50.0, "selected": false, "artboard": "artboard:2", "layer": layer, "shown": true, "editable": true})
     );
 }
 
@@ -1020,12 +1020,12 @@ fn guides_from_older_files_are_put_on_a_layer() {
 fn ruler_guides_live_on_layers() {
     let mut s = session();
     let first = s.doc().unwrap().current_layer().unwrap();
-    s.execute("guide.add", &json!({"vertical": true, "pos": 200})).unwrap();
+    s.execute("guide.add", &json!({"vertical": true, "position": 200})).unwrap();
     assert_eq!(s.doc().unwrap().doc.guides[0].layer, Some(first), "on the current layer");
     let second = id_of(&s.execute("layer.new", &json!({"name": "Guides"})).unwrap());
-    s.execute("guide.add", &json!({"vertical": false, "pos": 300})).unwrap();
+    s.execute("guide.add", &json!({"vertical": false, "position": 300})).unwrap();
     assert_eq!(s.doc().unwrap().doc.guides[1].layer, Some(second), "the new layer is current");
-    assert!(s.execute("guide.add", &json!({"vertical": true, "pos": 1, "layer": 99999})).is_err());
+    assert!(s.execute("guide.add", &json!({"vertical": true, "position": 1, "layer": 99999})).is_err());
     // Hidden or locked with its layer.
     s.execute("layer.setProps", &json!({"ids": [second.0], "hidden": true})).unwrap();
     assert_eq!(s.execute("guide.list", &json!({})).unwrap()[1]["shown"], false);
@@ -1057,25 +1057,25 @@ fn ruler_guides_live_on_layers() {
 fn guides_on_hidden_or_locked_layers_are_left_alone() {
     let mut s = session();
     let first = s.doc().unwrap().current_layer().unwrap();
-    s.execute("guide.add", &json!({"vertical": true, "pos": 200})).unwrap();
+    s.execute("guide.add", &json!({"vertical": true, "position": 200})).unwrap();
     let second = id_of(&s.execute("layer.new", &json!({})).unwrap());
-    s.execute("guide.add", &json!({"vertical": false, "pos": 300})).unwrap();
+    s.execute("guide.add", &json!({"vertical": false, "position": 300})).unwrap();
     s.execute("guide.select", &json!({"indexes": [0, 1]})).unwrap();
     s.execute("layer.setProps", &json!({"ids": [first.0], "locked": true})).unwrap();
     assert_eq!(selected_guides(&s), [1], "the locked layer's guide is deselected");
     assert_eq!(s.execute("guide.select", &json!({"indexes": [0]})).unwrap()["selected"], json!([]), "and can't be selected");
-    assert!(s.execute("guide.move", &json!({"index": 0, "pos": 50})).is_err());
+    assert!(s.execute("guide.move", &json!({"index": 0, "position": 50})).is_err());
     assert!(s.execute("guide.remove", &json!({"index": 0})).is_err());
     assert!(s.execute("guide.setLayer", &json!({"index": 0, "layer": second.0})).is_err());
     assert!(s.execute("guide.setLayer", &json!({"index": 1, "layer": first.0})).is_err(), "not onto a locked layer");
     s.execute("layer.setProps", &json!({"ids": [second.0], "hidden": true})).unwrap();
     assert!(selected_guides(&s).is_empty(), "the hidden layer's guide is deselected");
     // Both layers hidden or locked: a new guide is refused, as new art is.
-    assert!(s.execute("guide.add", &json!({"vertical": true, "pos": 10})).is_err());
+    assert!(s.execute("guide.add", &json!({"vertical": true, "position": 10})).is_err());
     s.execute("layer.setProps", &json!({"ids": [second.0], "hidden": false, "locked": true})).unwrap();
     s.execute("layer.setProps", &json!({"ids": [first.0], "locked": false})).unwrap();
     // The current layer locked: the new guide goes on the top shown, unlocked layer.
-    s.execute("guide.add", &json!({"vertical": true, "pos": 20})).unwrap();
+    s.execute("guide.add", &json!({"vertical": true, "position": 20})).unwrap();
     assert_eq!(s.doc().unwrap().doc.guides[2].layer, Some(first));
     assert_eq!(guides(&s).len(), 3);
 }
@@ -1086,9 +1086,9 @@ fn guides_on_hidden_or_locked_layers_are_left_alone() {
 fn guides_go_with_their_layers_when_duplicated_merged_and_flattened() {
     let mut s = session();
     let first = s.doc().unwrap().current_layer().unwrap();
-    s.execute("guide.add", &json!({"vertical": true, "pos": 200})).unwrap();
+    s.execute("guide.add", &json!({"vertical": true, "position": 200})).unwrap();
     let second = id_of(&s.execute("layer.new", &json!({})).unwrap());
-    s.execute("guide.add", &json!({"vertical": false, "pos": 300})).unwrap();
+    s.execute("guide.add", &json!({"vertical": false, "position": 300})).unwrap();
     let on = |s: &Session, l: NodeId| s.doc().unwrap().doc.guides_on(l).map(|(_, g)| (g.vertical, g.pos)).collect::<Vec<_>>();
     // Duplicate Layer copies its guides onto the copy.
     let copy = s.execute("layer.duplicate", &json!({"ids": [second.0]})).unwrap()["ids"][0].as_u64().map(NodeId).unwrap();
@@ -1135,7 +1135,7 @@ fn selection_tool_drags_a_ruler_guide() {
     use kition_vector_tools::{PointerEvent, PointerKind};
     let mut s = session();
     let a = rect(&mut s, 100.0, 100.0, 100.0, 100.0);
-    s.execute("guide.add", &json!({"vertical": true, "pos": 150})).unwrap();
+    s.execute("guide.add", &json!({"vertical": true, "position": 150})).unwrap();
     s.execute("edit.deselectAll", &json!({})).unwrap();
     let v = ViewInfo { smart_guides: false, ..Default::default() };
     s.select_tool("selection", v).unwrap();

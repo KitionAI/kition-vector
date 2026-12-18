@@ -318,7 +318,7 @@ fn envelope_mesh_point_index_must_be_a_point_index() {
     let mut s = session();
     let r = rect(&mut s, 0.0, 0.0, 100.0, 100.0);
     select(&mut s, &[r]);
-    let env = id(&s.execute("object.envelope.makeWithMesh", &json!({"rows": 2, "cols": 2})).unwrap());
+    let env = id(&s.execute("object.envelope.makeWithMesh", &json!({"rows": 2, "columns": 2})).unwrap());
     let before = node(&s, env);
     for index in [json!(-1), json!(0.5), json!("0")] {
         assert!(s.execute("object.envelope.setMeshPoint", &json!({"id": env.0, "index": index, "x": 5, "y": 5})).is_err(), "{index}");

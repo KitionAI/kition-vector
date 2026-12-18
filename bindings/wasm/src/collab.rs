@@ -601,7 +601,7 @@ mod tests {
         let base = doc.version().unwrap();
         let mut draft = VectorDocument::open_with_replica("Logo.kvector", &[], &doc.snapshot().unwrap(), &doc.blobs().unwrap()).unwrap();
         let notes = layer_named(&draft, "Notes");
-        draft.execute("guide.add", json!({ "vertical": true, "pos": 120, "layer": notes })).unwrap();
+        draft.execute("guide.add", json!({ "vertical": true, "position": 120, "layer": notes })).unwrap();
         // The ellipse goes on the first layer, which stays.
         let first = draft.session.active().unwrap().doc.layers.iter().find(|l| l.name.as_deref() != Some("Notes")).map(|l| l.id.0).unwrap();
         draft.execute("layer.setCurrent", json!({ "id": first })).unwrap();

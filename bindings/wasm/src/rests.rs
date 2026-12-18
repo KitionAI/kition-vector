@@ -11253,7 +11253,7 @@ pub(crate) const RESTS: &[Rest] = &[
         parent: None,
         params: &[],
         insertion: None,
-        drawing: Some(&["~paraStyles"]),
+        drawing: Some(&["~paragraphStyles"]),
         all: None,
         refs: &[],
         board: None,
@@ -11286,7 +11286,7 @@ pub(crate) const RESTS: &[Rest] = &[
         parent: None,
         params: &[],
         insertion: None,
-        drawing: Some(&["~paraStyles"]),
+        drawing: Some(&["~paragraphStyles"]),
         all: None,
         refs: &[],
         board: None,
@@ -21579,7 +21579,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
     ),
     (
         "guide.add",
-        &["artboard", "layer", "pos", "vertical=false"],
+        &["artboard", "layer", "position", "vertical=false"],
         Rest {
             id: "guide.add",
             leaf: Some(&[]),
@@ -21616,7 +21616,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
     ),
     (
         "guide.add",
-        &["pos", "vertical=true"],
+        &["position", "vertical=true"],
         Rest {
             id: "guide.add",
             leaf: Some(&[]),
@@ -23961,7 +23961,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
     ),
     (
         "object.envelope.makeWithMesh",
-        &["cols", "rows"],
+        &["columns", "rows"],
         Rest {
             id: "object.envelope.makeWithMesh",
             leaf: Some(&["data"]),
@@ -24553,7 +24553,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
     ),
     (
         "object.mesh.add",
-        &["cols", "rows"],
+        &["columns", "rows"],
         Rest {
             id: "object.mesh.add",
             leaf: Some(&[]),
@@ -25959,7 +25959,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
     ),
     (
         "object.repeat.grid",
-        &["cols", "rows"],
+        &["columns", "rows"],
         Rest {
             id: "object.repeat.grid",
             leaf: None,
@@ -28231,7 +28231,7 @@ const VARIANTS: &[(&str, &[&str], Rest)] = &[
             parent: None,
             params: &[],
             insertion: None,
-            drawing: Some(&["~paraStyles"]),
+            drawing: Some(&["~paragraphStyles"]),
             all: None,
             refs: &[],
             board: None,

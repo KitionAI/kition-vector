@@ -225,7 +225,7 @@ test('a guide out of a ruler is made where it is released over the canvas, one u
   const guides = execute('guide.list')
   assert.equal(guides.length, 1)
   assert.equal(guides[0].vertical, true)
-  assert.ok(Math.abs(guides[0].pos - 150) <= 0.5, JSON.stringify(guides))
+  assert.ok(Math.abs(guides[0].position - 150) <= 0.5, JSON.stringify(guides))
   assert.equal(inspect().history.length, steps + 1)
   ruler('drag', 60, true)
   ruler('up', -5, false)

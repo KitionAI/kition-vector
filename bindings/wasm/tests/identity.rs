@@ -124,7 +124,7 @@ fn an_entry_a_batch_creates_has_its_identity_in_the_receipt_and_the_file() {
 fn a_file_without_identities_reads_the_same_ones_every_time_and_its_first_save_keeps_them() {
     let mut file = json!({ "document": serde_json::to_value(kdm_model::file::load(&saved()).unwrap()).unwrap() });
     // As a file another program wrote: no `uid`.
-    for table in ["swatches", "graphicStyles", "charStyles", "paraStyles", "symbols", "patterns"] {
+    for table in ["swatches", "graphicStyles", "charStyles", "paragraphStyles", "symbols", "patterns"] {
         for entry in file["document"][table].as_array_mut().unwrap() {
             entry.as_object_mut().unwrap().remove("uid");
         }

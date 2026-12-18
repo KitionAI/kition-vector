@@ -31,7 +31,7 @@ const FREE_TEXT: &[&str] = &[
     "fontFamily",
     "fontStyle",
     "styleName",
-    "paraStyleName",
+    "paragraphStyleName",
     "symbol",
     "swatch",
     "pattern",
@@ -144,7 +144,7 @@ fn everything_session() -> Session {
     exec(&mut s, "object.envelope.makeWithWarp", json!({"style": "arc", "bend": 0.5}));
     let meshed = rect(&mut s, 300.0, 460.0, 40.0, 40.0);
     select(&mut s, &[meshed]);
-    exec(&mut s, "object.mesh.add", json!({"rows": 2, "cols": 2}));
+    exec(&mut s, "object.mesh.add", json!({"rows": 2, "columns": 2}));
     let repeated = star(&mut s, 360.0, 480.0, 10.0, 5.0);
     exec(&mut s, "object.repeat.radial", json!({"ids": [repeated.0]}));
     let brushed = id_of(&exec(&mut s, "shape.line", json!({"x1": 20, "y1": 560, "x2": 200, "y2": 580})));
@@ -154,7 +154,7 @@ fn everything_session() -> Session {
     exec(&mut s, "transparency.makeOpacityMask", json!({"ids": [masked.0, mask.0]}));
     exec(&mut s, "swatch.new", json!({"name": "Brand", "color": {"rgb": "#ff8800"}}));
     exec(&mut s, "swatch.newGroup", json!({"name": "Theme", "colors": [{"rgb": "#ff0000"}, {"rgb": "#00ff00"}]}));
-    exec(&mut s, "guide.add", json!({"vertical": true, "pos": 100, "artboard": "artboard:1"}));
+    exec(&mut s, "guide.add", json!({"vertical": true, "position": 100, "artboard": "artboard:1"}));
     exec(&mut s, "object.slice.make", json!({"ids": [styled.0]}));
     exec(&mut s, "asset.add", json!({"ids": [styled.0]}));
     exec(&mut s, "edit.deselectAll", json!({}));
@@ -298,13 +298,13 @@ fn a_path_text_gradient_and_image_are_stored_as_the_rules_give() {
     strong["fill"] = json!({"kind": "solid", "color": rgb(1, 0, 0)});
     let mut end = strong.clone();
     for (mark, value) in [
-        ("paraAlign", json!("left")),
-        ("paraLeftIndent", json!(0)),
-        ("paraRightIndent", json!(0)),
-        ("paraFirstLineIndent", json!(0)),
-        ("paraSpaceBefore", json!(0)),
-        ("paraSpaceAfter", json!(0)),
-        ("paraHyphenate", json!(false)),
+        ("paragraphAlign", json!("left")),
+        ("paragraphLeftIndent", json!(0)),
+        ("paragraphRightIndent", json!(0)),
+        ("paragraphFirstLineIndent", json!(0)),
+        ("paragraphSpaceBefore", json!(0)),
+        ("paragraphSpaceAfter", json!(0)),
+        ("paragraphHyphenate", json!(false)),
     ] {
         end[mark] = value;
     }
@@ -389,7 +389,7 @@ fn every_feature() -> (Document, Vec<String>) {
     run(&mut s, "perspective.grid.show", json!({"hidden": false}));
     let meshed = rect(&mut s, 40.0, 660.0, 40.0, 30.0);
     select(&mut s, &[meshed]);
-    run(&mut s, "object.envelope.makeWithMesh", json!({"rows": 2, "cols": 2}));
+    run(&mut s, "object.envelope.makeWithMesh", json!({"rows": 2, "columns": 2}));
     run(&mut s, "edit.deselectAll", json!({}));
     let mut doc = kdm_model::shared_part(&s.active().unwrap().doc).into_owned();
     let brushes = kition_vector_brush::library(&doc);
@@ -451,7 +451,7 @@ fn every_feature() -> (Document, Vec<String>) {
             "kind": {"kind": "text", "vertical": true,
                      "textKind": {"kind": "onPath", "path": {"subpaths": [{"anchors": [{"p": [0, 700]}, {"p": [200, 700]}], "closed": false}]}, "start": 0.1, "end": 0.9},
                      "xf": {"a": 1, "b": 0, "c": 0, "d": 1, "e": 0, "f": 0}, "runs": [{"text": "Raised words", "style": style}],
-                     "para": {"align": "justify", "alignLast": "justify", "alignAuto": true, "hyphenate": true, "tabs": [{"position": 40, "align": "decimal", "leader": "."}],
+                     "paragraph": {"align": "auto", "hyphenate": true, "tabs": [{"position": 40, "align": "decimal", "leader": "."}],
                               "direction": "rightToLeft", "mojikumi": "lineEndHalf", "burasagari": "standard", "kinsoku": "soft", "leadingModel": "emBoxTop"},
                      "pathEffect": "skew", "pathAlign": "center", "pathSpacing": 2}
         },
@@ -469,7 +469,7 @@ fn every_feature() -> (Document, Vec<String>) {
                               "spine": {"subpaths": [{"anchors": [{"p": [300, 600]}, {"p": [390, 600]}], "closed": false}]},
                               "keyAnchors": [0, 1], "starts": [{"key": 1, "anchor": 2}]}}
         },
-        {"id": b + 6, "name": "Grid repeat", "kind": {"kind": "repeat", "repeatKind": {"kind": "grid", "hSpacing": 5, "vSpacing": 5, "rows": 2, "cols": 2,
+        {"id": b + 6, "name": "Grid repeat", "kind": {"kind": "repeat", "repeatKind": {"kind": "grid", "hSpacing": 5, "vSpacing": 5, "rows": 2, "columns": 2,
             "gridType": {"kind": "brickByRow", "offset": 0.5}, "flipRows": true}, "source": [small(b + 7, 420.0)]}},
         {"id": b + 8, "name": "Mirror repeat", "kind": {"kind": "repeat", "repeatKind": {"kind": "mirror", "angle": 90, "center": {"x": 500, "y": 600}},
             "source": [small(b + 9, 480.0)]}},
@@ -538,7 +538,7 @@ fn every_feature() -> (Document, Vec<String>) {
         json!({"id": b + 22, "frame": {"x": 0, "y": 0, "width": 50, "height": 50},
         "options": {"kind": "htmlText", "name": "Top", "url": "https://example.com", "target": "_blank", "message": "Hi", "altText": "Alt"}}),
     );
-    push(&mut v, "guides", json!({"vertical": false, "pos": 50, "layer": layer}));
+    push(&mut v, "guides", json!({"vertical": false, "position": 50, "layer": layer}));
     v["textThreads"] = json!([areas.iter().take(2).collect::<Vec<_>>()]);
     v["views"] = json!([{"name": "Close", "center": {"x": 10, "y": 20}, "zoom": 2, "rotation": 15}]);
     v["savedSelections"] = json!([{"name": "Some", "objects": [b, b + 1]}]);

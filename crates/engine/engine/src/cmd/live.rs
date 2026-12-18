@@ -137,7 +137,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Make with Mesh…",
             ["Object", "Envelope Distort"],
             Some("Cmd+Alt+M"),
-            "{ids?, rows?: 1..50 (4), cols?: 1..50 (4)} envelope the selected objects with a mesh of rows × cols patches → {id}",
+            "{ids?, rows?: 1..50 (4), columns?: 1..50 (4)} envelope the selected objects with a mesh of rows × columns patches → {id}",
             has_selection,
             env_make_mesh
         ),
@@ -164,7 +164,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Reset with Mesh…",
             ["Object", "Envelope Distort"],
             None,
-            "{rows?: 1..50, cols?: 1..50 (unset: a mesh envelope's own, else 4), maintainShape?: bool (true: the mesh follows the current envelope shape; false: a flat grid over the content)} make the selected envelopes mesh envelopes, keeping their content",
+            "{rows?: 1..50, columns?: 1..50 (unset: a mesh envelope's own, else 4), maintainShape?: bool (true: the mesh follows the current envelope shape; false: a flat grid over the content)} make the selected envelopes mesh envelopes, keeping their content",
             has_envelope,
             env_reset_mesh
         ),
@@ -173,7 +173,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Envelope Info",
             [],
             None,
-            "{} the selected envelope's settings, or with none selected the defaults new envelopes get → {id: n|null, kind: warp|mesh|topObject, style, bend, horizontalDistortion, verticalDistortion, orientation, rows, cols, fidelity, antiAlias, preserveShape: clippingMask|transparency, distortAppearance, distortLinearGradients, distortPatternFills, editing}",
+            "{} the selected envelope's settings, or with none selected the defaults new envelopes get → {id: n|null, kind: warp|mesh|topObject, style, bend, horizontalDistortion, verticalDistortion, orientation, rows, columns, fidelity, antiAlias, preserveShape: clippingMask|transparency, distortAppearance, distortLinearGradients, distortPatternFills, editing}",
             has_doc,
             env_info
         ),
@@ -228,7 +228,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Create Gradient Mesh…",
             ["Object"],
             None,
-            "{ids?, rows?: n (4), cols?: n (4), appearance?: flat|center|edge, highlight?: ratio 0..1 (1), at?: [x,y]} convert filled paths into gradient meshes in their fill colour (a gradient fill: the colour it paints at each point), lightened per `appearance` (with `at`: 1×1 mesh plus lines through that point) → {ids, index?}",
+            "{ids?, rows?: n (4), columns?: n (4), appearance?: flat|center|edge, highlight?: ratio 0..1 (1), at?: [x,y]} convert filled paths into gradient meshes in their fill colour (a gradient fill: the colour it paints at each point), lightened per `appearance` (with `at`: 1×1 mesh plus lines through that point) → {ids, index?}",
             has_selection,
             mesh_create
         ),
@@ -950,12 +950,12 @@ fn envelope(id: NodeId, content: Vec<Arc<Node>>, kind: EnvelopeKind, (options, f
     Node::new(id, NodeKind::Envelope { content, kind, fidelity, editing: false, options, frame: Affine::IDENTITY })
 }
 
-/// `rows` and `cols` (or `columns`), 1..50 each, defaulting to `default`.
+/// `rows` and `columns`, 1..50 each, defaulting to `default`.
 fn rows_cols(p: &Value, cmd: &str, default: (u32, u32)) -> Result<(u32, u32)> {
     let rows = f64_or(p, "rows", default.0 as f64)?;
-    let cols = f64_or(p, "cols", f64_or(p, "columns", default.1 as f64)?)?;
+    let cols = f64_or(p, "columns", default.1 as f64)?;
     if !(1.0..=50.0).contains(&rows) || !(1.0..=50.0).contains(&cols) {
-        return Err(bad(cmd, "rows and cols must be 1..50"));
+        return Err(bad(cmd, "rows and columns must be 1..50"));
     }
     Ok((rows as u32, cols as u32))
 }
@@ -1120,7 +1120,7 @@ fn env_info(s: &mut Session, _: &Value) -> Result<Value> {
         EnvelopeKind::Warp { style, bend, h, v, horizontal } => {
             json!({"kind": "warp", "style": style, "bend": bend / 100.0, "horizontalDistortion": h / 100.0, "verticalDistortion": v / 100.0, "orientation": if *horizontal { "horizontal" } else { "vertical" }})
         }
-        EnvelopeKind::Mesh { rows, cols, .. } => json!({"kind": "mesh", "rows": rows, "cols": cols}),
+        EnvelopeKind::Mesh { rows, cols, .. } => json!({"kind": "mesh", "rows": rows, "columns": cols}),
         EnvelopeKind::TopObject { .. } => json!({"kind": "topObject"}),
     };
     let mut v = envelope_options_json(v, options, *fidelity);

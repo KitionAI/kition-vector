@@ -2,7 +2,7 @@ import type { RasterDecoration } from '@kition/sdk/editor'
 import { PIXEL_GRID_ZOOM, type Looks } from './model'
 
 /** A ruler guide as `guide.list` answers it, with the span an artboard guide runs across (points). */
-export type GuideLine = { index: number; vertical: boolean; pos: number; selected: boolean; shown: boolean; span: readonly [number, number] | null }
+export type GuideLine = { index: number; vertical: boolean; position: number; selected: boolean; shown: boolean; span: readonly [number, number] | null }
 
 /** What the View menu draws over the drawing: the grid, the pixel grid and the guides. */
 export type ViewMarks = {
@@ -112,12 +112,12 @@ export function viewMarks(marks: ViewMarks): RasterDecoration {
         context.setLineDash(marks.looks.guide.dots ? [2, 3] : [])
         context.beginPath()
         if (guide.vertical) {
-          const x = sx(guide.pos - ox)
+          const x = sx(guide.position - ox)
           const [a, b] = guide.span ? [toScreen(0, guide.span[0] - oy).y, toScreen(0, guide.span[1] - oy).y] : [0, height]
           context.moveTo(x, a)
           context.lineTo(x, b)
         } else {
-          const y = sy(guide.pos - oy)
+          const y = sy(guide.position - oy)
           const [a, b] = guide.span ? [toScreen(guide.span[0] - ox, 0).x, toScreen(guide.span[1] - ox, 0).x] : [0, width]
           context.moveTo(a, y)
           context.lineTo(b, y)

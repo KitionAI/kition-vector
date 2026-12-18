@@ -359,7 +359,7 @@ fn grid_repeat_and_options() {
     let v = s.execute("object.repeat.grid", &json!({"hSpacing": 5, "vSpacing": 5})).unwrap();
     let id = id_of(&v);
     assert_eq!(node(&s, id).geometric_bounds(), Some(Rect::new(0.0, 0.0, 40.0, 40.0)));
-    s.execute("object.repeat.options", &json!({"rows": 2, "cols": 4, "flipCols": true, "gridType": "brickByRow"})).unwrap();
+    s.execute("object.repeat.options", &json!({"rows": 2, "columns": 4, "flipColumns": true, "gridType": "brickByRow"})).unwrap();
     let NodeKind::Repeat(spec) = node(&s, id).kind else { panic!() };
     let RepeatKind::Grid { rows, cols, flip_cols, grid_type, .. } = spec.kind else { panic!() };
     assert_eq!((rows, cols, flip_cols), (2, 4, true));
@@ -368,9 +368,9 @@ fn grid_repeat_and_options() {
     // A value in another form, or out of its range, is refused, naming it; nothing changes.
     for (bad, named) in [
         (json!({"hSpacing": "12"}), "hSpacing"),
-        (json!({"flipCols": "true"}), "flipCols"),
+        (json!({"flipColumns": "true"}), "flipColumns"),
         (json!({"rows": 0}), "rows"),
-        (json!({"cols": 900}), "cols"),
+        (json!({"columns": 900}), "columns"),
         (json!({"gridType": 2}), "gridType"),
         (json!({"brickOffset": 0.2}), "brickOffset"),
         (json!({"center": "middle"}), "center"),

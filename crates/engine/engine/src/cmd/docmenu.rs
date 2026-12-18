@@ -160,7 +160,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Add Guide",
             [],
             None,
-            "{vertical: bool, pos: px (x for vertical, y for horizontal), artboard?: \"artboard:<n>\" (as file.inspect reads artboards[].id; an artboard guide: it runs across that artboard only and moves, is copied and is deleted with it; default a canvas guide, across the whole canvas), layer?: id (the layer it is on, shown, hidden, locked and deleted with it; default the current layer)} → {index}",
+            "{vertical: bool, position: px (x for vertical, y for horizontal), artboard?: \"artboard:<n>\" (as file.inspect reads artboards[].id; an artboard guide: it runs across that artboard only and moves, is copied and is deleted with it; default a canvas guide, across the whole canvas), layer?: id (the layer it is on, shown, hidden, locked and deleted with it; default the current layer)} → {index}",
             has_doc,
             guide_add
         ),
@@ -169,7 +169,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Guides",
             [],
             None,
-            "{} → [{index, vertical, pos, selected, artboard?: \"artboard:<n>\" (an artboard guide's artboard, as guide.add takes it), layer?: id (the layer it is on), shown, editable (its layer shown and unlocked)}…] the ruler guides",
+            "{} → [{index, vertical, position, selected, artboard?: \"artboard:<n>\" (an artboard guide's artboard, as guide.add takes it), layer?: id (the layer it is on), shown, editable (its layer shown and unlocked)}…] the ruler guides",
             has_doc,
             guide_list
         ),
@@ -196,7 +196,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Move Guide",
             [],
             None,
-            "{index, pos: px} put ruler guide `index` at `pos` | {dx?, dy?: px, copy?: bool} move the selected guides (vertical ones by dx, horizontal ones by dy); copy leaves them and selects the moved copies",
+            "{index, position: px} put ruler guide `index` at `position` | {dx?, dy?: px, copy?: bool} move the selected guides (vertical ones by dx, horizontal ones by dy); copy leaves them and selects the moved copies",
             guides_unlocked,
             guide_move
         ),
@@ -530,7 +530,7 @@ fn clear_guides(s: &mut Session, _: &Value) -> Result<Value> {
 }
 
 fn guide_add(s: &mut Session, p: &Value) -> Result<Value> {
-    let pos = f64_req(p, "pos", "guide.add")?;
+    let pos = f64_req(p, "position", "guide.add")?;
     let vertical = bool_or(p, "vertical", false)?;
     let d = &s.doc()?.doc;
     let artboard = super::layer::artboard_ref(d, p, "artboard", "guide.add")?.map(|i| d.artboards[i].id);
@@ -551,7 +551,7 @@ fn guide_add(s: &mut Session, p: &Value) -> Result<Value> {
 fn guide_list(s: &mut Session, _: &Value) -> Result<Value> {
     let st = s.doc()?;
     let row = |(i, g): (usize, &Guide)| {
-        let mut r = json!({ "index": i, "vertical": g.vertical, "pos": g.pos, "selected": st.selection.guides.contains(&i) });
+        let mut r = json!({ "index": i, "vertical": g.vertical, "position": g.pos, "selected": st.selection.guides.contains(&i) });
         if let Some(ab) = st.doc.artboards.iter().find(|a| Some(a.id) == g.artboard) {
             r["artboard"] = json!(super::layer::artboard_tool_id(ab));
         }
@@ -646,11 +646,11 @@ fn guide_set_layer(s: &mut Session, p: &Value) -> Result<Value> {
     Ok(json!({ "count": moving.len() }))
 }
 
-/// Put ruler guide `index` at `pos`, else move (or copy) the selected guides, in one undo step.
+/// Put ruler guide `index` at `position`, else move (or copy) the selected guides, in one undo step.
 pub(crate) fn guide_move(s: &mut Session, p: &Value) -> Result<Value> {
     if let Some(v) = p.get("index") {
         let i = editable_guide_index(s, Some(v), "guide.move")?;
-        let pos = f64_req(p, "pos", "guide.move")?;
+        let pos = f64_req(p, "position", "guide.move")?;
         s.edit("Move Guide", |d, _| {
             if let Some(g) = d.guides.get_mut(i) {
                 g.pos = pos;

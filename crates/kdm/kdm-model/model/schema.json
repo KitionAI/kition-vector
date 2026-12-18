@@ -11,7 +11,7 @@
         "swatchGroups": { "description": "a digest of the swatch groups" },
         "graphicStyles": { "description": "a digest of the graphic styles, by name and content" },
         "charStyles": { "description": "a digest of the character styles" },
-        "paraStyles": { "description": "a digest of the paragraph styles" },
+        "paragraphStyles": { "description": "a digest of the paragraph styles" },
         "symbols": { "description": "a digest of the symbols, by name and art" },
         "patterns": { "description": "a digest of the patterns" },
         "artboards": { "description": "the artboards' ids in order: what a write by artboard index rests on" }
@@ -74,7 +74,7 @@
         "swatchGroups": { "kind": "list", "of": "SwatchGroup" },
         "graphicStyles": { "kind": "list", "of": "GraphicStyle" },
         "charStyles": { "kind": "list", "of": "CharStyle" },
-        "paraStyles": { "kind": "list", "of": "ParaStyle" },
+        "paragraphStyles": { "kind": "list", "of": "ParaStyle" },
         "symbols": { "kind": "list", "of": "Symbol" },
         "patterns": { "kind": "list", "of": "Pattern" },
         "slices": { "kind": "list", "of": "Slice" },
@@ -127,23 +127,22 @@
             "position": { "expand": "after", "type": "CharPosition" },
             "smallCaps": { "expand": "after", "unit": "ratio", "description": "Of the type size." },
             "charAlign": { "expand": "after", "values": ["romanBaseline", "emBoxTop", "emBoxCenter", "emBoxBottom", "icfTop", "icfBottom"] },
-            "paraAlign": { "expand": "none", "values": ["auto", "left", "center", "right", "justify"] },
-            "paraAlignLast": { "expand": "none", "values": ["left", "center", "right", "justify"] },
-            "paraAlignAuto": { "expand": "none", "kind": "boolean" },
-            "paraLeftIndent": { "expand": "none", "unit": "px" },
-            "paraRightIndent": { "expand": "none", "unit": "px" },
-            "paraFirstLineIndent": { "expand": "none", "unit": "px" },
-            "paraSpaceBefore": { "expand": "none", "unit": "px" },
-            "paraSpaceAfter": { "expand": "none", "unit": "px" },
-            "paraHyphenate": { "expand": "none", "kind": "boolean" },
-            "paraComposer": { "expand": "none", "values": ["singleLine", "everyLine"] },
-            "paraTabs": { "expand": "none", "items": { "type": "TabStop" } },
-            "paraStyleName": { "expand": "none", "kind": "string", "description": "The paragraph style." },
-            "paraMojikumi": { "expand": "none", "values": ["none", "lineEndHalf"] },
-            "paraDirection": { "expand": "none", "values": ["leftToRight", "rightToLeft"] },
-            "paraLeadingModel": { "expand": "none", "values": ["romanBaseline", "emBoxTop"] },
-            "paraBurasagari": { "expand": "none", "values": ["none", "standard", "forced"] },
-            "paraKinsoku": { "expand": "none", "values": ["none", "hard", "soft"] },
+            "paragraphAlign": { "expand": "none", "values": ["auto", "left", "center", "right", "justify"] },
+            "paragraphAlignLast": { "expand": "none", "values": ["left", "center", "right", "justify"] },
+            "paragraphLeftIndent": { "expand": "none", "unit": "px" },
+            "paragraphRightIndent": { "expand": "none", "unit": "px" },
+            "paragraphFirstLineIndent": { "expand": "none", "unit": "px" },
+            "paragraphSpaceBefore": { "expand": "none", "unit": "px" },
+            "paragraphSpaceAfter": { "expand": "none", "unit": "px" },
+            "paragraphHyphenate": { "expand": "none", "kind": "boolean" },
+            "paragraphComposer": { "expand": "none", "values": ["singleLine", "everyLine"] },
+            "paragraphTabs": { "expand": "none", "items": { "type": "TabStop" } },
+            "paragraphStyleName": { "expand": "none", "kind": "string", "description": "The paragraph style." },
+            "paragraphMojikumi": { "expand": "none", "values": ["none", "lineEndHalf"] },
+            "paragraphDirection": { "expand": "none", "values": ["leftToRight", "rightToLeft"] },
+            "paragraphLeadingModel": { "expand": "none", "values": ["romanBaseline", "emBoxTop"] },
+            "paragraphBurasagari": { "expand": "none", "values": ["none", "standard", "forced"] },
+            "paragraphKinsoku": { "expand": "none", "values": ["none", "hard", "soft"] },
             "inline": { "expand": "none", "type": "InlineArt" }
           }
         }
@@ -306,7 +305,7 @@
       "batchOps": { "*": { "direct": true } },
       "fields": {
         "vertical": { "kind": "boolean", "optional": true },
-        "pos": { "kind": "number", "optional": true },
+        "position": { "kind": "number", "optional": true },
         "artboard": { "kind": "ref", "of": "Artboard", "optional": true },
         "layer": { "kind": "ref", "of": "Node", "optional": true }
       }
@@ -346,23 +345,22 @@
             "position": { "expand": "after", "type": "CharPosition" },
             "smallCaps": { "expand": "after", "unit": "ratio", "description": "Of the type size." },
             "charAlign": { "expand": "after", "values": ["romanBaseline", "emBoxTop", "emBoxCenter", "emBoxBottom", "icfTop", "icfBottom"] },
-            "paraAlign": { "expand": "none", "values": ["auto", "left", "center", "right", "justify"] },
-            "paraAlignLast": { "expand": "none", "values": ["left", "center", "right", "justify"] },
-            "paraAlignAuto": { "expand": "none", "kind": "boolean" },
-            "paraLeftIndent": { "expand": "none", "unit": "px" },
-            "paraRightIndent": { "expand": "none", "unit": "px" },
-            "paraFirstLineIndent": { "expand": "none", "unit": "px" },
-            "paraSpaceBefore": { "expand": "none", "unit": "px" },
-            "paraSpaceAfter": { "expand": "none", "unit": "px" },
-            "paraHyphenate": { "expand": "none", "kind": "boolean" },
-            "paraComposer": { "expand": "none", "values": ["singleLine", "everyLine"] },
-            "paraTabs": { "expand": "none", "items": { "type": "TabStop" } },
-            "paraStyleName": { "expand": "none", "kind": "string", "description": "The paragraph style." },
-            "paraMojikumi": { "expand": "none", "values": ["none", "lineEndHalf"] },
-            "paraDirection": { "expand": "none", "values": ["leftToRight", "rightToLeft"] },
-            "paraLeadingModel": { "expand": "none", "values": ["romanBaseline", "emBoxTop"] },
-            "paraBurasagari": { "expand": "none", "values": ["none", "standard", "forced"] },
-            "paraKinsoku": { "expand": "none", "values": ["none", "hard", "soft"] },
+            "paragraphAlign": { "expand": "none", "values": ["auto", "left", "center", "right", "justify"] },
+            "paragraphAlignLast": { "expand": "none", "values": ["left", "center", "right", "justify"] },
+            "paragraphLeftIndent": { "expand": "none", "unit": "px" },
+            "paragraphRightIndent": { "expand": "none", "unit": "px" },
+            "paragraphFirstLineIndent": { "expand": "none", "unit": "px" },
+            "paragraphSpaceBefore": { "expand": "none", "unit": "px" },
+            "paragraphSpaceAfter": { "expand": "none", "unit": "px" },
+            "paragraphHyphenate": { "expand": "none", "kind": "boolean" },
+            "paragraphComposer": { "expand": "none", "values": ["singleLine", "everyLine"] },
+            "paragraphTabs": { "expand": "none", "items": { "type": "TabStop" } },
+            "paragraphStyleName": { "expand": "none", "kind": "string", "description": "The paragraph style." },
+            "paragraphMojikumi": { "expand": "none", "values": ["none", "lineEndHalf"] },
+            "paragraphDirection": { "expand": "none", "values": ["leftToRight", "rightToLeft"] },
+            "paragraphLeadingModel": { "expand": "none", "values": ["romanBaseline", "emBoxTop"] },
+            "paragraphBurasagari": { "expand": "none", "values": ["none", "standard", "forced"] },
+            "paragraphKinsoku": { "expand": "none", "values": ["none", "hard", "soft"] },
             "inline": { "expand": "none", "type": "InlineArt" }
           }
         }
@@ -755,7 +753,6 @@
       "members": {
         "align": { "values": ["auto", "left", "center", "right", "justify"], "default": "left" },
         "alignLast": { "values": ["left", "center", "right", "justify"], "optional": true, "description": "Where a justified paragraph's last line goes (align justify only)." },
-        "alignAuto": { "kind": "boolean", "default": false },
         "leftIndent": { "unit": "px", "default": 0 },
         "rightIndent": { "unit": "px", "default": 0 },
         "firstLineIndent": { "unit": "px", "default": 0 },
@@ -907,12 +904,12 @@
         "textKind": { "type": "TextKind" },
         "xf": { "type": "Affine", "description": "Text space to the drawing." },
         "runs": { "items": { "type": "TextRun" }, "description": "The characters. Left out of a Node's `data`: there they are its `text`.", "optional": true },
-        "para": {
+        "paragraph": {
           "type": "ParaAttrs",
-          "description": "The attributes of every paragraph `paras` does not list. Left out of a Node's `data`.",
+          "description": "The attributes of every paragraph `paragraphs` does not list. Left out of a Node's `data`.",
           "optional": true
         },
-        "paras": { "items": { "type": "ParaAttrs" }, "description": "Each paragraph's attributes. Left out of a Node's `data`.", "optional": true },
+        "paragraphs": { "items": { "type": "ParaAttrs" }, "description": "Each paragraph's attributes. Left out of a Node's `data`.", "optional": true },
         "area": { "type": "AreaOptions", "optional": true },
         "pathEffect": { "values": ["rainbow", "skew", "ribbon3d", "stairStep", "gravity"], "default": "rainbow" },
         "pathAlign": { "values": ["ascender", "descender", "center", "baseline"], "default": "baseline" },
@@ -958,8 +955,8 @@
     "MeshData": {
       "members": {
         "rows": { "kind": "integer" },
-        "cols": { "kind": "integer" },
-        "points": { "items": { "type": "MeshPoint" }, "description": "(rows + 1) × (cols + 1) points, row by row." }
+        "columns": { "kind": "integer" },
+        "points": { "items": { "type": "MeshPoint" }, "description": "(rows + 1) × (columns + 1) points, row by row." }
       }
     },
     "RepeatData": {
@@ -1092,7 +1089,7 @@
         "mesh": {
           "members": {
             "rows": { "kind": "integer" },
-            "cols": { "kind": "integer" },
+            "columns": { "kind": "integer" },
             "points": { "items": { "type": "Point" }, "description": "Row by row." },
             "handles": {
               "items": { "type": "MeshHandles" },
@@ -1148,10 +1145,10 @@
             "hSpacing": { "unit": "px" },
             "vSpacing": { "unit": "px" },
             "rows": { "kind": "integer" },
-            "cols": { "kind": "integer" },
+            "columns": { "kind": "integer" },
             "gridType": { "type": "TileType" },
             "flipRows": { "kind": "boolean" },
-            "flipCols": { "kind": "boolean" }
+            "flipColumns": { "kind": "boolean" }
           }
         },
         "mirror": { "members": { "angle": { "unit": "deg", "description": "The axis' angle (90: vertical). Clockwise: from x+ toward y+ on the y-down page." }, "center": { "type": "Point" } } }

@@ -137,7 +137,7 @@ pub(crate) fn read_with(
         r.ids.graphic_styles.push(object);
     }
     r.ids.char_styles = r.live(&root, "charStyles")?;
-    r.ids.para_styles = r.live(&root, "paraStyles")?;
+    r.ids.para_styles = r.live(&root, "paragraphStyles")?;
     for object in r.live(&root, "symbols")? {
         let name = string(replica.get(&object, "name")?);
         r.locals.symbols.insert(object.clone(), name);
@@ -264,7 +264,7 @@ pub(crate) fn read_with(
     doc.insert("swatchGroups".into(), Value::Array(groups));
     doc.insert("graphicStyles".into(), Value::Array(styles));
     doc.insert("charStyles".into(), Value::Array(chars));
-    doc.insert("paraStyles".into(), Value::Array(paras));
+    doc.insert("paragraphStyles".into(), Value::Array(paras));
     doc.insert("symbols".into(), Value::Array(symbols));
     doc.insert("patterns".into(), Value::Array(patterns));
     doc.insert("slices".into(), Value::Array(slice_values));
@@ -323,7 +323,7 @@ pub(crate) fn read_with(
             None => None,
         };
         let vertical = replica.get(&object, "vertical")?.as_bool().unwrap_or(false);
-        let pos = replica.get(&object, "pos")?.as_f64().unwrap_or(0.0);
+        let pos = replica.get(&object, "position")?.as_f64().unwrap_or(0.0);
         document.guides.push(Guide { vertical, pos, artboard, layer });
         r.ids.guides.push(object);
     }

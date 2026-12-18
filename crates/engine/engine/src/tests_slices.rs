@@ -90,7 +90,7 @@ fn releasing_a_user_slice_leaves_an_unpainted_rectangle() {
 fn guides_give_nine_slices() {
     let mut s = session();
     for (vertical, pos) in [(true, 100.0), (true, 200.0), (false, 50.0), (false, 250.0), (true, 400.0)] {
-        run(&mut s, "guide.add", json!({"vertical": vertical, "pos": pos}));
+        run(&mut s, "guide.add", json!({"vertical": vertical, "position": pos}));
     }
     user_slice(&mut s, [0.0, 0.0, 10.0, 10.0]);
     let ids = run(&mut s, "object.slice.fromGuides", json!({}))["ids"].as_array().unwrap().len();

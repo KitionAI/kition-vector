@@ -47,7 +47,7 @@ fn a_string_parent_moves_no_layer_to_the_top() {
 fn a_string_layer_puts_no_guide_on_the_current_layer() {
     let (mut doc, _, _, _) = drawing();
     let before = doc.save(None).unwrap();
-    let error = doc.execute("guide.add", json!({"pos":50,"layer":"x"})).unwrap_err();
+    let error = doc.execute("guide.add", json!({"position":50,"layer":"x"})).unwrap_err();
     assert!(error.contains("`layer`"), "{error}");
     assert_eq!(doc.save(None).unwrap(), before);
 }

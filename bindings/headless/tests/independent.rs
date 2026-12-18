@@ -66,7 +66,7 @@ fn drawing() -> Vec<u8> {
     ex("object.setProps", json!({"ids": [s], "name": "S"}));
     ex("graphicStyle.new", json!({"name": "Style 1", "id": r4}));
     ex("graphicStyle.apply", json!({"name": "Style 1", "ids": [r4]}));
-    ex("guide.add", json!({"vertical": true, "pos": 500}));
+    ex("guide.add", json!({"vertical": true, "position": 500}));
     let top = id(&ex("layer.new", json!({"name": "Top"})));
     let t0 = id(&ex("shape.rectangle", json!({"x": 600, "y": 500, "width": 20, "height": 20})));
     ex("object.setProps", json!({"ids": [t0], "name": "T0"}));
@@ -269,7 +269,7 @@ async fn a_release_by_a_member_in_on_is_refused_for_an_agent() {
 async fn slices_from_guides_are_refused_for_an_agent() {
     refused_for_an_agent(
         "slices from guides after a guide added",
-        |_| vec![("guide.add", json!({"vertical": true, "pos": 250}))],
+        |_| vec![("guide.add", json!({"vertical": true, "position": 250}))],
         |_| json!({"command": "object.slice.fromGuides", "params": {}}),
         "vector_commands lists what an agent runs",
     )
