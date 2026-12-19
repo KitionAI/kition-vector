@@ -170,6 +170,28 @@ impl VectorSession {
         Ok(true)
     }
 
+    /// Brings the comment threads in line with the comments part the host stored
+    /// ([`kition_kit::comments::reconciled`]: the part wins for `home`, an SVG's; it only gives back
+    /// user ids for `mirror`, a `.kvector`'s), as one `system` transaction labelled `comments` that
+    /// is no undo step. The drawing is untouched. Answers whether anything changed.
+    pub fn reconcile_comments(&mut self, part: &kition_kit::kdm::comments_part::KitionComments) -> Result<bool> {
+        use kition_kit::session::{state, write_state};
+        let before = state(&self.kdm_state)?;
+        let schema = VectorModel::schema();
+        let after = kition_kit::comments::reconciled(&before, &schema, part)?;
+        if before == after {
+            return Ok(false);
+        }
+        let result = self.kdm_state.transact(&Origin::system("comments"), |tx| {
+            write_state(tx, &schema, &before, &after).map_err(|error| KdmError::Engine(error.to_string()))
+        });
+        let changed = self.kdm_state.take_changed();
+        self.index.update(&self.kdm_state, &changed);
+        self.index.collect_garbage(&mut self.blobs);
+        result.map_err(kit_err)?;
+        Ok(true)
+    }
+
     /// The comment threads the KDM state holds ([`crate::comments::threads`]).
     pub fn threads(&self) -> Vec<CommentThread> {
         crate::comments::threads(&self.kdm_state)

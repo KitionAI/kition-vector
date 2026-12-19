@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- An SVG's comments live in the document's comments part (`comments.json`): `kit.json` declares
+  `.svg` in `collaboration.comments.home`, and the engine takes the part in once the drawing opened
+  (`reconcileComments`).
+- Comments keep the people they mention (`Comment.mentions`, `kdm.CommentMentions`).
+- One comment permission rule by the person's role (KitCommon CM-C12): the editor sets the role
+  (`setCommentRole`) and every comment command runs with it.
+
 ## 0.2.6
 
 - Changes since 0.2.5.

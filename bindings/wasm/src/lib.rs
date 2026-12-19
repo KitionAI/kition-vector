@@ -85,6 +85,9 @@ pub struct VectorDocument {
     /// A comment was written since the drawing was opened or last saved ([`comments`]): its file
     /// keeps the threads, so it has something to save.
     comments_unsaved: bool,
+    /// What the person the editor serves may do with comments (`setCommentRole`, KitCommon
+    /// CM-C12): every comment command runs with it.
+    comment_role: kition_kit::comments::Role,
 }
 
 /// What a `.kvector` file held beside the drawing, which a save of it writes again: its other
@@ -238,6 +241,7 @@ impl VectorDocument {
             file: FileParts::default(),
             own_svg: false,
             comments_unsaved: false,
+            comment_role: kition_kit::comments::Role::Edit,
         }
     }
 
@@ -1626,6 +1630,18 @@ pub mod web {
         #[wasm_bindgen(js_name = canUndo)]
         pub fn can_undo(&self) -> bool {
             self.0.can_undo()
+        }
+
+        /// The comments part the host stored, brought into the drawing once it opened (UI-R8).
+        #[wasm_bindgen(js_name = reconcileComments)]
+        pub fn reconcile_comments(&mut self, part: &str) -> Result<String, JsError> {
+            self.0.reconcile_comments(part).map(|changed| json!({ "kind": if changed { "full" } else { "none" } }).to_string()).map_err(error)
+        }
+
+        /// The person's comment role, `edit`, `comment` or `view` (KitCommon CM-C12).
+        #[wasm_bindgen(js_name = setCommentRole)]
+        pub fn set_comment_role(&mut self, role: &str) -> Result<(), JsError> {
+            self.0.set_comment_role(role).map_err(error)
         }
 
         #[wasm_bindgen(js_name = canRedo)]

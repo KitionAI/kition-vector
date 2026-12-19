@@ -72,8 +72,15 @@ tool ids, which a save and an open keep. A comment write is one transaction of i
 undo step (`VectorSession::write_comments`), so Undo never takes a comment back; `comment.list`
 marks a thread whose objects (or artboard) are all gone `orphaned`, and it keeps its anchor, so Undo
 of the deletion gives it its place again. The editor's `comment.goto`, `comment.next` and
-`comment.previous` answer a thread and its anchor. A person who may only comment runs the writes on
-a read-only drawing (the engine manifest's `commentCommands`, kit.json `collaboration.comments`). An
+`comment.previous` answer a thread and its anchor. A comment keeps the people it mentions
+(`mentions`, KitCommon CM-C13). A person who may only comment runs the writes on a read-only drawing
+(the engine manifest's `commentCommands`, kit.json `collaboration.comments`). Who may change or
+delete a comment is KitCommon CM-C12's one rule, by the comment role the editor sets when the
+drawing opens (`setCommentRole`, kept by `VectorDocument` since the KDM state is made lazily): its
+author changes its text, one who may edit deletes any comment, a commenter only their own. The
+document's comments part (`comments.json`, Kit UI protocol UI-R8) is the home of an SVG's comments
+(kit.json `collaboration.comments.home`: `.svg`) and a mirror of a `.kvector`'s; the editor brings
+it into the drawing once it opened (`reconcileComments`, `VectorSession::reconcile_comments`). An
 agent is not offered the comment commands yet (`agent.editorOnly`).
 
 In the editor (`web/src/canvas/CommentPins.tsx`, `web/src/canvas/comments.ts`; by hand:

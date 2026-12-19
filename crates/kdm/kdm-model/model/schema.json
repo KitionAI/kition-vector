@@ -382,7 +382,8 @@
         "author": { "kind": "string" },
         "name": { "kind": "string", "optional": true },
         "body": { "kind": "text" },
-        "created": { "kind": "string", "optional": true, "description": "When it was written, ISO 8601 UTC; left out when the time is not known." }
+        "created": { "kind": "string", "optional": true, "description": "When it was written, ISO 8601 UTC; left out when the time is not known." },
+        "mentions": { "kind": "json", "type": "kdm.CommentMentions", "optional": true }
       }
     }
   },

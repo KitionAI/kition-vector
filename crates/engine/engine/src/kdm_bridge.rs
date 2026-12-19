@@ -561,6 +561,18 @@ impl Session {
         kdm.write_comments(origin, f).map_err(|error| error.to_string())
     }
 
+    /// Brings the active document's comment threads in line with the comments part the host
+    /// stored (`reconcileComments`, [`VectorSession::reconcile_comments`]). A drawing without a KDM
+    /// state and without threads, given a part without threads, changes nothing and makes none.
+    /// Answers whether anything changed.
+    pub fn reconcile_comments(&mut self, part: &kdm_model::kition_kit::kdm::comments_part::KitionComments) -> std::result::Result<bool, String> {
+        if part.threads.is_empty() && self.kdm().is_none() && self.doc().is_ok_and(|doc| doc.comment_threads().is_empty()) {
+            return Ok(false);
+        }
+        let kdm = self.active_kdm().map_err(|error| error.to_string())?;
+        kdm.reconcile_comments(part).map_err(|error| error.to_string())
+    }
+
     /// The active document's KDM state version.
     pub fn version(&mut self) -> Result<Version> {
         Ok(self.active_kdm()?.version())

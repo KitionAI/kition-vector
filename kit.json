@@ -940,7 +940,8 @@
     "serverValidation": false,
     "comments": {
       "commands": ["comment.add", "comment.reply", "comment.edit", "comment.resolve", "comment.move", "comment.delete"],
-      "shared": true
+      "shared": true,
+      "home": [".svg"]
     }
   },
   "objectModel": {

@@ -24,6 +24,8 @@ export function engineManifest(readOnly = false): KitModuleManifest {
     // comment commands (kit.json `collaboration.comments`), naming a comment by its `comment:…` id.
     commentCommands: COMMENT_COMMANDS,
     sharedComments: true,
+    // The comments part is the home of an SVG's comments (kit.json `collaboration.comments.home`).
+    commentsHome: ['.svg'],
     ...(readOnly ? { setup: [{ method: 'setReadOnly', args: [true] }] } : {}),
   }
 }
