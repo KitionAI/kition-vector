@@ -189,19 +189,19 @@ fn replace_needs_exactly_one_selected_object() {
 }
 
 #[test]
-fn template_puts_the_art_on_a_locked_template_layer_below_the_current_one() {
+fn tracing_puts_the_art_on_a_locked_tracing_layer_below_the_current_one() {
     let mut s = session();
     s.execute("layer.new", &json!({})).unwrap();
     let current = s.doc().unwrap().current_layer().unwrap();
-    let r = place(&mut s, "sketch.png", &png(10, 10, [0, 0, 0, 255], None), json!({"template": true}));
+    let r = place(&mut s, "sketch.png", &png(10, 10, [0, 0, 0, 255], None), json!({"tracing": true}));
     let st = s.doc().unwrap();
     let layers = &st.doc.layers;
     assert_eq!(layers.len(), 3);
-    let t = layers.iter().position(|l| l.name.as_deref() == Some("Template sketch.png")).unwrap();
+    let t = layers.iter().position(|l| l.name.as_deref() == Some("Tracing sketch.png")).unwrap();
     assert_eq!(layers[t + 1].id, current, "right below the current layer");
-    assert!(layers[t].locked && matches!(layers[t].kind, NodeKind::Layer { template: true, .. }));
+    assert!(layers[t].locked && matches!(layers[t].kind, NodeKind::Layer { tracing: true, .. }));
     assert_eq!(st.doc.layer_of(NodeId(r["ids"][0].as_u64().unwrap())), Some(layers[t].id));
-    assert!(st.selection.is_empty(), "locked template art isn't selected");
+    assert!(st.selection.is_empty(), "locked tracing art isn't selected");
     assert_eq!(st.history.undo.len(), 2, "layer.new, then Place as one step");
 }
 
@@ -346,7 +346,7 @@ fn bad_place_params_are_errors() {
         json!({"name": "x.png", "dataBase64": ok, "at": [1e12, 0]}),
         json!({"name": "x.png", "dataBase64": ok, "page": 0}),
         json!({"name": "x.png", "dataBase64": ok, "crop": "trim"}),
-        json!({"name": "x.png", "dataBase64": ok, "template": true, "replace": true}),
+        json!({"name": "x.png", "dataBase64": ok, "tracing": true, "replace": true}),
     ] {
         assert!(s.execute("file.place", &p).is_err(), "{p}");
     }

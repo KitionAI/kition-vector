@@ -1291,17 +1291,17 @@ impl<'a> Interp<'a> {
         if category.text().as_deref() == Some("Font") { Ok(self.fonts.clone()) } else { self.category(category) }
     }
 
-    /// `template proc scratch category resourceforall`: `proc` run on each instance name that
-    /// matches `template`, copied into `scratch` (in name order).
+    /// `pattern proc scratch category resourceforall`: `proc` run on each instance name that
+    /// matches `pattern`, copied into `scratch` (in name order).
     pub fn resource_for_all(&mut self) -> Res {
         let category = self.pop()?;
         let scratch = self.pop_str()?;
         let p = self.pop_proc()?;
-        let template = self.pop_str()?.to_vec();
+        let pattern = self.pop_str()?.to_vec();
         let mut names: Vec<Vec<u8>> = self.instances(&category)?.borrow().keys().map(|k| show_text(&k.obj()).into_bytes()).collect();
         names.sort();
         for name in names {
-            if !self.matches(&template, &name)? {
+            if !self.matches(&pattern, &name)? {
                 continue;
             }
             if !scratch.write(0, &name) {
@@ -1315,25 +1315,25 @@ impl<'a> Interp<'a> {
         Ok(())
     }
 
-    /// Does `name` match a `resourceforall` template: `*` any run of bytes, `?` any one, `\` the
+    /// Does `name` match a `resourceforall` pattern: `*` any run of bytes, `?` any one, `\` the
     /// next one as it is? Each step counts as an operation.
-    fn matches(&mut self, template: &[u8], name: &[u8]) -> Res<bool> {
+    fn matches(&mut self, pattern: &[u8], name: &[u8]) -> Res<bool> {
         let (mut t, mut n) = (0, 0);
-        // Where the last `*` was followed (template, name): a mismatch after it retries from there.
+        // Where the last `*` was followed (pattern, name): a mismatch after it retries from there.
         let mut star: Option<(usize, usize)> = None;
         loop {
             self.tick()?;
             if n == name.len() {
-                return Ok(template.get(t..).unwrap_or_default().iter().all(|b| *b == b'*'));
+                return Ok(pattern.get(t..).unwrap_or_default().iter().all(|b| *b == b'*'));
             }
-            let (want, width) = match template.get(t) {
+            let (want, width) = match pattern.get(t) {
                 Some(b'*') => {
                     t += 1;
                     star = Some((t, n));
                     continue;
                 }
                 Some(b'?') => (name.get(n).copied(), 1),
-                Some(b'\\') => (template.get(t + 1).copied(), 2),
+                Some(b'\\') => (pattern.get(t + 1).copied(), 2),
                 c => (c.copied(), 1),
             };
             if want.is_some() && want == name.get(n).copied() {

@@ -928,8 +928,8 @@ impl Exporter<'_> {
         if !force && !n.visible {
             return;
         }
-        if let NodeKind::Layer { template, printable, .. } = n.kind
-            && (template || !(printable || self.non_printing))
+        if let NodeKind::Layer { tracing, printable, .. } = n.kind
+            && (tracing || !(printable || self.non_printing))
         {
             return;
         }

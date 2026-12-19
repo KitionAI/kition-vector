@@ -124,16 +124,9 @@ fn content_beats_a_wrong_extension() {
 }
 
 #[test]
-fn templates_open_untitled() {
+fn ait_files_open_untitled() {
     let mut s = session(100.0, 100.0, 1);
-    let dir = tmp_dir("tpl");
-    let path = dir.join("t.kvector").to_string_lossy().to_string();
-    s.execute("file.saveAsTemplate", &json!({"path": path})).unwrap();
-    let r = s.execute("file.open", &json!({"path": path})).unwrap();
-    assert!(r["title"].as_str().unwrap().starts_with("Untitled-"), "{r}");
-    assert_eq!(s.doc().unwrap().path, None);
-    assert!(!s.doc().unwrap().doc.template);
-
+    let dir = tmp_dir("ait");
     let pdf = b64(&s.execute("file.export", &json!({"format": "pdf"})).unwrap());
     let ait = dir.join("t.ait").to_string_lossy().to_string();
     std::fs::write(&ait, pdf).unwrap();
@@ -171,27 +164,7 @@ fn export_extensions_name_every_writable_format() {
     let exts = export_extensions();
     assert_eq!(
         exts,
-        [
-            "kvector",
-            "svg",
-            "svgz",
-            "pdf",
-            "ai",
-            "png",
-            "jpg",
-            "gif",
-            "webp",
-            "tif",
-            "bmp",
-            "vctemplate",
-            "txt",
-            "dxf",
-            "eps",
-            "emf",
-            "wmf",
-            "tga",
-            "psd"
-        ]
+        ["kvector", "svg", "svgz", "pdf", "ai", "png", "jpg", "gif", "webp", "tif", "bmp", "txt", "dxf", "eps", "emf", "wmf", "tga", "psd"]
     );
     for e in exts {
         assert!(format_for_name(&format!("x.{e}")).is_some_and(|f| f.write), "{e}");
@@ -205,10 +178,7 @@ fn formats_query_lists_readers_writers_and_options() {
     let ids = |k: &str| r[k].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).collect::<Vec<_>>();
     assert_eq!(
         ids("writable"),
-        [
-            "kvector", "svg", "svgz", "pdf", "ai", "png", "jpg", "gif", "webp", "tiff", "bmp", "template", "png8", "txt", "dxf", "eps", "emf", "wmf",
-            "tga", "psd"
-        ]
+        ["kvector", "svg", "svgz", "pdf", "ai", "png", "jpg", "gif", "webp", "tiff", "bmp", "png8", "txt", "dxf", "eps", "emf", "wmf", "tga", "psd"]
     );
     assert!(ids("readable").contains(&"tiff".to_string()) && ids("readable").contains(&"ait".to_string()));
     let png = r["formats"].as_array().unwrap().iter().find(|f| f["id"] == "png").unwrap();
@@ -274,16 +244,16 @@ fn export_without_path_returns_bytes_and_never_retargets() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
-/// A red square on a template layer and a blue one on a normal layer above it.
-fn template_doc() -> (Session, u64, u64) {
+/// A red square on a tracing layer and a blue one on a normal layer above it.
+fn tracing_doc() -> (Session, u64, u64) {
     let mut s = session(100.0, 100.0, 1);
-    let template = s.doc().unwrap().doc.layers[0].id.0;
+    let tracing = s.doc().unwrap().doc.layers[0].id.0;
     s.execute("paint.setFill", &json!({"color": {"rgb": "#ff0000"}})).unwrap();
     let red = s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 50, "height": 100})).unwrap()["id"].as_u64().unwrap();
     s.execute("layer.new", &json!({})).unwrap();
     s.execute("paint.setFill", &json!({"color": {"rgb": "#0000ff"}})).unwrap();
     let blue = s.execute("shape.rectangle", &json!({"x": 50, "y": 0, "width": 50, "height": 100})).unwrap()["id"].as_u64().unwrap();
-    s.execute("layer.setProps", &json!({"id": template, "template": true})).unwrap();
+    s.execute("layer.setProps", &json!({"id": tracing, "tracing": true})).unwrap();
     (s, red, blue)
 }
 
@@ -292,10 +262,10 @@ fn has_red(png: &[u8]) -> bool {
 }
 
 #[test]
-fn raster_exports_leave_template_layers_out() {
-    let (mut s, red, blue) = template_doc();
+fn raster_exports_leave_tracing_layers_out() {
+    let (mut s, red, blue) = tracing_doc();
     let png = b64(&s.execute("file.export", &json!({"format": "png"})).unwrap());
-    assert!(!has_red(&png), "no red pixels from the template layer");
+    assert!(!has_red(&png), "no red pixels from the tracing layer");
     assert!(image::load_from_memory(&png).unwrap().to_rgba8().get_pixel(75, 50)[2] > 200, "the normal layer is exported");
     s.execute("select.set", &json!({"ids": [red, blue]})).unwrap();
     // The selected objects, cropped to their bounds.
@@ -336,7 +306,7 @@ fn export_for_screens_one_page_per_pdf_unique_names() {
 }
 
 #[test]
-fn template_sublayers_are_left_out_too() {
+fn tracing_sublayers_are_left_out_too() {
     let mut s = session(100.0, 100.0, 1);
     let sub = s.execute("layer.newSublayer", &json!({})).unwrap()["id"].as_u64().unwrap();
     s.execute("layer.setCurrent", &json!({"id": sub})).unwrap();
@@ -344,13 +314,10 @@ fn template_sublayers_are_left_out_too() {
     let red = s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 50, "height": 100})).unwrap()["id"].as_u64().unwrap();
     assert_eq!(s.doc().unwrap().doc.ancestry(kition_vector_doc::NodeId(red)).unwrap().len(), 3, "the square is on a sublayer");
     assert!(has_red(&b64(&s.execute("file.export", &json!({"format": "png"})).unwrap())));
-    s.execute("layer.setProps", &json!({"id": sub, "template": true})).unwrap();
-    assert!(!has_red(&b64(&s.execute("file.export", &json!({"format": "png"})).unwrap())), "a template sublayer is left out");
+    s.execute("layer.setProps", &json!({"id": sub, "tracing": true})).unwrap();
+    assert!(!has_red(&b64(&s.execute("file.export", &json!({"format": "png"})).unwrap())), "a tracing sublayer is left out");
     s.execute("select.set", &json!({"ids": [red]})).unwrap();
-    assert!(
-        s.execute("file.export", &json!({"format": "png", "ids": [red], "useArtboards": false})).is_err(),
-        "nothing but template art is selected"
-    );
+    assert!(s.execute("file.export", &json!({"format": "png", "ids": [red], "useArtboards": false})).is_err(), "nothing but tracing art is selected");
 }
 
 #[test]

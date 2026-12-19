@@ -43,9 +43,9 @@ complete font-file validation.
 | [samuel-etver/vector-art](https://github.com/samuel-etver/vector-art/tree/255f8add3c8f0740196e22bd59502b811b532f0b/simple) | Four `.af` files already pinned by this project | Mexican character illustrations and playing cards; real vector art | CC0. Retain the current-version vector examples; no paired PSD identified. |
 | [SethRobinson/Patchy fixture data](https://github.com/SethRobinson/Patchy/tree/de84eab550758b30fa062e479f5778cce7693b73/test-fixtures/af) | 29 `.af` blobs at commit `de84eab550758b30fa062e479f5778cce7693b73`; author states Affinity 3.2.3, with one separately identified derived file | Artboards, text, placed images, groups, vectors, masks, shapes, transforms, raster depth, color spaces and unsupported-feature examples | MIT, copyright Seth A. Robinson, 2026; original fixture content per notice. Fetch pinned data only, SHA-256 verify, preserve attribution. No paired PSD identified in this directory. |
 
-Other public `.af` sources found while searching (commercial templates and mockups, and
+Other public `.af` sources found while searching (commercial design files and mockups, and
 pages offering files without a redistribution licence) were left out: a downloadable
-template, or a free font it uses, isn't permission to redistribute it. Files published
+design file, or a free font it uses, isn't permission to redistribute it. Files published
 before the unified format aren't current-version evidence. This is a sample of
 discovered sources, not a claim that every public file was found.
 No openly redistributable, inspected Affinity 3 `.af`/PSD pair covering complex

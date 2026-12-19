@@ -66,7 +66,7 @@ pub fn specs() -> Vec<CommandSpec> {
 }
 
 /// Insert a new object at the top of the insertion parent with the current paint and new-art
-/// template; select it.
+/// appearance; select it.
 pub(crate) fn add_art(s: &mut Session, label: &str, kind: NodeKind, name: Option<String>) -> Result<Value> {
     let look = s.new_art_look(s.paint.fill.clone(), s.paint.stroke.clone(), s.paint.stroke_width);
     add_look(s, label, kind, look, name)

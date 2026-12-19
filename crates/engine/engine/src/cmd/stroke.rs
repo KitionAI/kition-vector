@@ -240,7 +240,7 @@ fn stroke_set(s: &mut Session, p: &Value) -> Result<Value> {
         }
         Ok(())
     })?;
-    // Commit the new-art template only after the complete request is validated
+    // Commit the new-art appearance only after the complete request is validated
     // and the selected artwork edit has succeeded.
     if let Some(w) = change.stroke_width {
         s.paint.stroke_width = w;

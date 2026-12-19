@@ -28,20 +28,19 @@ use super::super::*;
 /// The largest file placed (bytes).
 pub(crate) const MAX_FILE: usize = 256 << 20;
 /// The format ids of Kition Vector documents.
-const NATIVE: [&str; 2] = ["kvector", "template"];
 /// The type a placed file's bytes are stored with: a `.kvector` file's.
 const MIME: &str = kition_vector_format::MIME;
 
 /// Is `name` with `bytes` a Kition Vector document?
 pub(crate) fn is_native(name: &str, bytes: &[u8]) -> bool {
-    fileio::detect(name, bytes).is_some_and(|f| NATIVE.contains(&f.id))
+    fileio::detect(name, bytes).is_some_and(|f| f.id == "kvector")
 }
 
 /// An artboard of a Kition Vector document, read as art to place.
 pub(crate) struct DocumentArt {
     /// The document, its layers taken: the art's resources.
     pub doc: Document,
-    /// The art on the artboard (guides, hidden and template layers left out).
+    /// The art on the artboard (guides, hidden and tracing layers left out).
     pub nodes: Vec<Node>,
     /// The artboard the art is clipped to (`None`: the art's bounds are shown).
     pub clip: Option<Rect>,

@@ -11,7 +11,7 @@
 //! - State: hidden `Xw`, locked `A`, transparency `mode opacity isolate knockout shape Xy`.
 //! - Names: an `/ArtDictionary` after an object, its `AI10_ArtUID` the name's XML id.
 //! - Artboards: the `ArtboardArray` of the `/Document` dictionary, else `%AI3_Cropmarks`, else
-//!   the art size around the template box's centre, else (a file in the legacy format another
+//!   the art size around the centre of `%AI3_TemplateBox`, else (a file in the legacy format another
 //!   app wrote) the bounding box.
 //! - Images: `%AI5_BeginRaster`, the colour space `XN`, `[matrix] bounds w h bits type alpha …`
 //!   and the samples after `XI`.
@@ -81,7 +81,7 @@ pub struct Structure {
     /// The first artboard in art space.
     pub artboard: Option<Rect>,
     /// `%AI3_TemplateBox`, whose centre is the canvas's (the text document's origin).
-    pub template: Option<[f64; 4]>,
+    pub canvas_box: Option<[f64; 4]>,
     /// What layers that don't show have that isn't read (operators, objects): left out of them.
     pub hidden_unread: BTreeSet<String>,
     /// The names of text objects, by their slot's id.
@@ -260,10 +260,10 @@ struct Reader<'a> {
     unknown: BTreeSet<String>,
     /// What layers that don't show have that this reader doesn't read.
     hidden_unread: BTreeSet<String>,
-    /// The header's bounding boxes and template box.
+    /// The header's bounding boxes and `%AI3_TemplateBox`.
     bbox: Option<[f64; 4]>,
     hires: Option<[f64; 4]>,
-    template: Option<[f64; 4]>,
+    canvas_box: Option<[f64; 4]>,
     /// Colours set in each model, when the header doesn't say the document's.
     cmyk_colors: usize,
     rgb_colors: usize,
@@ -285,7 +285,7 @@ struct Reader<'a> {
     slot_names: HashMap<NodeId, String>,
     /// The artboard's size and centre in files without artboards or crop marks.
     art_size: Option<(f64, f64)>,
-    template_center: Option<(f64, f64)>,
+    canvas_center: Option<(f64, f64)>,
     /// This reader reads a pattern's definition (see [`Reader::define_pattern`]).
     pattern: Option<PatternHead>,
     /// The tile's top left (y down) of each pattern read, by name.
@@ -396,7 +396,7 @@ impl<'a> Reader<'a> {
             hidden_unread: BTreeSet::new(),
             bbox: None,
             hires: None,
-            template: None,
+            canvas_box: None,
             cmyk_colors: 0,
             rgb_colors: 0,
             color_model: None,
@@ -408,7 +408,7 @@ impl<'a> Reader<'a> {
             obj_hidden: false,
             slot_names: HashMap::new(),
             art_size: None,
-            template_center: None,
+            canvas_center: None,
             pattern: None,
             pattern_tiles: HashMap::new(),
         }
@@ -510,8 +510,8 @@ impl<'a> Reader<'a> {
         } else if let Some(v) = line.strip_prefix("AI5_ArtSize:") {
             self.art_size = two(v);
         } else if let Some(v) = line.strip_prefix("AI3_TemplateBox:") {
-            self.template_center = two(v);
-            self.template = four(v).or(self.template);
+            self.canvas_center = two(v);
+            self.canvas_box = four(v).or(self.canvas_box);
         } else if let Some(v) = line.strip_prefix("AI9_ColorModel:") {
             self.color_model = Some(v.trim() == "2");
         }
@@ -718,7 +718,7 @@ impl<'a> Reader<'a> {
         let color = a.color.unwrap_or(LayerColor::Preset(0));
         let mut layer = Node::new(
             self.doc.alloc_id(),
-            NodeKind::Layer { color, template: false, printable: a.printable, children, clip, preview: a.preview, dim_images: a.dim },
+            NodeKind::Layer { color, tracing: false, printable: a.printable, children, clip, preview: a.preview, dim_images: a.dim },
         );
         layer.name = Some(a.name.clone());
         layer.visible = a.visible;
@@ -1440,10 +1440,10 @@ impl<'a> Reader<'a> {
 
     // ---- the document ----------------------------------------------------------------------
 
-    /// The artboard of a file without artboards or crop marks: its size around the template
-    /// box's centre (half a point off the grid).
+    /// The artboard of a file without artboards or crop marks: its size around the
+    /// canvas box's centre (half a point off the grid).
     fn sized_board(&self) -> Option<Rect> {
-        let ((w, h), (cx, cy)) = (self.art_size?, self.template_center?);
+        let ((w, h), (cx, cy)) = (self.art_size?, self.canvas_center?);
         let (x0, y1) = ((cx - w / 2.0).floor(), (cy + h / 2.0).ceil());
         let r = Rect::new(x0, y1 - h, x0 + w, y1);
         (sane(r) && w > 0.0 && h > 0.0).then_some(r)
@@ -1554,7 +1554,7 @@ impl<'a> Reader<'a> {
             to_doc,
             bbox: self.hires.or(self.bbox),
             artboard,
-            template: self.template,
+            canvas_box: self.canvas_box,
             hidden_unread: self.hidden_unread,
             slot_names: self.slot_names,
             warnings,

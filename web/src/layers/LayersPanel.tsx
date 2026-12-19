@@ -40,7 +40,7 @@ const PANEL_MENU = [
   'layer.releaseToLayersBuild',
   'layer.reverse',
   '---',
-  'layer.template',
+  'layer.toggleTracing',
   'layer.merge',
   'layer.flatten',
   '---',
@@ -240,7 +240,7 @@ export function LayersPanel({ info }: { info: VectorInfo }) {
           key={command}
           label={command === 'layer.setProps' ? optionsLabel() : phrase(byId.get(command)?.title ?? command)}
           disabled={readOnly || !enabled(command)}
-          checked={command === 'layer.pasteRemembersLayers' ? info.pasteRemembersLayers : command === 'layer.template' ? isTemplate(info) : undefined}
+          checked={command === 'layer.pasteRemembersLayers' ? info.pasteRemembersLayers : command === 'layer.toggleTracing' ? isTracing(info) : undefined}
           onSelect={() => runRow(command)}
           testId={`${testPrefix}-${command}`}
         />
@@ -445,15 +445,15 @@ function answeredId(done: string | null): number | null {
   }
 }
 
-/** Whether the highlighted rows' layer (else the current layer) is a template: Template's check mark. */
-function isTemplate(info: VectorInfo) {
+/** Whether the highlighted rows' layer (else the current layer) is a tracing layer: Tracing's check mark. */
+function isTracing(info: VectorInfo) {
   const id = panelRow(info)
   const node = id === null ? null : findNode(info.layers, id)
-  return node?.kind === 'Layer' ? (node as VectorNode).template : false
+  return node?.kind === 'Layer' ? (node as VectorNode).tracing : false
 }
 
 /**
- * The row the panel's Options and Template act on: the last highlighted row, else the layer of the
+ * The row the panel's Options and Tracing act on: the last highlighted row, else the layer of the
  * first selected object, else the top layer (the engine's own fallback is its current layer, which
  * the inspect does not report yet).
  */

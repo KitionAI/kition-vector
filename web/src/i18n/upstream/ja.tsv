@@ -64,7 +64,6 @@
 	Quit Kition Vector	Kition Vector を終了
 	File	ファイル
 	New…	新規…
-	New from Template…	テンプレートから新規…
 	Open…	開く…
 	Open Recent Files	最近使用したファイルを開く
 	Clear Recent Files	最近使用したファイルを消去
@@ -74,7 +73,6 @@
 	Save	保存
 	Save As…	別名で保存…
 	Save a Copy…	コピーを保存…
-	Save as Template…	テンプレートとして保存…
 	Save as PDF…	PDF として保存…
 	Save for Office Documents…	Office 用に保存…
 	Revert	保存済みの状態に戻す
@@ -1782,7 +1780,6 @@
 	New Symbol…	新規シンボル…
 	New Workspace	新規ワークスペース
 	New file	新規ファイル
-	New from Template	テンプレートから新規作成
 	New theme from the current color	現在のカラーから新規テーマ
 	New {kind} Style…	新規{kind}スタイル…
 	Next	次へ
@@ -2288,7 +2285,6 @@
 	Save Transparency Flattener Preset	透明の分割・統合プリセットを保存
 	Save Transparency Flattener Preset…	透明の分割・統合プリセットを保存…
 	Save a Copy	コピーを保存
-	Save as Template	テンプレートとして保存
 	Save as preset:	プリセットとして保存:
 	Save changes to {name}	{name} への変更を保存
 	Save color group to Swatch panel	カラーグループをスウォッチパネルに保存
@@ -2591,8 +2587,6 @@
 	Target	ターゲット
 	Target Contents	内容をターゲット
 	Target:	ターゲット:
-	Templates Folder	テンプレートフォルダー
-	Templates…	テンプレート…
 	Text Displayed in Cell:	セルに表示するテキスト:
 	Text Export Options	テキスト書き出しオプション
 	Text Import Options	テキスト読み込みオプション
@@ -3043,7 +3037,6 @@
 	Paragraph Style	段落スタイル
 	Perspective grid presets	遠近グリッドプリセット
 	Phone 390×844	スマートフォン 390×844
-	Place onto a new locked, dimmed template layer below the current layer	現在のレイヤーの下に、ロックされ淡色表示の新規テンプレートレイヤーとして配置
 	Point Sample	ポイントサンプル
 	Postcard	ポストカード
 	Presentation Attributes	プレゼンテーション属性
@@ -3132,8 +3125,7 @@
 	Tabular Oldstyle	等幅オールドスタイル
 	Tate-chu-yoko	縦中横
 	Temperature	色温度
-	Template	テンプレート
-	Templates	テンプレート
+	Tracing	下絵
 	Text Wrap Options	テキストの回り込みオプション
 	Tile Full Pages	ページ全体を分割
 	Tint	濃度

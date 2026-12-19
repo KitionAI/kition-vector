@@ -419,7 +419,7 @@ fn the_native_document_and_thumbnail_come_back() {
 }
 
 #[test]
-fn clipping_groups_clip_and_hidden_or_template_art_is_left_out() {
+fn clipping_groups_clip_and_hidden_or_tracing_art_is_left_out() {
     let mut d = doc_with(|d| {
         let clip = path(d, shapes::ellipse(Rect::new(0.0, 0.0, 100.0, 100.0)), Paint::None, Paint::None, 0.0);
         let inside = red_rect(d);
@@ -428,9 +428,9 @@ fn clipping_groups_clip_and_hidden_or_template_art_is_left_out() {
         let id = d.alloc_id();
         vec![Node::new(id, NodeKind::Group { children: vec![Arc::new(clip), Arc::new(inside)], clip: true }), hidden]
     });
-    let mut t = Node::layer(d.alloc_id(), "Template", kition_vector_doc::LayerColor::Preset(0));
-    if let NodeKind::Layer { template, .. } = &mut t.kind {
-        *template = true;
+    let mut t = Node::layer(d.alloc_id(), "Tracing", kition_vector_doc::LayerColor::Preset(0));
+    if let NodeKind::Layer { tracing, .. } = &mut t.kind {
+        *tracing = true;
     }
     let blue = path(&mut d, shapes::rectangle(Rect::new(0.0, 0.0, 10.0, 10.0)), Paint::solid(Color::rgb(0.0, 0.0, 1.0)), Paint::None, 0.0);
     *t.children_mut().unwrap() = vec![Arc::new(blue)];
@@ -438,7 +438,7 @@ fn clipping_groups_clip_and_hidden_or_template_art_is_left_out() {
     let page = page_of(&d, &opts(&d));
     let clip = page.find("W\n").unwrap();
     assert!(page[..clip].contains("q\n") && page[clip..].contains("1 0 0 rg"), "{page}");
-    assert!(!page.contains("0 0 1 rg"), "hidden and template art: {page}");
+    assert!(!page.contains("0 0 1 rg"), "hidden and tracing art: {page}");
 }
 
 #[test]

@@ -6,7 +6,7 @@
 //! is one block, blocks separated by a newline. Stories are grouped by the artboard their first
 //! frame's centre lies on, artboards in artboard order, and within an artboard read top to
 //! bottom, then left to right. Stories on no artboard come last, as the pasteboard. Hidden
-//! objects and template layers are left out. Each artboard with words is one part, labelled
+//! objects and tracing layers are left out. Each artboard with words is one part, labelled
 //! with its name. Reading changes nothing.
 
 use std::collections::HashSet;
@@ -27,7 +27,7 @@ struct Story {
 }
 
 fn collect(doc: &Document, node: &Node, done: &mut HashSet<NodeId>, out: &mut Vec<Story>) {
-    if !node.visible || matches!(node.kind, NodeKind::Layer { template: true, .. }) {
+    if !node.visible || matches!(node.kind, NodeKind::Layer { tracing: true, .. }) {
         return;
     }
     if let NodeKind::Text(text) = &node.kind {

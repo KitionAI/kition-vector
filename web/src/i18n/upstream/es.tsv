@@ -1639,8 +1639,6 @@
 	New Color Group…	Nuevo grupo de colores…
 	New Document Presets	Preajustes de documento nuevo
 	New file	Archivo nuevo
-	New from Template	Nuevo a partir de plantilla
-	New from Template…	Nuevo a partir de plantilla…
 	New Graphic Style	Nuevo estilo gráfico
 	New Graphic Style (Alt-click to name it)	Nuevo estilo gráfico (Alt+clic para darle nombre)
 	New Graphic Style…	Nuevo estilo gráfico…
@@ -1945,7 +1943,6 @@
 	Pixels	Píxeles
 	Place	Colocar
 	Place DXF	Colocar DXF
-	Place onto a new locked, dimmed template layer below the current layer	Colocar en una nueva capa de plantilla bloqueada y atenuada debajo de la capa actual
 	Place PDF	Colocar PDF
 	Place Symbol Instance	Colocar instancia de símbolo
 	Place the pages with the placement again	Volver a colocar las páginas con la colocación
@@ -2321,8 +2318,6 @@
 	Save As	Guardar como
 	Save as PDF…	Guardar como PDF…
 	Save as preset:	Guardar como preajuste:
-	Save as Template	Guardar como plantilla
-	Save as Template…	Guardar como plantilla…
 	Save As…	Guardar como…
 	Save changes to {name}	Guardar cambios en {name}
 	Save color group to Swatch panel	Guardar grupo de colores en el panel Muestras
@@ -2832,10 +2827,7 @@
 	Tate-chu-yoko	Tate-chu-yoko
 	Temperature	Temperatura
 	Temperature/Tint…	Temperatura/tinte…
-	Template	Plantilla
-	Templates	Plantillas
-	Templates Folder	Carpeta de plantillas
-	Templates…	Plantillas…
+	Tracing	Capa de calco
 	Text Displayed in Cell:	Texto mostrado en la celda:
 	Text Export Options	Opciones de exportación de texto
 	Text Fill Color	Color de relleno del texto

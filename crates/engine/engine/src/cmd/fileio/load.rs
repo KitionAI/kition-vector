@@ -19,7 +19,7 @@ pub struct Loaded {
     /// The document is the native one the file carries (SVG or PDF saved with Preserve Editing).
     pub restored: bool,
     /// Only a stand-in picture of the file (an Affinity document whose native data couldn't be
-    /// read): Open shows it with its warning; Place, templates and libraries refuse it.
+    /// read): Open shows it with its warning; Place and libraries refuse it.
     pub preview_only: bool,
 }
 
@@ -52,19 +52,18 @@ pub fn detect(name: &str, bytes: &[u8]) -> Option<&'static Format> {
         return format("affinity");
     }
     if kition_vector_format::sniff(bytes) {
-        // A template keeps its meaning from the extension, like .ait.
-        return by_name.filter(|f| f.id == "template").or_else(|| format("kvector"));
+        return format("kvector");
     }
     if kition_vector_svg::is_svgz(bytes) {
         return format("svgz");
     }
     if kition_vector_pdf::is_postscript(bytes) {
         // PostScript (.eps, and .ai saved without PDF compatibility) by any name; .ai and .ait
-        // keep their meaning (a template), read as PostScript all the same.
+        // keep their meaning, read as PostScript all the same.
         return by_name.filter(|f| matches!(f.id, "ai" | "ait")).or_else(|| format("eps"));
     }
     if bytes.starts_with(b"%PDF") {
-        // .ai and .ait files are PDF inside; the extension keeps the template meaning.
+        // .ai and .ait files are PDF inside; the extension keeps their meaning.
         return by_name.filter(|f| matches!(f.id, "ai" | "ait")).or_else(|| format("pdf"));
     }
     if kition_vector_cad::is_dxf(bytes) {
@@ -183,7 +182,7 @@ pub fn load_with(name: &str, bytes: &[u8], opts: &LoadOptions) -> Result<Loaded>
                 Ok((r.document, r.warnings))
             })?
         }
-        "kvector" | "template" => {
+        "kvector" => {
             let (d, warnings) = native_file(bytes)?;
             (d, warnings, false)
         }
@@ -241,7 +240,7 @@ pub fn load_with(name: &str, bytes: &[u8], opts: &LoadOptions) -> Result<Loaded>
     }
     // Imports are named after the file; a native document keeps its own title (the tab shows the
     // file name once it has a path).
-    if !matches!(format.id, "kvector" | "template") || doc.title.is_empty() {
+    if format.id != "kvector" || doc.title.is_empty() {
         doc.title = title;
     }
     Ok(Loaded { doc, format, warnings, restored, preview_only })
@@ -265,8 +264,8 @@ pub(crate) fn import_svg(text: &str, folder: Option<&str>) -> Result<(Document, 
 
 /// Open a file's bytes as the new active document (what `file.open` does) →
 /// `{index, title, format, warnings, restored, missingLinks, modifiedLinks, updatedLinks}`. The
-/// document keeps `path` (and its format, for Save) when Save can write that format back: not a
-/// template, a partly read PDF, or a `.ai` file whose native document didn't come back. The
+/// document keeps `path` (and its format, for Save) when Save can write that format back: not an
+/// `.ait` file, a partly read PDF, or a `.ai` file whose native document didn't come back. The
 /// document's linked files are looked for from `path` ([`crate::cmd::links::resolve`]).
 pub fn open_bytes(s: &mut Session, name: &str, bytes: &[u8], path: Option<String>) -> Result<Value> {
     open_bytes_with(s, name, bytes, path, &Value::Null)
@@ -275,33 +274,19 @@ pub fn open_bytes(s: &mut Session, name: &str, bytes: &[u8], path: Option<String
 /// [`open_bytes`] with the `file.open` options in `p` ([`LoadOptions::from_params`]).
 pub fn open_bytes_with(s: &mut Session, name: &str, bytes: &[u8], path: Option<String>, p: &Value) -> Result<Value> {
     let opts = LoadOptions::from_params("file.open", p)?;
-    open_loaded(s, load_with(name, bytes, &opts)?, path, &opts, false)
-}
-
-/// File → New from Template: any readable file (at `path`, if it is one: its links are looked for
-/// from there) as a new untitled document.
-pub fn open_template(s: &mut Session, name: &str, bytes: &[u8], path: Option<&str>) -> Result<Value> {
-    let loaded = load(name, bytes)?;
-    if loaded.preview_only {
-        return Err(err(
-            "only this Affinity file's embedded preview could be read: use File › Open to see it with its warning, or export SVG or PDF from Affinity first",
-        ));
-    }
-    open_loaded(s, loaded, path.map(str::to_string), &LoadOptions::default(), true)
+    open_loaded(s, load_with(name, bytes, &opts)?, path, &opts)
 }
 
 /// Make a loaded file the new active document; `opts` are the options it was read with.
-fn open_loaded(s: &mut Session, loaded: Loaded, path: Option<String>, opts: &LoadOptions, as_template: bool) -> Result<Value> {
+fn open_loaded(s: &mut Session, loaded: Loaded, path: Option<String>, opts: &LoadOptions) -> Result<Value> {
     let Loaded { mut doc, format, warnings, restored, .. } = loaded;
     // What reading the file left out of the document, if anything.
     let losses: Vec<String> = warnings.iter().filter(|w| is_loss(w)).cloned().collect();
     let source_path = path.clone().filter(|_| !losses.is_empty());
     let links = crate::cmd::links::resolve(&mut doc, path.as_deref(), s.prefs.update_links == "automatically");
-    // A template (saved by Save as Template, or an .ait/.vctemplate file) opens as a new untitled
-    // document.
-    let template = as_template || doc.template || matches!(format.id, "ait" | "template");
-    if template {
-        doc.template = false;
+    // An .ait file opens as a new untitled document.
+    let untitled = format.id == "ait";
+    if untitled {
         doc.title = s.next_untitled();
     }
     // Save writes the file back only in a format it writes, only a whole PDF (see
@@ -309,7 +294,7 @@ fn open_loaded(s: &mut Session, loaded: Loaded, path: Option<String>, opts: &Loa
     // writes .ai that way).
     let partial = format.id == "pdf" && opts.is_partial();
     let lossy_ai = format.id == "ai" && !restored;
-    let path = path.filter(|_| !template && !partial && !lossy_ai && SAVE_FORMATS.contains(&format.id));
+    let path = path.filter(|_| !untitled && !partial && !lossy_ai && SAVE_FORMATS.contains(&format.id));
     let saves_back = path.is_some();
     let index = s.add_document(doc, path);
     let st = s.doc_mut()?;
@@ -345,11 +330,6 @@ pub(crate) fn source<'a>(p: &'a Value, cmd: &str) -> Result<Source<'a>> {
 pub(super) fn open(s: &mut Session, p: &Value) -> Result<Value> {
     let src = source(p, "file.open")?;
     open_bytes_with(s, src.name, &src.bytes, src.path.map(str::to_string), p)
-}
-
-pub(super) fn new_from_template(s: &mut Session, p: &Value) -> Result<Value> {
-    let src = source(p, "file.newFromTemplate")?;
-    open_template(s, src.name, &src.bytes, src.path)
 }
 
 /// The most memory decoding one image may take: a 60 in print sheet at 300 ppi (18000 × 6600 px)

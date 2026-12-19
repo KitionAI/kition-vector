@@ -1636,8 +1636,6 @@
 	New Color Group…	Nouveau groupe de couleurs…
 	New Document Presets	Paramètres prédéfinis de nouveau document
 	New file	Nouveau fichier
-	New from Template	Nouveau d’après un modèle
-	New from Template…	Nouveau d’après un modèle…
 	New Graphic Style	Nouveau style graphique
 	New Graphic Style (Alt-click to name it)	Nouveau style graphique (Alt+clic pour le nommer)
 	New Graphic Style…	Nouveau style graphique…
@@ -1942,7 +1940,6 @@
 	Pixels	Pixels
 	Place	Importer
 	Place DXF	Importer un fichier DXF
-	Place onto a new locked, dimmed template layer below the current layer	Importer dans un nouveau calque modèle verrouillé et estompé sous le calque actif
 	Place PDF	Importer un fichier PDF
 	Place Symbol Instance	Placer une occurrence de symbole
 	Place the pages with the placement again	Importer de nouveau les pages avec le même placement
@@ -2318,8 +2315,6 @@
 	Save As	Enregistrer sous
 	Save as PDF…	Enregistrer au format PDF…
 	Save as preset:	Enregistrer comme paramètre prédéfini :
-	Save as Template	Enregistrer comme modèle
-	Save as Template…	Enregistrer comme modèle…
 	Save As…	Enregistrer sous…
 	Save changes to {name}	Enregistrer les modifications de {name}
 	Save color group to Swatch panel	Enregistrer le groupe de couleurs dans le panneau Nuancier
@@ -2829,10 +2824,7 @@
 	Tate-chu-yoko	Tate-chu-yoko
 	Temperature	Température
 	Temperature/Tint…	Température/teinte…
-	Template	Modèle
-	Templates	Modèles
-	Templates Folder	Dossier des modèles
-	Templates…	Modèles…
+	Tracing	Décalque
 	Text Displayed in Cell:	Texte affiché dans la cellule :
 	Text Export Options	Options d’exportation du texte
 	Text Fill Color	Couleur de fond du texte

@@ -8,7 +8,7 @@ intent: >-
   changed nor listed. Preferences that name folders are refused, Data Recovery keeps no copies by
   path, and a batch step may not run what the agent may not run directly. An audit found an agent
   could set recoveryFolder and delete an unrelated file with file.recovery.discard inside a batch,
-  write exports, saves and templates anywhere through both batches, and list plug-in folders.
+  write exports and saves anywhere through both batches, and list plug-in folders.
 layer: gate
 tags: [headless, security]
 source:

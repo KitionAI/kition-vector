@@ -27,8 +27,6 @@ pub const FILES: &[FileParam] = &[
     FileParam::write("file.save", "path", &[]),
     FileParam::create("file.saveAs", "path", &[]),
     FileParam::create("file.saveCopy", "path", &[]),
-    FileParam::create("file.saveAsTemplate", "path", &[]),
-    FileParam::read("file.newFromTemplate", "path", &[]),
     FileParam::read("color.loadProfile", "path", &[]),
     FileParam::folder("text.findFontFiles", "folder"),
     FileParam::read("text.addFontFiles", "files", &[]),

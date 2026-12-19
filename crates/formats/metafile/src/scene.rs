@@ -141,7 +141,7 @@ impl<'a> Scene<'a> {
     }
 
     fn node(&mut self, n: &Node, force: bool) {
-        if let NodeKind::Layer { template: true, .. } = n.kind {
+        if let NodeKind::Layer { tracing: true, .. } = n.kind {
             return;
         }
         if !force && !n.visible {

@@ -1615,8 +1615,6 @@
 	New Color Group…	新增顏色群組…
 	New Document Presets	新增文件預設集
 	New file	新增檔案
-	New from Template	從範本新增
-	New from Template…	從範本新增…
 	New Graphic Style	新增繪圖樣式
 	New Graphic Style (Alt-click to name it)	新增繪圖樣式 (Alt+點擊可命名)
 	New Graphic Style…	新增繪圖樣式…
@@ -1923,7 +1921,6 @@
 	Pixels	像素
 	Place	置入
 	Place DXF	置入 DXF
-	Place onto a new locked, dimmed template layer below the current layer	置入至目前圖層下方新的鎖定且淡化的範本圖層
 	Place PDF	置入 PDF
 	Place Symbol Instance	置入符號範例
 	Place the pages with the placement again	以擺放方式重新放置頁面
@@ -2300,8 +2297,6 @@
 	Save As	另存新檔
 	Save as PDF…	儲存為 PDF…
 	Save as preset:	儲存為預設集：
-	Save as Template	另存範本
-	Save as Template…	另存範本…
 	Save As…	另存新檔…
 	Save changes to {name}	儲存對 {name} 的變更
 	Save color group to Swatch panel	將顏色群組儲存至色票面板
@@ -2811,10 +2806,7 @@
 	Tate-chu-yoko	縱中橫
 	Temperature	色溫
 	Temperature/Tint…	色溫/色調…
-	Template	範本
-	Templates	範本
-	Templates Folder	範本資料夾
-	Templates…	範本…
+	Tracing	描圖
 	Text Displayed in Cell:	儲存格中顯示的文字：
 	Text Export Options	文字匯出選項
 	Text Fill Color	文字填色
@@ -2882,7 +2874,6 @@
 	Touch Type Tool	觸控文字工具
 	Trace	描圖
 	Trace the image with the Default preset	使用「預設」預設集描圖影像
-	Tracing	描圖中
 	Tracking	字距
 	Trademark Symbol	商標符號
 	Transform	變形

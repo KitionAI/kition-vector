@@ -182,7 +182,7 @@ fn jpeg_size_grows_with_quality() {
 fn preview_size_is_the_written_size() {
     let mut s = many_colours();
     for p in [
-        json!({"format": "gif", "colors": 32, "lossy": 40}),
+        json!({"format": "gif", "colors": 32, "compressionLoss": 0.4}),
         json!({"format": "png8", "colors": 64, "webSnap": 0.5, "interlaced": true}),
         json!({"format": "png24", "alphaChannel": false}),
         json!({"format": "jpg", "quality": 35, "metadata": "all"}),
@@ -364,7 +364,7 @@ fn colour_table_lock_web_shift_snap_and_sort() {
     // Lossy makes smaller GIFs of busy art.
     let mut m = many_colours();
     let plain = one(&mut m, json!({"colors": 32})).len();
-    let lossy = one(&mut m, json!({"colors": 32, "lossy": 100})).len();
+    let lossy = one(&mut m, json!({"colors": 32, "compressionLoss": 1})).len();
     assert!(lossy < plain, "{lossy} vs {plain}");
 }
 

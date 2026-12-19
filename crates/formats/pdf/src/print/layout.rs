@@ -62,14 +62,14 @@ pub struct TileGrid {
     pub tiles: Vec<[f64; 4]>,
 }
 
-/// Calls `f` with the bounds of each object of `n` that prints: visible, not on a template
+/// Calls `f` with the bounds of each object of `n` that prints: visible, not on a tracing
 /// layer and not a guide (layers are already picked by the Print Layers option).
 fn printed(n: &Node, f: &mut impl FnMut(Rect)) {
     if !n.visible {
         return;
     }
     match &n.kind {
-        NodeKind::Layer { template: true, .. } | NodeKind::Path { guide: true, .. } => {}
+        NodeKind::Layer { tracing: true, .. } | NodeKind::Path { guide: true, .. } => {}
         NodeKind::Layer { children, .. } | NodeKind::Group { children, clip: false } => {
             for c in children {
                 printed(c, f);

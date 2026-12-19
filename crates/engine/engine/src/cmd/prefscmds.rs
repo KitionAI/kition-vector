@@ -339,8 +339,6 @@ pub const PREF_SPECS: &[PrefSpec] = &[
     p!("japaneseCropMarks", "general", "Options", "Use Japanese Crop Marks", bool),
     // Appearance panel menu
     p!("newArtBasic", "general", "Appearance Panel", "New Art Has Basic Appearance", bool),
-    // File Handling (continued)
-    p!("templatesFolder", "fileHandling", "Files", "Templates Folder", text),
     // The W/H link of the Transform panel, the Properties panel and the Control bar
     p!("constrainProportions", "general", "Transform Panel", "Constrain Width and Height Proportions", bool),
 ];
@@ -449,20 +447,15 @@ impl Prefs {
         Ok(())
     }
 
-    /// The folders the app reads (fonts, plug-ins) or writes (Data Recovery copies, the Templates
-    /// folder it makes for its dialogs) on its own, with the access each needs.
-    fn folders_mut(&mut self) -> [(&mut String, crate::file_access::Access); 4] {
+    /// The folders the app reads (fonts, plug-ins) or writes (Data Recovery copies) on its own,
+    /// with the access each needs.
+    fn folders_mut(&mut self) -> [(&mut String, crate::file_access::Access); 3] {
         use crate::file_access::Access;
-        [
-            (&mut self.fonts_folder, Access::Read),
-            (&mut self.plugins_folder, Access::Read),
-            (&mut self.recovery_folder, Access::Write),
-            (&mut self.templates_folder, Access::Write),
-        ]
+        [(&mut self.fonts_folder, Access::Read), (&mut self.plugins_folder, Access::Read), (&mut self.recovery_folder, Access::Write)]
     }
 
     /// The preferences that name folders, by key, in [`Prefs::folders_mut`]'s order.
-    const FOLDER_KEYS: [&'static str; 4] = ["fontsFolder", "pluginsFolder", "recoveryFolder", "templatesFolder"];
+    const FOLDER_KEYS: [&'static str; 3] = ["fontsFolder", "pluginsFolder", "recoveryFolder"];
 
     /// Put back the folders `next` sets in place of these preferences' that the automation roots
     /// in force refuse: automation may only point them inside its roots ([`crate::file_access`]).
@@ -476,7 +469,7 @@ impl Prefs {
             for (key, (folder, _)) in Self::FOLDER_KEYS.iter().zip(next.folders_mut()) {
                 if !folder.trim().is_empty() {
                     refused.push(format!(
-                        "`{key}` is not available here: it names a folder, and the host owns every file (KHP A29), so no folder is read or written by path (Data Recovery, templates, plug-ins and fonts folders stay off). Leave it empty; prefs.list lists the preferences there are"
+                        "`{key}` is not available here: it names a folder, and the host owns every file (KHP A29), so no folder is read or written by path (Data Recovery, plug-ins and fonts folders stay off). Leave it empty; prefs.list lists the preferences there are"
                     ));
                 }
                 folder.clear();

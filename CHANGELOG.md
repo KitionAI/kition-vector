@@ -8,6 +8,15 @@
 - Comments keep the people they mention (`Comment.mentions`, `kdm.CommentMentions`).
 - One comment permission rule by the person's role (KitCommon CM-C12): the editor sets the role
   (`setCommentRole`) and every comment command runs with it.
+- The kit has no template format or template commands of its own: `.vctemplate`,
+  `file.newFromTemplate`, `file.saveAsTemplate`, the `template` format of `file.save`, `file.saveAs`
+  and `file.serialize`, the `templatesFolder` preference and the drawing setting `template` are
+  gone (the host makes a document from another).
+- A layer that is locked, dimmed and left out of print and export is a tracing layer: the stored
+  member `LayerData.tracing`, the parameter `tracing` (`layer.new`, `layer.newSublayer`,
+  `layer.setProps`, `file.place`, `file.place.queue`), the read member `tracing` and the command
+  `layer.toggleTracing`.
+- Save for Web's lossy GIF amount is `compressionLoss`, a ratio from 0 to 1.
 
 ## 0.2.6
 

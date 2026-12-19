@@ -10,7 +10,7 @@ export type HiddenRow = { command: string; path: readonly string[] }
 
 const HOST_FILE = 'The host opens, saves, and closes documents.'
 /** The File menu is the shared one (KitCommon CM-S1), not the engine's rows. */
-const FILE_MENU = "File is the shared File menu (KitCommon CM-S1): its rows are the shared ones (New from Template…, Place…, Save a Copy…, Export…, Print…, Properties…), which the editor runs through the host, and Kition's own (New…, Open…, Save, Document Setup…, Document Color Mode)."
+const FILE_MENU = "File is the shared File menu (KitCommon CM-S1): its rows are the shared ones (Place…, Save a Copy…, Export…, Print…, Properties…), which the editor runs through the host, and Kition's own (New…, Open…, Save, Document Setup…, Document Color Mode)."
 const HOST_WRITES = 'Writes a file the page cannot keep; File › Export… writes through the host instead.'
 const LOCAL_FILE = 'Reads a file from a local folder, which an editor in the browser cannot reach.'
 
@@ -22,7 +22,6 @@ const NEVER: Readonly<Record<string, string>> = {
   'file.saveAs': HOST_FILE,
   'file.revert': 'The host reverts a document to its saved copy.',
   'file.exportForScreens': HOST_WRITES,
-  'file.saveAsTemplate': HOST_WRITES,
   'plugin.reload': 'Reloads plug-ins from a local folder, which an editor in the browser cannot reach.',
 }
 

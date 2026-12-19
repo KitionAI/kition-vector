@@ -193,17 +193,17 @@ fn copies_collate_and_reverse() {
 }
 
 #[test]
-fn print_layers_and_template_layers() {
+fn print_layers_and_tracing_layers() {
     let mut d = doc(200.0, 200.0, &[(Rect::new(0.0, 0.0, 10.0, 10.0), rgb(1.0, 0.0, 0.0))]);
-    // A hidden layer, a non-printing one and a template, each with a blue square.
-    for (i, name) in ["Hidden", "Notes", "Template"].into_iter().enumerate() {
+    // A hidden layer, a non-printing one and a tracing layer, each with a blue square.
+    for (i, name) in ["Hidden", "Notes", "Tracing"].into_iter().enumerate() {
         let mut layer = Node::layer(d.alloc_id(), name, LayerColor::Preset(1));
         let x = 20.0 + 20.0 * i as f64;
         let sq =
             Node::path(d.alloc_id(), shapes::rectangle(Rect::new(x, 0.0, x + 10.0, 10.0)), Appearance::basic(rgb(0.0, 0.0, 1.0), Paint::None, 0.0));
-        if let NodeKind::Layer { children, printable, template, .. } = &mut layer.kind {
+        if let NodeKind::Layer { children, printable, tracing, .. } = &mut layer.kind {
             *printable = name != "Notes";
-            *template = name == "Template";
+            *tracing = name == "Tracing";
             children.push(Arc::new(sq));
         }
         layer.visible = name != "Hidden";
@@ -212,7 +212,7 @@ fn print_layers_and_template_layers() {
     let blues = |v| pages(&job(&d, v).bytes)[0].1.iter().filter(|(_, p)| rgb8(p) == [0, 0, 255]).count();
     assert_eq!(blues(json!({})), 0, "visible & printable: the hidden and non-printing layers are left out");
     assert_eq!(blues(json!({"printLayers": "visible"})), 1, "the non-printing layer");
-    assert_eq!(blues(json!({"printLayers": "all"})), 2, "the hidden layer too, never the template");
+    assert_eq!(blues(json!({"printLayers": "all"})), 2, "the hidden layer too, never the tracing layer");
 }
 
 #[test]

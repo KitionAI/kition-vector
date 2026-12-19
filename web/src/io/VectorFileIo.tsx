@@ -1,12 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
-import { KitEngine, toast, useHostPick, useKitEditor, useUi, type HostConnection, type KitCanvasHandle, type Strings } from '@kition/sdk/editor'
-import { engineManifest } from '../engine'
+import { toast, useHostPick, useKitEditor, useUi, type HostConnection, type KitCanvasHandle, type Strings } from '@kition/sdk/editor'
 import { errorMessage } from './errors'
 import type { Busy } from './busy'
 import {
   OPEN_ACCEPT,
   PLACE_ACCEPT,
-  TEMPLATE_ACCEPT,
   copiedText,
   copyTypes,
   dragHasFiles,
@@ -29,7 +27,7 @@ import {
  * clipboard and drag (Kit UI protocol UI-K2): File › Open… (the host's picker, then `host/open`),
  * Save (a drawing read from an SVG without its editing data, a PDF or an EPS is saved as a
  * `.kvector` beside it, never over it),
- * New from Template…, Place… (the host's picker, placed in the middle of the view);
+ * Place… (the host's picker, placed in the middle of the view);
  * the system clipboard (Copy and Cut put the copy there as SVG, text and PNG as well as in the
  * engine's clipboard; Paste takes in SVG markup, pictures, PDF and text other applications put
  * there); and files dragged from the computer onto the canvas, placed where they drop. App
@@ -40,7 +38,6 @@ export type FileIo = {
   open: () => void
   /** File › Save: the host's save for a drawing whose own file it writes, a `.kvector` beside the file for one read from another format. */
   save: () => void
-  newFromTemplate: () => void
   place: () => void
   /** Whether the editor runs `command` itself (Copy, Cut and Paste from a menu, with the system clipboard). */
   handles: (command: string) => boolean
@@ -387,27 +384,6 @@ export function VectorFileIo({
         if (!busy.end(started)) report(t('file.saveFailed'), error)
       }
     }
-    const newFromTemplate = async () => {
-      const { hostPick: picker } = now.current
-      if (!picker.can || host.readOnly) return
-      try {
-        const file = await picker.pick('template', [...TEMPLATE_ACCEPT])
-        if (!file) return
-        // A new drawing is an SVG carrying its editing data, as File › New… makes one: an engine
-        // named as the new file opens the template as its new untitled drawing, then saves it.
-        const name = `${t('dialog.untitled')}.svg`
-        const engine = await KitEngine.create(engineManifest(), name, 1, 1)
-        try {
-          await engine.execute('file.newFromTemplate', { name: file.name, dataBase64: toBase64(new Uint8Array(file.bytes)) })
-          const path = await host.exportFile(name, await engine.save())
-          announceWritten(host, t, t('dialog.created', { path }), path)
-        } finally {
-          engine.dispose()
-        }
-      } catch (error) {
-        report(t('dialog.createFailed'), error)
-      }
-    }
     const place = async () => {
       const { hostPick: picker } = now.current
       if (!picker.can || host.readOnly) return
@@ -424,7 +400,6 @@ export function VectorFileIo({
     api.current = {
       open: () => void pickOpen(),
       save,
-      newFromTemplate: () => void newFromTemplate(),
       place: () => void place(),
       handles: (command) => COPY_COMMANDS.has(command) || command === 'edit.paste',
       run: (command) => {

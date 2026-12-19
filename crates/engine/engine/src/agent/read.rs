@@ -162,10 +162,10 @@ pub fn node(doc: &Document, n: &Node) -> Value {
     if n.locked {
         v.insert("locked".into(), json!(true));
     }
-    if let NodeKind::Layer { color, template, children, .. } = &n.kind {
+    if let NodeKind::Layer { color, tracing, children, .. } = &n.kind {
         v.insert("color".into(), json!(kition_vector_color::KdmColor::from(*color)));
-        if *template {
-            v.insert("template".into(), json!(true));
+        if *tracing {
+            v.insert("tracing".into(), json!(true));
         }
         v.insert("children".into(), json!(children.iter().rev().map(|c| node(doc, c)).collect::<Vec<_>>()));
         return Value::Object(v);

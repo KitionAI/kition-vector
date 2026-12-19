@@ -104,9 +104,9 @@ pub fn node_summary_opts(n: &Node, opts: SummaryOpts) -> Value {
         v["strokeOptions"] = stroke_options(&st);
     }
     match &n.kind {
-        NodeKind::Layer { color, template, printable, preview, dim_images, clip, .. } => {
+        NodeKind::Layer { color, tracing, printable, preview, dim_images, clip, .. } => {
             v["color"] = json!(color);
-            v["template"] = json!(template);
+            v["tracing"] = json!(tracing);
             v["printable"] = json!(printable);
             v["preview"] = json!(preview);
             v["dimImages"] = json!(dim_images.map(|d| f64::from(d) / 100.0));

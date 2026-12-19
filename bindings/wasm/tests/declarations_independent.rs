@@ -1666,7 +1666,7 @@ const ROWS: &[Row] = &[
     // object.vectorHalftone: selected_roots rendered whole and sampled; dots group where the topmost was; roots removed unless keepOriginal.
     r("object.vectorHalftone", r#"{}"#, &["$E"], "selection", &[("$E", "*", true)]),
     r("object.vectorHalftone", r#"{"keepOriginal":true,"mode":"cmyk"}"#, &["$S"], "selection", &[("$S", "*", true), ("symbol:Sym", "*", false)]),
-    // shape.rectangle: new art, no object resolved; goes on top of the active layer if it is visible+unlocked (else silently the top editable layer); look from session paint/template; draw mode.
+    // shape.rectangle: new art, no object resolved; goes on top of the active layer if it is visible+unlocked (else silently the top editable layer); look from session paint/new-art appearance; draw mode.
     r("shape.rectangle", r#"{"x":10,"y":10,"width":50,"height":40}"#, &[], "active,mode", &[("$L1", "locked,hidden", false)]),
     // shape.ellipse: as shape.rectangle.
     r("shape.ellipse", r#"{"x":10,"y":10,"width":50,"height":40}"#, &[], "active,mode", &[("$L1", "locked,hidden", false)]),
@@ -1682,7 +1682,7 @@ const ROWS: &[Row] = &[
     r("shape.spiral", r#"{"cx":50,"cy":50,"radius":40}"#, &[], "active,mode", &[("$L1", "locked,hidden", false)]),
     // shape.arc: as shape.rectangle.
     r("shape.arc", r#"{"x1":0,"y1":0,"x2":100,"y2":50}"#, &[], "active,mode", &[("$L1", "locked,hidden", false)]),
-    // shape.rectangularGrid: new group at top of the insertion parent; session stroke/template (draw mode ignored).
+    // shape.rectangularGrid: new group at top of the insertion parent; session stroke/new-art appearance (draw mode ignored).
     r("shape.rectangularGrid", r#"{"x":0,"y":0,"width":100,"height":100}"#, &[], "active,mode", &[("$L1", "locked,hidden", false)]),
     // shape.polarGrid: as shape.rectangularGrid.
     r("shape.polarGrid", r#"{"x":0,"y":0,"width":100,"height":100}"#, &[], "active,mode", &[("$L1", "locked,hidden", false)]),
@@ -2229,7 +2229,7 @@ const ROWS: &[Row] = &[
     r("paint.default", r#"{"ids":["$G"]}"#, &[], "", &[("children:$G", "-", false), ("$C1", "appearance", false), ("$C2", "appearance", false)]),
     // paint.none: the active proxy (fill_active) set to None on the selection as paint.setFill/Stroke.
     r("paint.none", r#"{}"#, &["$R"], "mode,selection", &[("$R", "appearance", false)]),
-    // stroke.set: item (active item) or paint leaves of ids/selection minus images and symbol instances (by kind); creates a missing top stroke, sets the given fields; text: run strokes; nothing selected: new-art template; profile names from prefs.
+    // stroke.set: item (active item) or paint leaves of ids/selection minus images and symbol instances (by kind); creates a missing top stroke, sets the given fields; text: run strokes; nothing selected: new-art appearance; profile names from prefs.
     r("stroke.set", r#"{"strokeWidth":2}"#, &["$R"], "selection", &[("$R", "appearance,data.kind", false)]),
     r("stroke.set", r#"{"ids":["$R"],"strokeWidth":2,"join":"round"}"#, &[], "", &[("$R", "appearance,data.kind", false)]),
     r(
@@ -2243,7 +2243,7 @@ const ROWS: &[Row] = &[
     r("stroke.set", r#"{"strokeWidth":2}"#, &["$S"], "selection", &[("$S", "data.kind", false)]),
     r("stroke.set", r#"{"profile":"lens"}"#, &["$R"], "mode,selection", &[("$R", "appearance,data.kind", false)]),
     r("stroke.set", r#"{"strokeWidth":2}"#, &[], "mode,selection", &[]),
-    // stroke.setAdvanced: as stroke.set's targets (no kind filter); arrows, arrow scale, profile flip, brush name on the existing top stroke; nothing selected: new-art template.
+    // stroke.setAdvanced: as stroke.set's targets (no kind filter); arrows, arrow scale, profile flip, brush name on the existing top stroke; nothing selected: new-art appearance.
     r("stroke.setAdvanced", r#"{"swapArrows":true}"#, &["$R"], "selection", &[("$R", "appearance", false)]),
     r("stroke.setAdvanced", r#"{"ids":["$P"],"arrowScale":{"start":0.5,"end":2}}"#, &[], "", &[("$P", "appearance", false)]),
     r("stroke.setAdvanced", r#"{"swapArrows":true}"#, &[], "mode,selection", &[]),
@@ -2621,7 +2621,7 @@ const ROWS: &[Row] = &[
     ),
     // file.setUnits: compares and sets the document's units.
     r("file.setUnits", r#"{"units":"millimeters"}"#, &[], "", &[("drawing", "settings.units", false)]),
-    // file.open: reads a file into a new document (prefs updateLinks; Untitled-N for templates); no open document read.
+    // file.open: reads a file into a new document (prefs updateLinks; Untitled-N for .ait files); no open document read.
     r("file.open", r#"{"path":"/tmp/in.kvector"}"#, &[], "mode", &[]),
     // file.exportForScreens: renders the chosen artboards (default all) / assets / whole document and stores the params whole as the document's export settings (not an undo step).
     r(
@@ -2776,37 +2776,6 @@ const ROWS: &[Row] = &[
             ("$AS", "*", false),
         ],
     ),
-    // file.saveAsTemplate: whole document as a template copy; no date stamp, document unchanged.
-    r(
-        "file.saveAsTemplate",
-        r#"{"path":"/tmp/t.vctemplate"}"#,
-        &[],
-        "mode",
-        &[
-            ("drawing", "*", false),
-            ("~swatches", "*", false),
-            ("~swatchGroups", "*", false),
-            ("~graphicStyles", "*", false),
-            ("~charStyles", "*", false),
-            ("~paragraphStyles", "*", false),
-            ("~symbols", "*", false),
-            ("~patterns", "*", false),
-            ("~artboards", "*", false),
-            ("$ALL", "*", false),
-            ("$L1", "*", false),
-            ("$L2", "*", false),
-            ("children:$L1", "-", false),
-            ("children:$L2", "-", false),
-            ("children:$B", "-", false),
-            ("children:$CP", "-", false),
-            ("children:$CG", "-", false),
-            ("children:$G", "-", false),
-            ("$SL", "*", false),
-            ("$AS", "*", false),
-        ],
-    ),
-    // file.newFromTemplate: reads a file into a new untitled document; no open document read.
-    r("file.newFromTemplate", r#"{"path":"/tmp/t.vctemplate"}"#, &[], "mode", &[]),
     // file.revert: replaces the active document by its saved file (the document's path): every change since the save is lost.
     r(
         "file.revert",
@@ -2896,9 +2865,9 @@ const ROWS: &[Row] = &[
         "",
         &[("$L2", "*", true), ("children:$L2", "-", false), ("$R2", "*", false), ("drawing", "guides", false)],
     ),
-    // layer.setProps: rows as layer.delete; sets the given fields; template compares data.template and then also sets locked and dimImages; deselects what became hidden/locked.
+    // layer.setProps: rows as layer.delete; sets the given fields; tracing compares data.tracing and then also sets locked and dimImages; deselects what became hidden/locked.
     r("layer.setProps", r#"{"ids":["$R"],"name":"Box"}"#, &[], "selection", &[("$R", "name", false)]),
-    r("layer.setProps", r#"{"ids":["$L2"],"template":true}"#, &[], "selection", &[("$L2", "data.template,locked,data.dimImages", false)]),
+    r("layer.setProps", r#"{"ids":["$L2"],"tracing":true}"#, &[], "selection", &[("$L2", "data.tracing,locked,data.dimImages", false)]),
     r("layer.setProps", r#"{"hidden":true}"#, &[], "active,selection", &[("$L1", "hidden", false)]),
     // layer.collectInNew: ids, else highlighted rows, else the selected roots; a new layer where the topmost was (index+1 in its layer); the rows move into it in paint order; name/colour from all layers.
     r(
@@ -2978,7 +2947,7 @@ const ROWS: &[Row] = &[
             ("children:$G", "-", false),
         ],
     ),
-    // artboard.fitToArt: bounds of the visible, non-template art (strokes, effects) → artboard.setProps of the artboard `id` names (default the first) with that rect.
+    // artboard.fitToArt: bounds of the visible, non-tracing art (strokes, effects) → artboard.setProps of the artboard `id` names (default the first) with that rect.
     r(
         "artboard.fitToArt",
         r#"{"id":"artboard:1"}"#,
@@ -2987,8 +2956,8 @@ const ROWS: &[Row] = &[
         &[
             ("artboard:0", "frame", true),
             ("$ALL", "data,appearance,hidden", false),
-            ("$L1", "hidden,data.template", false),
-            ("$L2", "hidden,data.template", false),
+            ("$L1", "hidden,data.tracing", false),
+            ("$L2", "hidden,data.tracing", false),
             ("children:$L1", "-", false),
             ("children:$L2", "-", false),
             ("children:$B", "-", false),
@@ -3061,7 +3030,7 @@ const ROWS: &[Row] = &[
         "",
         &[("$R", "-", true), ("$L2", "-", false), ("children:$L2", "-", false), ("drawing", "guides", false)],
     ),
-    // layer.flatten: into = top-level layer of id, else of the last highlighted row, else the current layer; other visible non-template top-level layers merge into it, hidden ones are deleted (with their guides).
+    // layer.flatten: into = top-level layer of id, else of the last highlighted row, else the current layer; other visible non-tracing top-level layers merge into it, hidden ones are deleted (with their guides).
     r(
         "layer.flatten",
         r#"{}"#,
@@ -3141,9 +3110,9 @@ const ROWS: &[Row] = &[
     // layer.reverse: rows (ids, else highlighted, else current layer) grouped by parent; their slots are reversed.
     r("layer.reverse", r#"{"ids":["$R","$E"]}"#, &[], "", &[("$R", "-", true), ("$E", "-", true)]),
     r("layer.reverse", r#"{"ids":["$L1","$L2"]}"#, &[], "", &[("$L1", "-", true), ("$L2", "-", true)]),
-    // layer.template: rows (ids, else highlighted, else current layer) that are layers; on = given, else toggle of the first's template; then layer.setProps template (locks, dims).
-    r("layer.template", r#"{"ids":["$L2"]}"#, &[], "selection", &[("$L2", "data.template,locked,data.dimImages", false)]),
-    r("layer.template", r#"{"on":true}"#, &[], "active,selection", &[("$L1", "data.template,locked,data.dimImages", false)]),
+    // layer.toggleTracing: rows (ids, else highlighted, else current layer) that are layers; on = given, else toggle of the first's tracing; then layer.setProps tracing (locks, dims).
+    r("layer.toggleTracing", r#"{"ids":["$L2"]}"#, &[], "selection", &[("$L2", "data.tracing,locked,data.dimImages", false)]),
+    r("layer.toggleTracing", r#"{"on":true}"#, &[], "active,selection", &[("$L1", "data.tracing,locked,data.dimImages", false)]),
     // layer.hideOthers: hides every top-level layer but those holding the rows (ids, else highlighted, else current layer); compares visible first; deselects hidden art.
     r("layer.hideOthers", r#"{}"#, &[], "active,selection", &[("$L1", "-", false), ("$L2", "hidden", false)]),
     r("layer.hideOthers", r#"{"ids":["$R2"]}"#, &[], "selection", &[("$R2", "-", true), ("$L1", "hidden", false), ("$L2", "-", false)]),
@@ -3462,7 +3431,7 @@ const ROWS: &[Row] = &[
     r("file.newPresets.save", r#"{"name":"Mine","width":300,"height":300}"#, &[], "mode", &[]),
     // file.newPresets.delete: removes a saved preset from the preferences by name.
     r("file.newPresets.delete", r#"{"name":"Mine"}"#, &[], "mode", &[]),
-    // file.place: the file's art at the first artboard's centre (or at/rect), on top of the insertion layer (current layer if shown/unlocked, else default); vector art adopts resources by name; replace swaps the one selected object at its place; template makes a template layer below the current layer.
+    // file.place: the file's art at the first artboard's centre (or at/rect), on top of the insertion layer (current layer if shown/unlocked, else default); vector art adopts resources by name; replace swaps the one selected object at its place; tracing makes a tracing layer below the current layer.
     r("file.place", r#"{"path":"/tmp/a.png"}"#, &[], "active", &[("artboard:0", "frame", true), ("$L1", "hidden,locked", false)]),
     r(
         "file.place",
@@ -3474,7 +3443,7 @@ const ROWS: &[Row] = &[
     r("file.place", r#"{"path":"/tmp/a.png","replace":true}"#, &["$R"], "selection", &[("$R", "*", true)]),
     r(
         "file.place",
-        r#"{"path":"/tmp/a.png","template":true}"#,
+        r#"{"path":"/tmp/a.png","tracing":true}"#,
         &[],
         "active",
         &[("artboard:0", "frame", true), ("$L1", "-", true), ("$L2", "-", false)],
@@ -4110,7 +4079,7 @@ const ROWS: &[Row] = &[
     r("text.setFormat", r#"{"ids":["$T"],"underline":true}"#, &[], "", &[("$T", "data", false)]),
     r("text.setFormat", r#"{"spaceAfter":6}"#, &["$TA"], "selection", &[("$TA", "data", false)]),
     r("text.setFormat", r#"{"ids":["$T"],"smallCaps":true}"#, &[], "", &[("drawing", "settings.setup", false), ("$T", "data", false)]),
-    // graphicStyle.apply: style by name; targets = ids, else the Layers-panel target or the selected roots (contents: their leaves); sets each target's appearance whole, opacity/blend/isolate/knockout and the style link; Override Character Color (prefs) also clears type runs' colours; add: appends items/effects and unlinks; nothing selected: the session's new-art template takes it.
+    // graphicStyle.apply: style by name; targets = ids, else the Layers-panel target or the selected roots (contents: their leaves); sets each target's appearance whole, opacity/blend/isolate/knockout and the style link; Override Character Color (prefs) also clears type runs' colours; add: appends items/effects and unlinks; nothing selected: the session's new-art appearance takes it.
     r(
         "graphicStyle.apply",
         r#"{"name":"Style 1"}"#,

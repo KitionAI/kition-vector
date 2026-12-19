@@ -592,7 +592,7 @@ fn intervals_share_their_arrays_and_strings() {
 #[test]
 fn resourceforall_enumerates_matching_names() {
     blue("(*) { pop } 128 string /Category resourceforall 0 0 1 setrgbcolor");
-    let count = |template: &str| format!("/n 0 def ({template}) {{ pop /n n 1 add def }} 128 string /ProcSet resourceforall n");
+    let count = |pattern: &str| format!("/n 0 def ({pattern}) {{ pop /n n 1 add def }} 128 string /ProcSet resourceforall n");
     let define = "[/Foo /Fop /Bar /F*x] { 1 dict /ProcSet defineresource pop } forall";
     check(&format!("{define} {} 4 eq", count("*")));
     check(&format!("{define} {} 2 eq", count("Fo?")));

@@ -78,7 +78,7 @@ impl Orientation {
 }
 
 choice! {
-    /// Which layers print (template layers never do).
+    /// Which layers print (tracing layers never do).
     PrintLayers {
         VisiblePrintable = "visiblePrintable", "Visible & Printable Layers";
         Visible = "visible", "Visible Layers";

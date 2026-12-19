@@ -20,7 +20,7 @@ const SAMPLE: [&str; 80] = [
     "text.fillPlaceholder",
     "text.missingFonts",
     "select.same.symbolInstance",
-    "layer.template",
+    "layer.toggleTracing",
     "view.printTiling",
     "effect.apply",
     "object.clippingMask.release",
@@ -96,13 +96,34 @@ const SAMPLE: [&str; 80] = [
     "command.batch",
 ];
 
-/// Commands renamed after the sample was drawn (2026-12-01, KitCommon 1.0): `(the id then, the id
-/// now)`. The draw sorts each under its id then, so it draws the same commands.
+/// Commands renamed after the sample was drawn (2026-12-01, KitCommon 1.0; `layer.toggleTracing`
+/// 2026-12-19): `(the id then, the id now)`. The draw sorts each under its id then, so it draws the
+/// same commands.
 const RENAMED_SINCE: &[(&str, &str)] = &[
     ("file.setInfo", "file.properties"),
     ("edit.findNext", "edit.find"),
     ("edit.findReplace", "edit.replace"),
     ("select.same.strokeWeight", "select.same.strokeWidth"),
+    ("layer.template", "layer.toggleTracing"),
+];
+
+/// Commands removed after the sample was drawn, which keep their place in the draw:
+/// `file.exportBytes` (2026-12-01, `file.export` without a path answers the bytes now);
+/// `file.exportSelection`, `file.exportForOffice`, `file.exportPdf`, `file.exportDxf` and
+/// `file.exportEps` (2026-12-01, KitCommon 1.0: `file.export` takes `ids`, `pages`, `dpi` and every
+/// format's options); `object.setBounds` (2026-12-07: object.setFrame places the box by any of its
+/// nine points); `file.newFromTemplate` and `file.saveAsTemplate` (2026-12-19: the host makes a
+/// document from another). A sampled command removed since has no handler left to check.
+const REMOVED: &[&str] = &[
+    "file.exportBytes",
+    "file.exportSelection",
+    "file.exportForOffice",
+    "file.exportPdf",
+    "file.exportDxf",
+    "file.exportEps",
+    "object.setBounds",
+    "file.newFromTemplate",
+    "file.saveAsTemplate",
 ];
 
 /// Commands added after the sample was drawn (2026-12-01, KitCommon 1.0; `object.setFrame`
@@ -168,20 +189,7 @@ fn the_sample_is_the_seeds() {
         let id = RENAMED_SINCE.iter().find(|(_, now)| *now == id).map_or(id, |(before, _)| *before);
         renames.iter().find(|(_, now)| now.as_str() == Some(id)).map_or(id.to_owned(), |(then, _)| then.clone())
     };
-    // A command removed since keeps its place in the draw: `file.exportBytes` (2026-12-01,
-    // `file.export` without a path answers the bytes now); `file.exportSelection`,
-    // `file.exportForOffice`, `file.exportPdf`, `file.exportDxf` and `file.exportEps` (2026-12-01,
-    // KitCommon 1.0: `file.export` takes `ids`, `pages`, `dpi` and every format's options);
-    // `object.setBounds` (2026-12-07: object.setFrame places the box by any of its nine points).
-    const REMOVED: &[&str] = &[
-        "file.exportBytes",
-        "file.exportSelection",
-        "file.exportForOffice",
-        "file.exportPdf",
-        "file.exportDxf",
-        "file.exportEps",
-        "object.setBounds",
-    ];
+    // A command removed since keeps its place in the draw ([`REMOVED`]).
     let mut ids: Vec<String> = commands()
         .into_iter()
         .map(|command| command.id)
@@ -265,7 +273,7 @@ fn the_checked_rows_say_what_their_handlers_resolve() {
         }
     }
     for id in SAMPLE {
-        assert!(checked.contains(&id), "sampled {id} not checked");
+        assert!(checked.contains(&id) || REMOVED.contains(&id), "sampled {id} not checked");
     }
     for command in &commands {
         let in_family = FAMILIES.iter().any(|family| command.id == *family || family.ends_with('.') && command.id.starts_with(family));

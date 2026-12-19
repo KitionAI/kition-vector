@@ -498,7 +498,7 @@ fn every_feature() -> (Document, Vec<String>) {
         "layers",
         json!({
             "id": b + 20, "name": "Custom layer", "hidden": true, "locked": true,
-            "kind": {"kind": "layer", "color": {"rgb": "#4F80FF"}, "template": false, "printable": false, "children": [], "clip": true, "preview": false,
+            "kind": {"kind": "layer", "color": {"rgb": "#4F80FF"}, "tracing": false, "printable": false, "children": [], "clip": true, "preview": false,
                      "dimImages": 0.5}
         }),
     );
@@ -542,7 +542,6 @@ fn every_feature() -> (Document, Vec<String>) {
     v["textThreads"] = json!([areas.iter().take(2).collect::<Vec<_>>()]);
     v["views"] = json!([{"name": "Close", "center": {"x": 10, "y": 20}, "zoom": 2, "rotation": 15}]);
     v["savedSelections"] = json!([{"name": "Some", "objects": [b, b + 1]}]);
-    v["template"] = json!(true);
     v["pageIsolate"] = json!(true);
     v["pageKnockout"] = json!(true);
     v["spotUseLab"] = json!(false);

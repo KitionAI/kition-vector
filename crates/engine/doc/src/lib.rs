@@ -583,9 +583,6 @@ pub struct Document {
     pub version: u32,
     #[serde(default)]
     pub title: String,
-    /// Saved with File → Save as Template: opening it starts a new untitled document.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub template: bool,
     #[serde(default)]
     pub units: Unit,
     #[serde(default)]
@@ -729,7 +726,6 @@ impl Document {
         let mut d = Self {
             version: FORMAT_VERSION,
             title: "Untitled-1".into(),
-            template: false,
             units: Unit::Pixels,
             color_mode: mode,
             artboards: vec![Artboard {
@@ -1128,9 +1124,9 @@ impl Document {
         a.iter().rev().copied().find(|i| self.node(*i).is_some_and(Node::is_layer))
     }
     /// Every art object the Selection tool can reach (Select All): the visible, unlocked objects
-    /// of the visible, unlocked, non-template layers, looking through sublayers (bottom first).
+    /// of the visible, unlocked, non-tracing layers, looking through sublayers (bottom first).
     pub fn selectable_art(&self) -> Vec<NodeId> {
-        self.layers.iter().filter(|l| l.visible && !l.locked && !l.is_template()).flat_map(|l| l.layer_art(true)).collect()
+        self.layers.iter().filter(|l| l.visible && !l.locked && !l.is_tracing()).flat_map(|l| l.layer_art(true)).collect()
     }
     /// Colour of the innermost layer or sublayer containing `id` (selection highlight colour).
     pub fn layer_color(&self, id: NodeId) -> [u8; 3] {

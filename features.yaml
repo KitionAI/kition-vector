@@ -71,18 +71,18 @@ features:
     paths: [bindings/wasm/src/files.rs, crates/engine/engine/src/cmd/fileio/mod.rs, crates/engine/engine/src/cmd/fileio/export.rs, bindings/wasm/src/lib.rs, bindings/wasm/src/params.rs, web/src/io/useVectorExport.tsx, web/src/exporting.ts]
     target: "Illustrator"
     cases: [vector.file.export/export-bytes]
-    gap: "File › Export… (the shared export dialog) writes every format of exports through the host, with the format's options, every artboard, the current one, a range or the selection, a preview and the file's size (web/tests/flow.mjs, web/tests/files.mjs; feature vector.editor.files). Export for Screens, Save for Web and Save as Template have no editor dialog that writes through the host, so the editor's menus leave them out; agents still run them."
+    gap: "File › Export… (the shared export dialog) writes every format of exports through the host, with the format's options, every artboard, the current one, a range or the selection, a preview and the file's size (web/tests/flow.mjs, web/tests/files.mjs; feature vector.editor.files). Export for Screens and Save for Web have no editor dialog that writes through the host, so the editor's menus leave them out; agents still run them."
     since: "2026-11-17"
-  - id: vector.file.templates
-    title: "Templates, new-document presets, placed files, file info and recovery data"
+  - id: vector.file.presets
+    title: "New-document presets, placed files, file info and recovery data"
     dimension: [function]
     priority: P1
     status: partial
-    commands: [file.saveAsTemplate, file.newFromTemplate, file.documentColorMode, file.properties, file.newPresets, file.newPresets.save, file.newPresets.delete, file.place, file.place.info, file.place.queue, file.recovery.save, file.recovery.list, file.recovery.restore, file.recovery.discard]
+    commands: [file.documentColorMode, file.properties, file.newPresets, file.newPresets.save, file.newPresets.delete, file.place, file.place.info, file.place.queue, file.recovery.save, file.recovery.list, file.recovery.restore, file.recovery.discard]
     paths: [bindings/wasm/src/files.rs, crates/engine/engine/src/cmd/recovery.rs, crates/engine/engine/src/cmd/newdoc.rs, crates/engine/engine/src/cmd/place/mod.rs, web/src/io/VectorFileIo.tsx]
     target: "Illustrator"
     cases: [vector.editor.files/files-gestures, regressions/issue-place-file]
-    gap: "File › Place… (and a drop) places a picture or drawing through the host, kept through save and reopen (web/tests/files.mjs); File › New from Template… writes a new drawing from a template beside this one, without a gating case of its own; the place cursor (file.place.queue), linked placing, Save as Template and the recovery commands have no editor flow."
+    gap: "File › Place… (and a drop) places a picture or drawing through the host, kept through save and reopen (web/tests/files.mjs); the place cursor (file.place.queue), linked placing and the recovery commands have no editor flow."
     since: "2026-11-17"
   - id: vector.document.text
     title: "The drawing's words as plain text for search (file.text), artboard by artboard in reading order"
@@ -500,7 +500,7 @@ features:
     dimension: [function]
     priority: P1
     status: partial
-    commands: [layer.new, layer.newSublayer, layer.delete, layer.duplicate, layer.setCurrent, layer.highlight, layer.setProps, layer.collectInNew, layer.selectAll, layer.move, node.move, layer.clippingMask.toggle, layer.target, layer.pasteRemembersLayers, layer.merge, layer.flatten, layer.releaseToLayers, layer.releaseToLayersBuild, layer.reverse, layer.template, layer.hideOthers, layer.showAll, layer.outlineOthers, layer.previewAll, layer.lockOthers, layer.unlockAll, layer.locate]
+    commands: [layer.new, layer.newSublayer, layer.delete, layer.duplicate, layer.setCurrent, layer.highlight, layer.setProps, layer.collectInNew, layer.selectAll, layer.move, node.move, layer.clippingMask.toggle, layer.target, layer.pasteRemembersLayers, layer.merge, layer.flatten, layer.releaseToLayers, layer.releaseToLayersBuild, layer.reverse, layer.toggleTracing, layer.hideOthers, layer.showAll, layer.outlineOthers, layer.previewAll, layer.lockOthers, layer.unlockAll, layer.locate]
     paths: [crates/engine/engine/src/cmd/layer.rs, crates/engine/engine/src/cmd/layerpanel.rs, bindings/wasm/src/lib.rs, crates/support/testkit/src/strategies.rs]
     target: "Illustrator"
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
@@ -722,7 +722,7 @@ features:
     status: partial
     paths: [web/src/dialogs, web/src/menus, web/src/io/errors.ts, web/src/App.tsx, web/src/HomeTab.tsx, web/src/strings.ts, web/tests/dialogs.mjs, bindings/wasm/src/lib.rs]
     target: "Illustrator"
-    gap: "The panels' menu rows (Layers, Swatches, Artboards, Appearance, Transparency and the rest under Window) are off the menus until their panels are built; Place, New from Template, Recolor Artwork, Color Settings, Assign Profile, saved views, Free Distort and Curves have no dialog; a cancelled preview can come back with Redo, as the binding does not expose the engine's interaction preview."
+    gap: "The panels' menu rows (Layers, Swatches, Artboards, Appearance, Transparency and the rest under Window) are off the menus until their panels are built; Place, Recolor Artwork, Color Settings, Assign Profile, saved views, Free Distort and Curves have no dialog; a cancelled preview can come back with Redo, as the binding does not expose the engine's interaction preview."
     cases: [vector.editor.dialogs/menu-dialogs, vector.editor.dialogs/menu-rows]
     since: "2026-11-25"
   - id: vector.editor.canvas
@@ -791,11 +791,11 @@ features:
     status: partial
     paths: [web/src/view, web/src/App.tsx, web/src/menus/hidden.ts, web/src/strings.ts, web/src/app.css, web/tests/view.mjs, bindings/wasm/src/viewing.rs, bindings/wasm/src/selection.rs, bindings/wasm/src/lib.rs, bindings/wasm/tests/view_state.rs, crates/engine/tools/src/guides.rs, crates/engine/tools/src/select.rs, crates/engine/engine/src/cmd/menucmds.rs]
     target: "Illustrator"
-    gap: "The toggles are the editor session's, set with `View:` requests on the tool-key channel, not `view.*` commands: a new command id would change the frozen command count and sample of bindings/wasm/tests/table_check.rs, so an agent reads them in inspect (`view`) but cannot set them; the grid and the pixel grid are drawn over the art (the canvas draws the document's pixels first; Guides & Grid › Grids In Back is not followed); rulers have no right-click unit menu and no draggable zero point (they count from the drawing's point 0, as the panels' X and Y do); a guide dropped back on its ruler is deleted only when the page has told the engine where the canvas is; no saved views (New View…, Edit Views…), Hide Artboards, Hide Template or Trim View; Cmd+H is the system's Hide on macOS in a browser."
+    gap: "The toggles are the editor session's, set with `View:` requests on the tool-key channel, not `view.*` commands: a new command id would change the frozen command count and sample of bindings/wasm/tests/table_check.rs, so an agent reads them in inspect (`view`) but cannot set them; the grid and the pixel grid are drawn over the art (the canvas draws the document's pixels first; Guides & Grid › Grids In Back is not followed); rulers have no right-click unit menu and no draggable zero point (they count from the drawing's point 0, as the panels' X and Y do); a guide dropped back on its ruler is deleted only when the page has told the engine where the canvas is; no saved views (New View…, Edit Views…), Hide Artboards, Hide Tracing Layers or Trim View; Cmd+H is the system's Hide on macOS in a browser."
     cases: [vector.editor.view/view-gestures, vector.editor.view/view-rules, vector.editor.view/view-state, regressions/issue-view-toggles]
     since: "2026-11-26"
   - id: vector.editor.files
-    title: "Files in and out by hand: File › New… (its notice opens the drawing), New from Template…, Open… (the host's picker, then host/open), Save (a drawing read from SVG, PDF or EPS saved as a .kvector beside it, never over it), Save a Copy…, Place… (Cmd+Shift+P, a picture or drawing picked through the host, placed in the middle of the view); the system clipboard: Copy and Cut put SVG markup, the words of a type-only copy and a PNG there as well as in the engine's clipboard, Paste takes in SVG markup, pictures, PDF and text other applications copied (the editor's own copy pastes as the engine's); files dragged from the computer onto the canvas placed where they drop; File › Export… with SVG, PDF, PNG, JPEG and WebP, SVG text as outlines, embedded fonts and precision, raster size, background, anti-aliasing and JPEG quality, every artboard, one or the selection, a preview of the file and its exact size; a progress bar with Cancel for slow file jobs; made-up Layers names and Object › Shaper in Chinese"
+    title: "Files in and out by hand: File › New… (its notice opens the drawing), Open… (the host's picker, then host/open), Save (a drawing read from SVG, PDF or EPS saved as a .kvector beside it, never over it), Save a Copy…, Place… (Cmd+Shift+P, a picture or drawing picked through the host, placed in the middle of the view); the system clipboard: Copy and Cut put SVG markup, the words of a type-only copy and a PNG there as well as in the engine's clipboard, Paste takes in SVG markup, pictures, PDF and text other applications copied (the editor's own copy pastes as the engine's); files dragged from the computer onto the canvas placed where they drop; File › Export… with SVG, PDF, PNG, JPEG and WebP, SVG text as outlines, embedded fonts and precision, raster size, background, anti-aliasing and JPEG quality, every artboard, one or the selection, a preview of the file and its exact size; a progress bar with Cancel for slow file jobs; made-up Layers names and Object › Shaper in Chinese"
     dimension: [function, conversion]
     priority: P1
     status: partial

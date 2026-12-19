@@ -186,7 +186,7 @@ fn halftone(s: &mut Session, p: &Value) -> Result<Value> {
     let px = if mono {
         r.render_region(&tmp, region, scale, true).pixels
     } else {
-        r.render_region_inks(&tmp, region, scale, &kition_vector_render::RenderOptions { skip_templates: true, ..Default::default() })
+        r.render_region_inks(&tmp, region, scale, &kition_vector_render::RenderOptions { skip_tracing: true, ..Default::default() })
     };
     if px.len() < w * h * 4 {
         return Err(EngineError::Other("the art could not be sampled".into()));

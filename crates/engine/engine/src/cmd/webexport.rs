@@ -32,7 +32,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Save for Web",
             [],
             None,
-            "{path?, preset?: a webExport.presets name (its settings, then these keys), format?: gif (default)|jpg|png8|png24, reduction?: perceptual|selective (default)|adaptive|web|blackWhite|grayscale (gif and png8), colors?: 128 (gif and png8: 2–256), dither?: none|diffusion (default)|pattern|noise, ditherAmount?: 1 (ratio), webSnap?: 0 (ratio 0..1: colours that close to a web-safe one become it), lossy?: 0 (0–100, gif), colorTable?: {locked?: [\"#rrggbb\"…] (kept when reducing), transparent?: [\"#rrggbb\"…] (become transparent), webShift?: [\"#rrggbb\"…] (become web-safe), sort?: none|hue|luminance|popularity} (colours as the preview's colors[].source), alphaChannel?: true (keep transparent pixels: gif/png8/png24), matte?: white (default)|black|none|\"#rrggbb\" (what edges blend into; jpg and opaque png24: the background), interlaced?: false (gif/png8/png24), quality?: 60 (jpg: 0–100), progressive?: false (jpg), optimized?: true (jpg), embedProfile?: false (jpg: the sRGB profile), pixelWidth?: px | pixelHeight?: px | scale?: 1 (ratio of the art's size) (the image size, proportional; pixelWidth wins over pixelHeight, pixelHeight over scale), antiAlias?: none|art (default)|type, clipToArtboard?: true (the artboard; false: the art and the slices), artboard?: \"artboard:<n>\" (an artboard's id, as file.inspect reads artboards[].id; default the first), convertToSrgb?: true (PNG files say they are sRGB), metadata?: none|copyright (default)|contact|all (File Info written as PNG text, a GIF or JPEG comment), slices?: all (default)|selected|none (one image per slice: images/<slice name>.<ext>), output?: images (default)|html (an HTML page placing the image or slices, <stem>.html)} → {path, files: [path…], bytes (total), width, height}; no path → {files: [{name, dataBase64}], bytes, width, height} (names such as page.html, images/page_01.gif). A single image without HTML is written at path itself",
+            "{path?, preset?: a webExport.presets name (its settings, then these keys), format?: gif (default)|jpg|png8|png24, reduction?: perceptual|selective (default)|adaptive|web|blackWhite|grayscale (gif and png8), colors?: 128 (gif and png8: 2–256), dither?: none|diffusion (default)|pattern|noise, ditherAmount?: 1 (ratio), webSnap?: 0 (ratio 0..1: colours that close to a web-safe one become it), compressionLoss?: 0 (ratio 0..1, gif), colorTable?: {locked?: [\"#rrggbb\"…] (kept when reducing), transparent?: [\"#rrggbb\"…] (become transparent), webShift?: [\"#rrggbb\"…] (become web-safe), sort?: none|hue|luminance|popularity} (colours as the preview's colors[].source), alphaChannel?: true (keep transparent pixels: gif/png8/png24), matte?: white (default)|black|none|\"#rrggbb\" (what edges blend into; jpg and opaque png24: the background), interlaced?: false (gif/png8/png24), quality?: 60 (jpg: 0–100), progressive?: false (jpg), optimized?: true (jpg), embedProfile?: false (jpg: the sRGB profile), pixelWidth?: px | pixelHeight?: px | scale?: 1 (ratio of the art's size) (the image size, proportional; pixelWidth wins over pixelHeight, pixelHeight over scale), antiAlias?: none|art (default)|type, clipToArtboard?: true (the artboard; false: the art and the slices), artboard?: \"artboard:<n>\" (an artboard's id, as file.inspect reads artboards[].id; default the first), convertToSrgb?: true (PNG files say they are sRGB), metadata?: none|copyright (default)|contact|all (File Info written as PNG text, a GIF or JPEG comment), slices?: all (default)|selected|none (one image per slice: images/<slice name>.<ext>), output?: images (default)|html (an HTML page placing the image or slices, <stem>.html)} → {path, files: [path…], bytes (total), width, height}; no path → {files: [{name, dataBase64}], bytes, width, height} (names such as page.html, images/page_01.gif). A single image without HTML is written at path itself",
             has_doc,
             export
         ),
@@ -395,8 +395,9 @@ pub struct WebSettings {
     /// colour become it.
     #[serde(with = "whole_ratio")]
     pub web_snap: u8,
-    /// 0–100: lossy GIF compression.
-    pub lossy: u8,
+    /// 0–100 (given and answered as a ratio, 0..1): how much lossy GIF compression may lose.
+    #[serde(with = "whole_ratio")]
+    pub compression_loss: u8,
     pub color_table: ColorTable,
     /// JPEG quality 0–100.
     pub quality: u8,
@@ -441,7 +442,7 @@ impl Default for WebSettings {
             matte: "white".into(),
             interlaced: false,
             web_snap: 0,
-            lossy: 0,
+            compression_loss: 0,
             color_table: ColorTable::default(),
             quality: 60,
             progressive: false,
@@ -481,7 +482,7 @@ impl WebSettings {
         self.colors = self.colors.clamp(2, 256);
         self.dither_amount = self.dither_amount.min(100);
         self.web_snap = self.web_snap.min(100);
-        self.lossy = self.lossy.min(100);
+        self.compression_loss = self.compression_loss.min(100);
         self.quality = self.quality.min(100);
         if let Some(p) = self.percent.filter(|p| !(p.is_finite() && *p > 0.0 && *p <= 6400.0)) {
             return Err(format!("percent must be above 0 and at most 6400, not {p}"));
@@ -621,7 +622,7 @@ pub struct WebRender {
     pub scale: f64,
 }
 
-/// Draw what `s` exports of `doc` (template layers left out; on white when the document's
+/// Draw what `s` exports of `doc` (tracing layers left out; on white when the document's
 /// background is white).
 pub fn render(doc: &Document, s: &WebSettings) -> std::result::Result<WebRender, String> {
     let doc = doc.without_edit_modes();
@@ -629,7 +630,7 @@ pub fn render(doc: &Document, s: &WebSettings) -> std::result::Result<WebRender,
     let page = (doc.setup.background == kition_vector_doc::Background::White).then_some([255; 4]);
     let opts = kition_vector_render::RenderOptions {
         background: page,
-        skip_templates: true,
+        skip_tracing: true,
         anti_alias: s.anti_alias,
         precise: true,
         supersample: true,
@@ -804,7 +805,7 @@ fn palette_image(rgba: &[u8], w: u32, h: u32, s: &WebSettings, matte: Option<[u8
         }
     }
     if s.format == WebFormat::Gif {
-        web::lossy(&mut ix, rgba, s.lossy);
+        web::lossy(&mut ix, rgba, s.compression_loss);
     }
     let order = web::sort(&mut ix, table.sort);
     let sources: Vec<[u8; 3]> = order.iter().map(|&i| sources.get(i).copied().unwrap_or_default()).collect();

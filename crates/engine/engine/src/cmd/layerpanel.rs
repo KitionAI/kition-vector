@@ -1,5 +1,5 @@
 //! The Layers panel menu's operations on rows: Merge Selected, Flatten Artwork, Release to Layers,
-//! Reverse Order, Template, Hide/Outline/Lock Others and their Show/Preview/Unlock All
+//! Reverse Order, Tracing, Hide/Outline/Lock Others and their Show/Preview/Unlock All
 //! counterparts, Locate Object. Rows default to the highlighted ones, else the current layer (see
 //! [`super::layer`]).
 
@@ -29,7 +29,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Flatten Artwork",
             ["Window", "Layers"],
             None,
-            "{id?} (default: the highlighted row's top-level layer, else the current one's) move the art of every other visible top-level layer into this one, keeping the stacking order; hidden layers and their art are deleted, template layers stay. One undo step → {id, discarded}",
+            "{id?} (default: the highlighted row's top-level layer, else the current one's) move the art of every other visible top-level layer into this one, keeping the stacking order; hidden layers and their art are deleted, tracing layers stay. One undo step → {id, discarded}",
             has_doc,
             flatten
         ),
@@ -69,13 +69,13 @@ pub fn specs() -> Vec<CommandSpec> {
             reverse
         ),
         cmd!(
-            "layer.template",
-            "Template",
+            "layer.toggleTracing",
+            "Tracing",
             ["Window", "Layers"],
             None,
-            "{ids?, on?: bool (default: toggle the first)} make layers templates (locked, dimmed, left out of print and export) or ordinary layers again (layer.setProps template) → {on}",
+            "{ids?, on?: bool (default: toggle the first)} make layers tracing layers (locked, dimmed, left out of print and export) or ordinary layers again (layer.setProps tracing) → {on}",
             has_doc,
-            template
+            toggle_tracing
         ),
         cmd!(
             "layer.hideOthers",
@@ -222,13 +222,13 @@ fn all(s: &mut Session, flag: Flag, v: bool) -> Result<Value> {
     set_flag(s, ids, flag, v, flag.label(v))
 }
 
-fn template(s: &mut Session, p: &Value) -> Result<Value> {
+fn toggle_tracing(s: &mut Session, p: &Value) -> Result<Value> {
     let ids = rows_param(s, p)?;
     let d = &s.doc()?.doc;
     let ids: Vec<NodeId> = ids.into_iter().filter(|id| d.node(*id).is_some_and(Node::is_layer)).collect();
-    let Some(first) = ids.first().and_then(|id| d.node(*id)) else { return Err(bad("layer.template", "select a layer")) };
-    let on = bool_or(p, "on", !first.is_template())?;
-    s.execute("layer.setProps", &json!({"ids": ids.iter().map(|i| i.0).collect::<Vec<_>>(), "template": on}))?;
+    let Some(first) = ids.first().and_then(|id| d.node(*id)) else { return Err(bad("layer.toggleTracing", "select a layer")) };
+    let on = bool_or(p, "on", !first.is_tracing())?;
+    s.execute("layer.setProps", &json!({"ids": ids.iter().map(|i| i.0).collect::<Vec<_>>(), "tracing": on}))?;
     Ok(json!({ "on": on }))
 }
 
@@ -314,8 +314,8 @@ fn flatten(s: &mut Session, p: &Value) -> Result<Value> {
     if !d.node(into).is_some_and(|n| n.visible) {
         return Err(EngineError::Other("the layer to flatten into is hidden".into()));
     }
-    let others: Vec<NodeId> = d.layers.iter().filter(|l| l.id != into && l.visible && !l.is_template()).map(|l| l.id).collect();
-    let hidden: Vec<NodeId> = d.layers.iter().filter(|l| l.id != into && !l.visible && !l.is_template()).map(|l| l.id).collect();
+    let others: Vec<NodeId> = d.layers.iter().filter(|l| l.id != into && l.visible && !l.is_tracing()).map(|l| l.id).collect();
+    let hidden: Vec<NodeId> = d.layers.iter().filter(|l| l.id != into && !l.visible && !l.is_tracing()).map(|l| l.id).collect();
     s.edit("Flatten Artwork", |d, sel| {
         for h in &hidden {
             d.remove(*h)?;

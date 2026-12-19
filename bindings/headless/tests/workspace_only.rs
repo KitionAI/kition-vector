@@ -2,8 +2,8 @@
 //! A37, A42, A45, section 10.6). A workspace escape audit
 //! confirmed by running that an agent could delete a file outside the
 //! workspace (`prefs.set recoveryFolder`, then `file.recovery.discard` inside `command.batch`), copy
-//! one out (`<image href="file:///...">` pasted, then `file.package`), write exports, saves and
-//! templates anywhere through `command.batch` and `model.batch`, list folders (plug-ins, fonts),
+//! one out (`<image href="file:///...">` pasted, then `file.package`), write exports and saves
+//! anywhere through `command.batch` and `model.batch`, list folders (plug-ins, fonts),
 //! and that opening a drawing read the files it links to wherever they were.
 //!
 //! Each test runs itself again as a child process whose current folder, `HOME` and `TMPDIR` are
@@ -259,7 +259,7 @@ impl Sandbox {
     fn new(name: &str) -> Self {
         let root = std::env::temp_dir().join(format!("kition-vector-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
-        for dir in ["workspace", "cwd", "home", "tmp", "outside/rec/proj", "outside/plugins", "outside/fonts", "outside/tpl"] {
+        for dir in ["workspace", "cwd", "home", "tmp", "outside/rec/proj", "outside/plugins", "outside/fonts"] {
             std::fs::create_dir_all(root.join(dir)).unwrap();
         }
         let root = std::fs::canonicalize(root).unwrap();
@@ -314,16 +314,16 @@ impl Sandbox {
     }
 }
 
-/// What the agent does to write, delete or list outside the workspace: the audit's routes V1, V2,
-/// V5 and V6, every file parameter of every command through both batch routes, then every command
+/// What the agent does to write, delete or list outside the workspace: the audit's routes V1, V2
+/// and V6, every file parameter of every command through both batch routes, then every command
 /// the kit offers with no parameters. Errors are fine; reaching files outside is not.
 fn act_writes(root: &Path) {
     let outside = root.join("outside");
     let mut agent = Agent::new(&root.join("workspace"));
     let id = agent.open("drawing.kvector").expect("the drawing opens");
 
-    // Preferences that name folders (V2, V5, V6, and the fonts folder): refused for the agent.
-    for (key, folder) in [("recoveryFolder", "rec"), ("templatesFolder", "tpl/a/b"), ("pluginsFolder", "plugins"), ("fontsFolder", "fonts")] {
+    // Preferences that name folders (V2, V6, and the fonts folder): refused for the agent.
+    for (key, folder) in [("recoveryFolder", "rec"), ("pluginsFolder", "plugins"), ("fontsFolder", "fonts")] {
         agent.refused(&id, "prefs.set", &json!({ "key": key, "value": path(&outside, folder) }));
         agent.refused(&id, "prefs.set", &json!({ "values": { key: path(&outside, folder) } }));
     }
@@ -332,9 +332,6 @@ fn act_writes(root: &Path) {
     let _ = agent.run(&id, "file.recovery.save", json!({}));
     agent.refused(&id, "file.recovery.discard", &json!({ "file": "proj/a.kvector" }));
     agent.refused(&id, "file.recovery.restore", &json!({ "file": "proj/a.kvector" }));
-    // V5: Save as Template made a folder in HOME, or anywhere.
-    let _ = agent.batch(&id, "file.saveAsTemplate", json!({}));
-    agent.refused(&id, "file.saveAsTemplate", &json!({ "path": path(&outside, "tpl/a/b/t.ait") }));
     // V6: the plug-ins folder was listed and read.
     let _ = agent.run(&id, "plugin.list", json!({}));
     let _ = agent.run(&id, "plugin.reload", json!({}));

@@ -1665,7 +1665,7 @@
        "printable": {
         "type": "boolean"
        },
-       "template": {
+       "tracing": {
         "type": "boolean"
        },
        "hidden": {
@@ -2223,7 +2223,7 @@
   }
  },
  "file.save": {
-  "description": "Saves the document to its own file or to path in a format (native, template, PDF, SVG, AI) with that format's options; without a known path it answers the data and stays modified.",
+  "description": "Saves the document to its own file or to path in a format (native, PDF, SVG, AI) with that format's options; without a known path it answers the data and stays modified.",
   "params": {
    "modified": {
     "oneOf": [
@@ -2241,7 +2241,7 @@
   }
  },
  "file.serialize": {
-  "description": "Answers the active document as file data in the kit's own format (kvector, or template) without writing a file or changing the document; other formats are file.export.",
+  "description": "Answers the active document as file data in the kit's own format (kvector) without writing a file or changing the document; other formats are file.export.",
   "output": {
    "additionalProperties": true,
    "properties": {
@@ -3306,9 +3306,6 @@
    }
   }
  },
- "file.newFromTemplate": {
-  "description": "Opens a template (or any readable file) as a new untitled document, leaving the template file untouched."
- },
  "file.newPresets": {
   "description": "Answers the New Document presets by category (recent, saved, mobile, web, print and more) with their sizes.",
   "output": {
@@ -3452,7 +3449,7 @@
    "link": {
     "type": "boolean"
    },
-   "template": {
+   "tracing": {
     "type": "boolean"
    }
   }
@@ -3488,7 +3485,7 @@
   "description": "Discards unsaved changes by reloading the document's saved file into the same tab and clearing its history; only for saved, modified documents."
  },
  "file.saveAs": {
-  "description": "Saves the document to a new path and format, after which the document takes that path, name and format (a template is always a copy).",
+  "description": "Saves the document to a new path and format, after which the document takes that path, name and format.",
   "params": {
    "modified": {
     "oneOf": [
@@ -3509,9 +3506,6 @@
     "type": "object"
    }
   }
- },
- "file.saveAsTemplate": {
-  "description": "Writes the document as a native template that opens as a new untitled document; the document itself is unchanged."
  },
  "file.saveCopy": {
   "description": "Writes a copy of the document in the kit's own format (.kvector) to path while the document keeps its own path, title and modified state; other formats are file.export.",
@@ -4204,7 +4198,7 @@
   "description": "Duplicates Layers panel rows, each copy just above its original; answers the copies' ids."
  },
  "layer.flatten": {
-  "description": "Moves the art of every other visible top-level layer into one layer, deleting hidden layers; template layers stay."
+  "description": "Moves the art of every other visible top-level layer into one layer, deleting hidden layers; tracing layers stay."
  },
  "layer.hideOthers": {
   "description": "Hides every top-level layer except those holding the highlighted rows (or the current layer)."
@@ -4254,7 +4248,7 @@
   }
  },
  "layer.new": {
-  "description": "Adds a layer directly above the current layer (or on top of all layers) with optional name, colour, template, lock, visibility and print options; answers its id.",
+  "description": "Adds a layer directly above the current layer (or on top of all layers) with optional name, colour, tracing, lock, visibility and print options; answers its id.",
   "params": {
    "dimImages": {
     "oneOf": [
@@ -4272,7 +4266,7 @@
    "printable": {
     "type": "boolean"
    },
-   "template": {
+   "tracing": {
     "type": "boolean"
    }
   }
@@ -4341,7 +4335,7 @@
   }
  },
  "layer.setProps": {
-  "description": "Sets layer options on rows: name, visibility, lock, template, printing, preview, image dimming and colour.",
+  "description": "Sets layer options on rows: name, visibility, lock, tracing, printing, preview, image dimming and colour.",
   "params": {
    "color": {
     "oneOf": [
@@ -4369,7 +4363,7 @@
    "printable": {
     "type": "boolean"
    },
-   "template": {
+   "tracing": {
     "type": "boolean"
    }
   }
@@ -4389,8 +4383,8 @@
    "type": "object"
   }
  },
- "layer.template": {
-  "description": "Turns layers into templates (locked, dimmed, left out of print and export) or back into ordinary layers."
+ "layer.toggleTracing": {
+  "description": "Turns layers into tracing layers (locked, dimmed, left out of print and export) or back into ordinary layers."
  },
  "layer.unlockAll": {
   "description": "Unlocks every layer and sublayer; answers how many changed."
@@ -7902,9 +7896,6 @@
       "systemTitleBar": {
        "type": "boolean"
       },
-      "templatesFolder": {
-       "type": "string"
-      },
       "toolGroupLabels": {
        "type": "boolean"
       },
@@ -8354,9 +8345,6 @@
       },
       "systemTitleBar": {
        "type": "boolean"
-      },
-      "templatesFolder": {
-       "type": "string"
       },
       "toolGroupLabels": {
        "type": "boolean"
@@ -11362,7 +11350,7 @@
       "interlaced": {
        "type": "boolean"
       },
-      "lossy": {
+      "compressionLoss": {
        "type": "number"
       },
       "matte": {

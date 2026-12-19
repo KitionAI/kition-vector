@@ -1,7 +1,7 @@
-//! The new-art template: what the next object drawn looks like.
+//! The new-art appearance: what the next object drawn looks like.
 //!
 //! The fill and stroke proxies (`Session::paint`) give new art its paints and stroke width; the
-//! template ([`PaintDefaults::appearance`]) gives it the rest: the Stroke panel's options (set by
+//! appearance ([`PaintDefaults::appearance`]) gives it the rest: the Stroke panel's options (set by
 //! `stroke.set` whatever is selected), a graphic style clicked with nothing selected (more fills
 //! and strokes, effects, opacity and blend mode, and the link to the style) or, with the Appearance
 //! panel's New Art Has Basic Appearance off, the whole appearance of the last selection. With the
@@ -81,7 +81,7 @@ pub(crate) struct NewArt {
     opacity: f32,
     blend: BlendMode,
     style: Option<String>,
-    /// From the template: placed gradients are relative to the unit box.
+    /// From the new-art appearance: placed gradients are relative to the unit box.
     unit_box: bool,
 }
 
@@ -110,22 +110,22 @@ impl NewArt {
 }
 
 impl Session {
-    /// The template as new art takes it now (an inherited one reduced to basic while New Art Has
+    /// The new-art appearance as new art takes it now (an inherited one reduced to basic while New Art Has
     /// Basic Appearance is on).
-    fn template(&self) -> Option<Cow<'_, Appearance>> {
+    fn new_art_appearance(&self) -> Option<Cow<'_, Appearance>> {
         let t = self.paint.appearance.as_ref()?;
         Some(if self.basic_only() { Cow::Owned(basic_of(t)) } else { Cow::Borrowed(t) })
     }
 
-    /// Does an inherited template give new art only its basic fill and stroke?
+    /// Does an inherited appearance give new art only its basic fill and stroke?
     fn basic_only(&self) -> bool {
         self.paint.inherited && self.prefs.new_art_basic
     }
 
     /// The look of new art painted with `fill` and `stroke` (weight `width`) on its top fill and
-    /// stroke: the template's, else one plain fill and stroke.
+    /// stroke: the new-art appearance's, else one plain fill and stroke.
     pub(crate) fn new_art_look(&self, fill: Paint, stroke: Paint, width: f64) -> NewArt {
-        let Some(t) = self.template() else { return NewArt::plain(Appearance::basic(fill, stroke, width)) };
+        let Some(t) = self.new_art_appearance() else { return NewArt::plain(Appearance::basic(fill, stroke, width)) };
         let mut appearance = t.into_owned();
         repaint(&mut appearance, true, fill);
         repaint(&mut appearance, false, stroke);
@@ -149,16 +149,16 @@ impl Session {
 
     /// The stroke of the next object drawn (the Stroke panel shows it with nothing selected).
     pub fn new_art_stroke(&self) -> StrokeLayer {
-        let template = self.paint.appearance.as_ref().and_then(Appearance::stroke);
-        let mut st = template.cloned().unwrap_or_else(|| StrokeLayer::new(Paint::None, 0.0));
+        let appearance = self.paint.appearance.as_ref().and_then(Appearance::stroke);
+        let mut st = appearance.cloned().unwrap_or_else(|| StrokeLayer::new(Paint::None, 0.0));
         (st.paint, st.width) = (self.paint.stroke.clone(), self.paint.stroke_width);
         st
     }
 
-    /// The template for an edit (`stroke.set`): it becomes the user's own (an inherited one as new
+    /// The new-art appearance for an edit (`stroke.set`): it becomes the user's own (an inherited one as new
     /// art takes it now), with a stroke to edit.
-    fn new_art_template_mut(&mut self) -> &mut Appearance {
-        let own = self.template().map(Cow::into_owned);
+    fn new_art_appearance_mut(&mut self) -> &mut Appearance {
+        let own = self.new_art_appearance().map(Cow::into_owned);
         if self.basic_only() {
             (self.paint.opacity, self.paint.blend, self.paint.style) = (1.0, BlendMode::Normal, None);
         }
@@ -170,18 +170,18 @@ impl Session {
         t
     }
 
-    /// The template's top stroke for an edit (see [`Session::new_art_template_mut`], which always
+    /// The new-art appearance's top stroke for an edit (see [`Session::new_art_appearance_mut`], which always
     /// gives it one).
     pub(crate) fn new_art_stroke_mut(&mut self) -> Option<&mut StrokeLayer> {
-        self.new_art_template_mut().stroke_mut()
+        self.new_art_appearance_mut().stroke_mut()
     }
 
     /// A graphic style clicked with nothing selected: new art takes it (`add`: its fills, strokes
-    /// and effects on top of the template's, unlinked).
+    /// and effects on top of the new-art appearance's, unlinked).
     pub(crate) fn new_art_style(&mut self, g: &GraphicStyle, add: bool) {
         let ap = if g.unit_box { g.appearance.clone() } else { unplace_all(g.appearance.clone()) };
         if add {
-            let t = self.new_art_template_mut();
+            let t = self.new_art_appearance_mut();
             t.items.extend(ap.items);
             t.effects.extend(ap.effects);
             self.paint.style = None;
@@ -190,7 +190,7 @@ impl Session {
         self.take_new_art(ap, g.opacity, g.blend, Some(g.name.clone()), false);
     }
 
-    /// Make `ap` (placed gradients relative to the unit box) and this transparency the template,
+    /// Make `ap` (placed gradients relative to the unit box) and this transparency the new-art appearance,
     /// and its top fill, stroke and stroke width the proxies.
     fn take_new_art(&mut self, ap: Appearance, opacity: f32, blend: BlendMode, style: Option<String>, inherited: bool) {
         let p = &mut self.paint;
@@ -233,7 +233,7 @@ fn describe(s: &mut Session, _: &Value) -> Result<Value> {
     }))
 }
 
-/// The defaults for new art reset (`paint.default`): white fill, 1 px black stroke, no template.
+/// The defaults for new art reset (`paint.default`): white fill, 1 px black stroke, no new-art appearance.
 pub(crate) fn reset(s: &mut Session) {
     s.paint = PaintDefaults::default();
 }

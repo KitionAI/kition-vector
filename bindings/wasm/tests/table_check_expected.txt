@@ -4,7 +4,7 @@ select.key | id | - | id:Node | - | - | Selection
 text.fillPlaceholder | ids | id | ids:Node id:Node | - | - | Selection
 text.missingFonts | - | - | - | - | - | -
 select.same.symbolInstance | - | - | - | - | - | Selection
-layer.template | ids | id | ids:Node id:Node | - | - | Active Selection
+layer.toggleTracing | ids | id | ids:Node id:Node | - | - | Active Selection
 view.printTiling | - | - | - | - | - | -
 effect.apply | ids | id | id:Node ids:Node | - | - | Mode Selection
 object.clippingMask.release | - | - | - | - | - | Selection
@@ -22,7 +22,6 @@ appearance.targetContents | ids | id | ids:Node id:Node | - | - | Selection
 webExport.presets.list | - | - | - | - | - | -
 object.slice.select | slices | - | slices:Slice | - | - | Selection
 file.find | - | - | - | - | - | -
-file.newFromTemplate | - | - | - | - | - | Mode
 brush.new | ids | id | ids:Node id:Node | - | - | Selection
 guide.select | - | - | - | - | - | Selection
 text.step | ids | id | id:Node ids:Node | - | - | Mode Selection

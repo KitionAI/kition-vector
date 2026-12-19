@@ -1639,8 +1639,6 @@
 	New Color Group…	Nuovo gruppo colori…
 	New Document Presets	Preset nuovo documento
 	New file	Nuovo file
-	New from Template	Nuovo da modello
-	New from Template…	Nuovo da modello…
 	New Graphic Style	Nuovo stile grafico
 	New Graphic Style (Alt-click to name it)	Nuovo stile grafico (Alt+clic per assegnare un nome)
 	New Graphic Style…	Nuovo stile grafico…
@@ -1945,7 +1943,6 @@
 	Pixels	Pixel
 	Place	Inserisci
 	Place DXF	Inserisci DXF
-	Place onto a new locked, dimmed template layer below the current layer	Inserisci in un nuovo livello modello bloccato e attenuato sotto il livello corrente
 	Place PDF	Inserisci PDF
 	Place Symbol Instance	Inserisci istanza simbolo
 	Place the pages with the placement again	Inserisci di nuovo le pagine con lo stesso posizionamento
@@ -2321,8 +2318,6 @@
 	Save As	Salva con nome
 	Save as PDF…	Salva come PDF…
 	Save as preset:	Salva come preset:
-	Save as Template	Salva come modello
-	Save as Template…	Salva come modello…
 	Save As…	Salva con nome…
 	Save changes to {name}	Salva le modifiche a {name}
 	Save color group to Swatch panel	Salva il gruppo colori nel pannello Campioni
@@ -2832,10 +2827,7 @@
 	Tate-chu-yoko	Tate-chu-yoko
 	Temperature	Temperatura
 	Temperature/Tint…	Temperatura/tinta…
-	Template	Modello
-	Templates	Modelli
-	Templates Folder	Cartella modelli
-	Templates…	Modelli…
+	Tracing	Lucido
 	Text Displayed in Cell:	Testo visualizzato nella cella:
 	Text Export Options	Opzioni di esportazione testo
 	Text Fill Color	Colore riempimento testo

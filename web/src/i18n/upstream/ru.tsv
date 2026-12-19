@@ -1635,8 +1635,6 @@
 	New Color Group…	Новая цветовая группа…
 	New Document Presets	Наборы новых документов
 	New file	Новый файл
-	New from Template	Создать из шаблона
-	New from Template…	Создать из шаблона…
 	New Graphic Style	Новый графический стиль
 	New Graphic Style (Alt-click to name it)	Новый графический стиль (Alt+щелчок, чтобы задать имя)
 	New Graphic Style…	Новый графический стиль…
@@ -1941,7 +1939,6 @@
 	Pixels	Пиксели
 	Place	Поместить
 	Place DXF	Поместить DXF
-	Place onto a new locked, dimmed template layer below the current layer	Поместить на новый заблокированный, приглушённый слой шаблона под текущим слоем
 	Place PDF	Поместить PDF
 	Place Symbol Instance	Поместить экземпляр символа
 	Place the pages with the placement again	Снова разместить страницы с помощью размещения
@@ -2317,8 +2314,6 @@
 	Save As	Сохранить как
 	Save as PDF…	Сохранить как PDF…
 	Save as preset:	Сохранить как набор:
-	Save as Template	Сохранить как шаблон
-	Save as Template…	Сохранить как шаблон…
 	Save As…	Сохранить как…
 	Save changes to {name}	Сохранить изменения в {name}
 	Save color group to Swatch panel	Сохранить цветовую группу на панели «Образцы»
@@ -2828,10 +2823,7 @@
 	Tate-chu-yoko	Tate-chu-yoko
 	Temperature	Температура
 	Temperature/Tint…	Температура/оттенок…
-	Template	Шаблон
-	Templates	Шаблоны
-	Templates Folder	Папка шаблонов
-	Templates…	Шаблоны…
+	Tracing	Калька
 	Text Displayed in Cell:	Текст, отображаемый в ячейке:
 	Text Export Options	Параметры экспорта текста
 	Text Fill Color	Цвет заливки текста

@@ -104,7 +104,7 @@ fn hit_test_skipping(doc: &Document, p: Point, opt: HitOptions, skip: &dyn Fn(No
         if !layer.visible || layer.locked {
             continue;
         }
-        if layer.is_template() {
+        if layer.is_tracing() {
             continue;
         }
         // Pattern editing mode: only the tile art is editable.
@@ -152,8 +152,8 @@ fn hit_children(parent: &Node, p: Point, opt: HitOptions, skip: &dyn Fn(NodeId) 
                 continue;
             }
         }
-        // Hidden, locked and template sublayers block clicks like top-level layers do.
-        if !c.visible || c.locked || c.is_template() || skip(c.id) {
+        // Hidden, locked and tracing sublayers block clicks like top-level layers do.
+        if !c.visible || c.locked || c.is_tracing() || skip(c.id) {
             continue;
         }
         // (An envelope's content sits where it was, not where the envelope draws it.)
@@ -273,12 +273,12 @@ pub fn marquee(doc: &Document, r: Rect, scope: Option<NodeId>, leaves: bool) -> 
     let mut out = Vec::new();
     let tops: Vec<&std::sync::Arc<Node>> = match scope.and_then(|s| doc.node(s)) {
         Some(s) => s.children().map(|c| c.iter().collect()).unwrap_or_default(),
-        // The objects of the layers, looking through sublayers (hidden, locked and template ones
+        // The objects of the layers, looking through sublayers (hidden, locked and tracing ones
         // are left out).
         None => doc
             .layers
             .iter()
-            .filter(|l| l.visible && !l.locked && !l.is_template() && doc.pattern_edit.as_ref().is_none_or(|e| e.layer == l.id))
+            .filter(|l| l.visible && !l.locked && !l.is_tracing() && doc.pattern_edit.as_ref().is_none_or(|e| e.layer == l.id))
             .flat_map(|l| layer_objects(l))
             .collect(),
     };
@@ -286,7 +286,7 @@ pub fn marquee(doc: &Document, r: Rect, scope: Option<NodeId>, leaves: bool) -> 
         let mut out = vec![];
         for c in l.children().into_iter().flatten() {
             if c.is_layer() {
-                if c.visible && !c.locked && !c.is_template() {
+                if c.visible && !c.locked && !c.is_tracing() {
                     out.extend(layer_objects(c));
                 }
             } else {
@@ -393,7 +393,7 @@ mod tests {
     }
 
     /// Art in a sublayer is an object of its own: a click or a marquee takes it, not the
-    /// sublayer; hidden, locked and template sublayers block both.
+    /// sublayer; hidden, locked and tracing sublayers block both.
     #[test]
     fn sublayers_are_not_objects() {
         let mut d = Document::new(200.0, 200.0);
@@ -421,8 +421,8 @@ mod tests {
             |n: &mut Node| n.visible = false,
             |n: &mut Node| n.locked = true,
             |n: &mut Node| {
-                if let NodeKind::Layer { template, .. } = &mut n.kind {
-                    *template = true;
+                if let NodeKind::Layer { tracing, .. } = &mut n.kind {
+                    *tracing = true;
                 }
             },
         ] {

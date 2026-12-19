@@ -86,14 +86,14 @@ impl RasterExportOptions {
         self.ppi / kition_vector_doc::PX_PER_IN
     }
 
-    /// What the renderer draws for `format`: template layers and guides left out, over the background
+    /// What the renderer draws for `format`: tracing layers and guides left out, over the background
     /// (white for a JPEG or a flat PSD without one), composited in floating point.
     pub fn render_options(&self, format: RasterFormat) -> RenderOptions {
         let flat = format == RasterFormat::Jpeg || (format == RasterFormat::Psd && !self.psd.layers);
         let background = self.background.or(flat.then_some([255; 3]));
         RenderOptions {
             background: background.map(|[r, g, b]| [r, g, b, 255]),
-            skip_templates: true,
+            skip_tracing: true,
             anti_alias: self.anti_alias,
             // Opaque art stays exactly opaque where translucent edges cross it.
             precise: true,
@@ -185,7 +185,7 @@ pub(crate) fn webp(img: &Rendered) -> Result<Vec<u8>, String> {
     Ok(buf)
 }
 
-/// Bounds of the art an export draws: visible objects off template layers (guides left out),
+/// Bounds of the art an export draws: visible objects off tracing layers (guides left out),
 /// with their strokes and live effects. `None` when nothing would be drawn.
 pub fn art_bounds(doc: &Document) -> Option<Rect> {
     doc.layers.iter().fold(None, |acc, l| kition_vector_geom::union_opt(acc, drawn_bounds(l)))
@@ -196,7 +196,7 @@ fn drawn_bounds(n: &Node) -> Option<Rect> {
         return None;
     }
     match &n.kind {
-        NodeKind::Layer { template: true, .. } | NodeKind::Path { guide: true, .. } => None,
+        NodeKind::Layer { tracing: true, .. } | NodeKind::Path { guide: true, .. } => None,
         NodeKind::Layer { children, clip: false, .. } | NodeKind::Group { children, clip: false } => {
             children.iter().fold(None, |acc, c| kition_vector_geom::union_opt(acc, drawn_bounds(c)))
         }

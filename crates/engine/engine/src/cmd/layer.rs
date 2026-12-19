@@ -26,7 +26,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "New Layer…",
             ["Window", "Layers"],
             Some("Cmd+L"),
-            "{name?, top?: bool, color?, template?, locked?, hidden?, printable?, preview?, dimImages?} a layer directly above the current layer, at its level (a sublayer beside a current sublayer); `top`: above all layers (Ctrl-click the button). Options as layer.setProps → {id}",
+            "{name?, top?: bool, color?, tracing?, locked?, hidden?, printable?, preview?, dimImages?} a layer directly above the current layer, at its level (a sublayer beside a current sublayer); `top`: above all layers (Ctrl-click the button). Options as layer.setProps → {id}",
             has_doc,
             new_layer
         ),
@@ -35,7 +35,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "New Sublayer…",
             ["Window", "Layers"],
             None,
-            "{parent?: layer id (default: the highlighted row's layer, else the current layer), name?, color?, template?, locked?, hidden?, printable?, preview?, dimImages?} a sublayer on top of the parent's contents. Options as layer.new → {id}",
+            "{parent?: layer id (default: the highlighted row's layer, else the current layer), name?, color?, tracing?, locked?, hidden?, printable?, preview?, dimImages?} a sublayer on top of the parent's contents. Options as layer.new → {id}",
             has_doc,
             new_sublayer
         ),
@@ -80,7 +80,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Layer Options…",
             ["Window", "Layers"],
             None,
-            "{ids?|id? (default: the highlighted rows, else the current layer), name?, hidden?, locked?, template?, printable?, preview?, dimImages?: 0..1|false, color?: kdm.Color such as {rgb: \"#RRGGBB\"}} Layer Options; rows that are not layers take name, hidden and locked. Template on also locks the layer and dims its images to 0.5 (unless given); off unlocks it and stops dimming. One undo step",
+            "{ids?|id? (default: the highlighted rows, else the current layer), name?, hidden?, locked?, tracing?, printable?, preview?, dimImages?: 0..1|false, color?: kdm.Color such as {rgb: \"#RRGGBB\"}} Layer Options; rows that are not layers take name, hidden and locked. Tracing on also locks the layer and dims its images to 0.5 (unless given); off unlocks it and stops dimming. One undo step",
             has_doc,
             set_props
         ),
@@ -152,7 +152,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Fit to Artwork Bounds",
             ["Object", "Artboards"],
             None,
-            "{id?: \"artboard:<n>\" (as file.inspect reads artboards[].id; a person's menu: the first artboard; an agent gives it)} the artboard fits the art that shows (with its strokes and effects; hidden objects and layers, guides and template layers don't count)",
+            "{id?: \"artboard:<n>\" (as file.inspect reads artboards[].id; a person's menu: the first artboard; an agent gives it)} the artboard fits the art that shows (with its strokes and effects; hidden objects and layers, guides and tracing layers don't count)",
             has_doc,
             artboard_fit_art
         ),
@@ -291,13 +291,13 @@ fn apply_options(n: &mut Node, p: &Value) {
         n.locked = v;
     }
     let mut lock = None;
-    if let NodeKind::Layer { template, printable, color, preview, dim_images, .. } = &mut n.kind {
+    if let NodeKind::Layer { tracing, printable, color, preview, dim_images, .. } = &mut n.kind {
         let dim_given = p.get("dimImages").is_some();
-        if let Some(v) = p.get("template").and_then(Value::as_bool)
-            && v != *template
+        if let Some(v) = p.get("tracing").and_then(Value::as_bool)
+            && v != *tracing
         {
-            *template = v;
-            // A template is locked and its images dimmed; it stops being either with it.
+            *tracing = v;
+            // A tracing layer is locked and its images dimmed; it stops being either with it.
             lock = Some(v);
             if !dim_given {
                 *dim_images = v.then_some(50);
@@ -334,7 +334,7 @@ fn check_options(cmd: &str, p: &Value) -> Result<()> {
     if let Some(v) = p.get("color") {
         layer_color_param(v).map_err(|e| bad(cmd, e))?;
     }
-    for k in ["hidden", "locked", "template", "printable", "preview"] {
+    for k in ["hidden", "locked", "tracing", "printable", "preview"] {
         if p.get(k).is_some_and(|v| !v.is_boolean()) {
             return Err(bad(cmd, format!("`{k}` is true or false")));
         }
@@ -961,7 +961,7 @@ fn rect_map(from: Rect, to: Rect) -> Option<Affine> {
     xf.is_finite().then_some(xf)
 }
 
-/// The artboard fits the art that exports draw: hidden objects and layers, guides and template
+/// The artboard fits the art that exports draw: hidden objects and layers, guides and tracing
 /// layers don't count.
 fn artboard_fit_art(s: &mut Session, p: &Value) -> Result<Value> {
     let i = fit_index(s, p, "artboard.fitToArt")?;

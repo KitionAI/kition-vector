@@ -1587,8 +1587,6 @@
 	New Color Group…	Neue Farbgruppe…
 	New Document Presets	Vorgaben für neue Dokumente
 	New file	Neue Datei
-	New from Template	Neu aus Vorlage
-	New from Template…	Neu aus Vorlage…
 	New Graphic Style	Neuer Grafikstil
 	New Graphic Style (Alt-click to name it)	Neuer Grafikstil (Alt-Klick, um ihn zu benennen)
 	New Graphic Style…	Neuer Grafikstil…
@@ -1893,7 +1891,6 @@
 	Pixels	Pixel
 	Place	Platzieren
 	Place DXF	DXF platzieren
-	Place onto a new locked, dimmed template layer below the current layer	Auf einer neuen gesperrten, abgeblendeten Vorlagenebene unter der aktuellen Ebene platzieren
 	Place PDF	PDF platzieren
 	Place Symbol Instance	Symbolinstanz platzieren
 	Place the pages with the placement again	Seiten erneut mit dieser Platzierung platzieren
@@ -2269,8 +2266,6 @@
 	Save As	Speichern unter
 	Save as PDF…	Als PDF speichern…
 	Save as preset:	Als Vorgabe speichern:
-	Save as Template	Als Vorlage speichern
-	Save as Template…	Als Vorlage speichern…
 	Save As…	Speichern unter…
 	Save changes to {name}	Änderungen an {name} speichern
 	Save color group to Swatch panel	Farbgruppe im Bedienfeld „Farbfelder“ speichern
@@ -2763,10 +2758,7 @@
 	Tate-chu-yoko	Tate-chu-yoko
 	Temperature	Temperatur
 	Temperature/Tint…	Temperatur/Farbstich…
-	Template	Vorlage
-	Templates	Vorlagen
-	Templates Folder	Vorlagenordner
-	Templates…	Vorlagen…
+	Tracing	Pausebene
 	Text Displayed in Cell:	In der Zelle angezeigter Text:
 	Text Export Options	Textexportoptionen
 	Text Fill Color	Flächenfarbe des Texts

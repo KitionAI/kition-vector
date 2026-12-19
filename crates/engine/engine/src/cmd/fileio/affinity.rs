@@ -23,7 +23,7 @@ use crate::Result;
 pub(super) struct Imported {
     pub doc: Document,
     pub warnings: Vec<String>,
-    /// Only the embedded preview: never placed, used as a template or mined for styles.
+    /// Only the embedded preview: never placed or mined for styles.
     pub preview_only: bool,
 }
 

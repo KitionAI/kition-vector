@@ -73,7 +73,7 @@ pub struct Output {
 
 /// Write the visible art of `doc` over `region` (document space: its top-left corner is the
 /// picture's origin, its size the picture's) as `kind`. Live geometry effects are applied first;
-/// template layers, hidden objects and guides are left out. Raster effects should be turned into
+/// tracing layers, hidden objects and guides are left out. Raster effects should be turned into
 /// images before (the engine does); the ones left are reported and left out.
 pub fn export(doc: &Document, region: Rect, kind: Kind) -> Result<Output, String> {
     let r = region.abs();

@@ -321,7 +321,7 @@ pub struct DxfOutput {
 /// The smallest and largest `scale` (drawing units per unit).
 pub const SCALE_RANGE: std::ops::RangeInclusive<f64> = 1e-6..=1e6;
 
-/// Write `doc` as a DXF drawing with `opts`. Live geometry effects are applied first; template
+/// Write `doc` as a DXF drawing with `opts`. Live geometry effects are applied first; tracing
 /// layers, guides and hidden objects are left out.
 pub fn export(doc: &Document, opts: &DxfOptions) -> Result<DxfOutput, String> {
     if !(opts.scale.is_finite() && SCALE_RANGE.contains(&opts.scale)) {

@@ -205,7 +205,7 @@ pub fn preview_rect(region: Rect, origin: Point) -> Rect {
 
 /// Write `doc` as EPS with `opts`. `preview` is the art of [`preview_rect`] when
 /// [`EpsOptions::preview`] asks for one, and `thumbnail` a small image of it to embed. Live
-/// geometry effects are applied first; template layers, guides and hidden objects are left out.
+/// geometry effects are applied first; tracing layers, guides and hidden objects are left out.
 pub fn export(doc: &Document, opts: &EpsOptions, preview: Option<&Raster>, thumbnail: Option<&Raster>) -> Result<EpsOutput, String> {
     let r = opts.region;
     if ![r.x0, r.y0, r.x1, r.y1, opts.origin.x, opts.origin.y].iter().all(|v| v.is_finite()) {

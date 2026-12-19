@@ -19,18 +19,18 @@ fn rect(d: &mut Document, x: f64, c: Color) -> Node {
 }
 
 /// Layers, bottom first: "Back" (red), "Hidden" (green; hidden and locked), "Notes" (blue; not
-/// printed) and a template layer (grey).
+/// printed) and a tracing layer (grey).
 fn layered() -> Document {
     let mut d = Document::new(200.0, 100.0);
     d.layers.clear();
-    for (i, (name, c)) in [("Back", RED), ("Hidden", GREEN), ("Notes", BLUE), ("Template", Color::gray(0.5))].into_iter().enumerate() {
+    for (i, (name, c)) in [("Back", RED), ("Hidden", GREEN), ("Notes", BLUE), ("Tracing", Color::gray(0.5))].into_iter().enumerate() {
         let art = rect(&mut d, 10.0 + 40.0 * i as f64, c);
         let mut l = Node::layer(d.alloc_id(), name, LayerColor::Preset(i as u8));
         (l.visible, l.locked) = (name != "Hidden", name == "Hidden");
-        if let NodeKind::Layer { children, printable, template, .. } = &mut l.kind {
+        if let NodeKind::Layer { children, printable, tracing, .. } = &mut l.kind {
             children.push(art.into());
             *printable = name != "Notes";
-            *template = name == "Template";
+            *tracing = name == "Tracing";
         }
         d.layers.push(l.into());
     }
@@ -80,7 +80,7 @@ fn create_layers_writes_a_group_per_layer_with_its_states() {
     assert!(r.warnings.is_empty(), "{:?}", r.warnings);
     oc_properties(&r.bytes, None, |props, xref| {
         let props = props.expect("/OCProperties");
-        // Template layers aren't exported; the groups are in paint order, listed top first.
+        // Tracing layers aren't exported; the groups are in paint order, listed top first.
         assert_eq!(names(xref, props.get(b"OCGs")), ["Back", "Hidden", "Notes"]);
         let config = props.get::<Dict<'_>>(b"D").unwrap();
         assert_eq!(names(xref, config.get(b"Order")), ["Notes", "Hidden", "Back"]);

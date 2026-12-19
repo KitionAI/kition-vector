@@ -210,22 +210,6 @@ fn export_selection_reports_the_encoders_warnings() {
 }
 
 #[test]
-fn template_opens_as_untitled() {
-    let mut s = session();
-    s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 50, "height": 50})).unwrap();
-    let dir = std::env::temp_dir().join(format!("vc-tpl-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("letterhead.kvector");
-    s.execute("file.saveAsTemplate", &json!({"path": path.to_str().unwrap()})).unwrap();
-    s.execute("file.open", &json!({"path": path.to_str().unwrap()})).unwrap();
-    let st = s.doc().unwrap();
-    assert!(st.path.is_none() && !st.doc.template);
-    assert!(st.doc.title.starts_with("Untitled-"), "{}", st.doc.title);
-    assert_eq!(st.doc.layers[0].children().unwrap().len(), 1);
-    let _ = std::fs::remove_dir_all(dir);
-}
-
-#[test]
 fn raster_export_too_large_is_an_error_not_a_crash() {
     // The largest artboard (16383 px) at a scale of 300/72 is ~68 000 image pixels a side: more
     // than the rasteriser can address. The export used to panic inside the renderer (crashing the

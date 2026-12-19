@@ -382,7 +382,7 @@ fn check_format_size(f: &Format, w: f64, h: f64) -> Result<()> {
 }
 
 /// Encode `doc` as `format` (an id or extension from [`super::FORMATS`]) with that format's
-/// options from `p` (see `file.formats`) into one file. Raster formats leave template layers
+/// options from `p` (see `file.formats`) into one file. Raster formats leave tracing layers
 /// out, and no format writes the opacity-mask editing layer. Exports that write several files (an
 /// SVG per artboard, linked images) go through [`encode_all`].
 pub fn encode(doc: &Document, format: &str, p: &Value) -> Result<Vec<u8>> {
@@ -401,7 +401,7 @@ pub fn encode_with_warnings(doc: &Document, format: &str, p: &Value) -> Result<(
 pub fn encode_all(doc: &Document, format: &str, p: &Value) -> Result<Encoded> {
     // Placed documents output their files' art (a native file keeps what it keeps: see
     // `native::encode`).
-    if !matches!(format, "kvector" | "template") {
+    if format != "kvector" {
         let (full, warnings) = crate::cmd::place::document::full_documents(doc);
         if !warnings.is_empty() {
             let mut enc = encode_all_of(&full, format, p)?;
@@ -443,12 +443,6 @@ fn encode_files(doc: &Document, f: &Format, p: &Value) -> Result<Encoded> {
     }
     let bytes = match f.id {
         "kvector" => super::native::encode(C, f, doc, p)?,
-        // A native file flagged so opening it starts a new untitled document.
-        "template" => {
-            let mut d = doc.clone();
-            d.template = true;
-            super::native::encode(C, f, &d, p)?
-        }
         "txt" => super::text::encode(doc, p)?,
         "svg" | "svgz" => return super::svg::encode(doc, p, f.id == "svgz").map_err(|e| bad(C, e)),
         "dxf" => return super::dxf::encode(doc, p, use_artboards),

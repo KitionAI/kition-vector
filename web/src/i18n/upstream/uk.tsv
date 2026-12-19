@@ -1,5 +1,5 @@
 # Ukrainian (uk) catalog. Same format as zh-hant.tsv: context <TAB> source <TAB> translation.
-# Empty context = a plain UI string; @plural = one|few|many; @msg = a status/error template.
+# Empty context = a plain UI string; @plural = one|few|many; @msg = a status/error message.
 #
 # Translations of Kition Vector's labels, reviewed against their English meaning.
 # The existing Russian catalog supplied the row layout and a machine-assisted draft, not any
@@ -1632,8 +1632,6 @@
 	New Color Group…	Нова колірна група…
 	New Document Presets	Набір нових документів
 	New file	Новий файл
-	New from Template	Створити із шаблону
-	New from Template…	Створити із шаблону…
 	New Graphic Style	Новий графічний стиль
 	New Graphic Style (Alt-click to name it)	Новий графічний стиль (Alt+клацання, щоб задати ім’я)
 	New Graphic Style…	Новий графічний стиль…
@@ -1938,7 +1936,6 @@
 	Pixels	Пікселі
 	Place	Помістити
 	Place DXF	Розмістити DXF
-	Place onto a new locked, dimmed template layer below the current layer	Помістити на новий заблокований, приглушений шар шаблону під поточним шаром
 	Place PDF	Розмістити PDF
 	Place Symbol Instance	Помістити екземпляр символу
 	Place the pages with the placement again	Знову розмістити сторінки за допомогою розміщення
@@ -2314,8 +2311,6 @@
 	Save As	Зберегти як
 	Save as PDF…	Зберегти як PDF…
 	Save as preset:	Зберегти як набір:
-	Save as Template	Зберегти як шаблон
-	Save as Template…	Зберегти як шаблон…
 	Save As…	Зберегти як…
 	Save changes to {name}	Зберегти зміни в {name}
 	Save color group to Swatch panel	Зберегти групу кольорів на панелі «Зразки»
@@ -2825,10 +2820,7 @@
 	Tate-chu-yoko	Tate-chu-yoko
 	Temperature	Температура
 	Temperature/Tint…	Температура/відтінок…
-	Template	Шаблон
-	Templates	Шаблони
-	Templates Folder	Папка шаблонів
-	Templates…	Шаблони…
+	Tracing	Калька
 	Text Displayed in Cell:	Текст, що відображається в комірці:
 	Text Export Options	Параметри експорту тексту
 	Text Fill Color	Колір заливки тексту

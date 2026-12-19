@@ -438,7 +438,7 @@ pub enum NodeKind {
     Layer {
         color: LayerColor,
         #[serde(default)]
-        template: bool,
+        tracing: bool,
         #[serde(default = "yes")]
         printable: bool,
         children: Vec<Arc<Node>>,
@@ -665,10 +665,8 @@ impl Node {
         Self::new(id, NodeKind::Group { children, clip: false })
     }
     pub fn layer(id: NodeId, name: &str, color: LayerColor) -> Self {
-        let mut n = Self::new(
-            id,
-            NodeKind::Layer { color, template: false, printable: true, children: vec![], clip: false, preview: true, dim_images: None },
-        );
+        let mut n =
+            Self::new(id, NodeKind::Layer { color, tracing: false, printable: true, children: vec![], clip: false, preview: true, dim_images: None });
         n.name = Some(name.to_string());
         n
     }
@@ -703,17 +701,17 @@ impl Node {
     pub fn is_layer(&self) -> bool {
         matches!(self.kind, NodeKind::Layer { .. })
     }
-    /// A template layer (Layer Options → Template).
-    pub fn is_template(&self) -> bool {
-        matches!(self.kind, NodeKind::Layer { template: true, .. })
+    /// A tracing layer (Layer Options → Tracing).
+    pub fn is_tracing(&self) -> bool {
+        matches!(self.kind, NodeKind::Layer { tracing: true, .. })
     }
     /// The art objects of this container: its children, looking through sublayers, which are not
     /// objects (bottom first). With `editable`, only the visible, unlocked objects in visible,
-    /// unlocked, non-template sublayers.
+    /// unlocked, non-tracing sublayers.
     pub fn layer_art(&self, editable: bool) -> Vec<NodeId> {
         fn visit(n: &Node, editable: bool, out: &mut Vec<NodeId>) {
             for c in n.children().into_iter().flatten() {
-                if editable && (!c.visible || c.locked || c.is_template()) {
+                if editable && (!c.visible || c.locked || c.is_tracing()) {
                     continue;
                 }
                 if c.is_layer() {
@@ -1261,7 +1259,7 @@ impl Node {
     /// A plain group or layer that is neutral to knockout and has no transparency or appearance
     /// of its own: inside a knockout group its children composite as the group's own children.
     pub fn passes_knockout_through(&self) -> bool {
-        matches!(self.kind, NodeKind::Group { clip: false, .. } | NodeKind::Layer { template: false, clip: false, .. })
+        matches!(self.kind, NodeKind::Group { clip: false, .. } | NodeKind::Layer { tracing: false, clip: false, .. })
             && self.has_default_transparency()
             && self.appearance.items.is_empty()
             && self.appearance.effects.is_empty()

@@ -56,7 +56,7 @@ fn property_fields(command: &str, params: &Value) -> Vec<String> {
         ("knockout", "props.knockout"),
         ("knockoutShape", "props.knockoutShape"),
         ("data", "props.attrs"),
-        ("template", "data.template"),
+        ("tracing", "data.tracing"),
         ("printable", "data.printable"),
         ("preview", "data.preview"),
         ("dimImages", "data.dimImages"),
@@ -66,7 +66,7 @@ fn property_fields(command: &str, params: &Value) -> Vec<String> {
             fields.push(field.to_owned());
         }
     }
-    if params.get("template").is_some() {
+    if params.get("tracing").is_some() {
         fields.extend(strings(&["locked", "data.dimImages"]));
     }
     // An opacity or blend set on a fill or stroke (`row`) is that row's, in the appearance.

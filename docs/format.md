@@ -174,7 +174,7 @@ Generated from the kit's `model/schema.json` (`kit.vector`, schema version 1). T
 | `nodes` | tree | `Node` |  |
 | `paragraphStyles` | list | `ParaStyle` |  |
 | `patterns` | list | `Pattern` |  |
-| `settings` | map | entries `version`, `title`, `template`, `units`, `colorMode`, `views`, `savedSelections`, `variables` and 16 more | Every other setting of the drawing, one entry each. |
+| `settings` | map | entries `version`, `title`, `units`, `colorMode`, `views`, `savedSelections`, `variables`, `grid` and 15 more | Every other setting of the drawing, one entry each. |
 | `slices` | list | `Slice` |  |
 | `swatchGroups` | list | `SwatchGroup` |  |
 | `swatches` | list | `Swatch` |  |
@@ -187,7 +187,6 @@ Generated from the kit's `model/schema.json` (`kit.vector`, schema version 1). T
 | --- | --- | --- | --- | --- |
 | `version` | integer |  | required | The drawing's format version, 1. |
 | `title` | string |  | required |  |
-| `template` | boolean |  |  | The drawing is a template. |
 | `units` | one of `points`, `picas`, `inches`, `millimeters`, `centimeters`, `pixels`, `feetInches`, `meters`, `yards`, `feet` |  | required | The unit the rulers and panels show. |
 | `colorMode` | one of `rgb`, `cmyk` |  | required |  |
 | `views` | array of [`SavedView`](#savedview) |  |  | Saved views. |
@@ -1175,7 +1174,7 @@ The kit's data kept beside the drawing, and foreign data kept as read.
 | Member | Value | Unit | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `color` | [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor) |  | required | The layer's highlight colour. |
-| `template` | boolean |  | required |  |
+| `tracing` | boolean |  | required | A tracing layer: locked, dimmed, left out of print and export. |
 | `printable` | boolean |  | required |  |
 | `children` | array of [`Art`](#art) |  |  | The layer's contents, bottom first. Left out of a Node's `data`: there they are the node's children in the tree. |
 | `clip` | boolean |  | `false` | The first object clips the rest. |
@@ -2039,7 +2038,7 @@ is what the kit stores, its document id aside):
     },
     "node-1": {
       "$type": "Node",
-      "data": { "color": { "rgb": "#4F80FF" }, "kind": "layer", "printable": true, "template": false },
+      "data": { "color": { "rgb": "#4F80FF" }, "kind": "layer", "printable": true, "tracing": false },
       "hidden": false,
       "id": 1,
       "locked": false,
@@ -2072,7 +2071,7 @@ is what the kit stores, its document id aside):
   entry per setting: the colour mode, the grid, File Info, the print settings changed from their
   defaults (none), the raster effects settings and resolution, Document Setup, the title, the ruler
   units and the format version.
-- The layer: its `data` is its kind and options (a preset highlight colour, not a template,
-  printable); its members are its children in the tree.
+- The layer: its `data` is its kind and options (a preset highlight colour, not a tracing
+  layer, printable); its members are its children in the tree.
 - The path: its `id` is its tool id, `appearance` its one fill, `data` its kind and outline, the
   anchor points in px.

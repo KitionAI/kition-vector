@@ -79,7 +79,7 @@ pub fn build(doc: &Document, region: Rect, scale: f64, kind: MapKind, file: usiz
 }
 
 fn collect(n: &Node, region: Rect, scale: f64, out: &mut Vec<Area>) {
-    if !n.visible || matches!(n.kind, NodeKind::Layer { template: true, .. }) {
+    if !n.visible || matches!(n.kind, NodeKind::Layer { tracing: true, .. }) {
         return;
     }
     let shape = n.attrs.as_deref().filter(|a| !a.url.is_empty()).map(|a| a.image_map).unwrap_or_default();

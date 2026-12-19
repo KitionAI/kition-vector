@@ -36,7 +36,7 @@ fn doc(s: &Session) -> &Document {
 
 /// `doc` rendered over its artboard at 2 px/pt on white.
 fn pixels(doc: &Document, opts: RenderOptions) -> Vec<u8> {
-    let opts = RenderOptions { background: Some([255; 4]), skip_templates: true, ..opts };
+    let opts = RenderOptions { background: Some([255; 4]), skip_tracing: true, ..opts };
     Renderer::new().render_region_with(doc, Rect::new(0.0, 0.0, 200.0, 100.0), 2.0, &opts).pixels
 }
 

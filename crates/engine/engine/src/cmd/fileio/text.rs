@@ -1,6 +1,6 @@
 //! Export As Text (`.txt`): the document's stories, one after another in stacking order (back to
 //! front), as UTF-8 or UTF-16 with LF or CRLF line endings. Threaded frames are one story,
-//! written where its first frame is; hidden objects and template layers are left out.
+//! written where its first frame is; hidden objects and tracing layers are left out.
 
 use std::collections::HashSet;
 
@@ -69,7 +69,7 @@ fn stories(doc: &Document) -> Vec<String> {
 }
 
 fn collect(doc: &Document, n: &Node, done: &mut HashSet<NodeId>, out: &mut Vec<String>) {
-    if !n.visible || matches!(n.kind, NodeKind::Layer { template: true, .. }) {
+    if !n.visible || matches!(n.kind, NodeKind::Layer { tracing: true, .. }) {
         return;
     }
     if let NodeKind::Text(t) = &n.kind {

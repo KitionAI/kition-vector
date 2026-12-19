@@ -257,7 +257,7 @@ impl CssSheet {
 
 /// The CSS of objects `ids` of `doc` (back to front) as web pages style elements: one rule per
 /// object. Layers and unnamed groups without transparency or effects stand for the objects in
-/// them; hidden objects, guides and template layers are left out.
+/// them; hidden objects, guides and tracing layers are left out.
 ///
 /// A rectangle, rounded rectangle or ellipse gives its fill as `background-color` (gradients as
 /// `linear-gradient()`/`radial-gradient()`), its stroke as `border` and its corners as
@@ -313,7 +313,7 @@ impl Rules<'_> {
         }
         let plain_group = n.name.is_none() && transparency(n).is_empty() && !n.appearance.effects.iter().any(|e| e.visible) && n.mask.is_none();
         match &n.kind {
-            NodeKind::Layer { template: true, .. } | NodeKind::Path { guide: true, .. } => {}
+            NodeKind::Layer { tracing: true, .. } | NodeKind::Path { guide: true, .. } => {}
             NodeKind::Layer { children, clip: false, .. } => children.iter().for_each(|c| self.object(c)),
             NodeKind::Group { children, clip: false } if plain_group => children.iter().for_each(|c| self.object(c)),
             _ => self.rule(n),

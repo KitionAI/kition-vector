@@ -635,9 +635,6 @@ pub struct Prefs {
     /// not a Preferences dialog field: resetting the preferences keeps it; `pdf.preset.*` edit it.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub pdf_presets: Vec<kition_vector_pdf::PdfPreset>,
-    // File Handling (continued)
-    /// Where Save as Template and New from Template start ("" = `Documents/Kition Vector Templates`).
-    pub templates_folder: String,
     /// Save for Web: the user's presets (the built-in ones aren't stored). A local library, not a
     /// Preferences dialog field: resetting the preferences keeps it; `webExport.presets.*` edit it.
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -809,7 +806,6 @@ impl Default for Prefs {
             new_doc_presets: vec![],
             recent_new_docs: vec![],
             pdf_presets: vec![],
-            templates_folder: String::new(),
             web_export_presets: vec![],
             web_export_settings: None,
             print_presets: vec![],
@@ -926,7 +922,7 @@ pub struct Session {
     /// Every file belongs to the host (a kit's session, in the page and headless; KHP A29): the
     /// commands run with [`file_access::host_files_only`] in force, so nothing is read or written
     /// by path, linked files are read through the host, and the folders the preferences name
-    /// (Data Recovery, templates, plug-ins, fonts) are off.
+    /// (Data Recovery, plug-ins, fonts) are off.
     pub host_files_only: bool,
     /// The host opened the session's documents read-only (a viewer's session, Kit UI protocol
     /// UI-K7; the editor says so through the engine's `setReadOnly`): a command that only produces

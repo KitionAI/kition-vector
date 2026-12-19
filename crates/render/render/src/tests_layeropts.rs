@@ -1,5 +1,5 @@
 //! Layer Options on screen: Preview off draws a layer in outline, Dim Images fades its images;
-//! exports (which leave templates out) draw both as they are.
+//! exports (which leave tracing layers out) draw both as they are.
 
 use kition_vector_color::{Color, Paint};
 use kition_vector_doc::{Appearance, ImageBlob, ImageObject, Node, NodeId, NodeKind};
@@ -36,7 +36,7 @@ fn doc(layer: impl FnOnce(&mut NodeKind)) -> Document {
 }
 
 fn render(d: &Document, export: bool) -> Rendered {
-    let opts = RenderOptions { background: Some([255, 255, 255, 255]), skip_templates: export, ..Default::default() };
+    let opts = RenderOptions { background: Some([255, 255, 255, 255]), skip_tracing: export, ..Default::default() };
     Renderer::new().render(d, 100, 100, Affine::IDENTITY, &opts)
 }
 
@@ -67,7 +67,7 @@ fn dim_images_fades_only_the_images() {
     assert_eq!(render(&d, true).pixel(65, 25), [255, 0, 0, 255], "exports are not dimmed");
 }
 
-/// A guide path draws on screen only: exports leave it out, as they leave templates out (and as
+/// A guide path draws on screen only: exports leave it out, as they leave tracing layers out (and as
 /// the SVG, PSD and PDF exports and printing already do).
 #[test]
 fn guides_draw_on_screen_only() {

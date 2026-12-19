@@ -3,7 +3,7 @@
 //!
 //! - General: copies (collated or not), reverse order, the artboards (all, a range or ignored:
 //!   all the art as one page), blank artboards skipped, the paper and its orientation (or turned
-//!   to each artboard's), transverse, which layers print (template layers never do), the
+//!   to each artboard's), transverse, which layers print (tracing layers never do), the
 //!   placement on the imageable area (or where the Print Tiling tool put the pages,
 //!   [`TileOrigin`]), and the scale: none, fit, custom, or tiles of the paper or of its imageable
 //!   area, overlapping, a range of them.

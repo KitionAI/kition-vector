@@ -36,12 +36,12 @@ pub(crate) struct PdfLayer<'a> {
     pub parent: Option<usize>,
 }
 
-/// The layers written as PDF layers: the top-level layers and their sublayers, but template layers
+/// The layers written as PDF layers: the top-level layers and their sublayers, but tracing layers
 /// (and what they hold), each before its sublayers, in paint order (bottom first).
 pub(crate) fn pdf_layers(doc: &Document) -> Vec<PdfLayer<'_>> {
     fn add<'a>(nodes: &'a [Arc<Node>], parent: Option<usize>, out: &mut Vec<PdfLayer<'a>>) {
         for n in nodes {
-            if let NodeKind::Layer { template: false, children, .. } = &n.kind {
+            if let NodeKind::Layer { tracing: false, children, .. } = &n.kind {
                 let i = out.len();
                 out.push(PdfLayer { node: n, parent });
                 add(children, Some(i), out);
@@ -225,7 +225,7 @@ fn mark_layers(content: &[u8], forms: &HashMap<&[u8], usize>) -> Option<(Vec<u8>
 }
 
 /// Finish the marked forms of `pdf` (as [`crate::export`] writes `doc` with `set`): with
-/// `layers`, each layer and sublayer (but template layers) becomes an optional content group —
+/// `layers`, each layer and sublayer (but tracing layers) becomes an optional content group —
 /// named as the layer, off when it is hidden, not printed (`/PrintState /OFF`) when its Print
 /// option is off, locked when it is locked — and the uses of its forms its optional content;
 /// with `overprint`, the overprinting forms get a graphics state that overprints (`/OP`, `/op`,

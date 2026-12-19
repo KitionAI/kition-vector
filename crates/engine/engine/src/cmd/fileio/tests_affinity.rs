@@ -1,5 +1,5 @@
-//! Affinity documents: native import (layers, artboards, curves, paints) through Open, Place and
-//! templates, and the embedded preview only as an explicitly warned fallback.
+//! Affinity documents: native import (layers, artboards, curves, paints) through Open and Place,
+//! and the embedded preview only as an explicitly warned fallback.
 
 use super::*;
 use proptest::prelude::*;
@@ -92,13 +92,13 @@ fn placing_a_preview_is_rejected_even_when_renamed_or_queued() {
 }
 
 #[test]
-fn templates_and_libraries_cannot_silently_extract_preview_content() {
+fn libraries_cannot_silently_extract_preview_content() {
     let mut s = Session::new();
     s.execute("file.new", &json!({"width":100,"height":100})).unwrap();
     let original = s.doc().unwrap().doc.clone();
     for name in ["test.af", "renamed.svg"] {
         let p = json!({"name":name, "dataBase64":kition_vector_format::base64_encode(&file(&png()))});
-        for cmd in ["file.newFromTemplate", "swatch.library.load", "graphicStyle.loadLibrary"] {
+        for cmd in ["swatch.library.load", "graphicStyle.loadLibrary"] {
             let e = s.execute(cmd, &p).unwrap_err().to_string();
             assert!(e.contains("File › Open"), "{cmd}: {e}");
         }
@@ -301,7 +301,7 @@ mod native {
     }
 
     #[test]
-    fn native_documents_save_reopen_export_place_and_template() {
+    fn native_documents_save_reopen_export_and_place() {
         let bytes = document(Method::Zstd);
         let mut s = Session::new();
         open_bytes(&mut s, "native.af", &bytes, None).unwrap();
@@ -315,8 +315,6 @@ mod native {
         s.execute("file.new", &json!({"width":100,"height":100})).unwrap();
         s.execute("file.place", &p).unwrap();
         assert!(s.doc().unwrap().doc.layers.iter().any(|l| !l.children().unwrap().is_empty()));
-        s.execute("file.newFromTemplate", &p).unwrap();
-        assert!(s.doc().unwrap().path.is_none());
     }
 
     #[test]

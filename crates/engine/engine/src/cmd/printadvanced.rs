@@ -69,7 +69,7 @@ fn bitmap_document(cmd: &str, doc: &Document, set: &PrintSettings) -> Result<Doc
     let mut art = doc.clone();
     drop_guides(&mut art.layers);
     let anti_alias = if doc.raster_effects.anti_alias { AntiAlias::Art } else { AntiAlias::None };
-    let opts = RenderOptions { skip_templates: true, anti_alias, ..Default::default() };
+    let opts = RenderOptions { skip_tracing: true, anti_alias, ..Default::default() };
     let mut out = doc.clone();
     let mut renderer = kition_vector_render::Renderer::new();
     let mut images = vec![];

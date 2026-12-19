@@ -166,7 +166,7 @@ fn a_postscript_ai_file_says_it_cannot_be_opened_yet() {
     // with no preview to fall back on, still says so.
     let ps = b"%!PS-3.0\n%%BoundingBox: 0 0 100 100\n%%EndComments\n0 0 moveto 100 100 frobnicate stroke\nshowpage\n%%EOF\n";
     let mut s = Session::new();
-    for name in ["legacy.ai", "art.eps", "named.pdf", "template.ait"] {
+    for name in ["legacy.ai", "art.eps", "named.pdf", "starter.ait"] {
         let e = s.execute("file.open", &json!({"name": name, "dataBase64": b64(ps)})).unwrap_err().to_string();
         assert!(e.contains(name) && e.contains("PostScript") && e.contains("save it as PDF"), "{name}: {e}");
     }

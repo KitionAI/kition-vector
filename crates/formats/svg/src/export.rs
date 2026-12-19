@@ -1363,7 +1363,7 @@ impl Writer<'_> {
     }
 
     fn node_body(&mut self, n: &Node) {
-        // Hidden layers and objects are left out, unless the options keep them (hidden). Template
+        // Hidden layers and objects are left out, unless the options keep them (hidden). Tracing
         // layers never print.
         if !(n.visible || self.opts.hidden_layers) {
             return;
@@ -1377,7 +1377,7 @@ impl Writer<'_> {
             return self.masked(n, m);
         }
         match &n.kind {
-            NodeKind::Layer { template: true, .. } => {}
+            NodeKind::Layer { tracing: true, .. } => {}
             NodeKind::Layer { children, clip: false, .. } | NodeKind::Group { children, clip: false } => {
                 let id = self.id_attr(n);
                 let a = self.attrs(&self.group_props(n));

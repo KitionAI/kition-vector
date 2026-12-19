@@ -30,7 +30,7 @@
 //! [`host_files_only_process`], or a thread inside [`host_files_only`]; a session with
 //! [`crate::Session::host_files_only`] runs its commands there), [`check_read`] and [`check_write`]
 //! refuse every path, [`unconfined`] lifts nothing, and the app's own folders (Data Recovery,
-//! templates, libraries, plug-ins, fonts) are off. A linked file is read only through the host
+//! libraries, plug-ins, fonts) are off. A linked file is read only through the host
 //! ([`host_read`]), by the workspace-relative path the document gives it ([`lent_path`]); anything
 //! else (a `file:` URL, an absolute, UNC or drive path, a remote URL, a hidden path) stays a link
 //! that does not resolve.

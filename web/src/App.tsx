@@ -107,10 +107,9 @@ const NEW_COMMENT_KEY = 'Cmd+Alt+Shift+M'
 const VIEWER_TOGGLES = new Set(['outline', 'pixelPreview', 'rulers', 'guides', 'grid'])
 /** File › Document Setup…'s shortcut. */
 const DOCUMENT_SETUP_KEY = 'Cmd+Alt+P'
-/** File › Place…, Save a Copy… and New from Template…'s shortcuts. */
+/** File › Place… and Save a Copy…'s shortcuts. */
 const PLACE_KEY = 'Cmd+Shift+P'
 const SAVE_COPY_KEY = 'Cmd+Alt+S'
-const TEMPLATE_KEY = 'Cmd+Shift+N'
 const HELP_PALETTE = 'kit:help.palette'
 const HELP_SHORTCUTS = 'kit:help.shortcuts'
 const HELP_ABOUT = 'kit:help.about'
@@ -584,7 +583,7 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
   // Home first (its own ribbon; a drop-down panel in Menus), then the engine's menus (without the
   // rows `menus/hidden.ts` leaves out, each "…" row opening its dialog), File starting with
   // Kition's own New…, Document Setup… and Export…, Effect made from the effect catalogue, and Help.
-  // The File menu (KitCommon CM-S1): New from Template…, Place…, Save a Copy…, Export…, Print… and
+  // The File menu (KitCommon CM-S1): Place…, Save a Copy…, Export…, Print… and
   // Properties… in the shared order, with Kition's own rows (New…, Open…, Save, Document Setup…,
   // Document Color Mode) in the fourth group; the rows that pick or write files go through the host.
   const fileRows = useMemo<FileMenuRow[]>(
@@ -599,7 +598,6 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
   )
   const fileCommand = useCallback(
     (command: string) => {
-      if (command === 'file.newFromTemplate') return abilities.pick ? fileIo.current?.newFromTemplate() : undefined
       if (command === 'file.place') return abilities.pick && abilities.edit ? fileIo.current?.place() : undefined
       return dialogs.invoke(command)
     },
@@ -748,10 +746,6 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
             }
             if (shortcutMatches(SAVE_COPY_KEY, event)) {
               void editor.run('file.saveCopy')
-              return true
-            }
-            if (shortcutMatches(TEMPLATE_KEY, event) && abilities.pick) {
-              fileIo.current?.newFromTemplate()
               return true
             }
             // Kition's own rows' shortcuts: Document Setup…, Apply Last Effect, Last Effect….

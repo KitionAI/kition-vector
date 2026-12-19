@@ -315,7 +315,7 @@ fn text_document(stories: &[Story<'_>]) -> String {
     )
 }
 
-/// The editing copy of a 100 × 100 file with `layers` and the text `document`; its template box is
+/// The editing copy of a 100 × 100 file with `layers` and the text `document`; its canvas box is
 /// centred at (50, 50).
 fn native_with_text(layers: &str, document: &str) -> String {
     let lines: Vec<String> = ascii85(document.as_bytes()).as_bytes().chunks(60).map(|c| format!("%{}", String::from_utf8_lossy(c))).collect();
@@ -337,7 +337,7 @@ fn text_of(l: &Node) -> Vec<&kition_vector_doc::TextObject> {
 
 #[test]
 fn type_on_a_hidden_layer_comes_from_the_text_document() {
-    // Canvas centre 8191.5 is the template box's centre (50, 50): the anchor is 8.5 right of it and
+    // Canvas centre 8191.5 is the canvas box's centre (50, 50): the anchor is 8.5 right of it and
     // 11.5 above it, so at (58.5, 61.5) in the art, which is 38.5 down the page.
     let doc = text_document(&[("Hi there\r", 0, (8200.0, 8180.0), (0.0, 0.0), 0.0), ("Mid\r", 2, (8191.5, 8191.5), (0.0, 0.0), -10.0)]);
     let art = native_with_text(&(layer("Back", true, &square(10, 10)) + &layer("Spare", false, &(text_object(0) + &text_object(1)))), &doc);
@@ -636,7 +636,7 @@ fn type_asked_for_as_outlines_leaves_a_file_whose_type_shows_as_its_pdf_part() {
     assert_eq!(names(&d), ["Art", "Notes"], "{w:?}");
 }
 
-/// A point of the art (y up) on the canvas of a file whose template box is centred at (50, 50).
+/// A point of the art (y up) on the canvas of a file whose canvas box is centred at (50, 50).
 fn canvas(x: f64, y: f64) -> (f64, f64) {
     (x + 8141.5, 8241.5 - y)
 }

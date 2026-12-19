@@ -1,5 +1,4 @@
-//! Saving: `file.save`, `file.saveAs`, `file.saveCopy`, `file.saveAsTemplate`,
-//! `file.newFromTemplate`, `file.revert` and `file.formatOptions`.
+//! Saving: `file.save`, `file.saveAs`, `file.saveCopy`, `file.revert` and `file.formatOptions`.
 //!
 //! Every frontend saves the same way: [`save_plan`] resolves where and how (path, format, options,
 //! a suggested name and folder when there is no path), then [`save_with`] encodes, writes through
@@ -13,11 +12,11 @@ use serde_json::{Map, Value, json};
 
 use super::super::*;
 use super::{ArtboardPick, Encoded, Format, Loaded, encode_all, file_stem, format, format_for_name, load, read_file, write_encoded, write_file};
-use crate::{DocState, Prefs};
+use crate::DocState;
 
 /// The formats Save As offers, in menu order (append-only). The other writable formats are exports:
 /// they never become the document's own file.
-pub const SAVE_FORMATS: &[&str] = &["kvector", "template", "pdf", "svg", "svgz", "ai"];
+pub const SAVE_FORMATS: &[&str] = &["kvector", "pdf", "svg", "svgz", "ai"];
 
 /// Save-panel filters `(label, [extension])` for `first` (a format id, or a file name whose
 /// extension names one): when Save writes that format, one per [`SAVE_FORMATS`] entry with it
@@ -39,8 +38,6 @@ pub enum SaveMode {
     SaveAs,
     /// File → Save a Copy: the document keeps its path, title and modified state.
     Copy,
-    /// File → Save as Template: a template copy; the document keeps its path and state too.
-    Template,
 }
 
 impl SaveMode {
@@ -50,13 +47,12 @@ impl SaveMode {
             Self::Save => "file.save",
             Self::SaveAs => "file.saveAs",
             Self::Copy => "file.saveCopy",
-            Self::Template => "file.saveAsTemplate",
         }
     }
 
     /// The mode an engine command id runs.
     pub fn of(command: &str) -> Option<Self> {
-        [Self::Save, Self::SaveAs, Self::Copy, Self::Template].into_iter().find(|m| m.command() == command)
+        [Self::Save, Self::SaveAs, Self::Copy].into_iter().find(|m| m.command() == command)
     }
 }
 
@@ -70,9 +66,9 @@ pub struct SavePlan {
     pub format: &'static Format,
     /// The format's options (only those its encoder reads).
     pub options: Map<String, Value>,
-    /// Suggested file name: `<name>.<ext>`, `<name> copy.<ext>` or `<name> template.vctemplate`.
+    /// Suggested file name: `<name>.<ext>` or `<name> copy.<ext>`.
     pub name: String,
-    /// Suggested folder: the document's own, or the Templates folder for a template.
+    /// Suggested folder: the document's own.
     pub folder: Option<String>,
     /// The `modified` param (as `date_param` reads it): the File Info date a Save or Save As to a file
     /// stamps; `None`: the time it is written.
@@ -80,10 +76,9 @@ pub struct SavePlan {
 }
 
 impl SavePlan {
-    /// Does writing this make the file the document's own (Save and Save As, except to a
-    /// template)?
+    /// Does writing this make the file the document's own (Save and Save As)?
     pub fn retargets(&self) -> bool {
-        matches!(self.mode, SaveMode::Save | SaveMode::SaveAs) && self.format.id != "template"
+        matches!(self.mode, SaveMode::Save | SaveMode::SaveAs)
     }
 }
 
@@ -93,61 +88,6 @@ pub fn stamp_save_dates(st: &mut DocState, at: i64) {
     let d = std::sync::Arc::make_mut(&mut st.doc);
     d.metadata.created.get_or_insert(at);
     d.metadata.modified = Some(at);
-}
-
-/// The Templates folder: the `templatesFolder` preference, else `Kition Vector Templates` in the
-/// user's documents folder (none where there is no home folder, as on the web).
-pub fn templates_folder(prefs: &Prefs) -> Option<String> {
-    if crate::file_access::host_only() {
-        return None;
-    }
-    if !prefs.templates_folder.is_empty() {
-        return Some(prefs.templates_folder.clone());
-    }
-    Some(documents_folder()?.join("Kition Vector Templates").to_string_lossy().to_string())
-}
-
-/// The Templates folder for a file dialog to start in: made when it's missing; where it
-/// can't be, the nearest folder above it that exists, else the home folder. A dialog asked to
-/// start in a folder that isn't there shows an error on some desktops.
-pub fn templates_dialog_folder(prefs: &Prefs) -> Option<String> {
-    // No folder is made, nor looked at, while the host owns every file.
-    if crate::file_access::host_only() {
-        return None;
-    }
-    let folder = std::path::PathBuf::from(templates_folder(prefs)?);
-    if !folder.is_dir() {
-        // Best effort: a folder that can't be made leaves the nearest one that exists.
-        let _ = std::fs::create_dir_all(&folder);
-    }
-    folder.ancestors().find(|a| a.is_dir()).map(|a| a.to_string_lossy().into_owned()).or_else(home_folder)
-}
-
-/// The user's documents folder: on Linux and the BSDs the one the desktop names
-/// (`XDG_DOCUMENTS_DIR` in `user-dirs.dirs`: `~/Documenti`, `~/Dokumente`…), elsewhere `Documents`
-/// in the home folder.
-fn documents_folder() -> Option<std::path::PathBuf> {
-    let home = std::path::PathBuf::from(home_folder()?);
-    if cfg!(all(unix, not(target_os = "macos"))) {
-        let config =
-            std::env::var_os("XDG_CONFIG_HOME").map(std::path::PathBuf::from).filter(|p| p.is_absolute()).unwrap_or_else(|| home.join(".config"));
-        if let Some(dir) = std::fs::read_to_string(config.join("user-dirs.dirs")).ok().and_then(|t| xdg_documents(&t, &home)) {
-            return Some(dir);
-        }
-    }
-    Some(home.join("Documents"))
-}
-
-/// `XDG_DOCUMENTS_DIR` in a `user-dirs.dirs` file's `text`, `$HOME` being `home`. None when it isn't
-/// set, is relative, or is the home folder itself (the spec's way of turning it off).
-fn xdg_documents(text: &str, home: &std::path::Path) -> Option<std::path::PathBuf> {
-    let line = text.lines().map(str::trim).find(|l| l.starts_with("XDG_DOCUMENTS_DIR="))?;
-    let value = line.split_once('=')?.1.trim().trim_matches('"');
-    let dir = match value.strip_prefix("$HOME") {
-        Some(rest) => home.join(rest.trim_start_matches('/')),
-        None => std::path::PathBuf::from(value),
-    };
-    (dir.has_root() && dir != home).then_some(dir)
 }
 
 /// The user's home folder (`HOME`, else `USERPROFILE` on Windows; none on the web, nor while the
@@ -199,7 +139,6 @@ pub fn save_plan(s: &Session, mode: SaveMode, p: &Value) -> Result<SavePlan> {
     let st = s.doc()?;
     let path = str_param(p, "path").map(str::to_string);
     let format = match (mode, str_param(p, "format"), path.as_deref().and_then(format_for_name)) {
-        (SaveMode::Template, ..) => checked(cmd, "template")?,
         (_, Some(f), _) => checked(cmd, f)?,
         (_, None, Some(f)) => checked(cmd, f.id)?,
         (_, None, None) => checked(cmd, st.format)?,
@@ -231,13 +170,9 @@ pub fn save_plan(s: &Session, mode: SaveMode, p: &Value) -> Result<SavePlan> {
     let ext = format.extensions[0];
     let name = match mode {
         SaveMode::Copy => format!("{stem} copy.{ext}"),
-        SaveMode::Template => format!("{stem} template.{ext}"),
         SaveMode::Save | SaveMode::SaveAs => format!("{stem}.{ext}"),
     };
-    let folder = match mode {
-        SaveMode::Template => templates_dialog_folder(&s.prefs),
-        _ => st.path.as_deref().and_then(parent_folder),
-    };
+    let folder = st.path.as_deref().and_then(parent_folder);
     let modified = date_param(p, "modified", cmd)?;
     if let Some(path) = &path {
         super::check_not_lossy_overwrite(st, path, p, cmd)?;
@@ -254,7 +189,7 @@ fn reads_option(f: &Format, key: &str) -> bool {
 /// Formats that carry the whole native document: they lose nothing, and record links relative to
 /// where they are written. A `.ai` file is a PDF carrying it.
 fn is_native(f: &Format) -> bool {
-    matches!(f.id, "kvector" | "template" | "ai")
+    matches!(f.id, "kvector" | "ai")
 }
 
 fn is_pdf(f: &Format) -> bool {
@@ -404,7 +339,7 @@ pub(crate) fn job_for(s: &Session, st: &DocState, plan: SavePlan) -> Result<Save
         params.entry("hiddenLayers").or_insert(Value::Bool(true));
     }
     let params = Value::Object(params);
-    if matches!(plan.format.id, "kvector" | "template") {
+    if plan.format.id == "kvector" {
         super::native::save_options(plan.format, &doc, &params)?;
     }
     let boards = separate_boards(cmd, plan.format, &doc, &params)?;
@@ -482,7 +417,7 @@ impl SaveJob {
         Ok(out)
     }
 
-    /// Once written: Save and Save As (except to a template) make the file `st`'s own: path,
+    /// Once written: Save and Save As make the file `st`'s own: path,
     /// title, format, options, and the snapshot as the saved state (edits made since the job was
     /// made keep the document modified).
     pub fn finish(self, st: &mut DocState) {
@@ -501,7 +436,7 @@ impl SaveJob {
     pub fn complete(self, s: &mut Session, uid: u64) {
         let saved = self.plan.retargets() && self.plan.path.is_some();
         // The other open documents that place this one show the new version.
-        let written = self.plan.path.clone().filter(|_| matches!(self.plan.format.id, "kvector" | "template"));
+        let written = self.plan.path.clone().filter(|_| self.plan.format.id == "kvector");
         if let Some(st) = s.document_mut(uid) {
             self.finish(st);
         }
@@ -544,8 +479,7 @@ fn can_revert(s: &Session) -> std::result::Result<(), String> {
 fn revert(s: &mut Session, _: &Value) -> Result<Value> {
     let index = s.active_index().ok_or(crate::EngineError::NoDocument)?;
     let path = s.doc()?.path.clone().ok_or_else(|| bad("file.revert", "the document has never been saved"))?;
-    let Loaded { mut doc, .. } = load(&path, &read_file(&path)?)?;
-    doc.template = false;
+    let Loaded { doc, .. } = load(&path, &read_file(&path)?)?;
     // Back to the saved file: its recovery copy has nothing left to recover.
     let uid = s.doc()?.uid;
     crate::cmd::recovery::forget(s, uid);
@@ -594,7 +528,7 @@ pub(super) fn specs() -> Vec<CommandSpec> {
             "Save Document",
             [],
             None,
-            "{path?, format?: kvector|template|pdf|svg|svgz|ai (default: the path's extension, else the document's own format), options?: {…the format's options, see file.formatOptions; default: as last saved}, svg?: {…SVG options} (SVG options may also be given flat; an SVG save keeps hidden layers, display:none, unless hiddenLayers is false), compress?: bool (.ai: compression.compressText, default true), separateArtboards?: false (native and .ai: also save each artboard of range to <name>-<artboard>.<ext> beside the file, holding that artboard and the art touching it; the result's files lists every file written), range?: string (the artboards separateArtboards saves, like \"1-3, 5\" or \"all\"; default all), includeLinked?: false (keep linked files' own pixels, not just their previews; they stay linked), embedProfiles?: true (carry the ICC profiles loaded from files that the document is tagged with; opening the file installs them where missing), pdfCompatible?: true (.ai: false writes blank pages, only the native document), modified?: ISO 8601 UTC date|null (the File Info modified date, and created date when there is none, a save to a file stamps; default now, recorded in the journal so a replay matches; null: leave the dates)} → {path, format, bytes, warnings, files?: [path…] (the file and its artboards' files), linked?: [path…] (images an SVG links to)}. Save writes one artboard, except a .ai file: a PDF-compatible file of every artboard carrying the native document (preserveEditing always on; PDF options flat or in options), which file.open restores exactly; separateArtboards writes more files, one per artboard. Without a path it writes the document's own file in its own format: a document opened from or saved as SVG/PDF saves as that again (warnings name what the format loses). No path known (never saved, restored by Data Recovery, or another format) → {dataBase64, format, name, folder?, warnings} and the document stays modified",
+            "{path?, format?: kvector|pdf|svg|svgz|ai (default: the path's extension, else the document's own format), options?: {…the format's options, see file.formatOptions; default: as last saved}, svg?: {…SVG options} (SVG options may also be given flat; an SVG save keeps hidden layers, display:none, unless hiddenLayers is false), compress?: bool (.ai: compression.compressText, default true), separateArtboards?: false (native and .ai: also save each artboard of range to <name>-<artboard>.<ext> beside the file, holding that artboard and the art touching it; the result's files lists every file written), range?: string (the artboards separateArtboards saves, like \"1-3, 5\" or \"all\"; default all), includeLinked?: false (keep linked files' own pixels, not just their previews; they stay linked), embedProfiles?: true (carry the ICC profiles loaded from files that the document is tagged with; opening the file installs them where missing), pdfCompatible?: true (.ai: false writes blank pages, only the native document), modified?: ISO 8601 UTC date|null (the File Info modified date, and created date when there is none, a save to a file stamps; default now, recorded in the journal so a replay matches; null: leave the dates)} → {path, format, bytes, warnings, files?: [path…] (the file and its artboards' files), linked?: [path…] (images an SVG links to)}. Save writes one artboard, except a .ai file: a PDF-compatible file of every artboard carrying the native document (preserveEditing always on; PDF options flat or in options), which file.open restores exactly; separateArtboards writes more files, one per artboard. Without a path it writes the document's own file in its own format: a document opened from or saved as SVG/PDF saves as that again (warnings name what the format loses). No path known (never saved, restored by Data Recovery, or another format) → {dataBase64, format, name, folder?, warnings} and the document stays modified",
             has_doc,
             |s, p| save(s, SaveMode::Save, p)
         ),
@@ -603,7 +537,7 @@ pub(super) fn specs() -> Vec<CommandSpec> {
             "Save As…",
             ["File"],
             Some("Cmd+Shift+S"),
-            "{path?, format?: kvector|template|pdf|svg|svgz|ai (default: the path's extension, else the document's own), options?, svg?, modified? (as file.save)} the document takes on the new path, name and format (except a template, which is always a copy) → {path, format, bytes, warnings}; no path → {dataBase64, format, name, folder?, warnings}",
+            "{path?, format?: kvector|pdf|svg|svgz|ai (default: the path's extension, else the document's own), options?, svg?, modified? (as file.save)} the document takes on the new path, name and format → {path, format, bytes, warnings}; no path → {dataBase64, format, name, folder?, warnings}",
             has_doc,
             |s, p| save(s, SaveMode::SaveAs, p)
         ),
@@ -615,24 +549,6 @@ pub(super) fn specs() -> Vec<CommandSpec> {
             "{path?, separateArtboards?: false, range?: string (the artboards separateArtboards saves), includeLinked?: false, embedProfiles?: true (the native save options, as file.save)} write a copy in the kit's own format (.kvector); the document keeps its path, title and modified state → {path, format, bytes, warnings, files?}; no path → {dataBase64, format, name: \"<name> copy.kvector\", folder?, warnings}. Every other format is file.export",
             has_doc,
             save_copy
-        ),
-        cmd!(
-            "file.saveAsTemplate",
-            "Save as Template…",
-            ["File"],
-            None,
-            "{path?} a native template (.vctemplate) that opens as a new untitled document; the document is unchanged → {path, format, bytes, warnings}; no path → {dataBase64, format, name: \"<name> template.vctemplate\", folder: the Templates folder (preference templatesFolder), warnings}",
-            has_doc,
-            |s, p| save(s, SaveMode::Template, p)
-        ),
-        cmd!(
-            "file.newFromTemplate",
-            "New from Template…",
-            ["File"],
-            Some("Cmd+Shift+N"),
-            "{path} or {name, dataBase64}: open a template (or any readable file) as a new untitled document → {index, title, format, warnings}",
-            always,
-            super::load::new_from_template
         ),
         cmd!(
             "file.revert",
@@ -653,41 +569,4 @@ pub(super) fn specs() -> Vec<CommandSpec> {
             format_options
         ),
     ]
-}
-
-#[cfg(test)]
-mod tests_folders {
-    use std::path::{Path, PathBuf};
-
-    /// The documents folder a desktop names in `user-dirs.dirs`, not an English `Documents`.
-    #[test]
-    fn the_desktops_documents_folder_is_read_from_user_dirs() {
-        let home = Path::new("/home/david");
-        let file = "# comment\nXDG_DESKTOP_DIR=\"$HOME/Scrivania\"\nXDG_DOCUMENTS_DIR=\"$HOME/Documenti\"\n";
-        assert_eq!(super::xdg_documents(file, home), Some(PathBuf::from("/home/david/Documenti")));
-        assert_eq!(super::xdg_documents("XDG_DOCUMENTS_DIR=\"/data/docs\"", home), Some(PathBuf::from("/data/docs")));
-        // "$HOME/" turns it off; a relative or missing one isn't used.
-        assert_eq!(super::xdg_documents("XDG_DOCUMENTS_DIR=\"$HOME/\"", home), None);
-        assert_eq!(super::xdg_documents("XDG_DOCUMENTS_DIR=\"docs\"", home), None);
-        assert_eq!(super::xdg_documents("XDG_MUSIC_DIR=\"$HOME/Musica\"", home), None);
-    }
-
-    /// The Templates folder a dialog starts in exists: made when missing, else the nearest
-    /// folder above it.
-    #[test]
-    fn the_templates_dialog_folder_exists() {
-        let base = std::env::temp_dir().join(format!("vc-templates-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&base);
-        std::fs::create_dir_all(&base).unwrap();
-        let mut prefs = crate::Prefs::default();
-        let wanted = base.join("Modelli").join("Kition Vector Templates");
-        prefs.templates_folder = wanted.to_string_lossy().into_owned();
-        assert_eq!(super::templates_dialog_folder(&prefs).map(PathBuf::from), Some(wanted.clone()));
-        assert!(wanted.is_dir(), "made");
-        // A file in the way: the nearest folder that exists.
-        std::fs::write(base.join("blocked"), b"x").unwrap();
-        prefs.templates_folder = base.join("blocked").join("Templates").to_string_lossy().into_owned();
-        assert_eq!(super::templates_dialog_folder(&prefs).map(PathBuf::from), Some(base.clone()));
-        let _ = std::fs::remove_dir_all(&base);
-    }
 }

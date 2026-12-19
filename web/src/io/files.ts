@@ -7,7 +7,7 @@
  */
 
 /** Drawings the engine opens as a document of their own (File › Open…). */
-export const OPEN_EXTENSIONS = ['kvector', 'svg', 'svgz', 'pdf', 'ai', 'eps', 'vctemplate'] as const
+export const OPEN_EXTENSIONS = ['kvector', 'svg', 'svgz', 'pdf', 'ai', 'eps'] as const
 
 /** Images the engine places (embedded at their own size). */
 export const IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'tif', 'tiff', 'bmp'] as const
@@ -15,15 +15,11 @@ export const IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'tif', 'ti
 /** What File › Place… and a drop take: the drawings (placed as one group of their art) and images. */
 export const PLACE_EXTENSIONS = ['kvector', 'svg', 'svgz', 'pdf', 'ai', 'eps', 'dxf', 'emf', 'wmf', 'txt', ...IMAGE_EXTENSIONS] as const
 
-/** File › New from Template…'s picker: templates, and any drawing as one. */
-export const TEMPLATE_EXTENSIONS = ['vctemplate', 'kvector', 'svg', 'pdf', 'ai', 'eps'] as const
-
 const dotted = (list: readonly string[]) => list.map((extension) => `.${extension}`)
 
 /** The host picker's `accept` for each purpose. */
 export const OPEN_ACCEPT: readonly string[] = dotted(OPEN_EXTENSIONS)
 export const PLACE_ACCEPT: readonly string[] = dotted(PLACE_EXTENSIONS)
-export const TEMPLATE_ACCEPT: readonly string[] = dotted(TEMPLATE_EXTENSIONS)
 
 /** A file name's extension, lower case, without its dot ('' when it has none). */
 export function extensionOf(name: string): string {

@@ -39,8 +39,8 @@ columns or a curved outline, paragraph indents/spacing, mixed paragraph alignmen
 document's profile) and Affinity-only blend modes (Add, Linear Light… as Normal).
 
 When the native document can't be read at all, the engine opens the embedded PNG preview instead,
-with a warning that names the reason; that preview can't be placed, used as a template or mined
-for swatches and styles. Save never writes back over the Affinity file.
+with a warning that names the reason; that preview can't be placed or mined for
+swatches and styles. Save never writes back over the Affinity file.
 
 ## Provenance
 

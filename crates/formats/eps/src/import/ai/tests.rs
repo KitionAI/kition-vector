@@ -316,7 +316,7 @@ fn artboards() {
     assert!(same(boards[0].1, px(Rect::new(0.0, 0.0, 300.0, 200.0))) && same(boards[1].1, px(Rect::new(400.0, 200.0, 600.0, 350.0))), "{boards:?}");
     let NodeKind::Path { path, .. } = &art(&doc)[0].kind else { panic!() };
     assert!(same(path.bounds().unwrap(), px(Rect::new(420.0, 220.0, 470.0, 270.0))), "{:?}", path.bounds());
-    // Without artboards or crop marks: the art size around the template box's centre.
+    // Without artboards or crop marks: the art size around the canvas box's centre.
     let old = format!(
         "%!PS-Adobe-3.0\n%AI5_ArtSize: 600 400\n%AI3_TemplateBox: 300.5 199.5 300.5 199.5\n%%EndComments\n{}",
         layer("10 10 m\n20 20 L\nS\n")

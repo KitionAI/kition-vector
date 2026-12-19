@@ -251,7 +251,7 @@ impl<'a> Scene<'a> {
         if !force && !n.visible {
             return;
         }
-        if let NodeKind::Layer { template: true, .. } = n.kind {
+        if let NodeKind::Layer { tracing: true, .. } = n.kind {
             return;
         }
         match n.visual_bounds() {

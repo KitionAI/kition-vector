@@ -501,16 +501,16 @@ fn find_nodes<'a>(v: &'a Val, name: &str, out: &mut Vec<&'a Val>) {
     }
 }
 
-/// A point of the canvas (y down) in the units of the art (y up), given the centre `template` of
-/// the file's template box.
-fn to_art((x, y): (f64, f64), template: (f64, f64)) -> (f64, f64) {
-    (x - CANVAS_CENTRE + template.0, CANVAS_CENTRE + template.1 - y)
+/// A point of the canvas (y down) in the units of the art (y up), given the centre `box_centre` of
+/// the file's `%AI3_TemplateBox`.
+fn to_art((x, y): (f64, f64), box_centre: (f64, f64)) -> (f64, f64) {
+    (x - CANVAS_CENTRE + box_centre.0, CANVAS_CENTRE + box_centre.1 - y)
 }
 
 /// Segments of the canvas as a path of the document.
-fn path_of(segments: &[[f64; 8]], template: (f64, f64), to_doc: Affine) -> PathData {
+fn path_of(segments: &[[f64; 8]], box_centre: (f64, f64), to_doc: Affine) -> PathData {
     let at = |x: f64, y: f64| {
-        let (x, y) = to_art((x, y), template);
+        let (x, y) = to_art((x, y), box_centre);
         to_doc * Point::new(x, y)
     };
     let mut bp = BezPath::new();
@@ -560,15 +560,15 @@ impl Story {
     }
 
     /// The anchor of the story on the file's canvas: `(x, y)` in the units of the art, y up, given
-    /// the centre `(tx, ty)` of the file's template box.
-    pub(super) fn place(&self, template: (f64, f64)) -> (f64, f64) {
+    /// the centre `(tx, ty)` of the file's `%AI3_TemplateBox`.
+    pub(super) fn place(&self, box_centre: (f64, f64)) -> (f64, f64) {
         let [a, b, c, d, e, f] = self.matrix();
-        to_art((a * self.anchor.0 + c * self.anchor.1 + e, b * self.anchor.0 + d * self.anchor.1 + f), template)
+        to_art((a * self.anchor.0 + c * self.anchor.1 + e, b * self.anchor.0 + d * self.anchor.1 + f), box_centre)
     }
 
     /// Each line's characters and where it starts (in the units of the art, y up): where the page
     /// draws the line when the type is shown.
-    pub(super) fn line_starts(&self, template: (f64, f64)) -> Vec<(String, (f64, f64))> {
+    pub(super) fn line_starts(&self, box_centre: (f64, f64)) -> Vec<(String, (f64, f64))> {
         let [a, b, c, d, e, f] = self.matrix();
         let text: Vec<&str> = self.text.split(['\r', '\x03']).collect();
         self.lines
@@ -576,25 +576,25 @@ impl Story {
             .enumerate()
             .map(|(i, (lx, ly))| {
                 let (x, y) = (self.anchor.0 + lx, self.anchor.1 + ly);
-                (text.get(i).copied().unwrap_or_default().to_string(), to_art((a * x + c * y + e, b * x + d * y + f), template))
+                (text.get(i).copied().unwrap_or_default().to_string(), to_art((a * x + c * y + e, b * x + d * y + f), box_centre))
             })
             .collect()
     }
 
     /// Roughly where the story's type lies on the document: its frame's box, or round its lines
     /// for point type (what the page draws of it lies there).
-    pub(super) fn region(&self, template: (f64, f64), to_doc: Affine) -> Option<Rect> {
+    pub(super) fn region(&self, box_centre: (f64, f64), to_doc: Affine) -> Option<Rect> {
         let size = self.runs.iter().map(|(_, s)| s.size).fold(0.0, f64::max);
-        let bounds = |segments: &[[f64; 8]]| path_of(segments, template, to_doc).bounds();
+        let bounds = |segments: &[[f64; 8]]| path_of(segments, box_centre, to_doc).bounds();
         let r = match self.frames.first()? {
             FrameKind::Area(s) => bounds(s)?,
             FrameKind::OnPath { segments, .. } => bounds(segments)?.inflate(size * 1.5, size * 1.5),
             FrameKind::Point(_) => {
                 let longest = self.text.split(['\r', '\x03']).map(|l| l.chars().count()).max().unwrap_or(0) as f64;
                 let reach = longest * size + size;
-                let points: Vec<Point> = self.line_starts(template).into_iter().map(|(_, (x, y))| to_doc * Point::new(x, y)).collect();
+                let points: Vec<Point> = self.line_starts(box_centre).into_iter().map(|(_, (x, y))| to_doc * Point::new(x, y)).collect();
                 let first = points.first().copied().unwrap_or_else(|| {
-                    let (x, y) = self.place(template);
+                    let (x, y) = self.place(box_centre);
                     to_doc * Point::new(x, y)
                 });
                 points.iter().fold(Rect::from_points(first, first), |r, p| r.union_pt(*p)).inflate(reach, size * 1.5)
@@ -606,7 +606,7 @@ impl Story {
     /// The story as the text object of its frame `frame` (`to_doc` takes the art's units onto the
     /// document), or `None` for type that is mirrored, has no size, or a frame past the first of
     /// threaded type (the first frame holds the whole story).
-    pub(super) fn node(&self, id: NodeId, frame: usize, template: (f64, f64), to_doc: Affine) -> Option<Node> {
+    pub(super) fn node(&self, id: NodeId, frame: usize, box_centre: (f64, f64), to_doc: Affine) -> Option<Node> {
         let kind = self.frames.get(frame)?;
         let threaded = frame > 0;
         let (scale, xf, kind) = match kind {
@@ -616,15 +616,19 @@ impl Story {
                 if !(scale.is_finite() && scale > 1e-6 && a * d - b * c > 0.0) || threaded {
                     return None;
                 }
-                let (x, y) = self.place(template);
+                let (x, y) = self.place(box_centre);
                 let at = to_doc * Point::new(x, y);
                 (scale, Affine::new([a / scale, b / scale, c / scale, d / scale, at.x, at.y]), TextKind::Point)
             }
-            FrameKind::Area(s) => (1.0, Affine::IDENTITY, TextKind::Area { frame: path_of(s, template, to_doc) }),
+            FrameKind::Area(s) => (1.0, Affine::IDENTITY, TextKind::Area { frame: path_of(s, box_centre, to_doc) }),
             FrameKind::OnPath { segments, start, end } => {
                 let n = segments.len() as f64;
                 let end = (*end < n - 0.02).then(|| length_fraction(segments, *end));
-                (1.0, Affine::IDENTITY, TextKind::OnPath { path: path_of(segments, template, to_doc), start: length_fraction(segments, *start), end })
+                (
+                    1.0,
+                    Affine::IDENTITY,
+                    TextKind::OnPath { path: path_of(segments, box_centre, to_doc), start: length_fraction(segments, *start), end },
+                )
             }
         };
         let text: String = if threaded {

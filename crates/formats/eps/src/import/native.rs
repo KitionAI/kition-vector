@@ -439,7 +439,7 @@ fn extent(parts: &[Arc<Node>]) -> Option<Rect> {
 fn plan(
     infos: &[SlotInfo],
     stories: &[Option<Arc<Story>>],
-    template: Option<(f64, f64)>,
+    box_centre: Option<(f64, f64)>,
     to_doc: Affine,
     pages: [&[Vec<Arc<Node>>]; 2],
     warn: &mut Vec<String>,
@@ -448,7 +448,7 @@ fn plan(
     let lines: Vec<Option<Vec<(String, Point)>>> = stories
         .iter()
         .map(|s| {
-            let (s, t) = (s.as_ref()?, template?);
+            let (s, t) = (s.as_ref()?, box_centre?);
             Some(s.line_starts(t).into_iter().map(|(text, (x, y))| (text, to_doc * Point::new(x, y))).collect())
         })
         .collect();
@@ -471,7 +471,7 @@ fn plan(
     }
     // Type the text document makes, shown or not: the page's pieces of it aren't needed.
     let mut content: Vec<Content> = infos.iter().map(|_| Content::Empty).collect();
-    if let Some(t) = template {
+    if let Some(t) = box_centre {
         for (k, info) in infos.iter().enumerate() {
             let Some(Some(story)) = stories.get(k) else { continue };
             let Some(node) = story.node(NodeId(0), info.frame, t, to_doc) else { continue };
@@ -795,7 +795,7 @@ struct Frame<'a> {
 /// nothing is compared. `outlined`: the page's type was read as outlines, so it has none to put in
 /// the text objects.
 fn build(data: &[u8], visible: Option<&Document>, page: Page, outlined: bool) -> Result<(Document, Vec<String>), String> {
-    let Structure { mut doc, to_doc, bbox, artboard, template, hidden_unread, slot_names, warnings } = ai::read(data)?;
+    let Structure { mut doc, to_doc, bbox, artboard, canvas_box, hidden_unread, slot_names, warnings } = ai::read(data)?;
     let (mut shown, mut hidden) = (vec![], vec![]);
     let mut frame = None;
     if let Some(visible) = visible {
@@ -852,9 +852,9 @@ fn build(data: &[u8], visible: Option<&Document>, page: Page, outlined: bool) ->
     if stories.iter().flatten().map(|s| s.len()).sum::<usize>() > MAX_TEXT {
         return Err("it has too much text".into());
     }
-    let template = template.map(|t| ((t[0] + t[2]) / 2.0, (t[1] + t[3]) / 2.0));
+    let box_centre = canvas_box.map(|t| ((t[0] + t[2]) / 2.0, (t[1] + t[3]) / 2.0));
     let mut notes = warnings;
-    let content = plan(&infos, &stories, template, to_doc, [&shown, &hidden], &mut notes);
+    let content = plan(&infos, &stories, box_centre, to_doc, [&shown, &hidden], &mut notes);
     let mut empty = 0;
     let mut layers = std::mem::take(&mut doc.layers);
     let mut made = vec![];

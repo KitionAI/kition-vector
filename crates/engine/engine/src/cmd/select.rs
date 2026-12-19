@@ -435,7 +435,7 @@ fn same(s: &mut Session, cmd: &str, eq: impl Fn(&Node, &Node) -> bool) -> Result
 fn select_where(s: &mut Session, cmd: &str, p: &Value, f: impl Fn(&Document, &Node) -> bool) -> Result<Value> {
     fn visit(d: &Document, n: &Node, f: &impl Fn(&Document, &Node) -> bool, ids: &mut Vec<NodeId>) {
         // Hidden or locked objects and sublayers (and what they hold) are out of reach.
-        if !n.visible || n.locked || n.is_template() {
+        if !n.visible || n.locked || n.is_tracing() {
             return;
         }
         if !n.is_layer() && f(d, n) {

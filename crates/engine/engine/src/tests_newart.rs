@@ -1,4 +1,4 @@
-//! The new-art template: Stroke panel options and graphic styles chosen with nothing
+//! The new-art appearance: Stroke panel options and graphic styles chosen with nothing
 //! selected, New Art Has Basic Appearance and `paint.default`.
 
 use kition_vector_color::{BlendMode, Paint};
@@ -46,7 +46,7 @@ fn stroke_options_set_with_nothing_selected_carry_to_the_next_object() {
     assert_eq!(st.dash, Some(Dash { pattern: vec![4.0, 2.0], ..Default::default() }));
     assert_eq!(node(&s, id).appearance.fill_paint(), Paint::solid(kition_vector_color::Color::WHITE), "the fill stays the proxy's");
     assert_eq!(node(&s, before).appearance.stroke().unwrap().cap, LineCap::Butt, "art drawn before keeps its stroke");
-    // Editing a selected object's stroke leaves the template alone.
+    // Editing a selected object's stroke leaves the new-art appearance alone.
     run(&mut s, "stroke.set", json!({"cap": "square"}));
     run(&mut s, "edit.deselectAll", json!({}));
     assert_eq!(s.shown_stroke().unwrap().cap, LineCap::Round);
@@ -54,7 +54,7 @@ fn stroke_options_set_with_nothing_selected_carry_to_the_next_object() {
     let line = NodeId(run(&mut s, "shape.line", json!({"x1": 10, "y1": 200, "x2": 200, "y2": 200}))["id"].as_u64().unwrap());
     let l = node(&s, line).appearance;
     assert_eq!((l.fill_paint(), l.stroke().unwrap().cap), (Paint::None, LineCap::Round));
-    // Default Fill and Stroke resets the template.
+    // Default Fill and Stroke resets the new-art appearance.
     run(&mut s, "paint.default", json!({}));
     let plain = rect(&mut s, 200.0);
     assert_eq!(node(&s, plain).appearance, Appearance::default_art());
@@ -119,7 +119,7 @@ fn a_graphic_style_clicked_with_nothing_selected_styles_the_next_object() {
     // Linked to the style (its look, gradient placed on the ellipse's own bounds).
     let (g, linked) = s.selection_graphic_style().unwrap();
     assert_eq!((g.name.as_str(), linked), ("Fancy", true));
-    // Alt-click (add) with nothing selected stacks a style on the template, unlinked.
+    // Alt-click (add) with nothing selected stacks a style on the new-art appearance, unlinked.
     run(&mut s, "edit.deselectAll", json!({}));
     run(&mut s, "graphicStyle.apply", json!({"name": name, "add": true}));
     let q = run(&mut s, "appearance.newArt", json!({}));

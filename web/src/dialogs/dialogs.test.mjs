@@ -32,9 +32,9 @@ test('the hidden table keeps the panel rows off the menus but their shortcuts on
   assert.ok(hiddenReason({ command: 'view.printTiling', path: ['View'] }))
   assert.ok(!isHiddenEverywhere('layer.new'), "New Layer's Cmd+L still runs it")
   assert.ok(isHiddenEverywhere('view.printTiling') && isHiddenEverywhere('file.saveAs'))
-  // The frame handles Save a Copy from every entry. Place and templates use Vector's picker.
+  // The frame handles Save a Copy from every entry. Place uses Vector's picker.
   assert.equal(dialogFor({ id: 'file.saveCopy', title: 'Save a Copy…', menu: ['File'], asks: true }), 'frame')
-  assert.ok(!isHiddenEverywhere('file.place') && !isHiddenEverywhere('file.saveCopy') && !isHiddenEverywhere('file.newFromTemplate'))
+  assert.ok(!isHiddenEverywhere('file.place') && !isHiddenEverywhere('file.saveCopy'))
 })
 
 test('the generic dialog reads ranges, defaults and choices from the schema and the notes', () => {
@@ -53,7 +53,7 @@ test('the generic dialog reads ranges, defaults and choices from the schema and 
   assert.deepEqual(fieldFor(command, 'offset', { type: 'number', description: 'points; negative insets' }), { key: 'offset', kind: 'number', min: -1_000_000, max: 1_000_000, decimals: 2, initial: 10 })
   assert.equal(fieldFor(command, 'ids', { type: 'array' }), null)
   assert.equal(fieldFor(command, 'columns', { type: 'number', description: 'read by the command beside its listed parameters' }), null)
-  // Templates are no options; a choice of one is no choice.
+  // Placeholders are no options; a choice of one is no choice.
   assert.equal(fieldFor(command, 'target', { type: 'string', enum: ['workingCmyk'] }), null)
   assert.deepEqual(fieldFor({ id: 'view.proofSetup' }, 'target', { type: 'string', enum: ['workingCmyk', 'cmyk:<profile>', 'srgb'] }).options, ['workingCmyk', 'srgb'])
   // A range without a known start is a field to type, left to the engine while empty.

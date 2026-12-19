@@ -494,7 +494,7 @@ impl Edits {
 /// * every `<a href>` and every `<use>` of a `<symbol>` gets an id when it has none
 ///   ([`MADE_UP_ID`]…), recorded with its URL or symbol;
 /// * undisplayed objects (`display: none`, as Save writes hidden layers) are shown and recorded,
-///   to come back hidden; one something links to (a `<use>` template) stays as it is;
+///   to come back hidden; one something links to (a `<use>` source) stays as it is;
 /// * shapes with a non-scaling stroke get an id when they have none, recorded ([`vector_effect`]);
 /// * basic shapes (`<rect>`, `<circle>`, `<ellipse>`, `<line>`) get an id when they have none,
 ///   recorded with their kind, to become live shapes ([`basic`]);

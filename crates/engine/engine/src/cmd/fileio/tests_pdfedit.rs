@@ -1,6 +1,6 @@
 //! PDF and .ai files that reopen as they were: Preserve Editing embeds the native document, which
 //! `file.open` restores unless the pages changed elsewhere; `.ai` saves always carry it and
-//! `.ait` templates open from it untitled.
+//! `.ait` files open from it untitled.
 
 use serde_json::{Value, json};
 
@@ -124,7 +124,7 @@ fn exports_write_ai_as_save_as_does() {
 }
 
 #[test]
-fn ait_templates_open_their_document_untitled() {
+fn ait_files_open_their_document_untitled() {
     let mut s = rich();
     let before = comparable(&s.doc().unwrap().doc);
     // A never-saved document's .ai comes back as bytes.

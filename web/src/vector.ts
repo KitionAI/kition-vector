@@ -19,8 +19,8 @@ export type VectorNode = {
   strokeOptions: StrokeOptions | null
   /** The object's frame (its bounds) in the drawing's px, or null. */
   bounds: Bounds | null
-  /** A layer's options (Layer Options): template, printable, preview (off: outline), images dimmed to a percentage or null. */
-  template: boolean
+  /** A layer's options (Layer Options): tracing, printable, preview (off: outline), images dimmed to a percentage or null. */
+  tracing: boolean
   printable: boolean
   preview: boolean
   dimImages: number | null
@@ -82,7 +82,7 @@ export type VectorInfo = {
 }
 
 /** A node as `file.inspect` reads it: the stored names (`kind` is the stored word, a live shape's `live.kind`, a group's `clip`). */
-type InspectedNode = { id?: number; name?: string; kind?: string; live?: { kind?: string }; guide?: boolean; clip?: boolean; repeatKind?: { kind?: string }; hidden?: boolean; locked?: boolean; color?: InspectedColor; template?: boolean; printable?: boolean; preview?: boolean; dimImages?: number | null; text?: string; fill?: InspectedPaint | null; stroke?: InspectedPaint | null; strokeWidth?: number; strokeOptions?: Partial<StrokeOptions> & { widthPoints?: number[][] | null }; frame?: Bounds; children?: InspectedNode[] }
+type InspectedNode = { id?: number; name?: string; kind?: string; live?: { kind?: string }; guide?: boolean; clip?: boolean; repeatKind?: { kind?: string }; hidden?: boolean; locked?: boolean; color?: InspectedColor; tracing?: boolean; printable?: boolean; preview?: boolean; dimImages?: number | null; text?: string; fill?: InspectedPaint | null; stroke?: InspectedPaint | null; strokeWidth?: number; strokeOptions?: Partial<StrokeOptions> & { widthPoints?: number[][] | null }; frame?: Bounds; children?: InspectedNode[] }
 
 /** The stroke options of `node`, with the engine's defaults where it leaves one out. */
 function strokeOptionsOf(options: InspectedNode['strokeOptions']): StrokeOptions | null {
@@ -116,7 +116,7 @@ function nodeOf(node: InspectedNode): VectorNode {
     widthPoints: Array.isArray(node.strokeOptions?.widthPoints) ? node.strokeOptions.widthPoints : null,
     strokeOptions: strokeOptionsOf(node.strokeOptions),
     bounds: node.frame && typeof node.frame.x === 'number' ? node.frame : null,
-    template: node.template === true,
+    tracing: node.tracing === true,
     printable: node.printable !== false,
     preview: node.preview !== false,
     // The engine answers a ratio (0..1); the panels show percent.

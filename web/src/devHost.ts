@@ -7,7 +7,7 @@
  */
 import { startDevHost } from '@kition/sdk/dev-host'
 
-startDevHost({ sample: './sample/Sample.kvector', open: true, pickable: /\.(kvector|vctemplate|svgz?|pdf|ai|eps|dxf|png|jpe?g|gif|webp|tiff?|bmp)$/i })
+startDevHost({ sample: './sample/Sample.kvector', open: true, pickable: /\.(kvector|svgz?|pdf|ai|eps|dxf|png|jpe?g|gif|webp|tiff?|bmp)$/i })
 
 type DevOpen = { method: string; params: { link?: { path?: string; name?: string } } }
 type DevHost = { files: Map<string, { bytes: ArrayBuffer; version: number }>; open: (path: string, bytes: ArrayBuffer) => Promise<void>; opens: DevOpen[] }

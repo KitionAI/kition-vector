@@ -166,7 +166,7 @@ fn render(doc: &Document, nodes: Vec<Node>, region: Rect, scale: f64, anti_alias
     let mut r = kition_vector_render::Renderer::new();
     r.threads = 0;
     // Art Optimized is supersampled, as in exports: shapes meeting edge to edge leave no seam.
-    r.render_region_with(&tmp, region, scale, &RenderOptions { skip_templates: true, anti_alias, supersample: true, ..Default::default() })
+    r.render_region_with(&tmp, region, scale, &RenderOptions { skip_tracing: true, anti_alias, supersample: true, ..Default::default() })
 }
 
 /// Image pixels per drawing pixel of raster effects rendered as images (the document's raster
@@ -412,11 +412,11 @@ fn imaged(n: &Node, which: Which) -> bool {
 }
 
 /// Does `n` hold raster effects that `which` turns into images: its own, its fills' and strokes',
-/// its opacity mask's or (groups and layers) its members'? Hidden objects and template layers
+/// its opacity mask's or (groups and layers) its members'? Hidden objects and tracing layers
 /// aren't drawn.
 fn needs(n: &Node, which: Which) -> bool {
     n.visible
-        && !matches!(n.kind, NodeKind::Layer { template: true, .. })
+        && !matches!(n.kind, NodeKind::Layer { tracing: true, .. })
         && (imaged(n, which)
             || n.mask.as_ref().is_some_and(|m| needs(&m.art, which))
             || (is_container(n) && n.children().is_some_and(|ch| ch.iter().any(|c| needs(c, which)))))

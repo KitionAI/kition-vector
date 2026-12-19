@@ -1,5 +1,5 @@
 //! Variables (data merge): named values bound to objects, with datasets that apply
-//! them all at once. One template document produces many variants (badges, price
+//! them all at once. One document produces many variants (badges, price
 //! lists, localized copies) by selecting a dataset instead of editing each object.
 
 use std::collections::{BTreeMap, BTreeSet};

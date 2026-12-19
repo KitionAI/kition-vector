@@ -23,7 +23,6 @@
           "entries": {
             "version": { "kind": "integer", "description": "The drawing's format version, 1." },
             "title": { "kind": "string" },
-            "template": { "kind": "boolean", "description": "The drawing is a template.", "optional": true },
             "units": {
               "values": ["points", "picas", "inches", "millimeters", "centimeters", "pixels", "feetInches", "meters", "yards", "feet"],
               "description": "The unit the rulers and panels show."
@@ -858,7 +857,7 @@
     "LayerData": {
       "members": {
         "color": { "type": "kdm.Color", "description": "The layer's highlight colour." },
-        "template": { "kind": "boolean" },
+        "tracing": { "kind": "boolean", "description": "A tracing layer: locked, dimmed, left out of print and export." },
         "printable": { "kind": "boolean" },
         "children": {
           "items": { "type": "Art" },

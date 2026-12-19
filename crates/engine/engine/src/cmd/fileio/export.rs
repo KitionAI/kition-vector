@@ -16,8 +16,8 @@ use super::{ARTBOARD_PARAMS, Format, default_name, encode_all, writable, write_e
 pub(super) fn serialize(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "file.serialize";
     let given = str_param(p, "format").unwrap_or("kvector");
-    if !matches!(given, "kvector" | "template") {
-        return Err(bad(C, format!("file.serialize writes the kit's own format (kvector or template); `{given}` is an export: use file.export")));
+    if given != "kvector" {
+        return Err(bad(C, format!("file.serialize writes the kit's own format (kvector); `{given}` is an export: use file.export")));
     }
     let f = writable(C, Some(given), None)?;
     let doc = &*export_source(s.doc()?, p)?;
@@ -93,7 +93,7 @@ fn export_params(p: &Value) -> Result<(&'static Format, Value)> {
     if !EXPORTS.contains(&given) {
         // Formats that can't be written, or not at all, say why (and what to use instead).
         let f = writable(C, Some(given), None)?;
-        let why = if matches!(f.id, "kvector" | "template") {
+        let why = if f.id == "kvector" {
             format!("{} is the kit's own format: file.saveCopy writes a copy", f.label)
         } else {
             format!("`{given}` is not an export format")

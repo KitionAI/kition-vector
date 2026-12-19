@@ -338,7 +338,7 @@ fn text_joining_a_clipping_layer_stays_unclipped() {
 
 #[test]
 fn hidden_groups_others_use_stay_hidden() {
-    // A display:none group a <use> refers to is a template, not a hidden layer.
+    // A display:none group a <use> refers to is a source, not a hidden layer.
     let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100" height="100">
         <g id="tpl" style="display:none"><rect width="10" height="10" fill="red"/></g>
         <use xlink:href="#tpl" x="50" y="50"/>
@@ -349,7 +349,7 @@ fn hidden_groups_others_use_stay_hidden() {
         paths += usize::from(n.path_data().is_some());
         hidden += usize::from(!n.visible);
     });
-    // Read as before: the template isn't shown (nor shown through the `<use>`).
+    // Read as before: the source isn't shown (nor shown through the `<use>`).
     assert_eq!((paths, hidden), (0, 0), "{:?}", d.layers);
 }
 

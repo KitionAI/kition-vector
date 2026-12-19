@@ -1,7 +1,7 @@
 //! The Layers panel's commands: rows at every depth (layers, sublayers, groups, objects) are
 //! clickable, highlighted and targeted; their art is selected through the selection column; rows
 //! move, copy and reparent with validation; and the panel menu's operations (merge, flatten,
-//! release to layers, reverse, template, others/all) are single undo steps.
+//! release to layers, reverse, tracing, others/all) are single undo steps.
 
 use kition_vector_doc::{LayerColor, Node, NodeId, NodeKind};
 use serde_json::{Value, json};
@@ -207,7 +207,7 @@ fn visibility_and_lock_per_row_are_undoable() {
 }
 
 #[test]
-fn layer_options_validate_and_template_locks_and_dims() {
+fn layer_options_validate_and_tracing_locks_and_dims() {
     let mut s = session();
     let (layer, ..) = tree(&mut s);
     for bad in [
@@ -232,13 +232,13 @@ fn layer_options_validate_and_template_locks_and_dims() {
     assert_eq!(color(&s), LayerColor::Custom([0x12, 0x34, 0x56]));
     run(&mut s, "layer.setProps", json!({"id": layer.0, "color": {"rgb": "#FFFF4F"}}));
     assert_eq!(color(&s), LayerColor::Preset(4));
-    run(&mut s, "layer.template", json!({"ids": [layer.0]}));
+    run(&mut s, "layer.toggleTracing", json!({"ids": [layer.0]}));
     let n = node(&s, layer);
-    assert!(n.is_template() && n.locked);
+    assert!(n.is_tracing() && n.locked);
     assert!(matches!(n.kind, NodeKind::Layer { dim_images: Some(50), .. }));
-    run(&mut s, "layer.template", json!({"ids": [layer.0]}));
+    run(&mut s, "layer.toggleTracing", json!({"ids": [layer.0]}));
     let n = node(&s, layer);
-    assert!(!n.is_template() && !n.locked);
+    assert!(!n.is_tracing() && !n.locked);
     assert!(matches!(n.kind, NodeKind::Layer { dim_images: None, .. }));
     run(&mut s, "layer.setProps", json!({"id": layer.0, "preview": false, "dimImages": 0.3, "printable": false}));
     assert!(matches!(node(&s, layer).kind, NodeKind::Layer { preview: false, dim_images: Some(30), printable: false, .. }));
@@ -403,11 +403,11 @@ fn collect_merge_flatten_and_reverse() {
     assert_eq!(children(&s, layer), vec![c, sub, a, g]);
     assert!(s.execute("layer.merge", &json!({"ids": [layer.0, sub.0]})).is_err(), "not into its own sublayer");
     assert!(s.execute("layer.merge", &json!({"ids": [layer.0]})).is_err());
-    // Flatten: other visible layers merge in, hidden ones go, templates stay.
+    // Flatten: other visible layers merge in, hidden ones go, tracing layers stay.
     let l2 = id(&run(&mut s, "layer.new", json!({"top": true})));
     let d = rect(&mut s, 0.0);
     let l3 = id(&run(&mut s, "layer.new", json!({"top": true, "hidden": true})));
-    let l4 = id(&run(&mut s, "layer.new", json!({"top": true, "template": true})));
+    let l4 = id(&run(&mut s, "layer.new", json!({"top": true, "tracing": true})));
     let before = undos(&s);
     let r = run(&mut s, "layer.flatten", json!({"id": layer.0}));
     assert_eq!(r["discarded"], 1);

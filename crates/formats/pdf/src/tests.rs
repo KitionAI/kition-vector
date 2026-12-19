@@ -245,15 +245,15 @@ fn gradients_exported_as_shadings_and_reimported() {
 }
 
 #[test]
-fn hidden_objects_and_template_layers_skipped() {
+fn hidden_objects_and_tracing_layers_skipped() {
     let mut d = doc(200.0, 200.0);
     add(&mut d, rect_node(Rect::new(10.0, 10.0, 50.0, 50.0), Color::BLACK));
     let mut hidden = rect_node(Rect::new(60.0, 10.0, 90.0, 50.0), Color::BLACK);
     hidden.visible = false;
     add(&mut d, hidden);
-    let t = d.add_layer(Some("Template"));
-    if let NodeKind::Layer { template, .. } = &mut d.node_mut(t).unwrap().kind {
-        *template = true;
+    let t = d.add_layer(Some("Tracing"));
+    if let NodeKind::Layer { tracing, .. } = &mut d.node_mut(t).unwrap().kind {
+        *tracing = true;
     }
     let mut n = rect_node(Rect::new(100.0, 100.0, 150.0, 150.0), Color::BLACK);
     n.id = d.alloc_id();

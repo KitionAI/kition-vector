@@ -76,7 +76,7 @@ export const BLEND_MODES: readonly string[] = ['normal', 'darken', 'multiply', '
 
 const isBlendKey = (key: string) => key === 'mode' || key === 'blend' || key === 'blending' || key === 'blendMode'
 
-/** A choice's options: every string in `values` but templates ("cmyk:<profile>"), which name no option. */
+/** A choice's options: every string in `values` but placeholders ("cmyk:<profile>"), which name no option. */
 const realOptions = (values: readonly unknown[]) => values.filter((value): value is string => typeof value === 'string' && value !== '' && !/[<#]/.test(value))
 
 /**

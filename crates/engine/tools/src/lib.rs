@@ -151,7 +151,7 @@ pub enum Action {
     Notify(String),
 }
 
-/// Paint defaults for new art (the fill/stroke proxy) and the rest of the new-art template.
+/// Paint defaults for new art (the fill/stroke proxy) and the rest of the new-art appearance.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PaintDefaults {
     pub fill: Paint,
@@ -164,9 +164,9 @@ pub struct PaintDefaults {
     /// New art's opacity and blend mode.
     pub opacity: f32,
     pub blend: kition_vector_color::BlendMode,
-    /// The graphic style the template came from (by name): new art is linked to it.
+    /// The graphic style the new-art appearance came from (by name): new art is linked to it.
     pub style: Option<String>,
-    /// The template is the last selection's appearance (New Art Has Basic Appearance off): with
+    /// The new-art appearance is the last selection's (New Art Has Basic Appearance off): with
     /// the option on again, new art takes only its basic fill and stroke.
     pub inherited: bool,
 }

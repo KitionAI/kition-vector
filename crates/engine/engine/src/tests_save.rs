@@ -1,5 +1,5 @@
-//! The save pipeline: Save writes a document's own format, Save As / a Copy / as Template, Revert,
-//! templates, converted legacy files, no view state in files and the single Document Color Mode command.
+//! The save pipeline: Save writes a document's own format, Save As / a Copy, Revert,
+//! converted legacy files, no view state in files and the single Document Color Mode command.
 
 use std::path::PathBuf;
 
@@ -82,7 +82,7 @@ fn save_as_takes_on_path_format_and_options() {
     let svg = s.execute("file.formatOptions", &json!({"format": "svg"})).unwrap();
     assert_eq!(svg["options"]["outlineText"]["value"], false, "another format shows its defaults");
     let ids: Vec<&str> = o["saveFormats"].as_array().unwrap().iter().map(|f| f["id"].as_str().unwrap()).collect();
-    assert_eq!(ids, ["kvector", "template", "pdf", "svg", "svgz", "ai"]);
+    assert_eq!(ids, ["kvector", "pdf", "svg", "svgz", "ai"]);
     // SVGZ is gzip-compressed SVG and reopens as SVGZ.
     let svgz = path(&d, "doc.svgz");
     s.execute("file.saveAs", &json!({"path": svgz})).unwrap();
@@ -163,40 +163,6 @@ fn revert_reloads_the_saved_file_in_the_same_tab() {
     s.set_active(1);
     rect(&mut s);
     assert!(s.execute("file.revert", &json!({})).is_err());
-    let _ = std::fs::remove_dir_all(d);
-}
-
-#[test]
-fn templates_suggest_a_name_in_the_templates_folder_and_open_untitled() {
-    let d = dir("tpl");
-    let mut s = session();
-    let source = path(&d, "flyer.kvector");
-    s.execute("file.save", &json!({"path": source})).unwrap();
-    s.prefs.templates_folder = path(&d, "Templates");
-    let r = s.execute("file.saveAsTemplate", &json!({})).unwrap();
-    assert_eq!(r["name"], "flyer template.vctemplate");
-    assert_eq!(r["folder"].as_str(), Some(s.prefs.templates_folder.as_str()));
-    assert_ne!(r["name"].as_str(), std::path::Path::new(&source).file_name().and_then(|n| n.to_str()), "never the source file");
-    // Writing it leaves the document alone; opening it gives an untitled document.
-    rect(&mut s);
-    let tpl = path(&d, "flyer template.vctemplate");
-    s.execute("file.saveAsTemplate", &json!({"path": tpl})).unwrap();
-    assert_eq!(s.doc().unwrap().path.as_deref(), Some(source.as_str()));
-    assert!(s.doc().unwrap().is_dirty());
-    let r = s.execute("file.open", &json!({"path": tpl})).unwrap();
-    assert_eq!(r["format"], "template");
-    assert!(r["title"].as_str().unwrap().starts_with("Untitled-"), "{r}");
-    assert_eq!(s.doc().unwrap().path, None);
-    assert!(!s.doc().unwrap().doc.template);
-    // New from Template opens any file untitled.
-    let r = s.execute("file.newFromTemplate", &json!({"path": source})).unwrap();
-    assert!(r["title"].as_str().unwrap().starts_with("Untitled-"), "{r}");
-    assert_eq!(s.doc().unwrap().path, None);
-    // With no preference the folder is under the user's home (where there is one).
-    s.prefs.templates_folder.clear();
-    if let Some(f) = crate::cmd::fileio::templates_folder(&s.prefs) {
-        assert!(f.ends_with("Kition Vector Templates"), "{f}");
-    }
     let _ = std::fs::remove_dir_all(d);
 }
 
@@ -311,7 +277,6 @@ fn save_plans_suggest_names_and_folders() {
     let p = plan(&s, SaveMode::Save, json!({}));
     assert_eq!((p.path, p.name.as_str(), p.format.id, p.folder), (None, "Map.kvector", "kvector", None));
     assert_eq!(plan(&s, SaveMode::Copy, json!({"format": "pdf"})).name, "Map copy.pdf");
-    assert_eq!(plan(&s, SaveMode::Template, json!({"format": "svg"})).format.id, "template", "a template is always native");
     assert_eq!(SaveMode::of("file.saveCopy"), Some(SaveMode::Copy));
     assert_eq!(crate::cmd::fileio::save_filters("svg")[0], ("SVG", &["svg"][..]));
 }
@@ -364,16 +329,4 @@ fn a_pdf_opened_in_part_is_not_saved_back_over_the_whole_file() {
     assert_eq!((st.path.as_deref(), st.format), (None, "kvector"));
     assert!(s.execute("file.save", &json!({})).unwrap().get("dataBase64").is_some());
     let _ = std::fs::remove_dir_all(d);
-}
-
-#[test]
-fn a_template_places_like_a_native_file() {
-    let mut s = session();
-    rect(&mut s);
-    let tpl = s.execute("file.serialize", &json!({"format": "template"})).unwrap();
-    s.execute("file.new", &json!({"width": 200, "height": 100})).unwrap();
-    let empty = s.doc().unwrap().doc.node_count();
-    s.execute("file.place", &json!({"name": "card.vctemplate", "dataBase64": tpl["dataBase64"]})).unwrap();
-    let st = s.doc().unwrap();
-    assert!(st.doc.node_count() > empty && !st.selection.is_empty(), "the template's art is placed and selected");
 }

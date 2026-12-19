@@ -1,6 +1,6 @@
 //! Variables (data merge): named values bound to objects, applied per dataset.
 //!
-//! One template document produces many variants: bind a type object to a `text`
+//! One document produces many variants: bind a type object to a `text`
 //! variable and anything to a `visibility` variable, put a row of values in each
 //! dataset, and `dataset.select` swaps the whole document to that row in one undo
 //! step. Agents reach every command through `run_command`, like all engine commands.

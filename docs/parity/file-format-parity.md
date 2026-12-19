@@ -49,9 +49,9 @@ the app's own editing copy of a file (an EPS after its `%%EOF`, a `.ai`'s `AIPri
 
 | Format | Illustrator | Ours: open/place | Ours: save/export | Fidelity and tests |
 |---|---|---|---|---|
-| Kition Vector `.kvector` / `.vctemplate` | — | yes | yes | lossless pretty-printed JSON (optionally gzip), one format version (1): other versions are refused, no saving for older versions; property-tested round trips (`format/tests/prop_format.rs`) |
+| Kition Vector `.kvector` | — | yes | yes | lossless pretty-printed JSON (optionally gzip), one format version (1): other versions are refused, no saving for older versions; property-tested round trips (`format/tests/prop_format.rs`) |
 | Illustrator `.ai` | open, save | yes (PDF-compatible + editing-data structure) | PDF-compatible only | see above; no real-file corpus |
-| Illustrator template `.ait` | open, save | yes | no (save as `.vctemplate`) | |
+| Illustrator `.ait` | open, save | yes (opens as a new untitled drawing) | no | |
 | PDF | open, place, save | yes (layers, masks, editable text, security) | yes (presets, PDF/X-1a/3/4, layers, marks and bleed, ICC, fast web view, 1.3+) | fuzzed import; PDF text placement issues in some files |
 | EPS | open, place, save | yes (own PostScript L3 interpreter, Illustrator EPS editing data structure) | yes (L2/L3, TIFF previews) | CID-keyed CJK type and CCITTFax images not read |
 | PostScript `.ps` | open | no | via Print to PostScript | |

@@ -77,17 +77,17 @@ pub struct RenderOptions {
     pub artboards: bool,
     /// Objects not to draw (e.g. the object being edited by a live drag preview).
     pub hidden: Vec<NodeId>,
-    /// Draw template layers dimmed (50%).
-    pub dim_templates: bool,
+    /// Draw tracing layers dimmed (50%).
+    pub dim_tracing: bool,
     /// Soft proof / separations preview (see [`proof`]).
     pub proof: Option<proof::ProofSetup>,
     /// Overprint Preview (see [`proof`] for what overprints).
     pub overprint_preview: bool,
     /// Trim View: clip the artwork to the artboards (nothing on the pasteboard is drawn).
     pub trim: bool,
-    /// Leave template layers and guides out (exports and thumbnails: they're aids to drawing, not
+    /// Leave tracing layers and guides out (exports and thumbnails: they're aids to drawing, not
     /// artwork).
-    pub skip_templates: bool,
+    pub skip_tracing: bool,
     /// Pattern editing mode's tile edge and swatch bounds colour (Object → Pattern → Tile Edge
     /// Color), RGB.
     pub tile_edge: [u8; 3],
@@ -177,11 +177,11 @@ impl Default for RenderOptions {
             background: None,
             artboards: false,
             hidden: vec![],
-            dim_templates: true,
+            dim_tracing: true,
             proof: None,
             overprint_preview: false,
             trim: false,
-            skip_templates: false,
+            skip_tracing: false,
             tile_edge: kition_vector_doc::LAYER_COLORS[0].1,
             mask_view: None,
             highlight_substitutions: false,
@@ -660,9 +660,9 @@ impl Renderer {
     }
 
     /// Render one artboard (or any document rect) at `scale` pixels per drawing unit, transparent or on white,
-    /// as exported: template layers and guides are left out.
+    /// as exported: tracing layers and guides are left out.
     pub fn render_region(&mut self, doc: &Document, region: Rect, scale: f64, white: bool) -> Rendered {
-        let opts = RenderOptions { background: white.then_some([255, 255, 255, 255]), skip_templates: true, ..Default::default() };
+        let opts = RenderOptions { background: white.then_some([255, 255, 255, 255]), skip_tracing: true, ..Default::default() };
         self.render_region_with(doc, region, scale, &opts)
     }
 
@@ -804,10 +804,10 @@ impl Renderer {
         Some(p)
     }
 
-    /// Whether `a` is left out of this frame: hidden, a skipped template or guide, or culled.
+    /// Whether `a` is left out of this frame: hidden, a skipped tracing layer or guide, or culled.
     fn skipped(&mut self, f: &Frame, a: &Arc<Node>) -> bool {
-        let skipped_template = f.opts.skip_templates && matches!(a.kind, NodeKind::Layer { template: true, .. } | NodeKind::Path { guide: true, .. });
-        if !a.visible || skipped_template || f.opts.hidden.contains(&a.id) {
+        let skipped_tracing = f.opts.skip_tracing && matches!(a.kind, NodeKind::Layer { tracing: true, .. } | NodeKind::Path { guide: true, .. });
+        if !a.visible || skipped_tracing || f.opts.hidden.contains(&a.id) {
             return true;
         }
         match self.bounds_of(a) {
@@ -930,17 +930,17 @@ impl Renderer {
             return;
         }
         // Layer Options on screen: a layer whose Preview is off draws in outline, and Dim Images
-        // fades its images (exports and thumbnails, which leave templates out, ignore both).
-        // (A template is dimmed as a whole already.)
-        if let NodeKind::Layer { preview, dim_images, template, .. } = &n.kind
-            && f.opts.dim_templates
-            && !f.opts.skip_templates
+        // fades its images (exports and thumbnails, which leave tracing layers out, ignore both).
+        // (A tracing layer is dimmed as a whole already.)
+        if let NodeKind::Layer { preview, dim_images, tracing, .. } = &n.kind
+            && f.opts.dim_tracing
+            && !f.opts.skip_tracing
         {
             if !preview && !f.opts.outline {
                 let opts = RenderOptions { outline: true, ..f.opts.clone() };
                 return self.draw_node(ctx, &Frame { opts: &opts, ..*f }, n, force);
             }
-            if let Some(p) = dim_images.filter(|_| !template) {
+            if let Some(p) = dim_images.filter(|_| !tracing) {
                 let outer = self.dim_images;
                 let dim = f32::from(p).clamp(0.0, 100.0) / 100.0;
                 self.dim_images = Some(outer.map_or(dim, |o| o.min(dim)));
@@ -998,8 +998,8 @@ impl Renderer {
             return self.draw_object_fx(ctx, f, &Arc::new(n.clone()), false);
         }
         let outline = f.opts.outline;
-        let template_dim = matches!(n.kind, NodeKind::Layer { template: true, .. }) && f.opts.dim_templates;
-        let opacity = if template_dim { self.opacity_of(n) * 0.5 } else { self.opacity_of(n) };
+        let tracing_dim = matches!(n.kind, NodeKind::Layer { tracing: true, .. }) && f.opts.dim_tracing;
+        let opacity = if tracing_dim { self.opacity_of(n) * 0.5 } else { self.opacity_of(n) };
         // Whether this container's children knock each other out.
         let knockout = !outline && n.knocks_out(self.knockout);
         let enclosing = std::mem::replace(&mut self.knockout, knockout);

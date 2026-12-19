@@ -21,7 +21,7 @@
 //!   changes ([`document`]); without Link, an editable copy of its art.
 //!
 //! The art lands centred on `at`, fitted into `rect`, or (Replace) where the replaced object was,
-//! with its transform; Template puts it on a new template layer. The images, symbols, patterns and
+//! with its transform; Tracing puts it on a new tracing layer. The images, symbols, patterns and
 //! swatches it uses join the document ([`adopt`]). `file.place.queue` loads the place cursor (the
 //! `place` tool) with several files, which emits one `file.place` per click or drag.
 
@@ -57,7 +57,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Place…",
             ["File"],
             Some("Cmd+Shift+P"),
-            "{path?, name?, dataBase64?, link?: true (a raster image keeps its file's path; a Kition Vector document at path becomes one locked placed document showing artboard `page`, linked to the file and read again when it changes (linkedFile.update; saving it in this app updates it at once), drawn as vectors in every output; false: an editable copy of its art, as from dataBase64; other files are embedded), text?: {characterSet?: \"unicode\" (UTF-8, or UTF-16 with a byte-order mark; other bytes as the platform's 8-bit set) | \"ansi\" (the platform's 8-bit set), platform?: \"windows\" (Windows-1252) | \"mac\" (Mac Roman), removeLineReturns?: false (each block of lines becomes one paragraph; blank lines end paragraphs), removeParagraphReturns?: false (drop blank lines), replaceSpaces?: n (runs of n ≥ 2 spaces become a tab)} (a .txt file, placed as area type filling rect, the replaced object's bounds, or else the artboard less a 36 px margin), template?: false (onto a new locked template layer below the current layer), replace?: false (swap the one selected object, keeping its stacking place and transform; no at/rect), at?: [x, y] centre (default: the first artboard's centre), frame?: {x, y, width, height} (fit inside, aspect kept; wins over at), page?: 1 (PDF/.ai page, or a native document's artboard), crop?: \"crop\" (clipped to that page or artboard, default) | \"bounding\" (the art's bounds) | \"art\" | \"trim\" | \"bleed\" | \"media\" (a PDF page's boxes), password? (an encrypted PDF), dxf?: {…the DXF options of file.open} (a .dxf drawing: fit fills the artboard under at, else the first; fitted or uncentred art lands with its drawing's artboard on that artboard, else it is centred on at)} → {ids, name, format, linked, width, height, warnings}. Raster images come in at 100% of their physical size (the file's ppi, else 96); SVG, DXF, PDF/.ai, EMF/WMF (clipped to the picture's frame), EPS (clipped to its bounding box; as file.open reads it) and native documents as one group, with the images, symbols, patterns and swatches they use. The file comes by path, or by name and dataBase64. One undo step; selects what it placed (unless on a template layer); never touches the clipboard",
+            "{path?, name?, dataBase64?, link?: true (a raster image keeps its file's path; a Kition Vector document at path becomes one locked placed document showing artboard `page`, linked to the file and read again when it changes (linkedFile.update; saving it in this app updates it at once), drawn as vectors in every output; false: an editable copy of its art, as from dataBase64; other files are embedded), text?: {characterSet?: \"unicode\" (UTF-8, or UTF-16 with a byte-order mark; other bytes as the platform's 8-bit set) | \"ansi\" (the platform's 8-bit set), platform?: \"windows\" (Windows-1252) | \"mac\" (Mac Roman), removeLineReturns?: false (each block of lines becomes one paragraph; blank lines end paragraphs), removeParagraphReturns?: false (drop blank lines), replaceSpaces?: n (runs of n ≥ 2 spaces become a tab)} (a .txt file, placed as area type filling rect, the replaced object's bounds, or else the artboard less a 36 px margin), tracing?: false (onto a new locked tracing layer below the current layer), replace?: false (swap the one selected object, keeping its stacking place and transform; no at/rect), at?: [x, y] centre (default: the first artboard's centre), frame?: {x, y, width, height} (fit inside, aspect kept; wins over at), page?: 1 (PDF/.ai page, or a native document's artboard), crop?: \"crop\" (clipped to that page or artboard, default) | \"bounding\" (the art's bounds) | \"art\" | \"trim\" | \"bleed\" | \"media\" (a PDF page's boxes), password? (an encrypted PDF), dxf?: {…the DXF options of file.open} (a .dxf drawing: fit fills the artboard under at, else the first; fitted or uncentred art lands with its drawing's artboard on that artboard, else it is centred on at)} → {ids, name, format, linked, width, height, warnings}. Raster images come in at 100% of their physical size (the file's ppi, else 96); SVG, DXF, PDF/.ai, EMF/WMF (clipped to the picture's frame), EPS (clipped to its bounding box; as file.open reads it) and native documents as one group, with the images, symbols, patterns and swatches they use. The file comes by path, or by name and dataBase64. One undo step; selects what it placed (unless on a tracing layer); never touches the clipboard",
             has_doc,
             place
         ),
@@ -84,7 +84,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Load Place Cursor",
             [],
             None,
-            "{paths?: [path…], files?: [{name, dataBase64}…], link?, template?, page?, crop?, text?, dxf?, thumbnail?: px} load the place cursor (the `place` tool) with up to 100 files (as file.place reads them): a click places the current file at 100% with its top-left corner there, a drag places it at the dragged size (aspect kept), ←/→ and ↑/↓ cycle the files, Esc discards the current one; each placement is a file.place, and the previous tool returns after the last → {count, files: [{name, format, width, height, thumbnailBase64?}], skipped: [{name, error}]}",
+            "{paths?: [path…], files?: [{name, dataBase64}…], link?, tracing?, page?, crop?, text?, dxf?, thumbnail?: px} load the place cursor (the `place` tool) with up to 100 files (as file.place reads them): a click places the current file at 100% with its top-left corner there, a drag places it at the dragged size (aspect kept), ←/→ and ↑/↓ cycle the files, Esc discards the current one; each placement is a file.place, and the previous tool returns after the last → {count, files: [{name, format, width, height, thumbnailBase64?}], skipped: [{name, error}]}",
             has_doc,
             queue
         ),
@@ -168,7 +168,7 @@ fn load(p: &Value, cmd: &str, board: Option<Rect>) -> Result<Loaded> {
     }
     let crop = opts.crop != CropTo::Bounding;
     // A Kition Vector document: placed linked from its file, else as an editable copy.
-    if matches!(format.id, "kvector" | "template") {
+    if format.id == "kvector" {
         let page = page as u32;
         let link = bool_or(p, "link", true)?;
         if let Some(path) = src.path.filter(|_| link) {
@@ -249,9 +249,9 @@ fn clip_path(id: NodeId, r: Rect) -> Node {
     c
 }
 
-/// A visible, non-template layer.
+/// A visible, non-tracing layer.
 fn placeable(l: &Node) -> bool {
-    l.visible && !matches!(l.kind, NodeKind::Layer { template: true, .. })
+    l.visible && !matches!(l.kind, NodeKind::Layer { tracing: true, .. })
 }
 
 /// The placeable art among `nodes`: guides left out, visible sublayers as groups.
@@ -352,11 +352,11 @@ fn fit(natural: Rect, r: Rect) -> Affine {
 
 fn place(s: &mut Session, p: &Value) -> Result<Value> {
     let replace = bool_or(p, "replace", false)?;
-    let template = bool_or(p, "template", false)?;
+    let tracing = bool_or(p, "tracing", false)?;
     let at = at_param(p)?;
     let rect = rect_param(p)?;
-    if replace && (template || at.is_some() || rect.is_some()) {
-        return Err(bad(PLACE, "replace keeps the replaced object's place and transform: drop template, at and rect"));
+    if replace && (tracing || at.is_some() || rect.is_some()) {
+        return Err(bad(PLACE, "replace keeps the replaced object's place and transform: drop tracing, at and rect"));
     }
     let corners = [at, rect.map(|r| r.origin()), rect.map(|r| Point::new(r.x1, r.y1))];
     if corners.iter().flatten().any(|c| !(c.x.abs() <= MAX_COORD && c.y.abs() <= MAX_COORD)) {
@@ -407,12 +407,12 @@ fn place(s: &mut Session, p: &Value) -> Result<Value> {
                 d.remove(old)?;
                 (par, idx)
             }
-            None if template => (Some(template_layer(d, below, &name)?), usize::MAX),
+            None if tracing => (Some(tracing_layer(d, below, &name)?), usize::MAX),
             None => (parent, usize::MAX),
         };
         let id = d.insert(into, index, node)?;
-        // Template art is locked: nothing to select.
-        if template {
+        // Tracing art is locked: nothing to select.
+        if tracing {
             sel.clear()
         } else {
             sel.set([id])
@@ -436,16 +436,16 @@ fn text_frame(d: &Document, at: Option<Point>) -> Rect {
     Rect::from_center_size(board.center(), ((board.width() - 72.0).max(72.0), (board.height() - 72.0).max(72.0)))
 }
 
-/// A new locked template layer named after the file, right below the layer `below` (else at the
+/// A new locked tracing layer named after the file, right below the layer `below` (else at the
 /// bottom).
-fn template_layer(d: &mut Document, below: Option<NodeId>, name: &str) -> Result<NodeId> {
-    let id = d.add_layer(Some(&format!("Template {name}")));
+fn tracing_layer(d: &mut Document, below: Option<NodeId>, name: &str) -> Result<NodeId> {
+    let id = d.add_layer(Some(&format!("Tracing {name}")));
     let at = below.and_then(|b| d.layers.iter().position(|l| l.id == b)).unwrap_or(0);
     d.move_node(id, None, at)?;
     if let Some(n) = d.node_mut(id) {
         n.locked = true;
-        if let NodeKind::Layer { template, .. } = &mut n.kind {
-            *template = true;
+        if let NodeKind::Layer { tracing, .. } = &mut n.kind {
+            *tracing = true;
         }
     }
     Ok(id)
@@ -478,7 +478,7 @@ fn queue(s: &mut Session, p: &Value) -> Result<Value> {
     let thumbnail = p.get("thumbnail").and_then(Value::as_f64);
     let (mut entries, mut files, mut skipped) = (vec![], vec![], vec![]);
     for mut q in queued_files(p)? {
-        for k in ["link", "template", "page", "crop", "text", "dxf"] {
+        for k in ["link", "tracing", "page", "crop", "text", "dxf"] {
             if let Some(v) = p.get(k) {
                 q[k] = v.clone();
             }

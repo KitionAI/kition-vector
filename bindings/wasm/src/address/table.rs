@@ -970,7 +970,6 @@ pub(crate) const TABLE: &[D] = &[
     D { id: "file.inspect", targets: None, objects: &[], all_objects: &[], types: &[], places: &[], names: &[], reads: &[], add: &[] },
     D { id: "file.json", targets: None, objects: &[], all_objects: &[], types: &[], places: &[], names: &[], reads: &[], add: &[] },
     D { id: "file.new", targets: None, objects: &[], all_objects: &[], types: &[], places: &[], names: &[], reads: &[R::Mode], add: &[] },
-    D { id: "file.newFromTemplate", targets: None, objects: &[], all_objects: &[], types: &[], places: &[], names: &[], reads: &[R::Mode], add: &[] },
     D { id: "file.newPresets", targets: None, objects: &[], all_objects: &[], types: &[], places: &[], names: &[], reads: &[], add: &[] },
     D {
         id: "file.newPresets.delete",
@@ -1043,7 +1042,6 @@ pub(crate) const TABLE: &[D] = &[
     },
     D { id: "file.save", targets: None, objects: &[], all_objects: &[], types: &[], places: &[], names: &[], reads: &[R::Mode], add: &[] },
     D { id: "file.saveAs", targets: None, objects: &[], all_objects: &[], types: &[], places: &[], names: &[], reads: &[R::Mode], add: &[] },
-    D { id: "file.saveAsTemplate", targets: None, objects: &[], all_objects: &[], types: &[], places: &[], names: &[], reads: &[R::Mode], add: &[] },
     D { id: "file.saveCopy", targets: None, objects: &[], all_objects: &[], types: &[], places: &[], names: &[], reads: &[], add: &[] },
     D { id: "file.serialize", targets: None, objects: &[], all_objects: &[], types: &[], places: &[], names: &[], reads: &[R::Selection], add: &[] },
     D { id: "file.setUnits", targets: None, objects: &[], all_objects: &[], types: &[], places: &[], names: &[], reads: &[], add: &[] },
@@ -1586,7 +1584,7 @@ pub(crate) const TABLE: &[D] = &[
         add: &[],
     },
     D {
-        id: "layer.template",
+        id: "layer.toggleTracing",
         targets: Some("ids"),
         objects: &["id"],
         all_objects: &["ids", "id"],
