@@ -81,22 +81,6 @@ impl VectorDocument {
         }
     }
 
-    /// Brings the comment threads in line with the comments part `part` the host stored
-    /// (`reconcileComments`, Kit UI protocol UI-R8): an SVG's part is their home, a `.kvector`'s
-    /// only gives back user ids. Answers whether anything changed.
-    pub fn reconcile_comments(&mut self, part: &str) -> Result<bool, String> {
-        let part = kition_kit::kdm::comments_part::parse(part.as_bytes())?;
-        self.session.reconcile_comments(&part)
-    }
-
-    /// What the person the editor serves may do with comments (`setCommentRole`): `edit`,
-    /// `comment` or `view` (KitCommon CM-C12).
-    pub fn set_comment_role(&mut self, role: &str) -> Result<(), String> {
-        self.comment_role =
-            kition_kit::comments::Role::parse(role).ok_or_else(|| format!("{role:?} is not a comment role: edit, comment or view"))?;
-        Ok(())
-    }
-
     /// Whether the drawing has made its KDM state yet: it makes one lazily, on the first
     /// shared edit or when asked for it ([`VectorDocument::version`] and the rest).
     pub fn has_kdm_state(&self) -> bool {
@@ -398,6 +382,21 @@ impl kition_kit::session::model::KdmStatePort for VectorDocument {
         let mut doc = Self::from_session(session, name);
         doc.set_own_svg(crate::extension(name) == "svg");
         Ok(doc)
+    }
+}
+
+/// The comment members (`reconcileComments`, `setCommentRole`), exported by
+/// `kition_kit::export_comment_members!` beside `export_kit_document!`.
+impl kition_kit::comments::CommentMembers for VectorDocument {
+    /// Brings the comment threads in line with the comments part `part` the host stored (Kit UI
+    /// protocol UI-R8): an SVG's part is their home, a `.kvector`'s only gives back user ids.
+    fn reconcile_comments(&mut self, part: &kition_kit::kdm::comments_part::KitionComments) -> Result<Value, String> {
+        self.session.reconcile_comments(part).map(|changed| json!({ "kind": if changed { "full" } else { "none" } }))
+    }
+
+    /// What the person the editor serves may do with comments (KitCommon CM-C12).
+    fn set_comment_role(&mut self, role: kition_kit::comments::Role) {
+        self.comment_role = role;
     }
 }
 

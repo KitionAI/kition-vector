@@ -1477,6 +1477,7 @@ impl VectorDocument {
 
 kition_kit::export_kit_document!(VectorDocument as "VectorDocument");
 kition_kit::export_kit_tools!(VectorDocument as "VectorDocument");
+kition_kit::export_comment_members!(__kition_kit_export::WebDocument as "VectorDocument");
 
 /// Vector's own additions to the exported class: the collaboration members (engine contract 2).
 /// Shapes mirror `kition-sdk`'s `session::web` (`export_kit_session!` does not apply here; see
@@ -1630,18 +1631,6 @@ pub mod web {
         #[wasm_bindgen(js_name = canUndo)]
         pub fn can_undo(&self) -> bool {
             self.0.can_undo()
-        }
-
-        /// The comments part the host stored, brought into the drawing once it opened (UI-R8).
-        #[wasm_bindgen(js_name = reconcileComments)]
-        pub fn reconcile_comments(&mut self, part: &str) -> Result<String, JsError> {
-            self.0.reconcile_comments(part).map(|changed| json!({ "kind": if changed { "full" } else { "none" } }).to_string()).map_err(error)
-        }
-
-        /// The person's comment role, `edit`, `comment` or `view` (KitCommon CM-C12).
-        #[wasm_bindgen(js_name = setCommentRole)]
-        pub fn set_comment_role(&mut self, role: &str) -> Result<(), JsError> {
-            self.0.set_comment_role(role).map_err(error)
         }
 
         #[wasm_bindgen(js_name = canRedo)]
