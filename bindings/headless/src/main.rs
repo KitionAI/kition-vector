@@ -29,6 +29,10 @@ fn main() -> std::process::ExitCode {
             return std::process::ExitCode::from(2);
         }
     };
-    let backend = Headless::<kition_vector_kit::VectorDocument>::with_kdm_state_port(kit.clone()).with_file_identity(FileIdentity::NotEmbedded);
+    // An SVG keeps no comments: their home is the comments part kept beside it (`kit.json`
+    // `collaboration.comments.home`), which this serves to `kition mcp` and `kition serve`.
+    let backend = Headless::<kition_vector_kit::VectorDocument>::with_kdm_state_port(kit.clone())
+        .with_comment_members()
+        .with_file_identity(FileIdentity::NotEmbedded);
     kition_headless::serve_backend(&kit, backend)
 }
