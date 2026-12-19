@@ -2,7 +2,7 @@ format: 1
 id: vector.document.outside-change/kdm-state-merge
 feature: vector.document.outside-change
 intent: >-
-  Under the dev host with the KDM state kept (?replica=1&checkpoints=1): a drawing edited and saved,
+  Under the dev host with the KDM state kept (?kdm-state=1&checkpoints=1): a drawing edited and saved,
   then changed by another program (devHost.reopenChanged), opens with its stored KDM state (Kit UI
   protocol UI-R1): the outside change shows, the drawing opens clean, every object keeps its id,
   the KDM state id is the same, the version from before is still on its line of changes (the outside

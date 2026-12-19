@@ -2,7 +2,7 @@ format: 1
 id: vector.collab.drafts/editor
 feature: vector.collab.drafts
 intent: >-
-  In the editor, through the development host (`?replica=1&checkpoints=1`, the sample drawing): the
+  In the editor, through the development host (`?kdm-state=1&checkpoints=1`, the sample drawing): the
   person adds a layer with the Layers panel's New Layer button; an agent's draft draws an ellipse
   on the first layer (`ai/run` on the draft); the draft's comparison (`draft/compare`) lists it and
   the drawing does not hold it; the person renames the new layer meanwhile; the person accepts the

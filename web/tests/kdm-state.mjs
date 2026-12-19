@@ -53,7 +53,7 @@ const objects = async () => {
 const opened = () => page.waitForFunction(() => document.getElementById('status')?.textContent?.includes(' open in '), null, { timeout: 60000 })
 
 try {
-  await page.goto(`${origin}/dev.html?replica=1&checkpoints=1`)
+  await page.goto(`${origin}/dev.html?kdm-state=1&checkpoints=1`)
   await opened()
   await until(async () => (await page.evaluate(() => window.devHost.connection() != null)) && Object.keys(await objects()).length > 0)
   const rect = (await details()).layers.flatMap((layer) => layer.children).find((node) => node.live?.kind === 'rectangle')

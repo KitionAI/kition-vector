@@ -1,5 +1,5 @@
 // An agent's draft and a restored version in the editor (Kit UI protocol sections 7d and 7m),
-// through the development host with the KDM state and checkpoints kept (`?replica=1&checkpoints=1`)
+// through the development host with the KDM state and checkpoints kept (`?kdm-state=1&checkpoints=1`)
 // and the sample drawing (case vector.collab.drafts/editor): node tests/drafts.mjs [chromium|webkit]
 // a. the person adds a layer with the Layers panel's New Layer button; an agent's draft draws an
 //    ellipse on the first layer; the draft's comparison lists it and the drawing does not hold it;
@@ -72,7 +72,7 @@ let failures = 0
 let step = 'opening'
 
 try {
-  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/dev.html?modes=menus&locale=en-US&replica=1&checkpoints=1`)
+  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/dev.html?modes=menus&locale=en-US&kdm-state=1&checkpoints=1`)
   await page.waitForFunction(() => document.getElementById('status')?.textContent?.includes(' open in '), null, { timeout: 90000 })
   await kit.getByTestId('vector-dock').waitFor({ state: 'visible', timeout: 30000 })
   await until(async () => (await page.evaluate(() => window.devHost.connection() != null)) && (await ids()).length > 1, 'the sample drawing opens')

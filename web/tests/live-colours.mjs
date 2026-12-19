@@ -225,7 +225,7 @@ try {
   assert.equal(await kit.locator('body').evaluate(() => window.openChanges), 0, 'reopening the checkpoint sends no kdmState/changed')
   const viewer = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
   viewer.on('pageerror', error => console.error(which, 'read-only viewer:', error.message))
-  await viewer.goto('http://127.0.0.1:' + server.httpServer.address().port + '/dev.html?role=viewer&presence=1&replica=1')
+  await viewer.goto('http://127.0.0.1:' + server.httpServer.address().port + '/dev.html?role=viewer&presence=1&kdm-state=1')
   await viewer.waitForFunction(() => window.devHost?.connection()?.historyAuthors)
   assert.equal(await viewer.evaluate(() => window.devHost.connection().capabilities.includes('live-editing')), false, 'live editing requires a host offer')
   await viewer.waitForFunction(() => window.devHost.presences.some(p => p.viewport?.zoom > 0))

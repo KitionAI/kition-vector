@@ -554,7 +554,7 @@ mod tests {
             "~/a.png",
             ".hidden/a.png",
             "images/.a.png",
-            ".kition/drafts/a.kvector",
+            ".kition/data/a/drafts/a.kvector",
         ] {
             assert_eq!(lent_path(not), None, "{not}");
         }
