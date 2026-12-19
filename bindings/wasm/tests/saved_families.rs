@@ -1,7 +1,7 @@
 //! In memory == saved. Every write command family, on every conformance and
 //! example file: after the write, the drawing as the engine holds it equals the drawing its saved
-//! file reopens as, and the change the receipt is made from (the replica before and after the
-//! write) equals the change between the replica before and the reopened file's.
+//! file reopens as, and the change the receipt is made from (the KDM state before and after the
+//! write) equals the change between the KDM state before and the reopened file's.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
 
 use kdm_model::VectorModel;
@@ -35,7 +35,7 @@ fn every_write_family_on_every_file_saves_as_it_is_held() {
                 doc.execute("select.set", json!({ "ids": ids })).unwrap();
             }
             let mut exchange = Exchange::new();
-            let before = exchange.replica(&mut doc).unwrap().state_json().unwrap();
+            let before = exchange.kdm_state(&mut doc).unwrap().state_json().unwrap();
             let receipt = match exchange.batch(&mut doc, &json!({"ops":[{"op":"command","id":command,"params":params}]}), false) {
                 Ok(receipt) => receipt,
                 Err(error) => {
@@ -50,9 +50,9 @@ fn every_write_family_on_every_file_saves_as_it_is_held() {
                 failures.push(format!("{context}: the reopened file differs: {}", first_difference(&live, &disk, "")));
                 continue;
             }
-            let after = exchange.replica(&mut doc).unwrap().state_json().unwrap();
-            let saved = Exchange::new().replica(&mut reopened).unwrap().state_json().unwrap();
-            // The two replicas name objects by different object ids: each diff names them by tool
+            let after = exchange.kdm_state(&mut doc).unwrap().state_json().unwrap();
+            let saved = Exchange::new().kdm_state(&mut reopened).unwrap().state_json().unwrap();
+            // The two KDM states name objects by different object ids: each diff names them by tool
             // id (or type and name), as a receipt and a reread do.
             let memory = labelled(kition_kit::kdm::reread::diff_paired(&schema, &before, &after).to_json(), &[&before, &after]);
             let persisted = labelled(kition_kit::kdm::reread::diff_paired(&schema, &before, &saved).to_json(), &[&before, &saved]);

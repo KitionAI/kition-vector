@@ -2,7 +2,7 @@
 //! Kition Photo's `kdm-model` by way of Kition Slide's, same owner and licence; only
 //! [`object_blobs`] is Vector's own).
 //!
-//! A blob is kept while the replica's current state references it, while an undo or redo step
+//! A blob is kept while the KDM state's current state references it, while an undo or redo step
 //! this session can still take might bring it back, or while it waits to be imported (blobs a
 //! peer sent before its changes). Everything else (the bytes of an image deleted and its undo
 //! step trimmed from history) is garbage: without this a long session keeps every image it ever
@@ -17,11 +17,11 @@
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 
 use kition_kit::kdm::asset::{asset_hash_of, is_asset_ref_value};
-use kition_kit::kdm::{ObjectId, Replica, UndoScope};
+use kition_kit::kdm::{KdmState, ObjectId, UndoScope};
 use kition_kit::session::MemoryBlobs;
 use serde_json::Value;
 
-/// The blob hashes one replica operation stopped and started referencing.
+/// The blob hashes one KDM state operation stopped and started referencing.
 #[derive(Default)]
 pub(crate) struct Moved {
     pub displaced: HashSet<String>,
@@ -60,7 +60,7 @@ pub(crate) struct BlobIndex {
     by_object: HashMap<ObjectId, Vec<String>>,
     refs: HashMap<String, u32>,
     /// The person's steps and the agents' (Kition platform KitModel 1.1 M12a: they undo
-    /// separately, as the replica keeps them).
+    /// separately, as the KDM state keeps them).
     steps: [Steps; 2],
     /// Blobs added for changes not imported yet, with how many imports they have waited.
     pending: HashMap<String, u32>,
@@ -87,11 +87,11 @@ fn collect(value: &Value, out: &mut Vec<String>) {
 
 /// The blobs object `id` references (none if it no longer exists): an `Image` object's `blob`
 /// and `proxy`, the only blob fields of `kit.vector`'s schema.
-fn object_blobs(replica: &Replica, id: &ObjectId) -> Vec<String> {
+fn object_blobs(kdm_state: &KdmState, id: &ObjectId) -> Vec<String> {
     let mut out = Vec::new();
-    if replica.exists(id) && matches!(replica.object_type(id).as_deref(), Ok("Image")) {
+    if kdm_state.exists(id) && matches!(kdm_state.object_type(id).as_deref(), Ok("Image")) {
         for field in ["blob", "proxy"] {
-            if let Ok(value) = replica.get(id, field) {
+            if let Ok(value) = kdm_state.get(id, field) {
                 collect(&value, &mut out);
             }
         }
@@ -100,11 +100,11 @@ fn object_blobs(replica: &Replica, id: &ObjectId) -> Vec<String> {
 }
 
 impl BlobIndex {
-    /// Indexes every object of a freshly loaded or created replica.
-    pub fn build(replica: &Replica) -> Self {
+    /// Indexes every object of a freshly loaded or created KDM state.
+    pub fn build(kdm_state: &KdmState) -> Self {
         let mut index = Self::default();
-        let all: BTreeSet<ObjectId> = replica.objects_of_type("Image").into_iter().collect();
-        index.update(replica, &all);
+        let all: BTreeSet<ObjectId> = kdm_state.objects_of_type("Image").into_iter().collect();
+        index.update(kdm_state, &all);
         index
     }
 
@@ -117,11 +117,11 @@ impl BlobIndex {
     /// drop to a transient zero and look "gained" again from nothing, even though nothing about
     /// it changed; that falsely marked it `Moved::added` for every later change to the object,
     /// not just the one that actually first added it.
-    pub fn update(&mut self, replica: &Replica, changed: &BTreeSet<ObjectId>) -> Moved {
+    pub fn update(&mut self, kdm_state: &KdmState, changed: &BTreeSet<ObjectId>) -> Moved {
         let mut dropped = Vec::new();
         let mut gained = Vec::new();
         for id in changed {
-            let now = object_blobs(replica, id);
+            let now = object_blobs(kdm_state, id);
             let before = if now.is_empty() { self.by_object.remove(id) } else { self.by_object.insert(id.clone(), now.clone()) }.unwrap_or_default();
             let mut before_counts: HashMap<&str, i64> = HashMap::new();
             for hash in &before {
@@ -190,7 +190,7 @@ impl BlobIndex {
         steps.undo.push_back(moved.all());
     }
 
-    /// Drops the top step of `scope`'s undo (`undo`) or redo stack: one the replica passed over.
+    /// Drops the top step of `scope`'s undo (`undo`) or redo stack: one the KDM state passed over.
     pub fn drop_top(&mut self, scope: UndoScope, undo: bool) {
         let steps = self.scope(scope);
         if undo {

@@ -9,7 +9,7 @@ intent: >-
   draft (`draft/merge`, the agent's origin): the Layers panel shows the ellipse's row and the new
   name. One Edit › Undo takes back the ellipse only, Edit › Redo brings it back. A checkpoint
   recorded with a label at a save, a layer added after it, the checkpoint restored
-  (`replica/restore`): the drawing has the checkpoint's layers, and one Undo brings the later layer
+  (`kdmState/restore`): the drawing has the checkpoint's layers, and one Undo brings the later layer
   back.
 layer: gate
 dimension: function

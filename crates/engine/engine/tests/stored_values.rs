@@ -13,7 +13,7 @@ use std::path::Path;
 
 use kdm_model::kition_kit::kdm::conformance::{SharedTypes, validate_content};
 use kdm_model::kition_kit::kdm::testing::conformance;
-use kdm_model::kition_kit::kdm::{ActorId, DocId, Origin, Replica};
+use kdm_model::kition_kit::kdm::{ActorId, DocId, KdmState, Origin};
 use kdm_model::kition_kit::session::{KitModel, MemoryBlobs, sha256_hex};
 use kdm_model::{Ids, VectorModel, write_document};
 use kition_vector_doc::color::{Color, GradientKind, GradientPaint, GradientStop, Paint, PaintGradient};
@@ -161,22 +161,22 @@ fn everything_session() -> Session {
     s
 }
 
-/// A replica holding the drawing as a file of it does.
-fn replica(doc: &Document) -> Replica {
+/// A KDM state holding the drawing as a file of it does.
+fn kdm_state(doc: &Document) -> KdmState {
     let mut ids = Ids::default();
     let mut blobs = MemoryBlobs::default();
     let actor = ActorId::from_u64(7).unwrap();
-    let (replica, ()) = Replica::create_with(VectorModel::schema(), DocId::new(), actor, &Origin::system("import"), |tx| {
+    let (kdm_state, ()) = KdmState::create_with(VectorModel::schema(), DocId::new(), actor, &Origin::system("import"), |tx| {
         write_document(tx, doc, &mut ids, &mut blobs)?;
         Ok(())
     })
     .unwrap();
-    replica
+    kdm_state
 }
 
 /// The drawing's content, as a file of it holds it.
 fn content(doc: &Document) -> Value {
-    serde_json::from_slice(&replica(doc).content_snapshot().unwrap()).unwrap()
+    serde_json::from_slice(&kdm_state(doc).content_snapshot().unwrap()).unwrap()
 }
 
 /// The content's object holding the node named `name`.
@@ -568,11 +568,11 @@ fn every_feature() -> (Document, Vec<String>) {
 #[test]
 fn a_drawing_using_every_feature_conforms_to_the_schema() {
     let (doc, failed) = every_feature();
-    let report = conformance(&replica(&doc)).unwrap();
+    let report = conformance(&kdm_state(&doc)).unwrap();
     assert!(report.is_clean(), "{report}");
     // As a file of it holds it, read back and written again.
     let back = kdm_model::file::load(&kdm_model::file::save(&doc)).unwrap();
-    let report = conformance(&replica(&back)).unwrap();
+    let report = conformance(&kdm_state(&back)).unwrap();
     assert!(report.is_clean(), "read back from its file:\n{report}");
     assert!(failed.is_empty(), "commands of the drawing failed:\n{}", failed.join("\n"));
 }
@@ -616,7 +616,7 @@ fn every_committed_drawing_opens_and_its_content_conforms_to_the_schema() {
         };
         let content: Value = serde_json::from_str(&kdm_model::file::content_text(&bytes)).unwrap();
         problems.extend(validate_content(&schema, &shared, &content).iter().map(|violation| format!("{file}: {violation}")));
-        let report = conformance(&replica(&doc)).unwrap();
+        let report = conformance(&kdm_state(&doc)).unwrap();
         if !report.is_clean() {
             problems.push(format!("{file} written again:\n{report}"));
         }
@@ -714,6 +714,6 @@ fn the_minimal_file_on_the_format_page_is_what_the_kit_stores() {
     stored["docId"] = page["docId"].clone();
     let pretty = serde_json::to_string_pretty(&stored).unwrap_or_default();
     assert!(stored == page, "docs/format.md's minimal file is not what the kit stores; the kit stores:\n{pretty}");
-    let report = conformance(&replica(&kdm_model::file::load(&file).unwrap())).unwrap();
+    let report = conformance(&kdm_state(&kdm_model::file::load(&file).unwrap())).unwrap();
     assert!(report.is_clean(), "{report}");
 }

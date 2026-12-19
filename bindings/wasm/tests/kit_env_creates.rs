@@ -66,7 +66,7 @@ fn every_list_of_the_drawing_takes_a_create_as_kit_env_makes_it() {
     ] {
         let mut doc = VectorDocument::open("Creates.kvector", &file).unwrap();
         let mut exchange = Exchange::new();
-        let before = exchange.replica(&mut doc).unwrap().state_json().unwrap();
+        let before = exchange.kdm_state(&mut doc).unwrap().state_json().unwrap();
         let mut fields = scalars(&before, ty);
         if let Some(label) = label {
             fields.insert(label.to_owned(), json!("Harbor"));
@@ -84,9 +84,9 @@ fn every_list_of_the_drawing_takes_a_create_as_kit_env_makes_it() {
                 continue;
             }
         };
-        let after = exchange.replica(&mut doc).unwrap().state_json().unwrap();
+        let after = exchange.kdm_state(&mut doc).unwrap().state_json().unwrap();
         let mut reopened = VectorDocument::open("Creates.kvector", &doc.save(None).unwrap()).unwrap();
-        let saved = Exchange::new().replica(&mut reopened).unwrap().state_json().unwrap();
+        let saved = Exchange::new().kdm_state(&mut reopened).unwrap().state_json().unwrap();
         let memory = kition_kit::kdm::reread::diff_paired(&schema, &before, &after).to_json();
         let disk = kition_kit::kdm::reread::diff_paired(&schema, &before, &saved).to_json();
         if memory != disk {
@@ -107,7 +107,7 @@ fn every_list_of_the_drawing_takes_a_create_as_kit_env_makes_it() {
     // The built-in swatches are read-only, as the engine treats them.
     let mut doc = VectorDocument::open("Creates.kvector", &file).unwrap();
     let mut exchange = Exchange::new();
-    let state = exchange.replica(&mut doc).unwrap().state_json().unwrap();
+    let state = exchange.kdm_state(&mut doc).unwrap().state_json().unwrap();
     for name in ["[None]", "[Registration]"] {
         let Some(swatch) = state["objects"].as_object().unwrap().values().find(|o| o["$type"] == "Swatch" && o["name"] == name) else { continue };
         assert_eq!(swatch["role"], "builtIn", "{swatch}");

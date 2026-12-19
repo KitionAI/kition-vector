@@ -1,5 +1,5 @@
 //! [`normalize`]: an id-blind form of a [`Document`], for comparing views. Local ids are minted
-//! by every read (never replicated), so two views of the same content — two replicas that
+//! by every read (never replicated), so two views of the same content — two KDM states that
 //! converged — almost never share them. [`file_form`]: the form a `.kvector` file of a drawing
 //! reads back in, for checking a save and an open: a file keeps every object's own id, so this
 //! one keeps ids and references and changes only what the file changes by design.
@@ -16,13 +16,13 @@ use crate::write::{children_key_of, safe_ids};
 /// The id-blind JSON of `d`: every node id renumbered from 1 in tree order (slices and asset ids
 /// after them), each symbol's art numbered from 1 in its own tree order, artboards and graphic
 /// styles numbered by position, every reference to one rewritten to match and a reference to
-/// nothing left out (a replica does not keep those), the id counter and the editor's view state
+/// nothing left out (a KDM state does not keep those), the id counter and the editor's view state
 /// (saved view, open Layers rows) left out, each type object's runs as a read gives them back
 /// (neighbours with one look merged, see [`crate::text`]), and each image's bytes as a digest.
 /// Two drawings with the same content normalize to the same value whatever ids either holds. Ids
 /// inside art that is data (opacity masks, patterns) are kept as they are: they are that art's
 /// own. Numbers are compared as KDM keeps them: a double holding a whole number is that integer
-/// (raw JSON such as `unknown` reads back so), and ids inside art that is data as a replica takes
+/// (raw JSON such as `unknown` reads back so), and ids inside art that is data as a KDM state takes
 /// them (see [`safe_ids`]).
 pub fn normalize(d: &Document) -> Value {
     let Ok(mut whole) = serde_json::to_value(d) else { return Value::Null };
@@ -103,7 +103,7 @@ pub fn normalize(d: &Document) -> Value {
 /// - graphic styles are numbered from 1 in list order and each node's link to one follows: a
 ///   style's number is a local id (the file names a style by its `key`); a link to a style the
 ///   drawing lacks stays as it is;
-/// - a reference to a node or an artboard the drawing lacks is left out (a replica does not hold
+/// - a reference to a node or an artboard the drawing lacks is left out (a KDM state does not hold
 ///   one: saved selections, variable bindings, export assets, guides, threads);
 /// - the id counter is left out: a read takes the one after the ids it read;
 /// - each type object's runs are as a read gives them (neighbours with one look merged: the
@@ -304,9 +304,9 @@ fn restyle(list: &mut Value, styles: &HashMap<u64, u64>, keep_dangling: bool, de
     }
 }
 
-/// Rewrites every double holding a whole number within ±2^53 as that integer, as a KDM replica
+/// Rewrites every double holding a whole number within ±2^53 as that integer, as a KDM state
 /// keeps numbers (kition-kdm's canonical form: JavaScript has one number type), so a value read
-/// back from a replica compares equal to the one written. Typed fields read back as they were;
+/// back from a KDM state compares equal to the one written. Typed fields read back as they were;
 /// only raw JSON (`unknown`, keys a newer version wrote) can differ this way.
 fn whole_numbers(v: &mut Value, depth: usize) {
     const SAFE: f64 = 9_007_199_254_740_992.0;
@@ -339,7 +339,7 @@ fn digest(bytes: &[u8]) -> String {
 }
 
 /// Whether `a` and `b` hold the same content with the same local ids (their id counters and
-/// caches aside), numbers and ids compared as a replica keeps them (see [`whole_numbers`] and
+/// caches aside), numbers and ids compared as a KDM state keeps them (see [`whole_numbers`] and
 /// [`safe_ids`]).
 pub(crate) fn same_content(a: &Document, b: &Document) -> bool {
     let json = |d: &Document| -> Option<Value> {
@@ -367,17 +367,17 @@ pub(crate) fn same_content(a: &Document, b: &Document) -> bool {
 mod tests {
     use super::*;
 
-    /// A replica keeps a whole double as an integer: raw JSON read back from one holds `45` where
+    /// A KDM state keeps a whole double as an integer: raw JSON read back from one holds `45` where
     /// the file held `45.0`, and that is the same content.
     #[test]
     fn whole_doubles_compare_as_integers() {
         let mut file = Document::new(400.0, 300.0);
         file.unknown.insert("perspectiveGrid".into(), serde_json::json!({ "angle": 45.0, "origin": [800.0, 0.5] }));
-        let mut replica = file.clone();
-        replica.unknown.insert("perspectiveGrid".into(), serde_json::json!({ "angle": 45, "origin": [800, 0.5] }));
-        assert!(same_content(&file, &replica));
-        assert_eq!(normalize(&file), normalize(&replica));
-        replica.unknown.insert("perspectiveGrid".into(), serde_json::json!({ "angle": 45, "origin": [800, 0.25] }));
-        assert!(!same_content(&file, &replica));
+        let mut kdm_state = file.clone();
+        kdm_state.unknown.insert("perspectiveGrid".into(), serde_json::json!({ "angle": 45, "origin": [800, 0.5] }));
+        assert!(same_content(&file, &kdm_state));
+        assert_eq!(normalize(&file), normalize(&kdm_state));
+        kdm_state.unknown.insert("perspectiveGrid".into(), serde_json::json!({ "angle": 45, "origin": [800, 0.25] }));
+        assert!(!same_content(&file, &kdm_state));
     }
 }

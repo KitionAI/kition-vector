@@ -791,7 +791,7 @@ impl Document {
         self.next_id
     }
     /// Make the next allocated id at least `floor` (never lowers it): a view rebuilt from a
-    /// shared replica keeps the id counter its editor had, so no id it handed out is reused.
+    /// shared KDM state keeps the id counter its editor had, so no id it handed out is reused.
     pub fn raise_next_id(&mut self, floor: u64) {
         self.next_id = self.next_id.max(floor);
     }

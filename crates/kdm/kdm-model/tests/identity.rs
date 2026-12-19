@@ -1,4 +1,4 @@
-//! Two collaborators opening fresh replicas of the same file derive the same
+//! Two collaborators opening fresh KDM states of the same file derive the same
 //! persistent identities (`Document::settle_uids`); when a draft and the person meanwhile both
 //! create or rename named entries, the draft merges and no identity is held twice
 //! (issue-resource-identity).
@@ -19,7 +19,7 @@ fn settled() -> Document {
     d
 }
 
-/// Two collaborators, each with a fresh replica of the same file (not one replica's peer).
+/// Two collaborators, each with a fresh KDM state of the same file (not one KDM state's peer).
 fn two_readers() -> (SharedBlobs, common::Session, common::Session) {
     let blobs = SharedBlobs::default();
     let a = first(&settled(), &blobs);

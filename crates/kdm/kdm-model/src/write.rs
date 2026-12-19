@@ -1,4 +1,4 @@
-//! `Document` -> replica: a full write (a new replica, an import) and an incremental diff (the
+//! `Document` -> KDM state: a full write (a new KDM state, an import) and an incremental diff (the
 //! engine command bridge) that writes only what changed.
 //!
 //! Both run the same passes, a full write being a diff from nothing:
@@ -18,7 +18,7 @@
 //!    written to its text, and the settings map gets the keys that changed.
 //!
 //! A text field is written as the characters and marks that changed ([`write_rich_text`]); when
-//! the replica's text is not as long as the one the view says it holds (a merge put another
+//! the KDM state's text is not as long as the one the view says it holds (a merge put another
 //! person's characters into a frame that was threaded meanwhile), it is replaced whole.
 
 use std::collections::{HashMap, HashSet};
@@ -81,8 +81,8 @@ pub(crate) fn stored(v: &impl Serialize) -> KdmResult<Value> {
 /// The largest integer every KDM implementation reads exactly (JavaScript's 2^53 - 1).
 const MAX_SAFE: u64 = (1 << 53) - 1;
 
-/// Brings every `id` beyond ±2^53 inside `v` into range, keeping its low bits, so a replica takes
-/// it: a replica refuses such integers, and leaves the drawing without a replica. The ids written
+/// Brings every `id` beyond ±2^53 inside `v` into range, keeping its low bits, so a KDM state takes
+/// it: a KDM state refuses such integers, and leaves the drawing without a KDM state. The ids written
 /// in objects' `id` fields come from the document's counter; the large ones are those inside art
 /// that is data (opacity masks, patterns), which get fresh ids when used, and a mask's group of
 /// several parts has `u64::MAX - 1` (the engine's `maskedit::mask_group`), as can a damaged file.
@@ -122,7 +122,7 @@ fn oid(object: &ObjectId) -> Value {
     Value::String(object.as_str().to_owned())
 }
 
-/// Writes a whole drawing into a fresh replica's creating transaction. Answers the `Drawing`
+/// Writes a whole drawing into a fresh KDM state's creating transaction. Answers the `Drawing`
 /// object's id. `doc` should be the [`crate::shared_part`] of the engine's document.
 pub fn write_document(tx: &mut Tx<'_>, doc: &Document, ids: &mut Ids, blobs: &mut dyn BlobSink) -> KdmResult<ObjectId> {
     let root = root_id();
@@ -447,7 +447,7 @@ struct Writer<'w, 'tx> {
     /// Objects whose `text` this write wrote.
     texts: HashSet<ObjectId>,
     wrote: bool,
-    /// A whole drawing written into a fresh replica (a file read): each object gets the object id
+    /// A whole drawing written into a fresh KDM state (a file read): each object gets the object id
     /// its tool id or name gives ([`stable_id`]), so two reads of one file name an object alike
     /// and a file read again pairs with the read before by object id, not by place.
     stable: bool,
@@ -1139,7 +1139,7 @@ impl<'w, 'tx> Writer<'w, 'tx> {
             prefix += 1;
         }
         for (k, n) in after.iter().enumerate() {
-            let object = t.nodes.object(n.id).cloned().ok_or_else(|| kdm_err(format!("object {} has no replica object", n.id)))?;
+            let object = t.nodes.object(n.id).cloned().ok_or_else(|| kdm_err(format!("object {} has no KDM state object", n.id)))?;
             let fresh = self.fresh.contains(&object);
             let old = if fresh { None } else { before_index.get(&n.id).copied() };
             if !fresh && old.is_none_or(|o| !Arc::ptr_eq(o, n)) {

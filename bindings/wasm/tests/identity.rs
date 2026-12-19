@@ -30,7 +30,7 @@ fn saved() -> Vec<u8> {
     doc.save(None).unwrap()
 }
 
-/// `(type, key)` of every named entry of the replica's state.
+/// `(type, key)` of every named entry of the KDM state's state.
 fn keys(state: &Value) -> Vec<(String, String, String)> {
     let mut out: Vec<(String, String, String)> = state["objects"]
         .as_object()
@@ -47,13 +47,13 @@ fn key_of(state: &Value, ty: &str, name: &str) -> String {
     keys(state).into_iter().find(|(t, _, n)| t == ty && n == name).unwrap_or_else(|| panic!("no {ty} {name}")).1
 }
 
-/// The change from `before` as the receipt's replica tells it and as a read of the saved file
+/// The change from `before` as the receipt's KDM state tells it and as a read of the saved file
 /// tells it, each naming objects by tool id.
 fn both(doc: &mut VectorDocument, exchange: &mut Exchange, before: &Value) -> (Value, Value) {
     let schema = VectorModel::schema();
-    let after = exchange.replica(doc).unwrap().state_json().unwrap();
+    let after = exchange.kdm_state(doc).unwrap().state_json().unwrap();
     let mut reopened = VectorDocument::open("Identity.kvector", &doc.save(None).unwrap()).unwrap();
-    let saved = Exchange::new().replica(&mut reopened).unwrap().state_json().unwrap();
+    let saved = Exchange::new().kdm_state(&mut reopened).unwrap().state_json().unwrap();
     let memory = kition_kit::kdm::reread::diff_paired(&schema, before, &after);
     let disk = kition_kit::kdm::reread::diff_paired(&schema, before, &saved);
     (memory.to_json(), disk.to_json())
@@ -75,7 +75,7 @@ fn a_rename_keeps_the_tool_id_and_the_saved_file_tells_the_same() {
     ] {
         let mut doc = VectorDocument::open("Identity.kvector", &file).unwrap();
         let mut exchange = Exchange::new();
-        let before = exchange.replica(&mut doc).unwrap().state_json().unwrap();
+        let before = exchange.kdm_state(&mut doc).unwrap().state_json().unwrap();
         let old = params["name"].as_str().unwrap();
         let key = key_of(&before, ty, old);
         assert!(!key.is_empty() && key != old, "{ty}: the tool id is no name: {key}");
@@ -94,7 +94,7 @@ fn a_rename_through_the_object_model_keeps_the_tool_id() {
     let file = saved();
     let mut doc = VectorDocument::open("Identity.kvector", &file).unwrap();
     let mut exchange = Exchange::new();
-    let before = exchange.replica(&mut doc).unwrap().state_json().unwrap();
+    let before = exchange.kdm_state(&mut doc).unwrap().state_json().unwrap();
     let key = key_of(&before, "Symbol", "Mark");
     exchange.batch(&mut doc, &json!({"ops":[{"op":"set","target":format!("symbol:{key}"),"field":"name","value":"Sign"}]}), false).unwrap();
     let (memory, disk) = both(&mut doc, &mut exchange, &before);
@@ -109,7 +109,7 @@ fn an_entry_a_batch_creates_has_its_identity_in_the_receipt_and_the_file() {
     let file = saved();
     let mut doc = VectorDocument::open("Identity.kvector", &file).unwrap();
     let mut exchange = Exchange::new();
-    let before = exchange.replica(&mut doc).unwrap().state_json().unwrap();
+    let before = exchange.kdm_state(&mut doc).unwrap().state_json().unwrap();
     let receipt = exchange
         .batch(&mut doc, &json!({"ops":[{"op":"create","type":"Swatch","in":"root.swatches","at":1,"fields":{"name":"Fresh"}}]}), false)
         .unwrap();
@@ -137,7 +137,7 @@ fn a_file_without_identities_reads_the_same_ones_every_time_and_its_first_save_k
     let bytes = kdm_model::file::from_document_json(&file["document"]).unwrap();
     let state = |bytes: &[u8]| {
         let mut doc = VectorDocument::open("Identity.kvector", bytes).unwrap();
-        let state = Exchange::new().replica(&mut doc).unwrap().state_json().unwrap();
+        let state = Exchange::new().kdm_state(&mut doc).unwrap().state_json().unwrap();
         (keys(&state), doc.save(None).unwrap())
     };
     let (first, saved_once) = state(&bytes);
@@ -155,7 +155,7 @@ fn premise_ids(premises: &[Premise]) -> Vec<String> {
 #[test]
 fn a_write_by_name_rests_on_the_entry_the_name_names_by_its_identity() {
     let mut doc = VectorDocument::open("Identity.kvector", &saved()).unwrap();
-    let state = Exchange::new().replica(&mut doc).unwrap().state_json().unwrap();
+    let state = Exchange::new().kdm_state(&mut doc).unwrap().state_json().unwrap();
     let key = key_of(&state, "Swatch", "Brand");
     let under = doc.under("swatch.edit", &json!({"name":"Brand","color":{"rgb":"#ff0000"}})).unwrap().unwrap();
     assert!(premise_ids(&under.premises).contains(&format!("swatch:{key}")), "{:?}", under.premises);

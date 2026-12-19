@@ -1,4 +1,4 @@
-//! Replica -> `Document`, in two passes: the first walks every list and the trees (skipping
+//! KDM state -> `Document`, in two passes: the first walks every list and the trees (skipping
 //! entries whose object is gone, with what is under them, and every object after its first
 //! listing) and gives each object its local id — the one [`Known`] remembers for it, else the one
 //! it was written with if no other object of the read has it, else a fresh one above every id the
@@ -14,7 +14,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
 use kition_kit::kdm::asset::AssetRef;
-use kition_kit::kdm::{KdmError, ObjectId, Replica, TreeEntry};
+use kition_kit::kdm::{KdmError, KdmState, ObjectId, TreeEntry};
 use kition_kit::session::BlobSource;
 use kition_vector_doc::{Document, FORMAT_VERSION, Guide, ImageBlob, Node, NodeId, NodeKind, TextObject};
 use serde_json::{Map, Value, json};
@@ -26,14 +26,14 @@ use crate::write::{TEXT_KEYS, area_text, children_key_of};
 use crate::{ImageCache, KdmResult, MAX_DEPTH, kdm_err, root_id};
 
 /// Reads the whole drawing with fresh local ids.
-pub fn read_document(replica: &Replica, blobs: &dyn BlobSource) -> KdmResult<(Document, Ids)> {
-    let (d, ids, _) = read_with(replica, blobs, &Known::default(), &ImageCache::new(), None)?;
+pub fn read_document(kdm_state: &KdmState, blobs: &dyn BlobSource) -> KdmResult<(Document, Ids)> {
+    let (d, ids, _) = read_with(kdm_state, blobs, &Known::default(), &ImageCache::new(), None)?;
     Ok((d, ids))
 }
 
 /// Reads the whole drawing, giving every object `known` remembers the local id it had.
-pub fn read_document_known(replica: &Replica, blobs: &dyn BlobSource, known: &Known) -> KdmResult<(Document, Ids)> {
-    let (d, ids, _) = read_with(replica, blobs, known, &ImageCache::new(), None)?;
+pub fn read_document_known(kdm_state: &KdmState, blobs: &dyn BlobSource, known: &Known) -> KdmResult<(Document, Ids)> {
+    let (d, ids, _) = read_with(kdm_state, blobs, known, &ImageCache::new(), None)?;
     Ok((d, ids))
 }
 
@@ -59,7 +59,7 @@ fn string(v: Value) -> String {
     }
 }
 
-/// The layer tree as the replica lists it: entries in pre-order, each one's children, the roots,
+/// The layer tree as the KDM state lists it: entries in pre-order, each one's children, the roots,
 /// and the local id of each entry read (`None`: skipped).
 struct Tree {
     entries: Vec<TreeEntry>,
@@ -68,11 +68,11 @@ struct Tree {
     local: Vec<Option<NodeId>>,
 }
 
-/// A tree as the replica lists it: its entries in pre-order, each one's children, the roots.
+/// A tree as the KDM state lists it: its entries in pre-order, each one's children, the roots.
 type Shape = (Vec<TreeEntry>, Vec<Vec<usize>>, Vec<usize>);
 
 struct Reader<'r> {
-    replica: &'r Replica,
+    kdm_state: &'r KdmState,
     known: &'r Known,
     used: HashSet<u64>,
     reserved: HashSet<u64>,
@@ -88,18 +88,18 @@ struct Reader<'r> {
 }
 
 pub(crate) fn read_with(
-    replica: &Replica,
+    kdm_state: &KdmState,
     blobs: &dyn BlobSource,
     known: &Known,
     cache: &ImageCache,
     reuse: Option<Reuse<'_>>,
 ) -> KdmResult<(Document, Ids, ImageCache)> {
     let root = root_id();
-    if !replica.exists(&root) {
+    if !kdm_state.exists(&root) {
         return Err(KdmError::NotFound(root.to_string()));
     }
     let mut r = Reader {
-        replica,
+        kdm_state,
         known,
         used: HashSet::new(),
         reserved: known.nodes.values().chain(known.slices.values()).map(|n| n.0).chain(known.assets.values().copied()).collect(),
@@ -116,14 +116,14 @@ pub(crate) fn read_with(
 
     // Pass 1: structure and local ids.
     for object in r.live(&root, "swatches")? {
-        let name = string(replica.get(&object, "name")?);
+        let name = string(kdm_state.get(&object, "name")?);
         r.locals.swatches.insert(object.clone(), name);
         r.ids.swatches.push(object);
     }
     for group in r.live(&root, "swatchGroups")? {
         let mut members = Vec::new();
         for object in r.live(&group, "swatches")? {
-            let name = string(replica.get(&object, "name")?);
+            let name = string(kdm_state.get(&object, "name")?);
             r.locals.swatches.entry(object.clone()).or_insert(name);
             members.push(object);
         }
@@ -139,18 +139,18 @@ pub(crate) fn read_with(
     r.ids.char_styles = r.live(&root, "charStyles")?;
     r.ids.para_styles = r.live(&root, "paragraphStyles")?;
     for object in r.live(&root, "symbols")? {
-        let name = string(replica.get(&object, "name")?);
+        let name = string(kdm_state.get(&object, "name")?);
         r.locals.symbols.insert(object.clone(), name);
         r.ids.symbols.push(object);
     }
     for object in r.live(&root, "patterns")? {
-        let name = string(replica.get(&object, "name")?);
+        let name = string(kdm_state.get(&object, "name")?);
         r.locals.patterns.insert(object.clone(), name);
         r.ids.patterns.push(object);
     }
     let mut artboards = Vec::new();
     for object in r.live(&root, "artboards")? {
-        let stored = replica.get(&object, "id")?.as_u64().and_then(|id| u32::try_from(id).ok());
+        let stored = kdm_state.get(&object, "id")?.as_u64().and_then(|id| u32::try_from(id).ok());
         let id = r.mint_artboard(known.artboards.get(&object).copied().or_else(|| stored.filter(|id| !r.reserved_artboards.contains(id))));
         r.ids.artboards.insert(object.clone(), id);
         r.locals.artboards.insert(object.clone(), id);
@@ -165,14 +165,14 @@ pub(crate) fn read_with(
     }
     let mut slices = Vec::new();
     for object in r.live(&root, "slices")? {
-        let stored = replica.get(&object, "id")?.as_u64();
+        let stored = kdm_state.get(&object, "id")?.as_u64();
         let id = NodeId(r.mint(known.slices.get(&object).map(|s| s.0).or_else(|| stored.filter(|id| !r.reserved.contains(id)))));
         r.ids.slices.insert(object.clone(), id);
         slices.push((object, id));
     }
     let mut assets = Vec::new();
     for object in r.live(&root, "assets")? {
-        let stored = replica.get(&object, "id")?.as_u64();
+        let stored = kdm_state.get(&object, "id")?.as_u64();
         let id = r.mint(known.assets.get(&object).copied().or_else(|| stored.filter(|id| !r.reserved.contains(id))));
         r.ids.assets.insert(object.clone(), id);
         assets.push((object, id));
@@ -187,7 +187,7 @@ pub(crate) fn read_with(
     let artboard_in = |v: &Value| v.as_str().and_then(|s| locals.artboards.get(&ObjectId::from_string(s))).map(|id| Value::from(*id));
     let mapper = Mapper { node: &node_in, artboard: &artboard_in };
 
-    let mut doc: Map<String, Value> = replica.map_entries(&root, "settings")?.into_iter().filter(|(_, v)| !v.is_null()).collect();
+    let mut doc: Map<String, Value> = kdm_state.map_entries(&root, "settings")?.into_iter().filter(|(_, v)| !v.is_null()).collect();
     // No print setup is written as an empty one ([`crate::write::settings`]).
     if doc.get("printSetup").is_some_and(|v| v.as_object().is_some_and(Map::is_empty)) {
         doc.remove("printSetup");
@@ -206,10 +206,10 @@ pub(crate) fn read_with(
     doc.entry("version").or_insert_with(|| Value::from(FORMAT_VERSION));
 
     let named = |object: &ObjectId, extra: &[(&str, Value)]| -> KdmResult<Value> {
-        let mut map = object_of(replica.get(object, "props")?);
-        map.insert("name".into(), Value::String(string(replica.get(object, "name")?)));
+        let mut map = object_of(kdm_state.get(object, "props")?);
+        map.insert("name".into(), Value::String(string(kdm_state.get(object, "name")?)));
         // The entry's persistent identity is its tool id's field (`key`).
-        map.insert("uid".into(), Value::String(string(replica.get(object, "key")?)));
+        map.insert("uid".into(), Value::String(string(kdm_state.get(object, "key")?)));
         for (k, v) in extra {
             map.insert((*k).to_owned(), v.clone());
         }
@@ -221,7 +221,7 @@ pub(crate) fn read_with(
     let mut groups = Vec::new();
     for (group, members) in &r.ids.swatch_groups {
         let swatches: Vec<Value> = members.iter().map(|o| named(o, &[])).collect::<KdmResult<_>>()?;
-        groups.push(json!({ "uid": string(replica.get(group, "key")?), "name": string(replica.get(group, "name")?), "swatches": swatches }));
+        groups.push(json!({ "uid": string(kdm_state.get(group, "key")?), "name": string(kdm_state.get(group, "name")?), "swatches": swatches }));
     }
     let mut styles = Vec::new();
     for (object, id) in r.ids.graphic_styles.iter().zip(&style_ids) {
@@ -233,25 +233,25 @@ pub(crate) fn read_with(
     let placeholder = serde_json::to_value(empty_group()).map_err(kdm_err)?;
     let mut symbols = Vec::new();
     for object in &r.ids.symbols {
-        symbols.push(json!({ "uid": string(replica.get(object, "key")?), "name": string(replica.get(object, "name")?), "art": placeholder }));
+        symbols.push(json!({ "uid": string(kdm_state.get(object, "key")?), "name": string(kdm_state.get(object, "name")?), "art": placeholder }));
     }
     let patterns: Vec<Value> = r.ids.patterns.iter().map(|o| named(o, &[])).collect::<KdmResult<_>>()?;
     let mut boards = Vec::new();
     for (object, id) in &artboards {
-        let mut map = object_of(replica.get(object, "props")?);
+        let mut map = object_of(kdm_state.get(object, "props")?);
         map.insert("id".into(), Value::from(*id));
-        map.insert("frame".into(), replica.get(object, "frame")?);
+        map.insert("frame".into(), kdm_state.get(object, "frame")?);
         boards.push(Value::Object(map));
     }
     let mut slice_values = Vec::new();
     for (object, id) in &slices {
-        let mut map = object_of(replica.get(object, "props")?);
+        let mut map = object_of(kdm_state.get(object, "props")?);
         map.insert("id".into(), Value::from(id.0));
         slice_values.push(Value::Object(map));
     }
     let mut asset_values = Vec::new();
     for (object, id) in &assets {
-        let mut props = replica.get(object, "props")?;
+        let mut props = kdm_state.get(object, "props")?;
         map_asset_nodes(&mut props, &node_in);
         let mut map = object_of(props);
         map.insert("id".into(), Value::from(*id));
@@ -275,10 +275,10 @@ pub(crate) fn read_with(
 
     // Nodes, reusing the view's where nothing they depend on changed.
     let old = match &reuse {
-        Some(reuse) if !names_changed(replica, reuse) => Some((index(&reuse.view.layers), reuse.changed)),
+        Some(reuse) if !names_changed(kdm_state, reuse) => Some((index(&reuse.view.layers), reuse.changed)),
         _ => None,
     };
-    let builder = Builder { replica, tree: &tree, locals: &locals, old: old.as_ref().map(|(index, changed)| (index, *changed)) };
+    let builder = Builder { kdm_state, tree: &tree, locals: &locals, old: old.as_ref().map(|(index, changed)| (index, *changed)) };
     let mut layers = Vec::new();
     for &i in &tree.roots {
         if let Some(n) = builder.build(i, 0)? {
@@ -287,7 +287,7 @@ pub(crate) fn read_with(
     }
     document.layers = layers;
     for (symbol, art) in document.symbols.iter_mut().zip(&art_trees) {
-        let builder = Builder { replica, tree: art, locals: &locals, old: None };
+        let builder = Builder { kdm_state, tree: art, locals: &locals, old: None };
         let mut first = None;
         for &i in &art.roots {
             if let Some(n) = builder.build(i, 0)? {
@@ -301,7 +301,7 @@ pub(crate) fn read_with(
     // Guides: one on a layer or artboard that is gone goes with it.
     for object in guide_objects {
         let on = |field: &str| -> KdmResult<Option<Option<ObjectId>>> {
-            Ok(match replica.get(&object, field)? {
+            Ok(match kdm_state.get(&object, field)? {
                 Value::String(id) => Some(Some(ObjectId::from_string(id))),
                 Value::Null => Some(None),
                 _ => None,
@@ -322,8 +322,8 @@ pub(crate) fn read_with(
             },
             None => None,
         };
-        let vertical = replica.get(&object, "vertical")?.as_bool().unwrap_or(false);
-        let pos = replica.get(&object, "position")?.as_f64().unwrap_or(0.0);
+        let vertical = kdm_state.get(&object, "vertical")?.as_bool().unwrap_or(false);
+        let pos = kdm_state.get(&object, "position")?.as_f64().unwrap_or(0.0);
         document.guides.push(Guide { vertical, pos, artboard, layer });
         r.ids.guides.push(object);
     }
@@ -331,7 +331,7 @@ pub(crate) fn read_with(
     // Threads: each frame in the first that lists it; the story flows through the area-type ones.
     let mut claimed = HashSet::new();
     for object in thread_objects {
-        let frames: Vec<NodeId> = replica
+        let frames: Vec<NodeId> = kdm_state
             .list(&object, "frames")?
             .iter()
             .filter_map(|o| locals.nodes.get(o).copied())
@@ -340,7 +340,7 @@ pub(crate) fn read_with(
         if frames.is_empty() {
             continue;
         }
-        let delta = replica.text_delta(&object, "text")?;
+        let delta = kdm_state.text_delta(&object, "text")?;
         let area: Vec<NodeId> = frames.iter().copied().filter(|id| document.node(*id).is_some_and(|n| area_text(n).is_some())).collect();
         if !area.is_empty() && !delta.is_empty() {
             let story = decode(&delta, &locals)?;
@@ -365,16 +365,16 @@ pub(crate) fn read_with(
     let mut out_cache = ImageCache::new();
     let mut taken = BTreeMap::new();
     for object in images {
-        let key = string(replica.get(&object, "key")?);
+        let key = string(kdm_state.get(&object, "key")?);
         if key.is_empty() || taken.contains_key(&key) {
             continue;
         }
-        let mime = string(replica.get(&object, "mime")?);
-        let bytes = match blob(replica.get(&object, "blob")?, blobs, cache, &mut out_cache, &key)? {
+        let mime = string(kdm_state.get(&object, "mime")?);
+        let bytes = match blob(kdm_state.get(&object, "blob")?, blobs, cache, &mut out_cache, &key)? {
             Some(bytes) => bytes,
             None => Arc::new(Vec::new()),
         };
-        let proxy = blob(replica.get(&object, "proxy")?, blobs, cache, &mut out_cache, &key)?;
+        let proxy = blob(kdm_state.get(&object, "proxy")?, blobs, cache, &mut out_cache, &key)?;
         let proxy = proxy.map(|p| if p == bytes { bytes.clone() } else { p });
         taken.insert(key.clone(), ImageBlob { mime, bytes, proxy });
         r.ids.images.insert(key, object);
@@ -404,7 +404,7 @@ fn blob(v: Value, blobs: &dyn BlobSource, cache: &ImageCache, out: &mut ImageCac
             Some(bytes) => Arc::new(bytes.to_vec()),
             // Not here yet (blobs travel apart from changes): an empty image, not cached, until
             // the bytes arrive (`VectorSession::add_blobs` reloads it). Failing the read would
-            // take the drawing off its replica over bytes that are only late.
+            // take the drawing off its KDM state over bytes that are only late.
             None => return Ok(Some(Arc::new(Vec::new()))),
         },
     };
@@ -417,7 +417,7 @@ fn blob(v: Value, blobs: &dyn BlobSource, cache: &ImageCache, out: &mut ImageCac
 /// Whether a swatch, symbol, pattern or graphic style changed (a node naming one reads
 /// differently even if its own object did not change). A deleted object counts if the view
 /// listed it as one.
-fn names_changed(replica: &Replica, reuse: &Reuse<'_>) -> bool {
+fn names_changed(kdm_state: &KdmState, reuse: &Reuse<'_>) -> bool {
     const NAMED: &[&str] = &["Swatch", "SwatchGroup", "Symbol", "Pattern", "GraphicStyle"];
     let ids = reuse.ids;
     let was_art = |o: &ObjectId| ids.symbol_trees.iter().any(|t| t.nodes.local(o).is_some());
@@ -439,12 +439,12 @@ fn names_changed(replica: &Replica, reuse: &Reuse<'_>) -> bool {
             return false;
         }
         let all = art.get_or_insert_with(|| {
-            let symbols = replica.list(&root_id(), "symbols").unwrap_or_default();
-            symbols.iter().flat_map(|s| replica.tree(s, "nodes").unwrap_or_default()).map(|entry| entry.object).collect()
+            let symbols = kdm_state.list(&root_id(), "symbols").unwrap_or_default();
+            symbols.iter().flat_map(|s| kdm_state.tree(s, "nodes").unwrap_or_default()).map(|entry| entry.object).collect()
         });
         all.contains(o)
     };
-    reuse.changed.iter().any(|object| match replica.object_type(object) {
+    reuse.changed.iter().any(|object| match kdm_state.object_type(object) {
         Ok(ty) if ty == "Node" => is_art(object),
         Ok(ty) => NAMED.contains(&ty.as_str()),
         Err(_) => was_named(object),
@@ -455,7 +455,7 @@ fn names_changed(replica: &Replica, reuse: &Reuse<'_>) -> bool {
 type Old<'b> = (&'b HashMap<NodeId, &'b Arc<Node>>, &'b BTreeSet<ObjectId>);
 
 struct Builder<'b> {
-    replica: &'b Replica,
+    kdm_state: &'b KdmState,
     tree: &'b Tree,
     locals: &'b Locals,
     old: Option<Old<'b>>,
@@ -499,7 +499,7 @@ impl Builder<'_> {
 
     /// A node from its registers (without its children).
     fn node(&self, object: &ObjectId, id: NodeId) -> KdmResult<Node> {
-        let get = |field: &str| self.replica.get(object, field);
+        let get = |field: &str| self.kdm_state.get(object, field);
         let mut map = object_of(get("props")?);
         match map.remove("graphicStyle") {
             Some(Value::String(style)) => {
@@ -544,7 +544,7 @@ impl Builder<'_> {
         names_in(&mut v, self.locals);
         let mut node: Node = serde_json::from_value(v).map_err(|error| kdm_err(format!("object {object}: {error}")))?;
         if let NodeKind::Text(t) = &mut node.kind {
-            let story = decode(&self.replica.text_delta(object, "text")?, self.locals)?;
+            let story = decode(&self.kdm_state.text_delta(object, "text")?, self.locals)?;
             t.runs = story.runs;
             if !story.paras.is_empty() {
                 t.set_paragraph_styles(story.paras);
@@ -604,14 +604,14 @@ impl Reader<'_> {
 
     /// The list's objects that exist and were not listed before (anywhere in this read).
     fn live(&mut self, owner: &ObjectId, field: &str) -> KdmResult<Vec<ObjectId>> {
-        let items = self.replica.list(owner, field)?;
-        Ok(items.into_iter().filter(|o| self.replica.exists(o) && self.seen.insert(o.clone())).collect())
+        let items = self.kdm_state.list(owner, field)?;
+        Ok(items.into_iter().filter(|o| self.kdm_state.exists(o) && self.seen.insert(o.clone())).collect())
     }
 
-    /// The tree `owner.nodes` as the replica lists it: its entries in pre-order, each one's
+    /// The tree `owner.nodes` as the KDM state lists it: its entries in pre-order, each one's
     /// children, and the roots.
     fn shape(&self, owner: &ObjectId) -> KdmResult<Shape> {
-        let entries = self.replica.tree(owner, "nodes")?;
+        let entries = self.kdm_state.tree(owner, "nodes")?;
         let mut children = vec![Vec::new(); entries.len()];
         let mut roots = Vec::new();
         // Pre-order: a node's parent is on the stack of its ancestors.
@@ -644,7 +644,7 @@ impl Reader<'_> {
         let mut pending: Vec<(usize, usize)> = roots.iter().rev().map(|&i| (i, 0)).collect();
         while let Some((i, depth)) = pending.pop() {
             let Some(entry) = entries.get(i) else { continue };
-            if depth > MAX_DEPTH || !self.replica.exists(&entry.object) || !self.seen.insert(entry.object.clone()) {
+            if depth > MAX_DEPTH || !self.kdm_state.exists(&entry.object) || !self.seen.insert(entry.object.clone()) {
                 continue;
             }
             out.push(i);
@@ -663,7 +663,7 @@ impl Reader<'_> {
         let mut local = vec![None; entries.len()];
         for i in self.readable(&entries, &children, &roots) {
             let Some(entry) = entries.get(i) else { continue };
-            let stored = self.replica.get(&entry.object, "id")?.as_u64();
+            let stored = self.kdm_state.get(&entry.object, "id")?.as_u64();
             let id = NodeId(self.mint(self.known.nodes.get(&entry.object).map(|n| n.0).or_else(|| stored.filter(|id| !self.reserved.contains(id)))));
             if let Some(slot) = local.get_mut(i) {
                 *slot = Some(id);

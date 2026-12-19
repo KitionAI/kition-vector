@@ -248,7 +248,7 @@ impl VectorDocument {
         let (parts, native) = FileParts::of_file(name, bytes);
         self.file = parts;
         let native = native.filter(|_| restored);
-        // The comment threads the file keeps beside the drawing: its first replica starts with them.
+        // The comment threads the file keeps beside the drawing: its first KDM state starts with them.
         let threads = match (&native, extension(name).as_str()) {
             (Some(native), _) => kdm_model::file::threads_of(native),
             (None, "svg") => Vec::new(),
@@ -616,7 +616,7 @@ fn export_schema(commands: &mut [KitCommand]) {
 
 /// Journaled commands that change only what the person sees or the session's own state
 /// (selection, isolation, the current layer, tool and panel options, the clipboard) or produce
-/// bytes: they never commit to the drawing or its replica.
+/// bytes: they never commit to the drawing or its KDM state.
 const VIEWING: &[&str] = &[
     "file.activate",
     "file.export",
@@ -933,8 +933,8 @@ impl KitDocument for VectorDocument {
         let state = self.active()?;
         let extras = kdm_model::file::Extras { entries: &self.file.entries, profiles: None };
         let threads = state.comment_threads();
-        let checkpoint = match state.kdm().filter(|replica| replica.live()) {
-            Some(replica) => Some(replica.checkpoint_document().map_err(engine_error)?),
+        let checkpoint = match state.kdm().filter(|kdm_state| kdm_state.live()) {
+            Some(kdm_state) => Some(kdm_state.checkpoint_document().map_err(engine_error)?),
             None => None,
         };
         let drawing = checkpoint.as_ref().unwrap_or(&state.doc);
@@ -1641,7 +1641,7 @@ pub mod web {
             self.0.execute_as(command, params, &origin).map(|value| value.to_string()).map_err(error)
         }
 
-        /// Every blob the replica references or can still bring back, for a peer's `addBlobs`.
+        /// Every blob the KDM state references or can still bring back, for a peer's `addBlobs`.
         pub fn blobs(&mut self) -> Result<Vec<u8>, JsError> {
             self.0.blobs().map_err(error)
         }
@@ -1708,35 +1708,35 @@ pub mod web {
         }
 
         /// What changed since the version `since` (a receipt): `{"changes": StateDiff}`, or
-        /// `{"changes": null, "unavailable"}` when the replica's log does not hold it.
+        /// `{"changes": null, "unavailable"}` when the KDM state's log does not hold it.
         #[wasm_bindgen(js_name = changesSince)]
         pub fn changes_since(&self, since: &[u8]) -> String {
             self.0.changes_since(since).to_string()
         }
 
-        /// Opens a file with the replica a host stored for it (the Kit UI protocol's `replica`
-        /// capability); a replica that does not open is ignored and the file opens plainly.
-        /// `file_unchanged` is the frame's `fileUnchanged`: the file is the one the replica was
-        /// stored with, so the replica's comments stay; otherwise the file's comments win.
-        #[wasm_bindgen(js_name = openWithReplica)]
-        pub fn open_with_replica(
+        /// Opens a file with the KDM state a host stored for it (the Kit UI protocol's `kdm_state`
+        /// capability); a KDM state that does not open is ignored and the file opens plainly.
+        /// `file_unchanged` is the frame's `fileUnchanged`: the file is the one the KDM state was
+        /// stored with, so the KDM state's comments stay; otherwise the file's comments win.
+        #[wasm_bindgen(js_name = openWithKdmState)]
+        pub fn open_with_kdm_state(
             name: &str,
             bytes: &[u8],
             snapshot: &[u8],
             blobs: &[u8],
             file_unchanged: Option<bool>,
         ) -> Result<WebDocument, JsError> {
-            crate::VectorDocument::open_with_replica_keeping(name, bytes, snapshot, blobs, file_unchanged == Some(true)).map(Self).map_err(error)
+            crate::VectorDocument::open_with_kdm_state_keeping(name, bytes, snapshot, blobs, file_unchanged == Some(true)).map(Self).map_err(error)
         }
 
-        /// Whether the drawing has made its replica yet (it makes one on the first shared edit).
-        #[wasm_bindgen(getter, js_name = hasReplica)]
-        pub fn has_replica(&self) -> bool {
-            self.0.has_replica()
+        /// Whether the drawing has made its KDM state yet (it makes one on the first shared edit).
+        #[wasm_bindgen(getter, js_name = hasKdmState)]
+        pub fn has_kdm_state(&self) -> bool {
+            self.0.has_kdm_state()
         }
 
-        /// The replica's own document id, for the Kit UI protocol's `replica/info` message.
-        /// `undefined` before the drawing has made a replica yet.
+        /// The KDM state's own document id, for the Kit UI protocol's `kdmState/info` message.
+        /// `undefined` before the drawing has made a KDM state yet.
         #[wasm_bindgen(getter, js_name = docId)]
         pub fn doc_id(&self) -> Option<String> {
             self.0.doc_id()
@@ -1894,7 +1894,7 @@ mod tests {
     }
 
     #[test]
-    fn commands_that_do_not_mutate_leave_the_replica_alone() {
+    fn commands_that_do_not_mutate_leave_the_kdm_state_alone() {
         let mut doc = VectorDocument::open("Drawing.kvector", &fixture()).unwrap();
         doc.execute("shape.ellipse", json!({ "x": 100, "y": 20, "width": 60, "height": 60 })).unwrap();
         let before = doc.version().unwrap();
@@ -1915,7 +1915,7 @@ mod tests {
         ] {
             assert!(!doc.commands().iter().any(|command| command.id == id && command.mutates), "{id}");
             let _ = doc.execute(id, params);
-            assert_eq!(doc.version().unwrap(), before, "{id} committed to the replica");
+            assert_eq!(doc.version().unwrap(), before, "{id} committed to the KDM state");
         }
         doc.execute("arrange.group", json!({})).unwrap();
         assert_ne!(doc.version().unwrap(), before, "an edit commits");
@@ -1953,7 +1953,7 @@ mod tests {
         let (version, bytes) = (viewer.version().unwrap(), viewer.save(None).unwrap());
         let answer = viewer.execute("file.exportForScreens", params.clone()).unwrap();
         assert!(answer["files"].as_array().is_some_and(|files| !files.is_empty()), "{answer}");
-        assert_eq!(viewer.version().unwrap(), version, "the replica gained nothing");
+        assert_eq!(viewer.version().unwrap(), version, "the KDM state gained nothing");
         assert_eq!(viewer.save(None).unwrap(), bytes, "the drawing's bytes are as they were");
         assert!(!viewer.dirty(), "nothing unsaved");
         assert_eq!(viewer.execute("file.exportSettings", json!({})).unwrap()["settings"], json!({}));

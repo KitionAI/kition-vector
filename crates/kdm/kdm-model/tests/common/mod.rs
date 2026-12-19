@@ -1,4 +1,4 @@
-//! Shared test helpers: a drawing to edit, a blob store shared between replicas, replicas over
+//! Shared test helpers: a drawing to edit, a blob store shared between KDM states, KDM states over
 //! `KitSession<VectorModel>` that take each other's changes in order, and drafts merged back.
 //! Each `tests/*.rs` binary uses only some.
 #![allow(dead_code, clippy::unwrap_used, clippy::expect_used, clippy::panic)]
@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex};
 
 use kdm_model::{Ids, VectorModel, write_changes, write_document};
 use kition_kit::kdm::asset::AssetRef;
-use kition_kit::kdm::{ActorId, DocId, ObjectId, Origin, Replica, Version};
+use kition_kit::kdm::{ActorId, DocId, KdmState, ObjectId, Origin, Version};
 use kition_kit::session::{BlobSink, BlobSource, KitError, KitModel, KitSession, sha256_hex};
 use kition_vector_doc::color::{Color, Paint, Swatch};
 use kition_vector_doc::geom::{Affine, Rect, shapes};
@@ -19,7 +19,7 @@ use kition_vector_doc::{
 
 pub type Session = KitSession<VectorModel>;
 
-/// One blob store every replica of a test shares (blobs live outside the replica).
+/// One blob store every KDM state of a test shares (blobs live outside the KDM state).
 #[derive(Clone, Default)]
 pub struct SharedBlobs(pub Arc<Mutex<HashMap<String, Arc<[u8]>>>>);
 
@@ -170,20 +170,20 @@ pub fn recolor(d: &mut Document, id: NodeId, color: Color) {
     }
 }
 
-/// A fresh replica of `d` (its creating transaction, not an undo step) and the ids it minted.
-pub fn new_replica(d: &Document, blobs: &SharedBlobs) -> (Replica, Ids) {
+/// A fresh KDM state of `d` (its creating transaction, not an undo step) and the ids it minted.
+pub fn new_kdm_state(d: &Document, blobs: &SharedBlobs) -> (KdmState, Ids) {
     let mut ids = Ids::default();
     let mut sink = blobs.clone();
-    let (replica, ()) = Replica::create_with(VectorModel::schema(), DocId::new(), actor(1), &Origin::system("create"), |tx| {
+    let (kdm_state, ()) = KdmState::create_with(VectorModel::schema(), DocId::new(), actor(1), &Origin::system("create"), |tx| {
         write_document(tx, d, &mut ids, &mut sink).map(|_| ())
     })
     .unwrap_or_else(|error| panic!("create: {error}"));
-    (replica, ids)
+    (kdm_state, ids)
 }
 
 pub fn first(d: &Document, blobs: &SharedBlobs) -> Session {
-    let (replica, _) = new_replica(d, blobs);
-    KitSession::from_replica(replica, Box::new(blobs.clone())).unwrap_or_else(|error| panic!("attach: {error}"))
+    let (kdm_state, _) = new_kdm_state(d, blobs);
+    KitSession::from_kdm_state(kdm_state, Box::new(blobs.clone())).unwrap_or_else(|error| panic!("attach: {error}"))
 }
 
 pub fn peer(of: &Session, value: u64, blobs: &SharedBlobs) -> Session {
@@ -210,7 +210,7 @@ pub fn edit_as(session: &mut Session, blobs: &SharedBlobs, origin: &Origin, f: i
     session.model_mut().adopt(after, ids);
 }
 
-/// A draft of `of` (a fork of its replica, actor `value`) and the version it was made at.
+/// A draft of `of` (a fork of its KDM state, actor `value`) and the version it was made at.
 pub fn draft(of: &Session, value: u64, blobs: &SharedBlobs) -> (Session, Version) {
     let draft = of.fork(actor(value), Box::new(blobs.clone())).unwrap_or_else(|error| panic!("fork: {error}"));
     (draft, of.version())
@@ -233,10 +233,10 @@ pub fn sync(a: &mut Session, b: &mut Session) {
     send(a, b);
     send(b, a);
     send(a, b);
-    assert_eq!(a.version(), b.version(), "the replicas converged");
+    assert_eq!(a.version(), b.version(), "the KDM states converged");
 }
 
-/// The view as its id-blind JSON, for comparing views of different replicas.
+/// The view as its id-blind JSON, for comparing views of different KDM states.
 pub fn canonical(d: &Document) -> serde_json::Value {
     kdm_model::normalize(d)
 }
@@ -281,11 +281,11 @@ pub fn node_object(session: &Session, name: &str) -> ObjectId {
     session.model().ids().node(named_id(d, name)).unwrap_or_else(|| panic!("no object for {name}")).clone()
 }
 
-/// The replica holds no reference to a deleted object (what the repair after a merge clears):
+/// The KDM state holds no reference to a deleted object (what the repair after a merge clears):
 /// list entries, symbol instances, graphic style links, assets and settings.
-pub fn assert_replica_clean(replica: &Replica) {
+pub fn assert_kdm_state_clean(kdm_state: &KdmState) {
     let gone =
-        |v: Option<&serde_json::Value>| matches!(v, Some(serde_json::Value::String(id)) if !replica.exists(&ObjectId::from_string(id.as_str())));
+        |v: Option<&serde_json::Value>| matches!(v, Some(serde_json::Value::String(id)) if !kdm_state.exists(&ObjectId::from_string(id.as_str())));
     let root = ObjectId::from_string("drawing");
     for field in [
         "artboards",
@@ -302,37 +302,37 @@ pub fn assert_replica_clean(replica: &Replica) {
         "guides",
         "threads",
     ] {
-        for item in replica.list(&root, field).unwrap_or_default() {
-            assert!(replica.exists(&item), "drawing.{field} lists deleted {item}");
+        for item in kdm_state.list(&root, field).unwrap_or_default() {
+            assert!(kdm_state.exists(&item), "drawing.{field} lists deleted {item}");
         }
     }
-    for node in replica.objects_of_type("Node") {
-        let data = replica.get(&node, "data").unwrap_or_default();
+    for node in kdm_state.objects_of_type("Node") {
+        let data = kdm_state.get(&node, "data").unwrap_or_default();
         if data.get("kind").and_then(|t| t.as_str()) == Some("symbolInstance") {
             assert!(!gone(data.get("symbol").and_then(|s| s.get("ref"))), "instance {node} names a deleted symbol");
         }
-        let props = replica.get(&node, "props").unwrap_or_default();
+        let props = kdm_state.get(&node, "props").unwrap_or_default();
         assert!(!gone(props.get("graphicStyle")), "node {node} links a deleted graphic style");
     }
-    for asset in replica.objects_of_type("Asset") {
-        let props = replica.get(&asset, "props").unwrap_or_default();
+    for asset in kdm_state.objects_of_type("Asset") {
+        let props = kdm_state.get(&asset, "props").unwrap_or_default();
         for n in props.get("nodes").and_then(|n| n.as_array()).into_iter().flatten() {
             assert!(!gone(Some(n)), "asset {asset} names a deleted object");
         }
     }
-    for thread in replica.objects_of_type("Thread") {
-        let frames = replica.list(&thread, "frames").unwrap_or_default();
+    for thread in kdm_state.objects_of_type("Thread") {
+        let frames = kdm_state.list(&thread, "frames").unwrap_or_default();
         assert!(!frames.is_empty(), "thread {thread} has no frames left");
         for frame in frames {
-            assert!(replica.exists(&frame), "thread {thread} names deleted {frame}");
+            assert!(kdm_state.exists(&frame), "thread {thread} names deleted {frame}");
         }
     }
-    for guide in replica.objects_of_type("Guide") {
+    for guide in kdm_state.objects_of_type("Guide") {
         for field in ["layer", "artboard"] {
-            assert!(!gone(Some(&replica.get(&guide, field).unwrap_or_default())), "guide {guide} is on a deleted {field}");
+            assert!(!gone(Some(&kdm_state.get(&guide, field).unwrap_or_default())), "guide {guide} is on a deleted {field}");
         }
     }
-    let saved = replica.map_get(&root, "settings", "savedSelections").unwrap_or_default();
+    let saved = kdm_state.map_get(&root, "settings", "savedSelections").unwrap_or_default();
     for o in saved.as_array().into_iter().flatten().flat_map(|s| s.get("objects").and_then(|o| o.as_array()).into_iter().flatten()) {
         assert!(!gone(Some(o)), "a saved selection names a deleted object");
     }

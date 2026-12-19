@@ -70,8 +70,8 @@ pub struct HistoryEntry {
     pub label: String,
     pub doc: Arc<Document>,
     pub selection: Selection,
-    /// How many of the document's KDM replica undo steps this step took ([`kdm_bridge`]): 0 for
-    /// a step that changed nothing the replica keeps, or that was taken before a reset.
+    /// How many of the document's KDM state undo steps this step took ([`kdm_bridge`]): 0 for
+    /// a step that changed nothing the KDM state keeps, or that was taken before a reset.
     pub steps: u32,
     /// Which push made it ([`History::pushed`] then): the KDM bridge finds the steps a command
     /// pushed, and those it dropped, by it.
@@ -206,7 +206,7 @@ pub struct DocState {
     /// Transform Again after a perspective move or scale (Perspective Selection tool): the
     /// `perspective.transform` params it repeats. `None` once an ordinary transform follows.
     pub last_perspective: Option<Value>,
-    /// The document's KDM replica and what it last saw ([`kdm_bridge`]).
+    /// The document's KDM state and what it last saw ([`kdm_bridge`]).
     pub(crate) link: kdm_bridge::Link,
 }
 
@@ -921,7 +921,7 @@ pub struct Session {
     pub link_stamps: std::collections::HashMap<(u64, String), link_watch::Stamp>,
     /// The stamps being taken on a worker thread ([`Session::start_link_scan`]).
     pub link_scan: Option<link_watch::LinkScan>,
-    /// Who the commands act for on the replicas ([`kdm_bridge`]); `None`: the local person.
+    /// Who the commands act for on the KDM states ([`kdm_bridge`]); `None`: the local person.
     origin: Option<Origin>,
     /// Every file belongs to the host (a kit's session, in the page and headless; KHP A29): the
     /// commands run with [`file_access::host_files_only`] in force, so nothing is read or written
@@ -1128,7 +1128,7 @@ impl Session {
         st.imported_from = old.imported_from.clone();
         st.import_losses = old.import_losses.clone();
         st.layers_open = old.layers_open.clone();
-        // The same document: its replica goes on (the new content is written to it as an edit).
+        // The same document: its KDM state goes on (the new content is written to it as an edit).
         st.history.pushed = old.history.pushed;
         st.link = self.docs[index].link.take_over();
         let old = std::mem::replace(&mut self.docs[index], st);
@@ -1154,7 +1154,7 @@ impl Session {
     }
 
     /// Execute a command by id. This is THE entry point for every frontend. Afterwards (at the
-    /// top level) what it changed is written to the document's replica ([`kdm_bridge`]).
+    /// top level) what it changed is written to the document's KDM state ([`kdm_bridge`]).
     pub fn execute(&mut self, id: &str, params: &Value) -> Result<Value> {
         if self.host_files_only {
             return file_access::host_files_only(|| self.execute_here(id, params));

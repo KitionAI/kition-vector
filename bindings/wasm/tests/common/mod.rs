@@ -1,5 +1,5 @@
 //! The Kition platform kit suite's adapter for Kition Vector (its performance mode): drives
-//! `VectorDocument` the way a host does (contract 1 `execute`, the contract 2 replica members),
+//! `VectorDocument` the way a host does (contract 1 `execute`, the contract 2 KDM state members),
 //! for the `perf` test binary.
 #![allow(dead_code, clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 use kition_convergence::{Blobs, KitAdapter, Result, Rng, Script};
 use kition_kit::KitDocument;
-use kition_kit::kdm::{ActorId, Replica};
+use kition_kit::kdm::{ActorId, KdmState};
 use kition_kit::session::KitModel;
 use kition_vector_kit::VectorDocument;
 use serde_json::{Value, json};
@@ -75,8 +75,8 @@ fn is_leaf(node: &Value) -> bool {
     !matches!(node["kind"].as_str(), Some("layer" | "group")) && node.get("children").is_none()
 }
 
-/// Objects that are not layers or groups, in document order: the same on every replica that
-/// has the same state, since the view follows the replica.
+/// Objects that are not layers or groups, in document order: the same on every KDM state that
+/// has the same state, since the view follows the KDM state.
 fn leaves(doc: &VectorDocument) -> Vec<u64> {
     ids_where(doc, |node| is_leaf(node) && !node["locked"].as_bool().unwrap_or(false))
 }
@@ -166,10 +166,10 @@ impl KitAdapter for VectorKit {
     }
 
     fn join(&self, snapshot: &[u8], blobs: &Blobs) -> Result<VectorDocument> {
-        let doc = VectorDocument::open_with_replica(NAME, &[], snapshot, &encode_blobs(blobs))?;
-        // `open_with_replica` falls back to the plain file when the replica does not open.
-        if !doc.has_replica() {
-            return Err("the snapshot did not open as a replica".into());
+        let doc = VectorDocument::open_with_kdm_state(NAME, &[], snapshot, &encode_blobs(blobs))?;
+        // `open_with_kdm_state` falls back to the plain file when the KDM state does not open.
+        if !doc.has_kdm_state() {
+            return Err("the snapshot did not open as a KDM state".into());
         }
         Ok(doc)
     }
@@ -192,8 +192,8 @@ impl KitAdapter for VectorKit {
 
     fn state(&self, doc: &mut VectorDocument) -> Result<Value> {
         let snapshot = doc.snapshot()?;
-        let replica = Replica::load(kdm_model::VectorModel::schema(), &snapshot, ActorId::random()).map_err(|e| e.to_string())?;
-        replica.state_json().map_err(|e| e.to_string())
+        let kdm_state = KdmState::load(kdm_model::VectorModel::schema(), &snapshot, ActorId::random()).map_err(|e| e.to_string())?;
+        kdm_state.state_json().map_err(|e| e.to_string())
     }
 
     fn undo(&self, doc: &mut VectorDocument) -> Result<bool> {
@@ -335,19 +335,19 @@ impl KitAdapter for VectorKit {
         Ok(text_object(doc).map(|(_, text)| text))
     }
 
-    /// The view matches a fresh replica of the same state: the same layer tree (ids aside, as
-    /// local ids are per replica) and the same pixels.
+    /// The view matches a fresh KDM state of the same state: the same layer tree (ids aside, as
+    /// local ids are per KDM state) and the same pixels.
     fn check_view(&self, doc: &mut VectorDocument) -> Result<()> {
         let snapshot = doc.snapshot()?;
         let blobs = self.blobs(doc)?;
         let fresh = self.join(&snapshot, &blobs)?;
         let tree = |doc: &VectorDocument| strip_ids(&doc.inspect().unwrap_or(Value::Null)["layers"]);
         if tree(doc) != tree(&fresh) {
-            return Err("the view's layer tree differs from a fresh replica's".into());
+            return Err("the view's layer tree differs from a fresh KDM state's".into());
         }
         let (w, h) = (doc.width(), doc.height());
         if doc.render(0.0, 0.0, 1.0, w, h)? != fresh.render(0.0, 0.0, 1.0, w, h)? {
-            return Err("the view renders differently from a fresh replica".into());
+            return Err("the view renders differently from a fresh KDM state".into());
         }
         Ok(())
     }
@@ -374,7 +374,7 @@ impl KitAdapter for VectorKit {
     }
 }
 
-/// `value` without `id` keys (local ids differ between replicas) or `selection`-like state.
+/// `value` without `id` keys (local ids differ between KDM states) or `selection`-like state.
 fn strip_ids(value: &Value) -> Value {
     match value {
         Value::Object(map) => {

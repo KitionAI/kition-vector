@@ -2,7 +2,7 @@
 //! threaded story's (`Thread.text`, which the thread's area-type frames share).
 //!
 //! The engine keeps a story as runs ([`TextRun`]: characters sharing one [`CharStyle`], or one
-//! inline graphic) and one [`ParaStyle`] per paragraph. The replica's text is the plain text plus
+//! inline graphic) and one [`ParaStyle`] per paragraph. The KDM state's text is the plain text plus
 //! one final `\n`, so every paragraph, the last included, ends with a break that carries its
 //! attributes:
 //! - every character carries its run's character attributes, one mark per attribute as
@@ -283,7 +283,7 @@ pub(crate) fn decode(delta: &[Delta], locals: &Locals) -> KdmResult<Story> {
             None => push(&mut runs, &d.insert),
         }
     }
-    // The final break is the replica's, not the story's.
+    // The final break is the KDM state's, not the story's.
     if let Some(last) = runs.last_mut()
         && last.inline.is_none()
         && last.text.ends_with('\n')

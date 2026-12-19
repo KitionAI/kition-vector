@@ -1,12 +1,12 @@
-//! Two replicas of one drawing through `KitSession<VectorModel>`, taking each other's changes in
+//! Two KDM states of one drawing through `KitSession<VectorModel>`, taking each other's changes in
 //! order (one line of changes): an undo after the other's edit keeps that edit, and live shapes
-//! stay live on the other replica.
+//! stay live on the other KDM state.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 mod common;
 
 use common::{
-    SharedBlobs, assert_no_dangling, assert_replica_clean, canonical, drawing, edit, first, move_path, named, named_id, peer, recolor, sync,
+    SharedBlobs, assert_kdm_state_clean, assert_no_dangling, canonical, drawing, edit, first, move_path, named, named_id, peer, recolor, sync,
 };
 use kition_vector_doc::color::{Color, Paint};
 use kition_vector_doc::geom::Affine;
@@ -20,11 +20,11 @@ fn pair() -> (SharedBlobs, common::Session, common::Session) {
 }
 
 fn assert_converged(a: &common::Session, b: &common::Session) {
-    assert_eq!(a.state_hash().ok(), b.state_hash().ok(), "same replica state");
+    assert_eq!(a.state_hash().ok(), b.state_hash().ok(), "same KDM state state");
     let (x, y) = (canonical(a.model().document()), canonical(b.model().document()));
     assert!(x == y, "same view:\n{:#?}", common::differences(&x, &y));
     assert_no_dangling(a.model().document());
-    assert_replica_clean(a.replica());
+    assert_kdm_state_clean(a.kdm_state());
 }
 
 fn path_x(d: &Document, name: &str) -> f64 {
@@ -56,8 +56,8 @@ fn undo_after_a_remote_edit_keeps_it() {
     assert_converged(&a, &b);
 }
 
-/// SVG basic shapes come in as live shapes, which the replica carries in each node's `data` as it
-/// always has (no schema change): a move of the live rectangle on one replica and then a recolour
+/// SVG basic shapes come in as live shapes, which the KDM state carries in each node's `data` as it
+/// always has (no schema change): a move of the live rectangle on one KDM state and then a recolour
 /// of the live ellipse on the other are both kept, and both stay live.
 #[test]
 fn live_shapes_from_svg_replicate() {

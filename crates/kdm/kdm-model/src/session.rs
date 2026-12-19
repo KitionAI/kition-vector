@@ -1,4 +1,4 @@
-//! [`VectorSession`]: one drawing's replica, its [`VectorModel`] view and its blobs, for the
+//! [`VectorSession`]: one drawing's KDM state, its [`VectorModel`] view and its blobs, for the
 //! engine's command bridge.
 //!
 //! It is `kition_kit::session::KitSession<VectorModel>`'s flow (transactions, per-actor undo, the
@@ -14,16 +14,16 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use kition_kit::kdm::comment::CommentThread;
-use kition_kit::kdm::{ActorId, DocId, KdmError, ObjectId, Origin, Replica, Tx, UndoScope, Version};
+use kition_kit::kdm::{ActorId, DocId, KdmError, KdmState, ObjectId, Origin, Tx, UndoScope, Version};
 use kition_kit::session::{BlobSource, Damage, KitModel, MemoryBlobs};
 use kition_vector_doc::Document;
 
 use crate::blob_gc::{BlobIndex, Moved};
 use crate::{Ids, Result, VectorModel, kit_err, normalize, read_document, write_changes, write_document};
 
-/// One open drawing as a KDM replica and the engine's view of it. See the module docs.
+/// One open drawing as a KDM state and the engine's view of it. See the module docs.
 pub struct VectorSession {
-    replica: Replica,
+    kdm_state: KdmState,
     live: bool,
     model: VectorModel,
     blobs: MemoryBlobs,
@@ -37,44 +37,44 @@ pub struct VectorSession {
 
 impl std::fmt::Debug for VectorSession {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("VectorSession").field("doc", &self.replica.doc_id()).field("actor", &self.replica.actor()).finish_non_exhaustive()
+        f.debug_struct("VectorSession").field("doc", &self.kdm_state.doc_id()).field("actor", &self.kdm_state.actor()).finish_non_exhaustive()
     }
 }
 
 impl VectorSession {
-    /// A new replica holding `document`, written in its creating transaction (not an undo step).
+    /// A new KDM state holding `document`, written in its creating transaction (not an undo step).
     /// The view is `document` itself, with its own local ids.
     pub fn create(document: &Arc<Document>) -> Result<Self> {
         Self::create_with_threads(document, &[])
     }
 
     /// [`VectorSession::create`] holding `threads` too, each under its own ids: the comment
-    /// threads of the drawing's file, or of the replica this one takes the place of.
+    /// threads of the drawing's file, or of the KDM state this one takes the place of.
     pub fn create_with_threads(document: &Arc<Document>, threads: &[CommentThread]) -> Result<Self> {
         let mut blobs = MemoryBlobs::default();
         let mut ids = Ids::default();
-        let (mut replica, ()) = Replica::create_with(VectorModel::schema(), DocId::new(), ActorId::random(), &Origin::system("create"), |tx| {
+        let (mut kdm_state, ()) = KdmState::create_with(VectorModel::schema(), DocId::new(), ActorId::random(), &Origin::system("create"), |tx| {
             write_document(tx, document, &mut ids, &mut blobs)?;
             crate::comments::write_threads(tx, threads)
         })
         .map_err(kit_err)?;
-        replica.take_changed();
-        let index = BlobIndex::build(&replica);
+        kdm_state.take_changed();
+        let index = BlobIndex::build(&kdm_state);
         let model = VectorModel::from_parts(document.clone(), ids);
-        Ok(Self { replica, live: false, model, blobs, index, blob_log: Vec::new() })
+        Ok(Self { kdm_state, live: false, model, blobs, index, blob_log: Vec::new() })
     }
 
-    /// Opens a snapshot (or a full change export) of another replica as a new replica of a fresh
+    /// Opens a snapshot (or a full change export) of another KDM state as a new KDM state of a fresh
     /// actor. `blobs` must hold the blobs it references.
     pub fn open_snapshot(bytes: &[u8], blobs: MemoryBlobs) -> Result<Self> {
-        let mut replica = Replica::load(VectorModel::schema(), bytes, ActorId::random()).map_err(kit_err)?;
-        replica.take_changed();
-        let model = VectorModel::load(&replica, &blobs)?;
-        let mut index = BlobIndex::build(&replica);
+        let mut kdm_state = KdmState::load(VectorModel::schema(), bytes, ActorId::random()).map_err(kit_err)?;
+        kdm_state.take_changed();
+        let model = VectorModel::load(&kdm_state, &blobs)?;
+        let mut index = BlobIndex::build(&kdm_state);
         // Blobs handed over beside the snapshot may be for changes replayed next (a host's
         // stored commits): they wait like blobs a peer adds.
         index.protect(blobs.0.keys().cloned());
-        let mut session = Self { replica, live: false, model, blobs, index, blob_log: Vec::new() };
+        let mut session = Self { kdm_state, live: false, model, blobs, index, blob_log: Vec::new() };
         session.index.collect_garbage(&mut session.blobs);
         Ok(session)
     }
@@ -87,7 +87,7 @@ impl VectorSession {
     /// A checkpoint uses the same local IDs a cold reader assigns in tree order.
     /// The open editor keeps its own handles, including IDs shared by concurrent creations.
     pub fn checkpoint_document(&self) -> Result<Document> {
-        read_document(&self.replica, &self.blobs).map(|(drawing, _)| drawing).map_err(kit_err)
+        read_document(&self.kdm_state, &self.blobs).map(|(drawing, _)| drawing).map_err(kit_err)
     }
 
     pub fn model(&self) -> &VectorModel {
@@ -100,17 +100,17 @@ impl VectorSession {
     /// nothing is written and the view is unchanged.
     pub fn record(&mut self, origin: &Origin, after: &Arc<Document>) -> Result<u32> {
         let mut ids = self.model.ids().clone();
-        let before = self.replica.version();
+        let before = self.kdm_state.version();
         let (model, blobs) = (&self.model, &mut self.blobs);
-        let result = self.replica.transact(origin, |tx| write_changes(tx, model.document(), after, &mut ids, blobs).map(|_| ()));
-        let changed = self.replica.take_changed();
+        let result = self.kdm_state.transact(origin, |tx| write_changes(tx, model.document(), after, &mut ids, blobs).map(|_| ()));
+        let changed = self.kdm_state.take_changed();
         if let Err(error) = result {
             self.index.collect_garbage(&mut self.blobs);
             return Err(kit_err(error));
         }
-        let moved = self.index.update(&self.replica, &changed);
+        let moved = self.index.update(&self.kdm_state, &changed);
         self.model.adopt(after.clone(), ids);
-        let wrote = self.replica.version() != before;
+        let wrote = self.kdm_state.version() != before;
         let scope = UndoScope::of(origin.kind).filter(|_| wrote);
         self.log_added(moved.added.iter().cloned());
         if let Some(scope) = scope {
@@ -128,31 +128,31 @@ impl VectorSession {
         let origin = Origin::new(kition_kit::kdm::OriginKind::System, origin.principal.clone()).with_label("comment");
         let model = &self.model;
         let mut failed = None;
-        let result = self.replica.transact(&origin, |tx| {
+        let result = self.kdm_state.transact(&origin, |tx| {
             f(model, tx).map_err(|error| {
                 let reason = error.to_string();
                 failed = Some(error);
                 KdmError::Engine(reason)
             })
         });
-        let changed = self.replica.take_changed();
-        self.index.update(&self.replica, &changed);
+        let changed = self.kdm_state.take_changed();
+        self.index.update(&self.kdm_state, &changed);
         self.index.collect_garbage(&mut self.blobs);
         result.map_err(|error| failed.unwrap_or_else(|| kit_err(error)))
     }
 
-    /// Makes this replica's comment threads and comments those of `file` (a `.kvector` file's
-    /// content, opened as a replica of the same document: [`crate::file::replica_of`]): the
+    /// Makes this KDM state's comment threads and comments those of `file` (a `.kvector` file's
+    /// content, opened as a KDM state of the same document: [`crate::file::kdm_state_of`]): the
     /// threads `file` lacks are deleted, its own are written, as one `system` transaction labelled
     /// `import` that is no undo step. The drawing is untouched. What a host's reopen does when the
-    /// file changed since the replica was stored: a `.kvector` holds its comments, and the file
+    /// file changed since the KDM state was stored: a `.kvector` holds its comments, and the file
     /// wins (data model 7.3). Answers whether anything changed.
-    pub fn take_comments(&mut self, file: &Replica) -> Result<bool> {
+    pub fn take_comments(&mut self, file: &KdmState) -> Result<bool> {
         use kition_kit::session::{state, write_state};
         let is_comment = |object: &serde_json::Value| {
             kition_kit::kdm::comment::is_comment_type(object.get("$type").and_then(serde_json::Value::as_str).unwrap_or_default())
         };
-        let before = state(&self.replica)?;
+        let before = state(&self.kdm_state)?;
         let mut after = before.clone();
         after.retain(|_, object| !is_comment(object));
         after.extend(state(file)?.into_iter().filter(|(_, object)| is_comment(object)));
@@ -161,31 +161,31 @@ impl VectorSession {
         }
         let schema = VectorModel::schema();
         let result = self
-            .replica
+            .kdm_state
             .transact(&Origin::system("import"), |tx| write_state(tx, &schema, &before, &after).map_err(|error| KdmError::Engine(error.to_string())));
-        let changed = self.replica.take_changed();
-        self.index.update(&self.replica, &changed);
+        let changed = self.kdm_state.take_changed();
+        self.index.update(&self.kdm_state, &changed);
         self.index.collect_garbage(&mut self.blobs);
         result.map_err(kit_err)?;
         Ok(true)
     }
 
-    /// The comment threads the replica holds ([`crate::comments::threads`]).
+    /// The comment threads the KDM state holds ([`crate::comments::threads`]).
     pub fn threads(&self) -> Vec<CommentThread> {
-        crate::comments::threads(&self.replica)
+        crate::comments::threads(&self.kdm_state)
     }
 
-    /// Whether the replica holds `document`'s content, compared id-blind ([`normalize`]) as
-    /// [`read_document`] reads both back. Errs if `document` cannot be written to a replica.
+    /// Whether the KDM state holds `document`'s content, compared id-blind ([`normalize`]) as
+    /// [`read_document`] reads both back. Errs if `document` cannot be written to a KDM state.
     pub fn holds(&self, document: &Document) -> Result<bool> {
         let mut blobs = MemoryBlobs::default();
         let mut ids = Ids::default();
-        let (scratch, ()) = Replica::create_with(VectorModel::schema(), DocId::new(), ActorId::random(), &Origin::system("create"), |tx| {
+        let (scratch, ()) = KdmState::create_with(VectorModel::schema(), DocId::new(), ActorId::random(), &Origin::system("create"), |tx| {
             write_document(tx, document, &mut ids, &mut blobs).map(|_| ())
         })
         .map_err(kit_err)?;
         let (theirs, _) = read_document(&scratch, &blobs).map_err(kit_err)?;
-        let (mine, _) = read_document(&self.replica, &self.blobs).map_err(kit_err)?;
+        let (mine, _) = read_document(&self.kdm_state, &self.blobs).map_err(kit_err)?;
         Ok(normalize(&theirs) == normalize(&mine))
     }
 
@@ -195,7 +195,7 @@ impl VectorSession {
         self.model.adopt_equal(document)
     }
 
-    /// Undoes this replica's last undo step in `scope` (never imports or repairs, and never the
+    /// Undoes this KDM state's last undo step in `scope` (never imports or repairs, and never the
     /// other scope's steps, Kition platform KitModel 1.1 M12a), repairs the result and patches the
     /// view. Answers whether there was one, and the damage.
     pub fn undo_in(&mut self, scope: UndoScope) -> Result<(bool, Damage)> {
@@ -207,15 +207,15 @@ impl VectorSession {
     }
 
     /// [`VectorSession::undo_in`] (`undo`) or [`VectorSession::redo_in`], answering how many of
-    /// `scope`'s steps the replica took off its stack: the steps it passed over (they changed
+    /// `scope`'s steps the KDM state took off its stack: the steps it passed over (they changed
     /// nothing any more) and the one it took back, or 0 when it took none. A caller that keeps a
-    /// history of its own beside the replica's counts its steps with it.
+    /// history of its own beside the KDM state's counts its steps with it.
     pub fn step_in(&mut self, scope: UndoScope, undo: bool) -> Result<(usize, Damage)> {
         let can = if undo { self.can_undo_in(scope) } else { self.can_redo_in(scope) };
         if !can {
             return Ok((0, Damage::None));
         }
-        let outcome = if undo { self.replica.undo_in(scope) } else { self.replica.redo_in(scope) }.map_err(kit_err)?;
+        let outcome = if undo { self.kdm_state.undo_in(scope) } else { self.kdm_state.redo_in(scope) }.map_err(kit_err)?;
         let (damage, moved) = self.settle();
         let steps = if outcome.is_done() { outcome.steps() } else { 0 };
         if steps > 0 {
@@ -234,18 +234,18 @@ impl VectorSession {
         Ok((steps, damage?))
     }
 
-    /// Whether `scope` has an undo step to take: one of this replica's, not trimmed by
+    /// Whether `scope` has an undo step to take: one of this KDM state's, not trimmed by
     /// [`VectorSession::retain_steps`].
     pub fn can_undo_in(&self, scope: UndoScope) -> bool {
-        self.replica.can_undo_in(scope) && self.index.undo_steps(scope) > 0
+        self.kdm_state.can_undo_in(scope) && self.index.undo_steps(scope) > 0
     }
 
     pub fn can_redo_in(&self, scope: UndoScope) -> bool {
-        self.replica.can_redo_in(scope) && self.index.redo_steps(scope) > 0
+        self.kdm_state.can_redo_in(scope) && self.index.redo_steps(scope) > 0
     }
 
     /// Keeps only the newest `undo` undo steps and the next `redo` redo steps of `scope` reachable
-    /// (the engine history's own) and drops the blobs only older steps needed: the replica has no
+    /// (the engine history's own) and drops the blobs only older steps needed: the KDM state has no
     /// limit of its own, so this is what keeps a long session's images bounded.
     pub fn retain_steps(&mut self, scope: UndoScope, undo: usize, redo: usize) {
         self.index.retain(scope, undo, redo);
@@ -266,14 +266,14 @@ impl VectorSession {
     pub fn import_changes(&mut self, bytes: &[u8]) -> Result<Damage> {
         use kition_kit::kdm::live_port::LiveRequest;
         if let Some(request) = LiveRequest::from_import(bytes) {
-            request.apply(&mut self.replica, |tx, changed| crate::validate::validate(tx, changed).map(drop)).map_err(kit_err)?;
+            request.apply(&mut self.kdm_state, |tx, changed| crate::validate::validate(tx, changed).map(drop)).map_err(kit_err)?;
             self.live = true;
-            let changed = self.replica.take_changed();
-            let moved = self.index.update(&self.replica, &changed);
+            let changed = self.kdm_state.take_changed();
+            let moved = self.index.update(&self.kdm_state, &changed);
             self.log_added(moved.added);
             return self.refresh(&changed);
         }
-        self.replica.import_changes(bytes).map_err(kit_err)?;
+        self.kdm_state.import_changes(bytes).map_err(kit_err)?;
         let (damage, moved) = self.settle();
         self.log_added(moved.added.iter().cloned());
         self.index.imported();
@@ -281,37 +281,39 @@ impl VectorSession {
         damage
     }
 
-    /// Takes a draft's changes (made on a fork of this replica) in as one transaction of `origin`
-    /// (`Replica::merge_changes_repaired`), the drawing's repair of the merged state inside it: one
+    /// Takes a draft's changes (made on a fork of this KDM state) in as one transaction of `origin`
+    /// (`KdmState::merge_changes_repaired`), the drawing's repair of the merged state inside it: one
     /// undo step of the person (data model 6.6 D9, KitModel M12a: also for an agent's draft, the
     /// person accepted it) unless `origin` is a `system` or `import` one, so one undo gives back the
     /// exact state before. Patches the view as an import does; add the draft's blobs first
     /// ([`VectorSession::add_blobs`]). Answers the undo scope the step went to and the damage. A
     /// refused merge, or one whose repair fails, changes nothing.
     pub fn merge_changes(&mut self, bytes: &[u8], origin: &Origin) -> Result<(Option<UndoScope>, Damage)> {
-        let merged =
-            self.replica.merge_changes_repaired(bytes, origin, |tx, changed| crate::validate::validate(tx, changed).map(|_| ())).map_err(kit_err)?;
+        let merged = self
+            .kdm_state
+            .merge_changes_repaired(bytes, origin, |tx, changed| crate::validate::validate(tx, changed).map(|_| ()))
+            .map_err(kit_err)?;
         self.took_in(merged.scope)
     }
 
     /// Writes the state `snapshot` holds (a snapshot or content of this drawing, as a host's
-    /// checkpoint keeps it) over the replica as one transaction of `origin`, keyed by object id
+    /// checkpoint keeps it) over the KDM state as one transaction of `origin`, keyed by object id
     /// (`kition_kit::session::write_state`), so every object the two share keeps its id, the
     /// drawing's repair inside it: one undo step of its scope unless `origin` is a `system` or
     /// `import` one. Nothing changes when the states are equal. Refuses another document's
     /// snapshot. Add the blobs it references first.
     pub fn restore_state(&mut self, snapshot: &[u8], origin: &Origin) -> Result<(Option<UndoScope>, Damage)> {
         let schema = VectorModel::schema();
-        let loaded = Replica::load(Arc::clone(&schema), snapshot, ActorId::random()).map_err(kit_err)?;
-        if loaded.doc_id() != self.replica.doc_id() {
-            return Err(kit_err(KdmError::WrongDocument { expected: self.replica.doc_id().to_string(), found: loaded.doc_id().to_string() }));
+        let loaded = KdmState::load(Arc::clone(&schema), snapshot, ActorId::random()).map_err(kit_err)?;
+        if loaded.doc_id() != self.kdm_state.doc_id() {
+            return Err(kit_err(KdmError::WrongDocument { expected: self.kdm_state.doc_id().to_string(), found: loaded.doc_id().to_string() }));
         }
-        let (now, then) = (kition_kit::session::state(&self.replica)?, kition_kit::session::state(&loaded)?);
+        let (now, then) = (kition_kit::session::state(&self.kdm_state)?, kition_kit::session::state(&loaded)?);
         if now == then {
             return Ok((None, Damage::None));
         }
         // A restore whose repair takes back all it wrote records nothing: no change, no step.
-        let result = self.replica.transact_unless_unchanged(origin, |tx| {
+        let result = self.kdm_state.transact_unless_unchanged(origin, |tx| {
             kition_kit::session::write_state(tx, &schema, &now, &then).map_err(crate::kdm_err)?;
             // The drawing's validation reads the whole state, not the objects changed.
             crate::validate::validate(tx, &BTreeSet::new()).map(|_| ())
@@ -319,22 +321,22 @@ impl VectorSession {
         match result {
             Ok(((), changed)) => self.took_in(UndoScope::of(origin.kind).filter(|_| changed)),
             Err(error) => {
-                self.replica.take_changed();
+                self.kdm_state.take_changed();
                 Err(kit_err(error))
             }
         }
     }
 
     /// The replicated state merging `bytes` (a draft's changes) would give, the drawing's repair
-    /// included as [`VectorSession::merge_changes`] runs it (`Replica::merged_state_repaired`), so
+    /// included as [`VectorSession::merge_changes`] runs it (`KdmState::merged_state_repaired`), so
     /// a draft's preview is what accepting it gives. Nothing changes.
     pub fn merged_state(&self, bytes: &[u8]) -> Result<serde_json::Value> {
-        self.replica.merged_state_repaired(bytes, |tx, changed| crate::validate::validate(tx, changed).map(|_| ())).map_err(kit_err)
+        self.kdm_state.merged_state_repaired(bytes, |tx, changed| crate::validate::validate(tx, changed).map(|_| ())).map_err(kit_err)
     }
 
     /// After a merge or a restore wrote its one transaction (its repair in it): patches the view
     /// as an import does, and counts the transaction as an undo step of `scope`, the scope the
-    /// replica recorded the step in (`None`: no step, for a `system` or `import` origin or a merge
+    /// KDM state recorded the step in (`None`: no step, for a `system` or `import` origin or a merge
     /// or restore that changed nothing). A failed view load is the error, as an import's is: the
     /// transaction stays ([`VectorSession::view_loaded`] tells whether the view followed).
     fn took_in(&mut self, scope: Option<UndoScope>) -> Result<(Option<UndoScope>, Damage)> {
@@ -348,9 +350,9 @@ impl VectorSession {
         damage.map(|damage| (scope, damage))
     }
 
-    /// Whether the view matches the replica as it is now (its own read succeeds).
+    /// Whether the view matches the KDM state as it is now (its own read succeeds).
     pub fn view_loaded(&self) -> bool {
-        read_document(&self.replica, &self.blobs).is_ok()
+        read_document(&self.kdm_state, &self.blobs).is_ok()
     }
 
     /// The blobs a peer at `since` needs to reach this session's current state: the hashes
@@ -381,39 +383,39 @@ impl VectorSession {
     fn log_added(&mut self, added: impl IntoIterator<Item = String>) {
         let added: Vec<String> = added.into_iter().collect();
         if !added.is_empty() {
-            self.blob_log.push((self.replica.version(), added));
+            self.blob_log.push((self.kdm_state.version(), added));
         }
     }
 
     pub fn export_changes(&self, since: &Version) -> Result<Vec<u8>> {
-        self.replica.export_changes(since).map_err(kit_err)
+        self.kdm_state.export_changes(since).map_err(kit_err)
     }
 
     pub fn version(&self) -> Version {
-        self.replica.version()
+        self.kdm_state.version()
     }
 
     pub fn snapshot(&self) -> Result<Vec<u8>> {
-        self.replica.snapshot().map_err(kit_err)
+        self.kdm_state.snapshot().map_err(kit_err)
     }
 
     pub fn state_hash(&self) -> Result<String> {
-        self.replica.state_hash().map_err(kit_err)
+        self.kdm_state.state_hash().map_err(kit_err)
     }
 
     pub fn doc_id(&self) -> DocId {
-        self.replica.doc_id()
+        self.kdm_state.doc_id()
     }
 
     pub fn live(&self) -> bool {
         self.live
     }
 
-    pub fn replica(&self) -> &Replica {
-        &self.replica
+    pub fn kdm_state(&self) -> &KdmState {
+        &self.kdm_state
     }
 
-    /// The blobs the replica references or an undo, redo or pending import can still need.
+    /// The blobs the KDM state references or an undo, redo or pending import can still need.
     pub fn blobs(&self) -> &MemoryBlobs {
         &self.blobs
     }
@@ -434,20 +436,20 @@ impl VectorSession {
         if !late {
             return false;
         }
-        let images: BTreeSet<ObjectId> = self.replica.objects_of_type("Image").into_iter().collect();
+        let images: BTreeSet<ObjectId> = self.kdm_state.objects_of_type("Image").into_iter().collect();
         self.refresh(&images).is_ok()
     }
 
     /// As `KitSession`'s: repairs what changed in a `system` transaction (not an undo step), then
-    /// patches the view with both; the view follows the replica even if the repair fails. Also
+    /// patches the view with both; the view follows the KDM state even if the repair fails. Also
     /// answers which blobs moved (the index is updated either way).
     fn settle(&mut self) -> (Result<Damage>, Moved) {
-        let mut changed = self.replica.take_changed();
+        let mut changed = self.kdm_state.take_changed();
         let repaired = if changed.is_empty() {
             Ok(())
         } else {
             let mut kit_error = None;
-            let result = self.replica.transact(&Origin::system("repair"), |tx: &mut Tx<'_>| {
+            let result = self.kdm_state.transact(&Origin::system("repair"), |tx: &mut Tx<'_>| {
                 VectorModel::validate(tx, &changed).map(|_| ()).map_err(|error| {
                     let message = error.to_string();
                     kit_error = Some(error);
@@ -459,8 +461,8 @@ impl VectorSession {
                 (result, None) => result.map_err(kit_err),
             }
         };
-        changed.extend(self.replica.take_changed());
-        let moved = self.index.update(&self.replica, &changed);
+        changed.extend(self.kdm_state.take_changed());
+        let moved = self.index.update(&self.kdm_state, &changed);
         let damage = self.refresh(&changed).and_then(|damage| repaired.map(|()| damage));
         (damage, moved)
     }
@@ -470,6 +472,6 @@ impl VectorSession {
             return Ok(Damage::None);
         }
         let blobs: &dyn BlobSource = &self.blobs;
-        self.model.apply(&self.replica, changed, blobs)
+        self.model.apply(&self.kdm_state, changed, blobs)
     }
 }

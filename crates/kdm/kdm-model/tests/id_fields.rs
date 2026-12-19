@@ -1,5 +1,5 @@
 //! Every engine id stored as data must be written as an object id and translated back
-//! (`kdm_model`'s `refs` module and its explicit cases), or be per-person state the replica never
+//! (`kdm_model`'s `refs` module and its explicit cases), or be per-person state the KDM state never
 //! holds. This lists every model field typed with a node id (and the artboard and graphic style
 //! references), so a new one fails here until the bridge handles it.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
@@ -41,7 +41,7 @@ const HANDLED: &[&str] = &[
     "lib.rs: text_threads: Vec<Vec<NodeId>>",
     "variables.rs: bindings: BTreeMap<NodeId, BTreeSet<String>>",
     "node.rs: graphic_style: Option<u32>",
-    // Per person or derived, never in the replica: opacity-mask and pattern editing (`MaskEdit`,
+    // Per person or derived, never in the KDM state: opacity-mask and pattern editing (`MaskEdit`,
     // never serialized; `PatternEdit`, left out by `shared_part`), warp pins, the selection, hit
     // tests and laid-out slices.
     "pattern.rs: layer: NodeId",

@@ -25,12 +25,12 @@ function room(t) {
   const label = run(seed, 'text.add', { x: 40, y: 140, text: 'AB' }).id
   const pair = checkpoint(seed)
   const docs = []
-  const history = VectorDocument.openWithReplica(name, ...pair)
+  const history = VectorDocument.openWithKdmState(name, ...pair)
   t.after(() => history.free())
   history.startLive(0n)
   let seq = 0n
   function join(pair) {
-    const doc = VectorDocument.openWithReplica(name, ...pair)
+    const doc = VectorDocument.openWithKdmState(name, ...pair)
     docs.push(doc)
     t.after(() => doc.free())
     doc.startLive(seq)
@@ -59,7 +59,7 @@ test('a matching native file and snapshot keep the checkpoint version and bytes'
   t.after(() => doc.free())
   run(doc, 'text.add', { x: 10, y: 100, text: 'Hello 🌍' })
   const pair = checkpoint(doc)
-  const reopened = VectorDocument.openWithReplica(name, ...pair)
+  const reopened = VectorDocument.openWithKdmState(name, ...pair)
   t.after(() => reopened.free())
   assert.deepEqual(reopened.version(), doc.version())
   assert.deepEqual(checkpoint(reopened), pair)

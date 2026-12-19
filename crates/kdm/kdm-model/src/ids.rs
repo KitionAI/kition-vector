@@ -22,7 +22,7 @@ use crate::{KdmResult, MAX_DEPTH, kdm_err};
 
 /// The objects of one tree of nodes (the drawing's layers, or a symbol's art) by node id, and
 /// each one's tree node, so a later write can move it or put children under it (a transaction
-/// cannot read the replica's tree back).
+/// cannot read the KDM state's tree back).
 #[derive(Clone, Debug, Default)]
 pub(crate) struct TreeIds {
     pub nodes: IdMap<NodeId>,
@@ -34,7 +34,7 @@ pub(crate) struct TreeIds {
 pub struct Ids {
     pub nodes: IdMap<NodeId>,
     /// Each node object's tree node, so a later write can move it or put children under it (a
-    /// transaction cannot read the replica's tree back).
+    /// transaction cannot read the KDM state's tree back).
     pub(crate) tree: HashMap<ObjectId, NodeRef>,
     pub artboards: IdMap<u32>,
     pub slices: IdMap<NodeId>,
@@ -185,7 +185,7 @@ fn depth_of(nodes: &[Arc<Node>], depth: usize) -> usize {
     deepest
 }
 
-/// Errs if `doc` holds an id twice where a replica needs it unique (see [`crate::decode`]), or
+/// Errs if `doc` holds an id twice where a KDM state needs it unique (see [`crate::decode`]), or
 /// nests deeper than the bridge goes: writing it would merge two objects into one, or lose what
 /// is too deep.
 pub(crate) fn check_unique(doc: &Document) -> KdmResult<()> {

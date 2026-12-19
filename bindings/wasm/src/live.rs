@@ -10,7 +10,7 @@ impl VectorDocument {
     pub fn collaboration_scene(&mut self) -> Result<Value, String> {
         self.version()?;
         let state = self.active()?;
-        let ids = state.kdm().ok_or("drawing has no replica")?.model().ids();
+        let ids = state.kdm().ok_or("drawing has no KDM state")?.model().ids();
         let mut nodes = Vec::new();
         for layer in &state.doc.layers {
             layer.walk(&mut |node| {

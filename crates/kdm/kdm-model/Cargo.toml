@@ -1,6 +1,6 @@
 [package]
 name = "kdm-model"
-description = "Bridges Kition Vector's Document to a kit.vector KDM replica (kition-sdk session)."
+description = "Bridges Kition Vector's Document to a kit.vector KDM state (kition-sdk session)."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

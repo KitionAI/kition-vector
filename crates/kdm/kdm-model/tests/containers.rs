@@ -1,31 +1,31 @@
 //! The schema's containers (task schema-freeze): a type object's characters (`Node.text`), a
 //! threaded story (`Thread.text` with its `frames`), a symbol's art (`Symbol.nodes`) and the
-//! guides (`Drawing.guides`): how the replica holds each, and that edits of them made on two
-//! replicas, one after the other, both reach both and leave the replicas identical.
+//! guides (`Drawing.guides`): how the KDM state holds each, and that edits of them made on two
+//! KDM states, one after the other, both reach both and leave the KDM states identical.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 mod common;
 
 use std::sync::Arc;
 
-use common::{SharedBlobs, assert_no_dangling, assert_replica_clean, canonical, edit, first, named, named_id, peer, sync};
+use common::{SharedBlobs, assert_kdm_state_clean, assert_no_dangling, canonical, edit, first, named, named_id, peer, sync};
 use kition_kit::kdm::ObjectId;
 use kition_vector_doc::color::{Color, Paint};
 use kition_vector_doc::geom::{Affine, Point, Rect, shapes};
 use kition_vector_doc::{Appearance, CharStyle, Document, Node, NodeId, NodeKind, Symbol, TextKind, TextObject, TextRun};
 
 fn assert_converged(a: &common::Session, b: &common::Session) {
-    assert_eq!(a.state_hash().ok(), b.state_hash().ok(), "same replica state");
+    assert_eq!(a.state_hash().ok(), b.state_hash().ok(), "same KDM state state");
     let (x, y) = (canonical(a.model().document()), canonical(b.model().document()));
     assert!(x == y, "same view:\n{:#?}", common::differences(&x, &y));
     assert_no_dangling(a.model().document());
-    assert_replica_clean(a.replica());
-    // Each view is what a fresh read of its replica gives.
+    assert_kdm_state_clean(a.kdm_state());
+    // Each view is what a fresh read of its KDM state gives.
     let blobs = SharedBlobs::default();
     for session in [a, b] {
-        let (fresh, _) = kdm_model::read_document(session.replica(), &blobs).unwrap();
+        let (fresh, _) = kdm_model::read_document(session.kdm_state(), &blobs).unwrap();
         let (x, y) = (canonical(&fresh), canonical(session.model().document()));
-        assert!(x == y, "the view is the replica's:\n{:#?}", common::differences(&x, &y));
+        assert!(x == y, "the view is the KDM state's:\n{:#?}", common::differences(&x, &y));
     }
 }
 
@@ -73,14 +73,14 @@ fn pair(d: &Document) -> (SharedBlobs, common::Session, common::Session) {
 fn a_type_objects_characters_are_its_text_not_its_data() {
     let blobs = SharedBlobs::default();
     let d = with_type();
-    let (replica, ids) = common::new_replica(&d, &blobs);
+    let (kdm_state, ids) = common::new_kdm_state(&d, &blobs);
     let object = ids.node(named_id(&d, "Title")).cloned().unwrap();
-    assert_eq!(replica.text(&object, "text").unwrap(), "Hello world\nSecond\n", "the text ends every paragraph with a break");
-    let data = replica.get(&object, "data").unwrap();
+    assert_eq!(kdm_state.text(&object, "text").unwrap(), "Hello world\nSecond\n", "the text ends every paragraph with a break");
+    let data = kdm_state.get(&object, "data").unwrap();
     for key in ["runs", "paragraph", "paragraphs"] {
         assert!(data.get(key).is_none(), "data holds no {key}");
     }
-    assert_eq!(replica.get(&object, "name").unwrap(), serde_json::json!("Title"), "a name is a string");
+    assert_eq!(kdm_state.get(&object, "name").unwrap(), serde_json::json!("Title"), "a name is a string");
 }
 
 /// A drawing whose story "One two three" flows through two area-type frames "F1" and "F2".
@@ -106,14 +106,14 @@ fn story(d: &Document) -> String {
 }
 
 #[test]
-fn a_threaded_story_is_one_text_and_edits_in_two_frames_reach_both_replicas() {
+fn a_threaded_story_is_one_text_and_edits_in_two_frames_reach_both_kdm_state() {
     let (blobs, mut a, mut b) = pair(&with_thread());
     assert_eq!(story(a.model().document()), "One two three");
     let root = ObjectId::from_string("drawing");
-    let thread = a.replica().list(&root, "threads").unwrap()[0].clone();
-    assert_eq!(a.replica().text(&thread, "text").unwrap(), "One two three\n", "the story is the thread's");
-    for frame in a.replica().list(&thread, "frames").unwrap() {
-        assert_eq!(a.replica().text(&frame, "text").unwrap(), "", "a frame's own text is empty");
+    let thread = a.kdm_state().list(&root, "threads").unwrap()[0].clone();
+    assert_eq!(a.kdm_state().text(&thread, "text").unwrap(), "One two three\n", "the story is the thread's");
+    for frame in a.kdm_state().list(&thread, "frames").unwrap() {
+        assert_eq!(a.kdm_state().text(&frame, "text").unwrap(), "", "a frame's own text is empty");
     }
     // A types at the story's start (in the first frame), then B at its end (in the last one).
     edit(&mut a, &blobs, |d| {
@@ -132,10 +132,10 @@ fn a_threaded_story_is_one_text_and_edits_in_two_frames_reach_both_replicas() {
         }
     });
     sync(&mut a, &mut b);
-    // B's own view keeps its typing in the frame it typed in; a read of the replica (A's, after
-    // the import, and a new replica's) gives the story from its first frame. So the views
-    // compared are reads: A's and that of a replica opened from B's.
-    assert_eq!(a.state_hash().ok(), b.state_hash().ok(), "same replica state");
+    // B's own view keeps its typing in the frame it typed in; a read of the KDM state (A's, after
+    // the import, and a new KDM state's) gives the story from its first frame. So the views
+    // compared are reads: A's and that of a KDM state opened from B's.
+    assert_eq!(a.state_hash().ok(), b.state_hash().ok(), "same KDM state state");
     assert_eq!(story(b.model().document()), "Zero One two three four");
     let c = peer(&b, 3, &blobs);
     assert_converged(&a, &c);
@@ -196,8 +196,8 @@ fn art_node_mut<'a>(d: &'a mut Document, name: &str) -> &'a mut Node {
 fn editing_two_objects_of_one_symbol_keeps_both() {
     let (blobs, mut a, mut b) = pair(&with_symbol());
     let root = ObjectId::from_string("drawing");
-    let symbol = a.replica().list(&root, "symbols").unwrap()[0].clone();
-    assert_eq!(a.replica().tree(&symbol, "nodes").unwrap().len(), 3, "the art is the symbol's tree: the group and its two paths");
+    let symbol = a.kdm_state().list(&root, "symbols").unwrap()[0].clone();
+    assert_eq!(a.kdm_state().tree(&symbol, "nodes").unwrap().len(), 3, "the art is the symbol's tree: the group and its two paths");
     edit(&mut a, &blobs, |d| {
         if let NodeKind::Path { path, .. } = &mut art_node_mut(d, "Disc").kind {
             path.transform(Affine::translate((5.0, 0.0)));
@@ -218,12 +218,12 @@ fn deleting_a_symbol_deletes_its_art() {
     let blobs = SharedBlobs::default();
     let mut a = first(&with_symbol(), &blobs);
     let root = ObjectId::from_string("drawing");
-    let symbol = a.replica().list(&root, "symbols").unwrap()[0].clone();
-    let art: Vec<ObjectId> = a.replica().tree(&symbol, "nodes").unwrap().into_iter().map(|e| e.object).collect();
+    let symbol = a.kdm_state().list(&root, "symbols").unwrap()[0].clone();
+    let art: Vec<ObjectId> = a.kdm_state().tree(&symbol, "nodes").unwrap().into_iter().map(|e| e.object).collect();
     edit(&mut a, &blobs, |d| d.symbols.clear());
-    assert!(!a.replica().exists(&symbol));
+    assert!(!a.kdm_state().exists(&symbol));
     for object in art {
-        assert!(!a.replica().exists(&object), "{object} went with its symbol");
+        assert!(!a.kdm_state().exists(&object), "{object} went with its symbol");
     }
 }
 
@@ -238,10 +238,10 @@ fn pattern_editing_and_the_active_data_set_are_the_persons_own() {
     assert!(shared.pattern_edit.is_none() && shared.variables.active_dataset.is_none());
     assert!(shared.node(layer).is_none(), "the tile layer stays with the person");
     let blobs = SharedBlobs::default();
-    let (replica, _) = common::new_replica(&shared, &blobs);
-    let (read, _) = kdm_model::read_document(&replica, &blobs).unwrap();
+    let (kdm_state, _) = common::new_kdm_state(&shared, &blobs);
+    let (read, _) = kdm_model::read_document(&kdm_state, &blobs).unwrap();
     assert!(read.pattern_edit.is_none() && read.variables.active_dataset.is_none());
     assert_eq!(read.variables.datasets.len(), 1, "the data sets are shared");
     let root = ObjectId::from_string("drawing");
-    assert!(replica.map_get(&root, "settings", "patternEdit").unwrap().is_null());
+    assert!(kdm_state.map_get(&root, "settings", "patternEdit").unwrap().is_null());
 }

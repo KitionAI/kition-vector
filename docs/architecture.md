@@ -21,7 +21,7 @@ Kition's Kit Protocol, for Kition's agent.
 | L2 | `pathops`, `brush`, `trace`, `text`, `effects`, `plugins`, `three-d` | booleans/Shape Builder/offset/outline; brushes; Image Trace; fonts, shaping (HarfRust, skrifa), bidi and layout; live effects and the pixel-filter pipeline; sandboxed WebAssembly plug-ins (wasmi); 3D surfaces of revolution, projection and shading (`three-d`, on `geom` only) |
 | L3 | `render`, `svg`, `pdf`, `format`, `eps`, `cad`, `metafile` | document to pixels (`vello_cpu`, multithreaded); SVG, PDF, native JSON, EPS/PostScript (with its own interpreter), DXF, EMF/WMF readers and writers |
 | L4 | `tools` | tool state machines: pointer events in, commands and overlays out (Pen, Direct Selection, smart guides…) |
-| L4 | `kdm-model` | Kition's own: the drawing as a `kit.vector` KDM replica (layer tree, per-object registers, type objects' and threaded stories' rich text, symbols' art trees, named lists, guides, settings, images: an `Image`'s `blob` and `proxy` hold the shared asset reference `{"asset": "kition-asset:<sha256>", "mime", "size"}` of bytes kept beside the replica), its reader, diff writer and post-merge repair, and `VectorSession` for the engine's command bridge |
+| L4 | `kdm-model` | Kition's own: the drawing as a `kit.vector` KDM state (layer tree, per-object registers, type objects' and threaded stories' rich text, symbols' art trees, named lists, guides, settings, images: an `Image`'s `blob` and `proxy` hold the shared asset reference `{"asset": "kition-asset:<sha256>", "mime", "size"}` of bytes kept beside the KDM state), its reader, diff writer and post-merge repair, and `VectorSession` for the engine's command bridge |
 | L5 | `engine` | sessions, history (unlimited undo by structural sharing), selection, the command registry (721 commands), file I/O, the panic guard |
 | L6 | `kition-vector-kit` | Kition's in-page Vector engine, compiled to WebAssembly |
 | L7 | `bindings/headless`, `xtask` | the headless kit executable for Kition's agent; build tooling |
@@ -61,7 +61,7 @@ kition-sdk's `tools/check-manifest.mjs`.
 ### Comments
 
 A drawing's comment threads are kition-sdk's shared `CommentThread` and `Comment` objects in its
-replica, beside the drawing (`crates/kdm/kdm-model/src/comments.rs`): nothing in the drawing points
+KDM state, beside the drawing (`crates/kdm/kdm-model/src/comments.rs`): nothing in the drawing points
 at a thread. The commands are kition-sdk's shared `comment.*` (`kition_kit::comments`) with the
 drawing's anchor, `kdm.CommentAnchor` in two forms: on objects, `{ ids: ["shape:…"], point?, quote?,
 label? }` (the pin at the first object's frame's top-right corner, or at `point` from its top-left
@@ -102,7 +102,7 @@ A `.kvector` file is kition-sdk's Kition document file (`KitModel` M25 to M27), 
 `kition-container` for the drawing's format (`crates/formats/format`): a ZIP whose entries are a stored
 `mimetype` (`application/vnd.kition.vector+zip`, the media type `kit.json` declares), `meta.json`
 (`format` `kition.vector`, `formatVersion` 1, `kit` `kit.vector`, `kdm`, `schemaVersion`, `docId`) and
-`content.json`, the drawing's replica content in the KDM content encoding (C1 to C16), written by
+`content.json`, the drawing's KDM state content in the KDM content encoding (C1 to C16), written by
 `kdm-model`'s `file` module. The file holds no history, nothing of one person's editing, no preview and
 no bytes: an image, a linked image's preview, a placed document's file and an embedded ICC profile are
 asset references (`kition-asset:<sha256>`, M30) whose bytes the host keeps. A **package** is the same
@@ -134,7 +134,7 @@ carrying the drawing's editing data holds them in that `.kvector` file.
 
 ### Stored values
 
-What a drawing's replica holds (and a native file's `content.json` with it) follows kition-sdk's
+What a drawing's KDM state holds (and a native file's `content.json` with it) follows kition-sdk's
 `KitModel` M28 to M30, and it is the same JSON that commands take and answer, `file.json` and
 `file.node` report, plug-ins receive and the editor reads (one value, one JSON form). The engine's
 Rust types carry it in their serde attributes; `kition_vector_doc::stored` holds the values whose
@@ -228,5 +228,5 @@ rendering read the engine drawing. Remote deletion prunes the selection and clos
 text edit on the removed object and tells the editor. A property preview follows the merged
 drawing and commits as one step on release or confirmation. Freehand extensions use the
 existing path, and strokes that cut or erase reserve the artwork they reach. A shared native
-checkpoint is serialized with the IDs a fresh reader assigns to the replica. Existing
+checkpoint is serialized with the IDs a fresh reader assigns to the KDM state. Existing
 sessions retain their own numeric tool handles during concurrent object creation.

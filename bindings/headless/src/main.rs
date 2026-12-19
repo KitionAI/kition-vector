@@ -2,7 +2,7 @@
 //! runs (`kition-vector-kit`), served headless over the Kit Protocol by `kition-headless`, as the
 //! kit's `kit.json` declares it, with the object model
 //! (`model.describe`, `model.batch`) over the document's change exchange, and the identity a file
-//! carries (`file.identity`, `file.fork`): the kit makes a replica under a new id each time it
+//! carries (`file.identity`, `file.fork`): the kit makes a KDM state under a new id each time it
 //! opens a file (a `.kvector`'s `docId` comes from its content, the same for the same drawing), so a
 //! file carries no identity of its own and a fork is the same bytes.
 //! The host owns every file (KHP A29): the kit reaches none by path.
@@ -29,6 +29,6 @@ fn main() -> std::process::ExitCode {
             return std::process::ExitCode::from(2);
         }
     };
-    let backend = Headless::<kition_vector_kit::VectorDocument>::with_replica_port(kit.clone()).with_file_identity(FileIdentity::NotEmbedded);
+    let backend = Headless::<kition_vector_kit::VectorDocument>::with_kdm_state_port(kit.clone()).with_file_identity(FileIdentity::NotEmbedded);
     kition_headless::serve_backend(&kit, backend)
 }

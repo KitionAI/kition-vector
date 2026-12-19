@@ -81,7 +81,7 @@ fn round_trips_of(files: Vec<(String, Vec<u8>)>, write: impl Fn(&mut VectorDocum
                 }
             }
             let mut exchange = Exchange::new();
-            let before = exchange.replica(&mut doc).unwrap().state_json().unwrap();
+            let before = exchange.kdm_state(&mut doc).unwrap().state_json().unwrap();
             if let Err(error) = exchange.batch(&mut doc, &json!({"ops":[{"op":"command","id":command,"params":params}]}), false) {
                 note(format!("failed: {}", error.message));
                 continue;
@@ -93,8 +93,8 @@ fn round_trips_of(files: Vec<(String, Vec<u8>)>, write: impl Fn(&mut VectorDocum
                 note(format!("the reopened SVG differs: {}", first_difference(&live, &disk, "")));
                 continue;
             }
-            let after = exchange.replica(&mut doc).unwrap().state_json().unwrap();
-            let saved = Exchange::new().replica(&mut reopened).unwrap().state_json().unwrap();
+            let after = exchange.kdm_state(&mut doc).unwrap().state_json().unwrap();
+            let saved = Exchange::new().kdm_state(&mut reopened).unwrap().state_json().unwrap();
             let memory = labelled(kition_kit::kdm::reread::diff_paired(&schema, &before, &after).to_json(), &[&before, &after]);
             let persisted = labelled(kition_kit::kdm::reread::diff_paired(&schema, &before, &saved).to_json(), &[&before, &saved]);
             if memory != persisted {

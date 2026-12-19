@@ -18,7 +18,7 @@
     "test:common": "node tests/common.mjs chromium && node tests/common.mjs webkit",
     "test:live-engine": "node --test tests/live-engine.mjs",
     "test:live-colours": "node tests/live-colours.mjs chromium && node tests/live-colours.mjs webkit",
-    "test:replica": "node tests/replica.mjs chromium && node tests/replica.mjs webkit",
+    "test:kdm-state": "node tests/kdm-state.mjs chromium && node tests/kdm-state.mjs webkit",
     "test:dialogs": "node tests/dialogs.mjs chromium && node tests/dialogs.mjs webkit",
     "test:canvas": "node tests/canvas.mjs chromium && node tests/canvas.mjs webkit",
     "test:paint": "node tests/paint.mjs chromium && node tests/paint.mjs webkit",

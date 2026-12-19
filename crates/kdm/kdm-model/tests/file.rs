@@ -1,4 +1,4 @@
-//! The `.kvector` file (`kdm_model::file`): the shared container holding the replica's content,
+//! The `.kvector` file (`kdm_model::file`): the shared container holding the KDM state's content,
 //! asset references instead of bytes, a package carrying the bytes, the drawing alone, the same
 //! bytes for the same drawing, round trips of rich and random drawings, and damaged files refused
 //! without a panic.
@@ -68,7 +68,7 @@ fn rich_document_round_trips_bit_exact() {
 }
 
 /// The file is the shared container: `meta.json` names the drawing's format and kit and the
-/// document its content holds, and the content is the replica's content.
+/// document its content holds, and the content is the KDM state's content.
 #[test]
 fn the_file_is_the_shared_container_of_the_content() {
     let bytes = save(&rich_doc());

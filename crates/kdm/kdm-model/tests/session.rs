@@ -1,4 +1,4 @@
-//! `VectorSession`: the engine bridge's replica: `Send`, record/undo/redo and the exchange with a
+//! `VectorSession`: the engine bridge's KDM state: `Send`, record/undo/redo and the exchange with a
 //! peer, image blobs shipped through `blobs_since`, and garbage-collected once no reachable undo
 //! step needs them.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]

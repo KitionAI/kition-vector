@@ -119,24 +119,24 @@ fn bodies(doc: &mut VectorDocument) -> Vec<String> {
 }
 
 /// regressions/issue-changed-kvector-brings-its-comments: a `.kvector` holds its comments, so when
-/// the file changed since the host stored its replica (saved by another copy with other comments),
-/// the file's threads replace the replica's; while the file is unchanged, the replica's stay, a
-/// commenter's (which lives in the replica alone) among them.
+/// the file changed since the host stored its KDM state (saved by another copy with other comments),
+/// the file's threads replace the KDM state's; while the file is unchanged, the KDM state's stay, a
+/// commenter's (which lives in the KDM state alone) among them.
 #[test]
-fn a_changed_kvector_brings_its_own_comments_and_an_unchanged_one_keeps_the_replicas() {
+fn a_changed_kvector_brings_its_own_comments_and_an_unchanged_one_keeps_the_kdm_state() {
     let (mut doc, rect, _) = drawing();
     doc.execute("comment.add", json!({"anchor": {"ids": [format!("shape:{rect}")]}, "body": "In the file"})).unwrap();
     let saved = doc.save(None).unwrap();
     doc.mark_saved();
-    // A commenter's thread: written to the replica the host stores, never to the file.
+    // A commenter's thread: written to the KDM state the host stores, never to the file.
     let board = artboard(&doc);
     doc.execute("comment.add", json!({"anchor": {"page": board, "point": {"x": 300, "y": 250}}, "body": "From the commenter"})).unwrap();
     let stored = doc.snapshot().unwrap();
     let blobs = doc.blobs().unwrap();
 
-    // The file is the one the replica was stored with: the commenter's thread stays.
-    let mut same = VectorDocument::open_with_replica_keeping("Notes.kvector", &saved, &stored, &blobs, true).unwrap();
-    assert!(same.has_replica());
+    // The file is the one the KDM state was stored with: the commenter's thread stays.
+    let mut same = VectorDocument::open_with_kdm_state_keeping("Notes.kvector", &saved, &stored, &blobs, true).unwrap();
+    assert!(same.has_kdm_state());
     assert_eq!(bodies(&mut same), ["From the commenter", "In the file"]);
 
     // Another copy changed the file's comments and saved it.
@@ -146,10 +146,10 @@ fn a_changed_kvector_brings_its_own_comments_and_an_unchanged_one_keeps_the_repl
     other.execute("comment.add", json!({"anchor": {"ids": [format!("shape:{rect}")]}, "body": "Saved elsewhere"})).unwrap();
     let changed = other.save(None).unwrap();
     for mut reopened in [
-        VectorDocument::open_with_replica_keeping("Notes.kvector", &changed, &stored, &blobs, false).unwrap(),
-        VectorDocument::open_with_replica("Notes.kvector", &changed, &stored, &blobs).unwrap(),
+        VectorDocument::open_with_kdm_state_keeping("Notes.kvector", &changed, &stored, &blobs, false).unwrap(),
+        VectorDocument::open_with_kdm_state("Notes.kvector", &changed, &stored, &blobs).unwrap(),
     ] {
-        assert!(reopened.has_replica());
+        assert!(reopened.has_kdm_state());
         assert_eq!(bodies(&mut reopened), ["Saved elsewhere"], "the changed file's comments win");
     }
 }

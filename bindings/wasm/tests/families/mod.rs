@@ -137,7 +137,7 @@ pub fn labelled(diff: Value, states: &[&Value]) -> Value {
         }
     }
     let mut out = walk(diff, &names);
-    // Lists come sorted by object id; the replicas' ids differ, so sort by what names them.
+    // Lists come sorted by object id; the KDM states' ids differ, so sort by what names them.
     for key in ["created", "changed", "deleted", "moved", "texts"] {
         if let Some(items) = out.get_mut(key).and_then(Value::as_array_mut) {
             items.sort_by_key(|item| format!("{}{}", item["id"], item["field"]));

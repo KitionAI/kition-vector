@@ -16,7 +16,7 @@ const DUSK: &str = "DUSK\nMade in Kition Vector — vectors, pure Rust";
 
 #[test]
 fn answers_document_text_as_the_manifest_declares() {
-    let mut kit = Headless::<VectorDocument>::with_replica_port(
+    let mut kit = Headless::<VectorDocument>::with_kdm_state_port(
         KitInfo::from_manifest(include_str!("../../../kit.json"), &[], kition_vector_kit::EDITOR_STATE).unwrap(),
     );
     assert_eq!(kit.capabilities()["capabilities"], json!([kition_kit::text::CAPABILITY]));

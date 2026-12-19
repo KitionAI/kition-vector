@@ -1,13 +1,13 @@
-//! Kition's collaboration members (engine contract 2): the drawing as a KDM replica.
+//! Kition's collaboration members (engine contract 2): the drawing as a KDM state.
 //!
-//! The engine keeps its own `Session` (the command bridge to the replica,
+//! The engine keeps its own `Session` (the command bridge to the KDM state,
 //! `kition_vector_engine::kdm_bridge`), not a `kition_kit::session::KitSession` directly, so
 //! `kition_kit::export_kit_session!` does not apply here; these members are added by hand with
 //! the exact JS names and shapes `kition-sdk`'s `session::web` gives
 //! (`crates/kition-kit/src/session/web.rs`), so Kition's host code is the same for every kit. The
 //! wasm bindings live in [`crate::web`].
 //!
-//! Drawings embed images in the replica, so [`VectorDocument::blobs`],
+//! Drawings embed images in the KDM state, so [`VectorDocument::blobs`],
 //! [`VectorDocument::add_blobs`] and [`VectorDocument::blobs_since`] move real content, encoded the
 //! same way Kition Photo's and Slide's do: `(64-char ASCII-hex sha256, u64 LE length, bytes) * N`.
 
@@ -21,36 +21,36 @@ use serde_json::{Value, json};
 use crate::{VectorDocument, engine_error};
 
 impl VectorDocument {
-    /// Opens a file with the replica a host stored for it (the Kit UI protocol's `replica`
-    /// capability: `.kvector` and SVG cannot carry their own replica): the drawing is the replica's, so
-    /// it keeps its KDM identity across saves. The host vouches that the replica was saved with
-    /// these bytes; when they disagree (an older save, a file edited outside the replica) the
-    /// engine records the file on top as one import. A replica that does not open
+    /// Opens a file with the KDM state a host stored for it (the Kit UI protocol's `kdm_state`
+    /// capability: `.kvector` and SVG cannot carry their own KDM state): the drawing is the KDM state's, so
+    /// it keeps its KDM identity across saves. The host vouches that the KDM state was saved with
+    /// these bytes; when they disagree (an older save, a file edited outside the KDM state) the
+    /// engine records the file on top as one import. A KDM state that does not open
     /// (damaged, a newer schema) is ignored and the file opens as [`VectorDocument::open`] opens
     /// it.
     ///
-    /// Empty `bytes` mean there is no file yet, only the replica (a host opening a shared
+    /// Empty `bytes` mean there is no file yet, only the KDM state (a host opening a shared
     /// drawing for the first time from its sync room's snapshot, to save it as a new file):
-    /// the drawing is the replica's alone.
+    /// the drawing is the KDM state's alone.
     ///
     /// A `.kvector`, and an SVG carrying its editing data, hold their comments: their comment
-    /// threads replace the replica's (the file wins), as
-    /// [`VectorDocument::open_with_replica_keeping`] with `file_unchanged` false.
-    pub fn open_with_replica(name: &str, bytes: &[u8], snapshot: &[u8], blobs: &[u8]) -> Result<Self, String> {
-        Self::open_with_replica_keeping(name, bytes, snapshot, blobs, false)
+    /// threads replace the KDM state's (the file wins), as
+    /// [`VectorDocument::open_with_kdm_state_keeping`] with `file_unchanged` false.
+    pub fn open_with_kdm_state(name: &str, bytes: &[u8], snapshot: &[u8], blobs: &[u8]) -> Result<Self, String> {
+        Self::open_with_kdm_state_keeping(name, bytes, snapshot, blobs, false)
     }
 
-    /// [`VectorDocument::open_with_replica`] told whether the file is unchanged since the replica
-    /// was stored (the frame's `fileUnchanged`, the fifth argument of `openWithReplica`): when it
-    /// is, the replica's comments stay (a commenter's live there alone); when it is not, the
+    /// [`VectorDocument::open_with_kdm_state`] told whether the file is unchanged since the KDM state
+    /// was stored (the frame's `fileUnchanged`, the fifth argument of `openWithKdmState`): when it
+    /// is, the KDM state's comments stay (a commenter's live there alone); when it is not, the
     /// comment threads of a file that holds them (a `.kvector`, an SVG with its editing data)
     /// replace them. A file with no place for comments (a plain SVG) leaves them as they are.
-    pub fn open_with_replica_keeping(name: &str, bytes: &[u8], snapshot: &[u8], blobs: &[u8], file_unchanged: bool) -> Result<Self, String> {
+    pub fn open_with_kdm_state_keeping(name: &str, bytes: &[u8], snapshot: &[u8], blobs: &[u8], file_unchanged: bool) -> Result<Self, String> {
         let restored = (|| -> Result<Session, String> {
             let blobs = decode_blobs(blobs)?;
             let mut session = crate::kit_session();
             // The new drawing is the active one, as after `open`.
-            session.open_with_replica(name, bytes, snapshot, blobs).map_err(engine_error)?;
+            session.open_with_kdm_state(name, bytes, snapshot, blobs).map_err(engine_error)?;
             if !file_unchanged && !bytes.is_empty() {
                 // Where the file keeps its comments, as `adopt_file` reads them.
                 let (_, native) = crate::FileParts::of_file(name, bytes);
@@ -72,7 +72,7 @@ impl VectorDocument {
                     // No file yet: the new file is the kind its name says, as a new drawing's.
                     doc.set_own_svg(crate::extension(name) == "svg");
                 } else {
-                    // The drawing is the replica's; an SVG with its editing data saves as one again.
+                    // The drawing is the KDM state's; an SVG with its editing data saves as one again.
                     doc.adopt_file(name, bytes, true);
                 }
                 Ok(doc)
@@ -81,22 +81,22 @@ impl VectorDocument {
         }
     }
 
-    /// Whether the drawing has made its replica yet: it makes one lazily, on the first
+    /// Whether the drawing has made its KDM state yet: it makes one lazily, on the first
     /// shared edit or when asked for it ([`VectorDocument::version`] and the rest).
-    pub fn has_replica(&self) -> bool {
+    pub fn has_kdm_state(&self) -> bool {
         self.session.active().is_some_and(|state| state.kdm().is_some())
     }
 
-    /// The replica's own document id (a `kition-sdk` `DocId`, stable across saves and across
-    /// opening another replica of the same document — never Kition Vector's own `.kvector`
-    /// path/name): Kit UI's generic runtime reads this for the Kit UI protocol's `replica/info`
+    /// The KDM state's own document id (a `kition-sdk` `DocId`, stable across saves and across
+    /// opening another KDM state of the same document — never Kition Vector's own `.kvector`
+    /// path/name): Kit UI's generic runtime reads this for the Kit UI protocol's `kdmState/info`
     /// message. `None` (`undefined` in JS, through [`crate::web`]) before the drawing has
-    /// made a replica yet ([`VectorDocument::has_replica`]).
+    /// made a KDM state yet ([`VectorDocument::has_kdm_state`]).
     pub fn doc_id(&self) -> Option<String> {
         self.session.doc_id()
     }
 
-    /// The drawing's replica version (empty before it has made one).
+    /// The drawing's KDM state version (empty before it has made one).
     pub fn version(&mut self) -> Result<Vec<u8>, String> {
         Ok(self.session.version().map_err(engine_error)?.encode())
     }
@@ -115,14 +115,14 @@ impl VectorDocument {
         Ok(damage)
     }
 
-    /// The drawing's replica as a snapshot, for a peer to open as a new replica of the same
+    /// The drawing's KDM state as a snapshot, for a peer to open as a new KDM state of the same
     /// drawing ([`VectorDocument::open`]'ing the saved bytes does not: `.kvector` carries
-    /// no replica).
+    /// no KDM state).
     pub fn snapshot(&mut self) -> Result<Vec<u8>, String> {
         self.session.snapshot().map_err(engine_error)
     }
 
-    /// Undoes the drawing's last local step on its replica. `done` is `false`, not an error,
+    /// Undoes the drawing's last local step on its KDM state. `done` is `false`, not an error,
     /// when there is nothing to undo.
     pub fn undo(&mut self) -> Result<(bool, Damage), String> {
         let done = self.can_undo();
@@ -148,14 +148,14 @@ impl VectorDocument {
         self.session.active().is_some_and(|state| !state.history.redo.is_empty())
     }
 
-    /// Runs a command as `origin` (a person, an agent): the replica records it as theirs, and it
-    /// undoes as that replica's own step. Contract 1's [`VectorDocument::execute`](kition_kit::KitDocument::execute)
+    /// Runs a command as `origin` (a person, an agent): the KDM state records it as theirs, and it
+    /// undoes as that KDM state's own step. Contract 1's [`VectorDocument::execute`](kition_kit::KitDocument::execute)
     /// is this with the local person.
     pub fn execute_as(&mut self, command: &str, params: Value, origin: &Origin) -> Result<Value, String> {
         self.run_command(command, params, Some(origin))
     }
 
-    /// Every blob the drawing's replica references or can still bring back, as one buffer a
+    /// Every blob the drawing's KDM state references or can still bring back, as one buffer a
     /// peer feeds straight into [`VectorDocument::add_blobs`].
     pub fn blobs(&mut self) -> Result<Vec<u8>, String> {
         let blobs = self.session.blobs().map_err(engine_error)?;
@@ -169,7 +169,7 @@ impl VectorDocument {
         self.session.add_blobs(&blobs).map_err(engine_error)
     }
 
-    /// The blobs the drawing's replica has newly needed since `since` (empty bytes: every
+    /// The blobs the drawing's KDM state has newly needed since `since` (empty bytes: every
     /// blob the current state references), encoded the same way as [`VectorDocument::blobs`]: for
     /// live sync, so one change ships only the blobs it needs rather than the whole store.
     pub fn blobs_since(&mut self, since: &[u8]) -> Result<Vec<u8>, String> {
@@ -178,14 +178,14 @@ impl VectorDocument {
         Ok(encode_blobs(&blobs))
     }
 
-    /// The replicated state, the replica made first if there is none yet.
+    /// The replicated state, the KDM state made first if there is none yet.
     pub(crate) fn replicated_state(&mut self) -> Result<Value, String> {
         self.session.version().map_err(engine_error)?;
-        let kdm = self.session.kdm().ok_or("the drawing has no replica")?;
-        kdm.replica().state_json().map_err(engine_error)
+        let kdm = self.session.kdm().ok_or("the drawing has no KDM state")?;
+        kdm.kdm_state().state_json().map_err(engine_error)
     }
 
-    /// Takes a draft's changes (from a replica forked from this one) in as one undo step of the
+    /// Takes a draft's changes (from a KDM state forked from this one) in as one undo step of the
     /// person, even when `origin` is an agent's (the person accepted the draft, KitModel M12a;
     /// `mergeChanges`, as `kition-sdk`'s `export_kit_session!` answers it): the engine's drawing
     /// follows, and the person's Undo takes the whole draft back. Add the draft's blobs first.
@@ -207,15 +207,15 @@ impl VectorDocument {
     /// What merging a draft's changes would change in the drawing now, the drawing's repair of
     /// the merged state included, as `StateDiff` JSON; nothing changes. Refuses what [`VectorDocument::merge_changes`] refuses.
     pub fn compare_changes(&self, bytes: &[u8]) -> Result<Value, String> {
-        let kdm = self.session.kdm().ok_or("the drawing has no replica, so no draft of it")?;
-        let before = kdm.replica().state_json().map_err(engine_error)?;
+        let kdm = self.session.kdm().ok_or("the drawing has no KDM state, so no draft of it")?;
+        let before = kdm.kdm_state().state_json().map_err(engine_error)?;
         // The drawing's repair runs on the preview's copy: the preview is what accepting gives.
         let after = kdm.merged_state(bytes).map_err(engine_error)?;
         Ok(kition_kit::kdm::diff::diff_states(&before, &after).to_json())
     }
 
     /// Writes the state a snapshot holds (a checkpoint of this drawing, the Kit UI protocol's
-    /// `replica/restore`) over the drawing by object id, as one undo step of `origin`'s scope: the
+    /// `kdmState/restore`) over the drawing by object id, as one undo step of `origin`'s scope: the
     /// engine's drawing follows. Add the blobs it references first. Nothing changes when the
     /// states are equal; another document's snapshot is refused.
     pub fn restore_state(&mut self, snapshot: &[u8], origin: &Origin) -> Result<Damage, String> {
@@ -224,36 +224,36 @@ impl VectorDocument {
     }
 
     /// An agent's reply (JSON text) with every object id it holds as a value or a key named as
-    /// the tool interface names it (its tool id, KitObjectModel OM9); unchanged without a replica,
+    /// the tool interface names it (its tool id, KitObjectModel OM9); unchanged without a KDM state,
     /// when it names no object, or when the schema declares no tool ids. The drawing keeps its own
     /// ids.
     ///
     /// The editor asks this for every agent reply (`ai/inspect`, `document/check`, `ai/run`): the
-    /// tool ids are read for the objects the reply names alone (`Replica::tool_ids_of`), not for
+    /// tool ids are read for the objects the reply names alone (`KdmState::tool_ids_of`), not for
     /// the whole drawing's.
     pub fn model_reply(&self, value: &str) -> Result<String, String> {
         let value: Value = serde_json::from_str(value).map_err(|error| format!("the reply is not JSON: {error}"))?;
         let Some(kdm) = self.session.kdm() else { return Ok(value.to_string()) };
-        let replica = kdm.replica();
+        let kdm_state = kdm.kdm_state();
         let mut named = std::collections::BTreeSet::new();
-        objects_named(&value, &|text| Some(kition_kit::kdm::ObjectId::from_string(text)).filter(|id| replica.exists(id)), &mut named);
+        objects_named(&value, &|text| Some(kition_kit::kdm::ObjectId::from_string(text)).filter(|id| kdm_state.exists(id)), &mut named);
         if named.is_empty() {
             return Ok(value.to_string());
         }
-        let ids = replica.tool_ids_of(&named);
+        let ids = kdm_state.tool_ids_of(&named);
         Ok(if ids.is_active() { ids.show_json(&value) } else { value }.to_string())
     }
 
-    /// What changed since the version `since` (empty bytes: since the replica began), a receipt as
+    /// What changed since the version `since` (empty bytes: since the KDM state began), a receipt as
     /// `kition-sdk`'s `changesSince` answers it: `{"changes": StateDiff}`, or `{"changes": null,
-    /// "unavailable": "<why>"}` when the replica's log does not hold `since` (or there is no
-    /// replica yet), never an empty change set in its place.
+    /// "unavailable": "<why>"}` when the kdm_state's log does not hold `since` (or there is no
+    /// KDM state yet), never an empty change set in its place.
     pub fn changes_since(&self, since: &[u8]) -> Value {
-        let Some(kdm) = self.session.kdm() else { return json!({ "changes": null, "unavailable": "the drawing has no replica yet" }) };
-        let replica = kdm.replica();
+        let Some(kdm) = self.session.kdm() else { return json!({ "changes": null, "unavailable": "the drawing has no KDM state yet" }) };
+        let kdm_state = kdm.kdm_state();
         let since = if since.is_empty() { Ok(Version::empty()) } else { Version::decode(since) };
-        match since.and_then(|since| replica.changes_since(&since)) {
-            Ok(changes) => json!({ "changes": changes.to_recorded_json(replica.schema()) }),
+        match since.and_then(|since| kdm_state.changes_since(&since)) {
+            Ok(changes) => json!({ "changes": changes.to_recorded_json(kdm_state.schema()) }),
             Err(error) => json!({ "changes": null, "unavailable": error.to_string() }),
         }
     }
@@ -271,9 +271,9 @@ impl VectorDocument {
         kition_kit::session::model::Exchange::new().batch(self, &request, false).map_err(|failure| failure.to_json())
     }
 
-    /// How many times the drawing left its replica because it refused a write or an undo (a
+    /// How many times the drawing left its KDM state because it refused a write or an undo (a
     /// drawing it cannot hold, or a bug). The drawing keeps working, undoing from its
-    /// own history; the next shared edit makes a fresh replica, which collaborators must resync
+    /// own history; the next shared edit makes a fresh KDM state, which collaborators must resync
     /// (its full [`VectorDocument::snapshot`]). Hosts watch this.
     pub fn kdm_resets(&self) -> u32 {
         u32::try_from(self.session.kdm_resets()).unwrap_or(u32::MAX)
@@ -344,7 +344,7 @@ fn decode_blobs(bytes: &[u8]) -> Result<MemoryBlobs, String> {
 
 /// The object model (`KitObjectModel 1.0`) over the document's change exchange: `kition-vector` serves
 /// `model.describe` and `model.batch` headless through `kition_kit::session::model::Exchange`.
-impl kition_kit::session::model::ReplicaPort for VectorDocument {
+impl kition_kit::session::model::KdmStatePort for VectorDocument {
     fn model_schema(&self) -> std::sync::Arc<kition_kit::kdm::Schema> {
         <kdm_model::VectorModel as kition_kit::session::KitModel>::schema()
     }
@@ -374,11 +374,11 @@ impl kition_kit::session::model::ReplicaPort for VectorDocument {
     }
 
     /// A shared drawing with no file yet (a server's headless kit opening a sync room): the
-    /// replica alone, failing rather than falling back to an empty drawing.
-    fn model_open_replica(name: &str, snapshot: &[u8], blobs: &[u8]) -> Result<Self, String> {
+    /// KDM state alone, failing rather than falling back to an empty drawing.
+    fn model_open_kdm_state(name: &str, snapshot: &[u8], blobs: &[u8]) -> Result<Self, String> {
         let blobs = decode_blobs(blobs)?;
         let mut session = crate::kit_session();
-        session.open_with_replica(name, &[], snapshot, blobs).map_err(engine_error)?;
+        session.open_with_kdm_state(name, &[], snapshot, blobs).map_err(engine_error)?;
         let mut doc = Self::from_session(session, name);
         doc.set_own_svg(crate::extension(name) == "svg");
         Ok(doc)
@@ -404,12 +404,12 @@ mod tests {
     }
 
     #[test]
-    fn version_and_snapshot_force_a_replica_lazily() {
+    fn version_and_snapshot_force_a_kdm_state_lazily() {
         let mut doc = VectorDocument::open("Logo.kvector", &fixture()).unwrap();
-        assert!(!doc.has_replica(), "opening a .kvector plainly makes no replica");
+        assert!(!doc.has_kdm_state(), "opening a .kvector plainly makes no KDM state");
         let version = doc.version().unwrap();
-        assert!(doc.has_replica());
-        assert_eq!(doc.version().unwrap(), version, "asking twice makes no further replica");
+        assert!(doc.has_kdm_state());
+        assert_eq!(doc.version().unwrap(), version, "asking twice makes no further KDM state");
         let snap = doc.snapshot().unwrap();
         assert!(!snap.is_empty());
     }
@@ -458,37 +458,37 @@ mod tests {
         assert_ne!(doc.version().unwrap(), before, "the declared form runs");
     }
 
-    /// `docId` is `None` before any replica exists, and the replica's own id (not the file's
-    /// `name`, and stable across a save/reopen with that same replica) once one does.
+    /// `docId` is `None` before any KDM state exists, and the KDM state's own id (not the file's
+    /// `name`, and stable across a save/reopen with that same KDM state) once one does.
     #[test]
-    fn doc_id_is_none_until_a_replica_exists_then_the_replicas_own_id() {
+    fn doc_id_is_none_until_a_kdm_state_exists_then_the_kdm_state_own_id() {
         let mut doc = VectorDocument::open("Logo.kvector", &fixture()).unwrap();
-        assert_eq!(doc.doc_id(), None, "no replica yet");
-        doc.version().unwrap(); // makes the replica lazily
-        let id = doc.doc_id().unwrap_or_else(|| panic!("doc_id should be set once a replica exists"));
+        assert_eq!(doc.doc_id(), None, "no KDM state yet");
+        doc.version().unwrap(); // makes the KDM state lazily
+        let id = doc.doc_id().unwrap_or_else(|| panic!("doc_id should be set once a KDM state exists"));
         assert!(!id.is_empty());
         assert_eq!(doc.doc_id().as_deref(), Some(id.as_str()), "stable across further asks");
 
         let bytes = doc.save(None).unwrap();
         let snapshot = doc.snapshot().unwrap();
         let blobs = doc.blobs().unwrap();
-        let reopened = VectorDocument::open_with_replica("Logo.kvector", &bytes, &snapshot, &blobs).unwrap();
-        assert_eq!(reopened.doc_id(), Some(id), "the reopened replica keeps the same document id");
+        let reopened = VectorDocument::open_with_kdm_state("Logo.kvector", &bytes, &snapshot, &blobs).unwrap();
+        assert_eq!(reopened.doc_id(), Some(id), "the reopened KDM state keeps the same document id");
     }
 
-    /// With no file yet (empty bytes), the replica alone opens: a peer's full change export
+    /// With no file yet (empty bytes), the KDM state alone opens: a peer's full change export
     /// becomes the same drawing, same identity, and it saves as a new `.kvector`.
     #[test]
-    fn a_replica_opens_without_a_file() {
+    fn a_kdm_state_opens_without_a_file() {
         let mut a = VectorDocument::open("Logo.kvector", &fixture()).unwrap();
         extra_edit(&mut a);
         let changes = a.export_changes(&[]).unwrap();
-        let mut b = VectorDocument::open_with_replica("Shared.kvector", &[], &changes, &a.blobs().unwrap()).unwrap();
+        let mut b = VectorDocument::open_with_kdm_state("Shared.kvector", &[], &changes, &a.blobs().unwrap()).unwrap();
         assert_eq!(b.doc_id(), a.doc_id());
         assert_eq!(b.version().unwrap(), a.version().unwrap());
         assert!(!b.dirty());
         assert!(VectorDocument::open("Shared.kvector", &b.save(None).unwrap()).is_ok());
-        assert!(VectorDocument::open_with_replica("Shared.kvector", &[], b"not a replica", &[]).is_err());
+        assert!(VectorDocument::open_with_kdm_state("Shared.kvector", &[], b"not a KDM state", &[]).is_err());
     }
 
     #[test]
@@ -511,17 +511,17 @@ mod tests {
         doc.inspect().unwrap()["layers"].as_array().into_iter().flatten().map(walk).sum()
     }
 
-    /// A draft of `doc` (a replica opened from its snapshot) with one more ellipse, and its
+    /// A draft of `doc` (a KDM state opened from its snapshot) with one more ellipse, and its
     /// changes since the fork.
     fn draft_changes(doc: &mut VectorDocument) -> Vec<u8> {
         let base = doc.version().unwrap();
-        let mut draft = VectorDocument::open_with_replica("Logo.kvector", &[], &doc.snapshot().unwrap(), &doc.blobs().unwrap()).unwrap();
-        assert!(draft.has_replica());
+        let mut draft = VectorDocument::open_with_kdm_state("Logo.kvector", &[], &doc.snapshot().unwrap(), &doc.blobs().unwrap()).unwrap();
+        assert!(draft.has_kdm_state());
         draft.execute("shape.ellipse", json!({ "x": 300, "y": 200, "width": 30, "height": 30 })).unwrap();
         draft.export_changes(&base).unwrap()
     }
 
-    /// The engine's own drawing, id-blind, as the replica holds it.
+    /// The engine's own drawing, id-blind, as the KDM state holds it.
     fn view(doc: &VectorDocument) -> Value {
         kdm_model::normalize(&kdm_model::shared_part(&doc.session.active().unwrap().doc))
     }
@@ -540,7 +540,7 @@ mod tests {
     fn a_draft_merges_in_as_one_undo_step_and_the_drawing_follows() {
         let mut doc = VectorDocument::open("Logo.kvector", &fixture()).unwrap();
         let base = doc.version().unwrap();
-        let mut draft = VectorDocument::open_with_replica("Logo.kvector", &[], &doc.snapshot().unwrap(), &doc.blobs().unwrap()).unwrap();
+        let mut draft = VectorDocument::open_with_kdm_state("Logo.kvector", &[], &doc.snapshot().unwrap(), &doc.blobs().unwrap()).unwrap();
         draft.execute("shape.rectangle", json!({ "x": 300, "y": 200, "width": 30, "height": 30 })).unwrap();
         let changes = draft.export_changes(&base).unwrap();
         // Meanwhile, here: the fixture's rectangle is recoloured, and an ellipse is added.
@@ -591,7 +591,7 @@ mod tests {
         assert!(doc.undo().unwrap().0, "the person's Undo takes the draft");
         assert_eq!(doc.replicated_state().unwrap(), state);
         let kdm = doc.session.kdm().unwrap();
-        assert_eq!(kdm.steps(kition_vector_engine::UndoScope::Agent), (0, 0), "the replica holds no step of the agent");
+        assert_eq!(kdm.steps(kition_vector_engine::UndoScope::Agent), (0, 0), "the KDM state holds no step of the agent");
         assert_eq!(kdm.steps(kition_vector_engine::UndoScope::Person).1, 1, "the person's Redo holds the draft");
     }
 
@@ -624,7 +624,7 @@ mod tests {
         let mut doc = VectorDocument::open("Logo.kvector", &fixture()).unwrap();
         doc.execute("layer.new", json!({ "name": "Notes" })).unwrap();
         let base = doc.version().unwrap();
-        let mut draft = VectorDocument::open_with_replica("Logo.kvector", &[], &doc.snapshot().unwrap(), &doc.blobs().unwrap()).unwrap();
+        let mut draft = VectorDocument::open_with_kdm_state("Logo.kvector", &[], &doc.snapshot().unwrap(), &doc.blobs().unwrap()).unwrap();
         let notes = layer_named(&draft, "Notes");
         draft.execute("guide.add", json!({ "vertical": true, "position": 120, "layer": notes })).unwrap();
         // The ellipse goes on the first layer, which stays.
@@ -637,8 +637,8 @@ mod tests {
         let guides = doc.session.active().unwrap().doc.guides.len();
 
         let kdm = doc.session.kdm().unwrap();
-        let now = kdm.replica().state_json().unwrap();
-        let unrepaired = kition_kit::kdm::diff::diff_states(&now, &kdm.replica().merged_state(&changes).unwrap()).to_json();
+        let now = kdm.kdm_state().state_json().unwrap();
+        let unrepaired = kition_kit::kdm::diff::diff_states(&now, &kdm.kdm_state().merged_state(&changes).unwrap()).to_json();
         let preview = doc.compare_changes(&changes).unwrap();
         assert_ne!(preview, unrepaired, "the repair changes what the merge does");
         let merged = doc.session.kdm().unwrap().merged_state(&changes).unwrap();
@@ -649,10 +649,10 @@ mod tests {
     }
 
     /// An earlier state (a checkpoint's snapshot) is written over the drawing by object id as one
-    /// undo step: the replica holds that state again, with the same ids, and Undo takes it back.
+    /// undo step: the KDM state holds that state again, with the same ids, and Undo takes it back.
     #[test]
     fn a_restored_state_keeps_the_ids_and_undoes_as_one_step() {
-        use kition_kit::kdm::{ActorId, Replica};
+        use kition_kit::kdm::{ActorId, KdmState};
         use kition_kit::session::KitModel;
         let mut doc = VectorDocument::open("Logo.kvector", &fixture()).unwrap();
         doc.version().unwrap();
@@ -664,7 +664,7 @@ mod tests {
         let origin = Origin::person("person:local");
         assert_ne!(doc.restore_state(&checkpoint, &origin).unwrap(), Damage::None);
         assert_eq!(object_count(&doc), before, "the engine's drawing follows the restore");
-        let then = Replica::load(<kdm_model::VectorModel as KitModel>::schema(), &checkpoint, ActorId::random()).unwrap().state_json().unwrap();
+        let then = KdmState::load(<kdm_model::VectorModel as KitModel>::schema(), &checkpoint, ActorId::random()).unwrap().state_json().unwrap();
         assert_eq!(doc.replicated_state().unwrap()["objects"], then["objects"], "the checkpoint's objects, under their ids");
         let at = doc.version().unwrap();
         let (restored, restored_drawing) = (doc.replicated_state().unwrap(), view(&doc));
@@ -713,7 +713,7 @@ mod tests {
         let objects: Vec<String> = state["objects"].as_object().unwrap().keys().cloned().collect();
         assert!(objects.len() > 200, "{}", objects.len());
         let whole = |doc: &VectorDocument, reply: &Value| {
-            kition_kit::kdm::tool_ids::ToolIds::of_replica(doc.session.kdm().unwrap().replica()).show_json(reply)
+            kition_kit::kdm::tool_ids::ToolIds::of_kdm_state(doc.session.kdm().unwrap().kdm_state()).show_json(reply)
         };
         let node =
             objects.iter().find(|id| state["objects"][id.as_str()]["$type"] == "Node").unwrap_or_else(|| panic!("a node object: {state}")).clone();
@@ -730,7 +730,7 @@ mod tests {
         assert_eq!(serde_json::from_str::<Value>(&doc.model_reply(&plain.to_string()).unwrap()).unwrap(), plain, "a reply naming none stays");
     }
 
-    /// A receipt names what changed since a version; one the drawing has no replica for, or a
+    /// A receipt names what changed since a version; one the drawing has no KDM state for, or a
     /// version that is no version, is unavailable, never an empty change set.
     #[test]
     fn changes_since_a_version_answer_what_changed() {
@@ -782,18 +782,18 @@ mod tests {
         assert!(decode_blobs(&malformed).is_err(), "a length claiming more data than exists");
     }
 
-    /// A `.kvector` saved with its replica reopens as that replica: same version, same
+    /// A `.kvector` saved with its KDM state reopens as that KDM state: same version, same
     /// rendered pixels, not dirty, and it takes new edits (which undo) at once.
     #[test]
-    fn a_drawing_reopens_with_its_stored_replica() {
+    fn a_drawing_reopens_with_its_stored_kdm_state() {
         let mut a = VectorDocument::open("Logo.kvector", &fixture()).unwrap();
         extra_edit(&mut a);
         let bytes = a.save(None).unwrap();
         let (snapshot, blobs) = (a.snapshot().unwrap(), a.blobs().unwrap());
         let version = a.version().unwrap();
 
-        let mut b = VectorDocument::open_with_replica("Logo.kvector", &bytes, &snapshot, &blobs).unwrap();
-        assert!(b.has_replica());
+        let mut b = VectorDocument::open_with_kdm_state("Logo.kvector", &bytes, &snapshot, &blobs).unwrap();
+        assert!(b.has_kdm_state());
         assert_eq!(b.version().unwrap(), version);
         assert_eq!(b.render(0.0, 0.0, 1.0, b.width(), b.height()).unwrap(), a.render(0.0, 0.0, 1.0, a.width(), a.height()).unwrap());
         assert!(!b.dirty());
@@ -805,21 +805,21 @@ mod tests {
         assert!(VectorDocument::open("Logo.kvector", &b.save(None).unwrap()).is_ok(), "it still saves as .kvector");
     }
 
-    /// A damaged (or missing) stored replica never stops the file from opening: it opens plainly,
+    /// A damaged (or missing) stored KDM state never stops the file from opening: it opens plainly,
     /// never as a blank drawing.
     #[test]
-    fn a_damaged_stored_replica_opens_the_file_plainly() {
+    fn a_damaged_stored_kdm_state_opens_the_file_plainly() {
         let bytes = fixture();
         let a = VectorDocument::open("Logo.kvector", &bytes).unwrap();
         for (snapshot, blobs) in [(&b"not a snapshot"[..], &[][..]), (&[][..], &[1u8, 2, 3][..])] {
-            let doc = VectorDocument::open_with_replica("Logo.kvector", &bytes, snapshot, blobs).unwrap();
+            let doc = VectorDocument::open_with_kdm_state("Logo.kvector", &bytes, snapshot, blobs).unwrap();
             assert_eq!((doc.width(), doc.height()), (a.width(), a.height()));
-            assert!(!doc.has_replica(), "the file opened plainly");
+            assert!(!doc.has_kdm_state(), "the file opened plainly");
         }
-        assert!(VectorDocument::open_with_replica("Logo.kvector", b"not a drawing", b"not a snapshot", &[]).is_err());
+        assert!(VectorDocument::open_with_kdm_state("Logo.kvector", b"not a drawing", b"not a snapshot", &[]).is_err());
     }
 
-    /// `a` saves with its replica; `b` opens with it, so both start from the same replica
+    /// `a` saves with its KDM state; `b` opens with it, so both start from the same KDM state
     /// identity. `a` edits further;
     /// `b.importChanges(a.exportChanges(b.version()))` converges `b` to the same replicated
     /// state as `a`, through the public SDK surface alone.
@@ -831,8 +831,8 @@ mod tests {
         let snapshot = a.snapshot().unwrap();
         let blobs = a.blobs().unwrap();
 
-        let mut b = VectorDocument::open_with_replica("Logo.kvector", &bytes, &snapshot, &blobs).unwrap();
-        assert_eq!(b.version().unwrap(), a.version().unwrap(), "b starts from a's own replica");
+        let mut b = VectorDocument::open_with_kdm_state("Logo.kvector", &bytes, &snapshot, &blobs).unwrap();
+        assert_eq!(b.version().unwrap(), a.version().unwrap(), "b starts from a's own KDM state");
 
         a.execute("shape.rectangle", json!({ "x": 300, "y": 200, "width": 50, "height": 50 })).unwrap();
 
@@ -845,10 +845,10 @@ mod tests {
         assert_eq!(
             a.render(0.0, 0.0, 1.0, a.width(), a.height()).unwrap(),
             b.render(0.0, 0.0, 1.0, b.width(), b.height()).unwrap(),
-            "converged replicas render the same drawing"
+            "converged KDM states render the same drawing"
         );
     }
-    /// `kition-vector` serves the object model through `ReplicaPort`: a command and a model edit in
+    /// `kition-vector` serves the object model through `KdmStatePort`: a command and a model edit in
     /// batches reach the engine, and a read-only batch refuses writes.
     #[test]
     fn serves_the_object_model_over_its_change_exchange() {

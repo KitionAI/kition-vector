@@ -10,9 +10,9 @@ export function DrawingCollaboration({ doc, tick, view, origin }: { doc: KitEngi
   useEffect(() => {
     let current = true
     async function readScene() {
-      // A standalone native file gets its durable IDs on the first replica read.
-      // In a viewer, the geometry query itself must leave the replica unchanged.
-      if (host.readOnly && !doc.info.replica) await doc.replicaVersion()
+      // A standalone native file gets its durable IDs on the first KDM state read.
+      // In a viewer, the geometry query itself must leave the KDM state unchanged.
+      if (host.readOnly && !doc.info.kdmState) await doc.kdmStateVersion()
       const next = await sceneOf(doc)
       if (current) setScene(next)
     }

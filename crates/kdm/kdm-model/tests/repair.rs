@@ -8,7 +8,7 @@
 
 mod common;
 
-use common::{SharedBlobs, assert_no_dangling, assert_replica_clean, draft, drawing, edit, edit_as, first, merge, named_id};
+use common::{SharedBlobs, assert_kdm_state_clean, assert_no_dangling, draft, drawing, edit, edit_as, first, merge, named_id};
 use kition_kit::kdm::{Origin, OriginKind};
 use kition_vector_doc::color::{Color, Paint};
 use kition_vector_doc::geom::{Affine, Rect, shapes};
@@ -36,7 +36,7 @@ fn place(d: &mut Document, symbol: &str, name: &str) {
 
 fn assert_clean(session: &common::Session) {
     assert_no_dangling(session.model().document());
-    assert_replica_clean(session.replica());
+    assert_kdm_state_clean(session.kdm_state());
 }
 
 /// The person deletes the symbol "Star" (and its instance, as `symbol.delete` without expanding

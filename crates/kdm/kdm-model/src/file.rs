@@ -1,7 +1,7 @@
-//! A drawing as a `.kvector` file (`kition_vector_format`): the content of a replica holding it
-//! (`Replica::content_snapshot`, `KitModel` M16b), in the shared container.
+//! A drawing as a `.kvector` file (`kition_vector_format`): the content of a KDM state holding it
+//! (`KdmState::content_snapshot`, `KitModel` M16b), in the shared container.
 //!
-//! [`encode`] writes the drawing into a replica of its own whose document id comes from what it
+//! [`encode`] writes the drawing into a KDM state of its own whose document id comes from what it
 //! holds, so the same drawing gives the same file in every session, and the object ids are the
 //! ones a read of the file gives (each object's id follows from its tool id). The file names an
 //! image's bytes, a linked image's preview and an embedded ICC profile by asset references and
@@ -19,7 +19,7 @@ use std::sync::{Arc, Mutex, OnceLock, Weak};
 
 use kition_kit::kdm::asset::{asset_hash_of, asset_ref, is_asset_hash, sha256_hex};
 use kition_kit::kdm::comment::CommentThread;
-use kition_kit::kdm::{ActorId, DocId, KdmError, Origin, Replica};
+use kition_kit::kdm::{ActorId, DocId, KdmError, KdmState, Origin};
 use kition_kit::session::{BlobSource, KitError, KitModel, MemoryBlobs};
 use kition_vector_doc::Document;
 use kition_vector_format::{Container, ContainerError, Meta};
@@ -175,7 +175,7 @@ fn file_part(doc: &Document, profiles: Option<&BTreeMap<String, Vec<u8>>>) -> Do
     d
 }
 
-/// The content of `doc` (written into a replica of its own) and the blobs it names; the document
+/// The content of `doc` (written into a KDM state of its own) and the blobs it names; the document
 /// id comes from the content itself.
 fn content_of(doc: &Document, threads: &[CommentThread]) -> Result<(Vec<u8>, String, MemoryBlobs)> {
     content_with(doc, threads, |_| Vec::new())
@@ -191,7 +191,7 @@ fn content_with(
     let mut blobs = MemoryBlobs::default();
     let mut ids = Ids::default();
     let seed = DocId::parse(SEED).map_err(kit_err)?;
-    let (replica, ()) = Replica::create_with(VectorModel::schema(), seed, ActorId::random(), &Origin::system("import"), |tx| {
+    let (kdm_state, ()) = KdmState::create_with(VectorModel::schema(), seed, ActorId::random(), &Origin::system("import"), |tx| {
         let root = write_document(tx, doc, &mut ids, &mut blobs)?;
         for (key, value) in settings(&ids) {
             if value.is_null() {
@@ -203,7 +203,7 @@ fn content_with(
         crate::comments::write_threads(tx, threads)
     })
     .map_err(kit_err)?;
-    let content = replica.content_snapshot().map_err(kit_err)?;
+    let content = kdm_state.content_snapshot().map_err(kit_err)?;
     let id = uuid_of(&sha256_hex(&content));
     // The header (the first line, rule C2) names the document; nothing else holds the seed.
     let header = content.iter().position(|&b| b == b'\n').unwrap_or(content.len());
@@ -293,15 +293,15 @@ pub fn decode(bytes: &[u8]) -> Result<Opened> {
     for (hash, bytes) in kition_vector_format::packed_assets(&container.extra) {
         blobs.0.insert(hash, Arc::from(bytes));
     }
-    let replica = Replica::load(VectorModel::schema(), &container.content, ActorId::random()).map_err(|error| match error {
+    let kdm_state = KdmState::load(VectorModel::schema(), &container.content, ActorId::random()).map_err(|error| match error {
         KdmError::NewerSchema { .. } => KitError::new(format!("too-new: {error}")),
         other => KitError::new(format!("damaged: {other}")),
     })?;
-    if replica.doc_id().to_string() != container.meta.doc_id {
+    if kdm_state.doc_id().to_string() != container.meta.doc_id {
         return Err(kit_err(ContainerError::Damaged(format!(
             "meta.json names the document {}, its content {}",
             container.meta.doc_id,
-            replica.doc_id()
+            kdm_state.doc_id()
         ))));
     }
     if package {
@@ -316,7 +316,7 @@ pub fn decode(bytes: &[u8]) -> Result<Opened> {
             blobs.0.insert(hash, Arc::from(bytes.as_slice()));
         }
     }
-    let (mut document, _) = read_document(&replica, &blobs).map_err(|error| KitError::new(format!("damaged: {error}")))?;
+    let (mut document, _) = read_document(&kdm_state, &blobs).map_err(|error| KitError::new(format!("damaged: {error}")))?;
     // Until a linked file is read, its preview stands in for it.
     for image in document.images.values_mut() {
         if image.bytes.is_empty()
@@ -377,13 +377,13 @@ fn check_package(container: &Container, carried: &MemoryBlobs) -> Result<()> {
 /// The comment threads a `.kvector` file holds beside its drawing ([`crate::comments`]); none
 /// when it is not a drawing's file or holds none.
 pub fn threads_of(bytes: &[u8]) -> Vec<CommentThread> {
-    replica_of(bytes).map(|replica| crate::comments::threads(&replica)).unwrap_or_default()
+    kdm_state_of(bytes).map(|kdm_state| crate::comments::threads(&kdm_state)).unwrap_or_default()
 }
 
-/// The content of the `.kvector` file `bytes` as a replica (of a fresh actor), its comment
+/// The content of the `.kvector` file `bytes` as a KDM state (of a fresh actor), its comment
 /// threads among it; `None` when the bytes are not a drawing's file.
-pub fn replica_of(bytes: &[u8]) -> Option<Replica> {
-    kition_vector_format::read(bytes).ok().and_then(|container| Replica::load(VectorModel::schema(), &container.content, ActorId::random()).ok())
+pub fn kdm_state_of(bytes: &[u8]) -> Option<KdmState> {
+    kition_vector_format::read(bytes).ok().and_then(|container| KdmState::load(VectorModel::schema(), &container.content, ActorId::random()).ok())
 }
 
 /// The drawing a `.kvector` file holds ([`decode`]).
@@ -417,7 +417,7 @@ pub fn rewrite(bytes: &[u8], edit: impl FnOnce(&mut Value)) -> Result<Vec<u8>> {
 }
 
 /// A package of the drawing the engine's document JSON `v` describes (an image without bytes);
-/// an id `v` holds twice is given to its first holder (a replica holds each once).
+/// an id `v` holds twice is given to its first holder (a KDM state holds each once).
 pub fn from_document_json(v: &Value) -> Result<Vec<u8>> {
     of_document(serde_json::from_value(v.clone()).map_err(kit_err)?)
 }

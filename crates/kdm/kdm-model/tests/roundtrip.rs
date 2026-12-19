@@ -1,4 +1,4 @@
-//! Round trips: a drawing written to a replica reads back with the same content (ids aside), for
+//! Round trips: a drawing written to a KDM state reads back with the same content (ids aside), for
 //! the web editor's sample and the repository's examples, a drawing exercising every replicated
 //! reference, and (when `KITION_VECTOR_CORPUS=<dir>` is set) up to 40 drawings of a local corpus.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
@@ -7,7 +7,7 @@ mod common;
 
 use std::sync::Arc;
 
-use common::{SharedBlobs, assert_same_content, drawing, new_replica};
+use common::{SharedBlobs, assert_same_content, drawing, new_kdm_state};
 use kdm_model::{VectorModel, decode, read_document, write_changes};
 use kition_kit::kdm::ActorId;
 use kition_kit::session::{KitModel, KitSession};
@@ -31,12 +31,12 @@ fn deep(nodes: &[Arc<Node>]) -> Vec<Arc<Node>> {
 /// that diffing the read view against a deep copy of itself writes nothing.
 fn round_trip(d: &Document) -> Document {
     let blobs = SharedBlobs::default();
-    let (mut replica, _) = new_replica(d, &blobs);
-    let (read, mut ids) = read_document(&replica, &blobs).unwrap_or_else(|error| panic!("read: {error}"));
+    let (mut kdm_state, _) = new_kdm_state(d, &blobs);
+    let (read, mut ids) = read_document(&kdm_state, &blobs).unwrap_or_else(|error| panic!("read: {error}"));
     let mut copy = read.clone();
     copy.layers = deep(&copy.layers);
     let mut sink = blobs.clone();
-    let wrote = replica
+    let wrote = kdm_state
         .transact(&common::person("t"), |tx| write_changes(tx, &read, &copy, &mut ids, &mut sink))
         .unwrap_or_else(|error| panic!("write_changes: {error}"));
     assert!(!wrote, "an unchanged view wrote changes");
@@ -152,7 +152,7 @@ fn corpus_round_trips() {
 }
 
 /// An opacity mask made of several parts (or none) is a group with the engine's id
-/// `u64::MAX - 1`, beyond what a replica takes (±2^53): the drawing still gets a replica, records
+/// `u64::MAX - 1`, beyond what a KDM state takes (±2^53): the drawing still gets a KDM state, records
 /// edits to it, and reads back the same.
 #[test]
 fn a_mask_group_with_an_id_beyond_2_pow_53_replicates() {
@@ -192,12 +192,12 @@ fn an_image_and_its_preview_are_stored_as_asset_references() {
     linked.proxy = Some(linked.bytes.clone());
     d.images.insert("same".into(), linked);
     let blobs = SharedBlobs::default();
-    let (replica, _) = new_replica(&d, &blobs);
-    let stored: Vec<_> = replica
+    let (kdm_state, _) = new_kdm_state(&d, &blobs);
+    let stored: Vec<_> = kdm_state
         .objects_of_type("Image")
         .into_iter()
         .map(|o| {
-            let field = |f: &str| replica.get(&o, f).unwrap_or_else(|error| panic!("{f}: {error}"));
+            let field = |f: &str| kdm_state.get(&o, f).unwrap_or_else(|error| panic!("{f}: {error}"));
             (field("key"), field("mime"), field("blob"), field("proxy"))
         })
         .collect();
@@ -214,7 +214,7 @@ fn an_image_and_its_preview_are_stored_as_asset_references() {
             assert!(blobs.get(r.hash().unwrap_or_default()).is_some(), "the store holds {v}");
         }
     }
-    let (read, _) = read_document(&replica, &blobs).unwrap_or_else(|error| panic!("read: {error}"));
+    let (read, _) = read_document(&kdm_state, &blobs).unwrap_or_else(|error| panic!("read: {error}"));
     let back = &read.images["img-1"];
     assert_eq!((back.bytes.as_slice(), back.proxy.as_deref().map(Vec::as_slice)), (bytes.as_slice(), Some(preview.as_slice())));
 }

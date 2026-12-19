@@ -153,7 +153,7 @@ pub(crate) const SETTINGS_WITH_IDS: &[&str] = &["savedSelections", "variables"];
 
 /// The serialized document's keys [`map_setting`] rewrites when comparing views
 /// ([`crate::normalize`]): the settings', and the guides and threads, which have objects of their
-/// own in a replica.
+/// own in a KDM state.
 pub(crate) const KEYS_WITH_IDS: &[&str] = &["textThreads", "guides", "savedSelections", "variables"];
 
 /// Rewrites the local ids inside the serialized document's `key` with `m`. A guide on a layer or

@@ -1,7 +1,7 @@
 //! The drawing's comment commands: kition-sdk's (`kition_kit::comments`, KitCommon CM-C), with
 //! the drawing's anchor ([`kdm_model::comments::VectorAnchors`]): `comment.list`, the six that
 //! write threads, and the editor's `comment.goto`, `comment.next` and `comment.previous`. They run
-//! on the drawing's replica, beside the drawing: a write is a transaction of the caller's principal
+//! on the drawing's KDM state, beside the drawing: a write is a transaction of the caller's principal
 //! that is no undo step, so Undo and Redo never take a comment back. A `.kvector` keeps the threads
 //! in its content, and so does an SVG's editing data ([`VectorDocument::save`](kition_kit::KitDocument::save)).
 //! A person who may only comment runs them on a read-only drawing (the editor's engine manifest
@@ -121,9 +121,9 @@ impl VectorDocument {
         let doc = self.active()?.doc.clone();
         if command == "comment.list" || NAVIGATION.contains(&command) {
             let listed = {
-                let kdm = self.session.comments_replica().map_err(crate::engine_error)?;
+                let kdm = self.session.comments_kdm_state().map_err(crate::engine_error)?;
                 let list_params = if command == "comment.list" { params.clone() } else { json!({}) };
-                kdm_model::comments::list(&doc, kdm.replica(), &list_params).map_err(|error| error.to_string())?
+                kdm_model::comments::list(&doc, kdm.kdm_state(), &list_params).map_err(|error| error.to_string())?
             };
             if command == "comment.list" {
                 return Ok(listed);

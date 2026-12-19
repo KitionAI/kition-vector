@@ -161,7 +161,7 @@ fn every_name_parameter_looks_up_a_declared_type_or_says_what_it_is() {
 }
 
 #[test]
-fn node_ids_survive_replica_and_file_reopens() {
+fn node_ids_survive_kdm_state_and_file_reopens() {
     use kition_kit::session::model::Exchange;
     let mut doc = VectorDocument::create("Ids.kvector", 320, 200).unwrap();
     let a = doc.execute("shape.rectangle", json!({"x":10,"y":10,"width":20,"height":20})).unwrap()["id"].clone();

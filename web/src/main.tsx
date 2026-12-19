@@ -20,7 +20,7 @@ const UPSTREAM = import.meta.glob('./i18n/upstream/*.tsv', { query: '?raw', impo
 
 // The kit as the host meets it; `agent` (kit.json's) has the editor refuse an agent's step in a
 // form it keeps for the person (`command#param` of `agent.editorOnly`).
-const kit = { id: manifest.id, version: manifest.version, capabilities: ['ai', 'replica', 'lease', 'presence', 'history-authors'], brand: manifest.ui.brand, display: manifest.ui.display, exports: manifest.exports, exportData: manifest.agent.export.data, agent: manifest.agent }
+const kit = { id: manifest.id, version: manifest.version, capabilities: ['ai', 'kdm-state', 'lease', 'presence', 'history-authors'], brand: manifest.ui.brand, display: manifest.ui.display, exports: manifest.exports, exportData: manifest.agent.export.data, agent: manifest.agent }
 
 void connectHost(kit).then(async (host) => {
   window.clearTimeout(alone)

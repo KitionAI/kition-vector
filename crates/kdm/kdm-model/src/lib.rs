@@ -1,6 +1,6 @@
-//! Bridges Kition Vector's [`Document`] ([`kition_vector_doc`]) to a `kit.vector` KDM replica.
+//! Bridges Kition Vector's [`Document`] ([`kition_vector_doc`]) to a `kit.vector` KDM state.
 //!
-//! [`VectorModel`] implements [`KitModel`]: the engine's materialised view of a replica, the same
+//! [`VectorModel`] implements [`KitModel`]: the engine's materialised view of a KDM state, the same
 //! [`Document`] the rest of the engine already knows. [`write_document`] and [`write_changes`]
 //! are the engine command bridge's entry points: writing a whole drawing in one creating
 //! transaction, or only what a command changed.
@@ -79,7 +79,7 @@ use std::borrow::Cow;
 use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 
-use kition_kit::kdm::{ActorId, DocId, KdmError, ObjectId, Origin, Replica, Schema, Tx};
+use kition_kit::kdm::{ActorId, DocId, KdmError, KdmState, ObjectId, Origin, Schema, Tx};
 use kition_kit::session::{BlobSink, BlobSource, Damage, KitError, KitModel};
 use kition_vector_doc::Document;
 
@@ -111,7 +111,7 @@ const SCHEMA: &str = include_str!("../model/schema.json");
 /// How deep groups may nest for the bridge (writes refuse deeper trees, reads stop there).
 pub(crate) const MAX_DEPTH: usize = 200;
 
-/// The `Drawing` object's id: one per replica, minted by [`write_document`] with
+/// The `Drawing` object's id: one per KDM state, minted by [`write_document`] with
 /// [`Tx::create_with_id`], so every reader finds it without an index.
 pub(crate) fn root_id() -> ObjectId {
     ObjectId::from_string("drawing")
@@ -128,7 +128,7 @@ pub(crate) fn kdm_err(error: impl std::fmt::Display) -> KdmError {
 /// Image bytes the view already holds, by blob hash, so a reload does not copy them again.
 pub(crate) type ImageCache = HashMap<String, Arc<Vec<u8>>>;
 
-/// The part of `doc` a replica holds: without the opacity-mask editing layer (the editing
+/// The part of `doc` a KDM state holds: without the opacity-mask editing layer (the editing
 /// person's working copy of art the mask already holds, which the engine syncs into the mask
 /// after every edit), without pattern editing (its tile layer and state: the person's unapplied
 /// edits, which Done writes into the pattern) and without the active data set (which data set
@@ -150,7 +150,7 @@ pub fn shared_part(doc: &Document) -> Cow<'_, Document> {
 
 /// A file's drawing, as [`KitModel::import`] reads it: `.kvector` (by content), else SVG
 /// (by content or `name`'s extension), without the person's own state ([`shared_part`]), and with
-/// duplicate ids renumbered (a replica needs every object, slice, asset and artboard id unique,
+/// duplicate ids renumbered (a KDM state needs every object, slice, asset and artboard id unique,
 /// and a symbol's art ids unique in it).
 pub fn decode(name: &str, bytes: &[u8]) -> Result<Document> {
     let lower = name.to_ascii_lowercase();
@@ -172,7 +172,7 @@ fn looks_like_svg(bytes: &[u8]) -> bool {
     head.contains("<svg")
 }
 
-/// The engine's view of a `kit.vector` replica: the same [`Document`] the rest of the engine
+/// The engine's view of a `kit.vector` KDM state: the same [`Document`] the rest of the engine
 /// knows, plus the id maps [`write_changes`] needs to find each object again.
 pub struct VectorModel {
     document: Arc<Document>,
@@ -190,7 +190,7 @@ impl VectorModel {
         Self { document, ids, known, images: ImageCache::new() }
     }
 
-    /// Replaces the view after the caller wrote `document` to the replica itself (a diff bridge's
+    /// Replaces the view after the caller wrote `document` to the KDM state itself (a diff bridge's
     /// [`write_changes`]), with the ids that write left.
     pub fn adopt(&mut self, document: Arc<Document>, ids: Ids) {
         self.known.remember(&document, &ids);
@@ -211,7 +211,7 @@ impl VectorModel {
     }
 
     /// Swaps the view for `document` when it holds exactly the same content with the same local
-    /// ids (the engine's own undo snapshot of what the replica now holds): its caches and its
+    /// ids (the engine's own undo snapshot of what the KDM state now holds): its caches and its
     /// identity (a saved document stays clean) are kept. Answers whether it did.
     pub fn adopt_equal(&mut self, document: &Arc<Document>) -> bool {
         if Arc::ptr_eq(document, &self.document) {
@@ -224,9 +224,9 @@ impl VectorModel {
         true
     }
 
-    fn reload(&mut self, replica: &Replica, blobs: &dyn BlobSource, changed: Option<&BTreeSet<ObjectId>>) -> Result<()> {
+    fn reload(&mut self, kdm_state: &KdmState, blobs: &dyn BlobSource, changed: Option<&BTreeSet<ObjectId>>) -> Result<()> {
         let reuse = changed.map(|changed| read::Reuse { view: &self.document, ids: &self.ids, changed });
-        let (document, ids, images) = read::read_with(replica, blobs, &self.known, &self.images, reuse).map_err(kit_err)?;
+        let (document, ids, images) = read::read_with(kdm_state, blobs, &self.known, &self.images, reuse).map_err(kit_err)?;
         self.known.remember(&document, &ids);
         self.document = Arc::new(document);
         self.ids = ids;
@@ -247,8 +247,8 @@ impl KitModel for VectorModel {
         Arc::new(Schema::parse(SCHEMA).expect("model/schema.json is a fixed, tested file"))
     }
 
-    fn load(replica: &Replica, blobs: &dyn BlobSource) -> Result<Self> {
-        let (document, ids, images) = read::read_with(replica, blobs, &Known::default(), &ImageCache::new(), None).map_err(kit_err)?;
+    fn load(kdm_state: &KdmState, blobs: &dyn BlobSource) -> Result<Self> {
+        let (document, ids, images) = read::read_with(kdm_state, blobs, &Known::default(), &ImageCache::new(), None).map_err(kit_err)?;
         let mut model = Self::from_parts(Arc::new(document), ids);
         model.images = images;
         Ok(model)
@@ -256,8 +256,8 @@ impl KitModel for VectorModel {
 
     /// Reloads the view, keeping every surviving object's local id, image bytes it already holds
     /// and every node whose object (and subtree) did not change, caches and all.
-    fn apply(&mut self, replica: &Replica, changed: &BTreeSet<ObjectId>, blobs: &dyn BlobSource) -> Result<Damage> {
-        self.reload(replica, blobs, Some(changed))?;
+    fn apply(&mut self, kdm_state: &KdmState, changed: &BTreeSet<ObjectId>, blobs: &dyn BlobSource) -> Result<Damage> {
+        self.reload(kdm_state, blobs, Some(changed))?;
         Ok(Damage::Full)
     }
 
@@ -265,20 +265,20 @@ impl KitModel for VectorModel {
         validate::validate(tx, changed).map_err(kit_err)
     }
 
-    fn import(name: &str, bytes: &[u8], blobs: &mut dyn BlobSink, actor: ActorId) -> Result<Replica> {
+    fn import(name: &str, bytes: &[u8], blobs: &mut dyn BlobSink, actor: ActorId) -> Result<KdmState> {
         let document = decode(name, bytes)?;
         let mut ids = Ids::default();
-        let (replica, ()) = Replica::create_with(Self::schema(), DocId::new(), actor, &Origin::system("import"), |tx| {
+        let (kdm_state, ()) = KdmState::create_with(Self::schema(), DocId::new(), actor, &Origin::system("import"), |tx| {
             write_document(tx, &document, &mut ids, blobs)?;
             Ok(())
         })
         .map_err(kit_err)?;
-        Ok(replica)
+        Ok(kdm_state)
     }
 
     /// `.svg` when `name` says so, otherwise `.kvector` (the plain file: the host keeps the
     /// assets it names).
-    fn export(&self, _replica: &Replica, name: &str, _blobs: &dyn BlobSource) -> Result<Vec<u8>> {
+    fn export(&self, _kdm_state: &KdmState, name: &str, _blobs: &dyn BlobSource) -> Result<Vec<u8>> {
         if name.to_ascii_lowercase().ends_with(".svg") {
             Ok(kition_vector_svg::export(&self.document, &kition_vector_svg::ExportOptions::default()).into_bytes())
         } else {

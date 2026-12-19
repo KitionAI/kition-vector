@@ -1,5 +1,5 @@
 //! Deterministic repair after a merge, an undo or a redo ([`kition_kit::session::KitModel::validate`]):
-//! state only, so every replica writes the same repair for the same merged state.
+//! state only, so every KDM state writes the same repair for the same merged state.
 //!
 //! - A symbol instance of a deleted symbol (one peer deleted the symbol while another placed an
 //!   instance) is deleted, as `symbol.delete` without expanding deletes instances.
@@ -160,7 +160,7 @@ fn clean_dangling(tx: &mut Tx<'_>, owner: &ObjectId, field: &str) -> KdmResult<b
 /// Gives every named entry with a `key` (its uid, the field of its tool id) an earlier entry of
 /// its table holds, and with `missing` every one without, a new one: [`kition_vector_doc::derive_uid`] of its table, its
 /// place in the table as a read lists it, and its name, as `Document::settle_uids` gives it to a
-/// document read from this replica. Answers whether it wrote.
+/// document read from this KDM state. Answers whether it wrote.
 pub(crate) fn settle_keys(tx: &mut Tx<'_>, missing: bool) -> KdmResult<bool> {
     let root = root_id();
     if !tx.exists(&root) {

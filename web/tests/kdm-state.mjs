@@ -1,8 +1,8 @@
-// A drawing changed outside Kition keeps its replica (Kit UI protocol UI-R1):
-// node tests/replica.mjs [chromium|webkit]. Opens dev.html with the replica and checkpoints kept,
+// A drawing changed outside Kition keeps its KDM state (Kit UI protocol UI-R1):
+// node tests/kdm-state.mjs [chromium|webkit]. Opens dev.html with the KDM state and checkpoints kept,
 // edits and saves, then gives the file new bytes from elsewhere (`devHost.reopenChanged`). The
-// host hands over the stored replica and the engine writes the newer file's state onto it as one
-// `import` change: the outside change shows, the replica is the same one (its id, its line of
+// host hands over the stored KDM state and the engine writes the newer file's state onto it as one
+// `import` change: the outside change shows, the KDM state is the same one (its id, its line of
 // changes, its checkpoints), and the object ids from before stay. Undo steps live in the session,
 // so they are not asserted here.
 import fs from 'node:fs/promises'
@@ -59,21 +59,21 @@ try {
   const rect = (await details()).layers.flatMap((layer) => layer.children).find((node) => node.live?.kind === 'rectangle')
   step('the sample has a rectangle', rect != null)
 
-  // An edit, saved: the host keeps the file and the replica beside it.
+  // An edit, saved: the host keeps the file and the KDM state beside it.
   const run = await page.evaluate(async () => window.devHost.connection().ai.run([{ command: 'shape.rectangle', params: { frame: { x: 20, y: 20, width: 40, height: 40 } } }], false))
   step('edits the drawing', run.completed[0].changed)
   await page.frameLocator('#kit').getByTestId('vector-save').click()
-  await until(async () => (await page.evaluate((path) => window.devHost.files.get(path).version > 1 && window.devHost.history.replica(path) != null, PATH)) === true)
-  step('saves the file and its replica', await page.evaluate((path) => window.devHost.files.get(path).version > 1 && window.devHost.history.replica(path) != null, PATH))
+  await until(async () => (await page.evaluate((path) => window.devHost.files.get(path).version > 1 && window.devHost.history.kdmState(path) != null, PATH)) === true)
+  step('saves the file and its KDM state', await page.evaluate((path) => window.devHost.files.get(path).version > 1 && window.devHost.history.kdmState(path) != null, PATH))
   const before = await objects()
   const checkpoint = await page.evaluate(() => window.devHost.recordCheckpoint({ origin: 'save' }))
   step('the host records a checkpoint', checkpoint != null)
   const docId = await page.evaluate(async () => {
     const connection = window.devHost.connection()
-    window.versionBefore = await connection.replica.version()
-    return connection.replica.info()
+    window.versionBefore = await connection.kdmState.version()
+    return connection.kdmState.info()
   })
-  step('the replica has an id', typeof docId === 'string' && docId.length > 0, String(docId))
+  step('the KDM state has an id', typeof docId === 'string' && docId.length > 0, String(docId))
 
   // Another program recolours the rectangle in the saved file: another engine, outside the page,
   // opens the file, fills the rectangle red and saves it.
@@ -99,12 +99,12 @@ try {
   )
   const kept = await page.evaluate(async () => {
     const connection = window.devHost.connection()
-    const { changes } = await connection.replica.exportChanges(window.versionBefore)
-    return { docId: await connection.replica.info(), since: changes.byteLength }
+    const { changes } = await connection.kdmState.exportChanges(window.versionBefore)
+    return { docId: await connection.kdmState.info(), since: changes.byteLength }
   })
-  step('the stored replica opened: the same replica id', kept.docId === docId, `${docId} -> ${kept.docId}`)
+  step('the stored KDM state opened: the same KDM state id', kept.docId === docId, `${docId} -> ${kept.docId}`)
   step('its history holds the version from before, and the import after it', kept.since > 0, String(kept.since))
-  step('the stored replica is still kept', await page.evaluate((path) => window.devHost.history.replica(path) != null, PATH))
+  step('the stored KDM state is still kept', await page.evaluate((path) => window.devHost.history.kdmState(path) != null, PATH))
   const checkpoints = await page.evaluate((path) => window.devHost.history.checkpoints(path), PATH)
   step('the checkpoint from before is kept', checkpoints.some((entry) => entry.id === checkpoint?.id))
 } catch (error) {

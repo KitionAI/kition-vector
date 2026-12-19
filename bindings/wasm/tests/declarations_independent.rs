@@ -2020,7 +2020,7 @@ const ROWS: &[Row] = &[
     r("perspective.grid.snap", r#"{}"#, &[], "", &[("drawing", "settings.unknown", false), ("artboard:0", "frame", true)]),
     // perspective.grid.rulers: as perspective.grid.lock.
     r("perspective.grid.rulers", r#"{}"#, &[], "", &[("drawing", "settings.unknown", false), ("artboard:0", "frame", true)]),
-    // edit.undo: the top of the undo history (session) in the caller's or the named scope; with a replica it undoes the step's transactions, without one it puts back the whole snapshot, restoring the saved selection.
+    // edit.undo: the top of the undo history (session) in the caller's or the named scope; with a KDM state it undoes the step's transactions, without one it puts back the whole snapshot, restoring the saved selection.
     // UNSURE: what it rests on is whatever the undone step wrote; the fixture names no history, so no object entry can be given.
     r("edit.undo", r#"{}"#, &[], "mode", &[]),
     // UNSURE: as edit.undo, scope given.
@@ -5122,7 +5122,7 @@ const ROWS: &[Row] = &[
     // asset.settings.set: the document's export settings overlaid by the params and stored whole (not an undo step).
     r("asset.settings.set", r#"{"formats":[{"format":"png","scale":"2x"}]}"#, &[], "", &[("drawing", "settings.exportSettings", false)]),
     // The comment writes (comments-by-hand-1216): kition-sdk's shared comment commands, on the
-    // drawing's replica beside the drawing. They write only comment threads and comments, which are
+    // drawing's KDM state beside the drawing. They write only comment threads and comments, which are
     // no role of the fixture, and read no editor state.
     // Pinned after review: an anchor on objects (`shape:…` ids) is checked against the drawing as
     // the command runs, and no agent is offered the comment commands, so the guard holds nothing

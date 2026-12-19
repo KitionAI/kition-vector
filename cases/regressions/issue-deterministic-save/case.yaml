@@ -5,7 +5,7 @@ intent: >-
   A drawing built by the same commands saves the same bytes in a reproducible build (a showcase
   sample, a gating test): the document's creation time is SOURCE_DATE_EPOCH, and with kition-kit's
   reproducible-ids feature (dev-dependencies only) and KITION_REPRODUCIBLE_IDS set, the document id,
-  the replica's actor and new objects' ids are counted from that seed (SOURCE_DATE_EPOCH alone does
+  the KDM state's actor and new objects' ids are counted from that seed (SOURCE_DATE_EPOCH alone does
   not change ids). Before, file.new stamped the wall clock into metadata.created, so every build of
   a sample saved other bytes.
 layer: gate

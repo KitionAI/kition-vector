@@ -6,7 +6,7 @@ export type Box = [number, number, number, number]
 type Row = { local: number; id: string; parent: string; container: boolean; layer: boolean; text: boolean; bounds: Box | null }
 export type Scene = {
   nodes: Row[]
-  /** Each artboard: its replica id, its `artboard:<n>` id (how the artboard commands name it), bounds and art. */
+  /** Each artboard: its KDM state id, its `artboard:<n>` id (how the artboard commands name it), bounds and art. */
   boards: { id: string; artboard: string; bounds: Box; art: number[] }[]
   threads: { id: string; frames: number[] }[]
   /** The Artboard tool's options: `active` is the active artboard's id (`artboard:<n>`; null: the first). */

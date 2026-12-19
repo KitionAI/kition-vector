@@ -21,7 +21,7 @@
 //! `KITION_FIDELITY_BASELINE=<file>` fails when the corpus scores below such a scorecard: fewer
 //! files keeping a class, more leaves lost, or less markup retained (the non-regression gate).
 //! Skipped when the corpus variable is unset. The KDM leg of the product's path (import into a
-//! replica, read back) is covered by `kdm-model`'s `tests/roundtrip.rs`.
+//! KDM state, read back) is covered by `kdm-model`'s `tests/roundtrip.rs`.
 //!
 //! The scorer below the kit-specific part is the same as in Kition Word, Slide and Sheet (the
 //! package features are read from SVG markup instead of a zip package, so `features` is

@@ -2,14 +2,14 @@
 //! `paragraphStyles`, a guide's place is `position`, a paragraph's marks are `paragraph…` with Auto
 //! alignment stored as `paragraphAlign: "auto"` (no second member), and a gradient mesh's, a mesh
 //! envelope's and a grid repeat's columns are `columns` (`flipColumns`). Each is made with the
-//! command parameter of the same name, written to a replica, and read back the same.
+//! command parameter of the same name, written to a KDM state, and read back the same.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 mod common;
 
 use std::collections::BTreeSet;
 
-use common::{SharedBlobs, canonical, new_replica};
+use common::{SharedBlobs, canonical, new_kdm_state};
 use kition_kit::kdm::ObjectId;
 use kition_vector_doc::{Document, NodeId};
 use kition_vector_testkit::fixtures::{exec, id_of, rect, select, session};
@@ -65,21 +65,21 @@ fn drawing() -> (Document, [NodeId; 4]) {
 fn stored_members_are_whole_words_and_read_back_the_same() {
     let blobs = SharedBlobs::default();
     let (d, [mesh, envelope, repeat, text]) = drawing();
-    let (replica, ids) = new_replica(&d, &blobs);
+    let (kdm_state, ids) = new_kdm_state(&d, &blobs);
     let root = ObjectId::from_string("drawing");
 
     // The drawing's paragraph styles.
-    assert_eq!(replica.list(&root, "paragraphStyles").unwrap().len(), 1, "one paragraph style");
-    assert!(replica.list(&root, "paraStyles").unwrap_or_default().is_empty(), "no list paraStyles");
+    assert_eq!(kdm_state.list(&root, "paragraphStyles").unwrap().len(), 1, "one paragraph style");
+    assert!(kdm_state.list(&root, "paraStyles").unwrap_or_default().is_empty(), "no list paraStyles");
 
     // A guide's place.
-    let guide = replica.list(&root, "guides").unwrap()[0].clone();
-    assert_eq!(replica.get(&guide, "position").unwrap().as_f64(), Some(120.0));
-    assert!(replica.get(&guide, "pos").map_or(true, |v| v.is_null()), "no member pos");
+    let guide = kdm_state.list(&root, "guides").unwrap()[0].clone();
+    assert_eq!(kdm_state.get(&guide, "position").unwrap().as_f64(), Some(120.0));
+    assert!(kdm_state.get(&guide, "pos").map_or(true, |v| v.is_null()), "no member pos");
 
     // A paragraph's marks: `paragraph…`, Auto alignment as `paragraphAlign: "auto"` alone.
     let object = ids.node(text).cloned().unwrap();
-    let delta = replica.text_delta(&object, "text").unwrap();
+    let delta = kdm_state.text_delta(&object, "text").unwrap();
     let brk = delta.last().unwrap();
     assert_eq!(brk.attributes.get("paragraphAlign"), Some(&json!("auto")), "{brk:?}");
     for key in delta.iter().flat_map(|run| run.attributes.keys()) {
@@ -89,17 +89,17 @@ fn stored_members_are_whole_words_and_read_back_the_same() {
 
     // Columns of a gradient mesh, a mesh envelope and a grid repeat.
     for (node, want) in [(mesh, 3.0), (envelope, 3.0), (repeat, 4.0)] {
-        let data = replica.get(ids.node(node).unwrap(), "data").unwrap();
+        let data = kdm_state.get(ids.node(node).unwrap(), "data").unwrap();
         let mut names = BTreeSet::new();
         members(&data, &mut names);
         assert_eq!(member(&data, "columns").and_then(Value::as_f64), Some(want), "{data}");
         assert!(!names.contains("cols") && !names.contains("flipCols"), "{names:?}");
     }
-    let data = replica.get(ids.node(repeat).unwrap(), "data").unwrap();
+    let data = kdm_state.get(ids.node(repeat).unwrap(), "data").unwrap();
     assert_eq!(member(&data, "flipColumns"), Some(&json!(true)), "{data}");
 
     // Read back, the drawing is the same.
-    let (back, _) = kdm_model::read_document(&replica, &blobs).unwrap();
+    let (back, _) = kdm_model::read_document(&kdm_state, &blobs).unwrap();
     let (x, y) = (canonical(&back), canonical(&d));
     assert!(x == y, "read back the same:\n{:#?}", common::differences(&x, &y));
 }

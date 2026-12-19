@@ -3,7 +3,7 @@ id: regressions/issue-tree-deletion
 feature: vector.agent.act
 intent: >-
   Deleting or ungrouping a container moves or deletes its children before deleting the parent,
-  preserving replica identity and collaboration under the SDK's child-first tree contract.
+  preserving KDM state identity and collaboration under the SDK's child-first tree contract.
 layer: gate
 source:
   kind: synthetic

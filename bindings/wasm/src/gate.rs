@@ -6,7 +6,7 @@
 //! that names files (its schema types a parameter `file`), or whose id is not a protocol id. The
 //! pinned kition-sdk does not check `model.batch`'s commands, nor can it see the steps a kit's own
 //! command runs; [`may_run`] applies the same rules there. Every call the headless kit runs for
-//! the agent or the host reaches the engine through `ReplicaPort::model_command`, which asks
+//! the agent or the host reaches the engine through `KdmStatePort::model_command`, which asks
 //! [`may_run`] first and installs it as the session's step gate
 //! ([`kition_vector_engine::Session::step_gate`]) for the commands the call runs in turn.
 //!

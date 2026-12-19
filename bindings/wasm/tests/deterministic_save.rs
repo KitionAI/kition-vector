@@ -1,7 +1,7 @@
 //! A drawing built by the same commands saves the same bytes in a reproducible build, as a
 //! showcase sample or a gating test builds it: the document's creation time is `SOURCE_DATE_EPOCH`,
 //! not the clock, and with kition-kit's `reproducible-ids` feature (a dev-dependency only) and
-//! `KITION_REPRODUCIBLE_IDS` set, the replica's actor, the document id and new objects' ids come
+//! `KITION_REPRODUCIBLE_IDS` set, the KDM state's actor, the document id and new objects' ids come
 //! from a counter in the process instead of randomness. Each build runs in a process of its own:
 //! this test starts itself several times.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
@@ -100,22 +100,22 @@ fn node_ids(doc: &VectorDocument) -> Vec<u64> {
     out
 }
 
-/// The replica's objects, by type and id, sorted.
-fn replica_objects(doc: &mut VectorDocument) -> Vec<(String, String)> {
-    use kition_kit::kdm::{ActorId, Replica};
+/// The KDM state's objects, by type and id, sorted.
+fn kdm_state_objects(doc: &mut VectorDocument) -> Vec<(String, String)> {
+    use kition_kit::kdm::{ActorId, KdmState};
     use kition_kit::session::KitModel;
-    let replica = Replica::load(kdm_model::VectorModel::schema(), &doc.snapshot().unwrap(), ActorId::random()).unwrap();
+    let kdm_state = KdmState::load(kdm_model::VectorModel::schema(), &doc.snapshot().unwrap(), ActorId::random()).unwrap();
     let mut out = Vec::new();
     for ty in ["Drawing", "Node", "Artboard", "Swatch", "Guide", "Thread", "Image"] {
-        out.extend(replica.objects_of_type(ty).into_iter().map(|id| (ty.to_owned(), id.to_string())));
+        out.extend(kdm_state.objects_of_type(ty).into_iter().map(|id| (ty.to_owned(), id.to_string())));
     }
     out.sort();
     out
 }
 
-/// An unchanged drawing saves to the bytes it was opened from, opened alone or on the replica the
+/// An unchanged drawing saves to the bytes it was opened from, opened alone or on the KDM state the
 /// host stored for it, and reopening keeps every object's id: the drawing's own ids and the
-/// replica's object ids (the stored replica is taken as it is, no import change).
+/// KDM state's object ids (the stored KDM state is taken as it is, no import change).
 #[test]
 fn an_unchanged_drawing_saves_the_same_bytes_and_reopens_with_the_same_object_ids() {
     let mut made = VectorDocument::create("Logo.kvector", 800, 600).unwrap();
@@ -129,18 +129,18 @@ fn an_unchanged_drawing_saves_the_same_bytes_and_reopens_with_the_same_object_id
     let ids = node_ids(&opened);
     assert!(ids.len() >= 5, "a layer, a group and its three objects: {ids:?}");
     let (snapshot, blobs, version) = (opened.snapshot().unwrap(), opened.blobs().unwrap(), opened.version().unwrap());
-    let objects = replica_objects(&mut opened);
+    let objects = kdm_state_objects(&mut opened);
     assert!(objects.iter().filter(|(ty, _)| ty == "Node").count() >= 5, "{objects:?}");
 
     let alone = VectorDocument::open("Logo.kvector", &file).unwrap();
     assert!(alone.save(None).unwrap() == file, "opened alone, an unchanged drawing saves the same bytes");
     assert_eq!(node_ids(&alone), ids, "opened alone, every object keeps its id");
 
-    let mut stored = VectorDocument::open_with_replica("Logo.kvector", &file, &snapshot, &blobs).unwrap();
-    assert!(stored.has_replica(), "the stored replica opened");
+    let mut stored = VectorDocument::open_with_kdm_state("Logo.kvector", &file, &snapshot, &blobs).unwrap();
+    assert!(stored.has_kdm_state(), "the stored KDM state opened");
     assert!(!stored.dirty());
-    assert!(stored.save(None).unwrap() == file, "on its stored replica, an unchanged drawing saves the same bytes");
-    assert_eq!(node_ids(&stored), ids, "on its stored replica, every object keeps its id");
+    assert!(stored.save(None).unwrap() == file, "on its stored KDM state, an unchanged drawing saves the same bytes");
+    assert_eq!(node_ids(&stored), ids, "on its stored KDM state, every object keeps its id");
     assert_eq!(stored.version().unwrap(), version, "the same file wrote no import change");
-    assert_eq!(replica_objects(&mut stored), objects, "the replica's objects keep their ids");
+    assert_eq!(kdm_state_objects(&mut stored), objects, "the KDM state's objects keep their ids");
 }

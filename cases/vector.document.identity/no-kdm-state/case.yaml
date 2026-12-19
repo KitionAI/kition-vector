@@ -1,8 +1,8 @@
 format: 1
-id: vector.document.identity/no-replica
+id: vector.document.identity/no-kdm-state
 feature: vector.document.identity
 intent: >-
-  Through the real kition-vector process: a .kvector embeds no replica (the kit makes one under a
+  Through the real kition-vector process: a .kvector embeds no KDM state (the kit makes one under a
   new id each time it opens a file), so file.identity answers no docId for a drawing the kit
   made and edited, or for a byte copy of it; file.fork writes the same bytes to a new file
   with no docId, leaves the source unchanged, and never replaces an existing file. The headless

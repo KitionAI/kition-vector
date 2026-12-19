@@ -613,7 +613,7 @@ fn brushes_and_symbols_survive_kition_vector_round_trip() {
     let back = kdm_model::file::load(&bytes).unwrap();
     assert_eq!(kition_vector_brush::library(&back), kition_vector_brush::library(&doc));
     assert_eq!(kition_vector_brush::find(&back, "Mine").map(|b| b.kind.type_id()), Some("calligraphic"));
-    // A symbol's art takes the ids a read gives it; compared as a replica compares content.
+    // A symbol's art takes the ids a read gives it; compared as a KDM state compares content.
     assert_eq!(kdm_model::normalize(&back)["symbols"], kdm_model::normalize(&doc)["symbols"]);
     assert!(kition_vector_testkit::invariants::json_approx_eq(&json!(back.unknown.get("symbolSizes")), &json!(doc.unknown.get("symbolSizes")), 0.0));
     let bl = back.node(l).unwrap();

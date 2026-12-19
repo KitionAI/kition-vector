@@ -13,7 +13,7 @@ try {
     window.openChanges = 0
     const post = MessagePort.prototype.postMessage
     MessagePort.prototype.postMessage = function (message, ...rest) {
-      if (message?.method === 'replica/changed') window.openChanges++
+      if (message?.method === 'kdmState/changed') window.openChanges++
       return post.call(this, message, ...rest)
     }
   })
@@ -49,10 +49,10 @@ try {
   // A real second engine shares the agreed checkpoint. It also supplies the durable IDs.
   const ids = await page.evaluate(async ({ layer, target, neighbour }) => {
     const connection = window.devHost.connection()
-    const { snapshot, blobs } = window.devHost.history.replica('Sample.kvector')
+    const { snapshot, blobs } = window.devHost.history.kdmState('Sample.kvector')
     const mod = await import('/engine/kition_vector_kit.js')
     await mod.default()
-    const peer = mod.VectorDocument.openWithReplica('Sample.kvector', new Uint8Array(), new Uint8Array(snapshot), new Uint8Array(blobs))
+    const peer = mod.VectorDocument.openWithKdmState('Sample.kvector', new Uint8Array(), new Uint8Array(snapshot), new Uint8Array(blobs))
     peer.startLive(0n)
     let seq = 0
     window.remote = async (command, params) => {
@@ -216,13 +216,13 @@ try {
   await page.waitForFunction(() => /delet|remov/i.test(document.querySelector('#status').textContent))
   const stamp = await page.evaluate(() => window.devHost.files.get('Sample.kvector').version)
   await kit.getByTestId('vector-save').click()
-  await page.waitForFunction(stamp => window.devHost.files.get('Sample.kvector').version > stamp && window.devHost.history.replica('Sample.kvector') != null, stamp)
-  const version = () => page.evaluate(async () => Array.from(new Uint8Array(await window.devHost.connection().replica.version())))
+  await page.waitForFunction(stamp => window.devHost.files.get('Sample.kvector').version > stamp && window.devHost.history.kdmState('Sample.kvector') != null, stamp)
+  const version = () => page.evaluate(async () => Array.from(new Uint8Array(await window.devHost.connection().kdmState.version())))
   const saved = await version()
   await page.evaluate(() => window.devHost.reload())
   assert.deepEqual(await version(), saved)
   assert.equal(await page.evaluate(async () => (await window.devHost.connection().live.export()).changes.byteLength), 0)
-  assert.equal(await kit.locator('body').evaluate(() => window.openChanges), 0, 'reopening the checkpoint sends no replica/changed')
+  assert.equal(await kit.locator('body').evaluate(() => window.openChanges), 0, 'reopening the checkpoint sends no kdmState/changed')
   const viewer = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
   viewer.on('pageerror', error => console.error(which, 'read-only viewer:', error.message))
   await viewer.goto('http://127.0.0.1:' + server.httpServer.address().port + '/dev.html?role=viewer&presence=1&replica=1')
@@ -231,10 +231,10 @@ try {
   await viewer.waitForFunction(() => window.devHost.presences.some(p => p.viewport?.zoom > 0))
   await viewer.evaluate(async peer => {
     const host = window.devHost, connection = host.connection()
-    const { changes, blobs } = await connection.replica.exportChanges(new ArrayBuffer(0))
+    const { changes, blobs } = await connection.kdmState.exportChanges(new ArrayBuffer(0))
     const mod = await import('/engine/kition_vector_kit.js')
     await mod.default()
-    const drawing = mod.VectorDocument.openWithReplica('Sample.kvector', new Uint8Array(), new Uint8Array(changes), new Uint8Array(blobs))
+    const drawing = mod.VectorDocument.openWithKdmState('Sample.kvector', new Uint8Array(), new Uint8Array(changes), new Uint8Array(blobs))
     const node = JSON.parse(drawing.collaborationScene()).nodes.find(n => !n.container && n.bounds?.[2] > 0 && n.bounds[3] > 0)
     drawing.free()
     host.setPeers([{ ...peer, selection: [node.id] }])

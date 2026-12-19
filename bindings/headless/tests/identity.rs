@@ -1,5 +1,5 @@
 //! `file.identity` and `file.fork` (Kit Process Protocol section 5.6, KitModel M7a)
-//! through the real `kition-vector` process. The kit makes a replica under a new document id each
+//! through the real `kition-vector` process. The kit makes a KDM state under a new document id each
 //! time it opens a file (a `.kvector`'s `docId` comes from its content, the same for the same
 //! drawing), and it serves no identity from the file. So a drawing carries no identity, a byte copy carries
 //! none either, and a fork is the same bytes with no document id; a fork still never replaces a
@@ -43,14 +43,14 @@ fn drawing() -> Vec<u8> {
 
 #[tokio::test]
 async fn a_drawing_carries_no_identity_and_forks_as_the_same_bytes() {
-    let dir = workspace("no-replica");
+    let dir = workspace("no-kdm-state");
     let bytes = drawing();
     std::fs::write(dir.join("Logo.kvector"), &bytes).unwrap();
     let kit = launch(&dir).await;
     assert!(kit.serves("file.identity"), "{}", kit.capabilities());
 
     // The file carries no identity, and neither does a byte copy of it.
-    assert_eq!(kit.identity("Logo.kvector", LIMIT).await.unwrap().doc_id, None, "a .kvector embeds no replica");
+    assert_eq!(kit.identity("Logo.kvector", LIMIT).await.unwrap().doc_id, None, "a .kvector embeds no KDM state");
     std::fs::copy(dir.join("Logo.kvector"), dir.join("Copy.kvector")).unwrap();
     assert_eq!(kit.identity("Copy.kvector", LIMIT).await.unwrap().doc_id, None);
 
@@ -59,7 +59,7 @@ async fn a_drawing_carries_no_identity_and_forks_as_the_same_bytes() {
     assert_eq!(fork.doc_id, None);
     assert_eq!(fork.name, "Fork.kvector");
     assert!(!fork.version.is_empty());
-    assert_eq!(std::fs::read(dir.join("Fork.kvector")).unwrap(), bytes, "a file without a replica forks unchanged");
+    assert_eq!(std::fs::read(dir.join("Fork.kvector")).unwrap(), bytes, "a file without a KDM state forks unchanged");
     assert_eq!(std::fs::read(dir.join("Logo.kvector")).unwrap(), bytes, "the source is unchanged");
     assert_eq!(kit.identity("Fork.kvector", LIMIT).await.unwrap().doc_id, None);
 

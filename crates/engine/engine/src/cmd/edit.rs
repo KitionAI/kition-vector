@@ -216,13 +216,13 @@ fn undo_here(s: &mut Session) -> Result<Value> {
     Ok(json!({ "undone": label }))
 }
 
-/// Undo or redo one step. On a document with a replica, the replica steps back (or forward) the
+/// Undo or redo one step. On a document with a KDM state, the KDM state steps back (or forward) the
 /// transactions the step took and the document becomes its result, which keeps every
 /// collaborator's edit since ([`crate::kdm_bridge`]).
 fn restore(s: &mut Session, redo: bool) -> Result<String> {
     let origin = s.origin();
     let st = s.doc_mut()?;
-    // What changed since the replica last looked belongs to the step on top.
+    // What changed since the KDM state last looked belongs to the step on top.
     st.sync_kdm(&origin);
     let (from, to) = if redo { (&mut st.history.redo, &mut st.history.undo) } else { (&mut st.history.undo, &mut st.history.redo) };
     let e = from.pop().ok_or_else(|| EngineError::Other(if redo { "nothing to redo" } else { "nothing to undo" }.into()))?;

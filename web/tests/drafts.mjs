@@ -1,5 +1,5 @@
 // An agent's draft and a restored version in the editor (Kit UI protocol sections 7d and 7m),
-// through the development host with the replica and checkpoints kept (`?replica=1&checkpoints=1`)
+// through the development host with the KDM state and checkpoints kept (`?replica=1&checkpoints=1`)
 // and the sample drawing (case vector.collab.drafts/editor): node tests/drafts.mjs [chromium|webkit]
 // a. the person adds a layer with the Layers panel's New Layer button; an agent's draft draws an
 //    ellipse on the first layer; the draft's comparison lists it and the drawing does not hold it;
@@ -135,7 +135,7 @@ try {
   const saved = await version()
   await kit.getByTestId('vector-save').click()
   await until(async () => (await version()) > saved, 'saved through the host')
-  await until(() => page.evaluate((path) => window.devHost.history.replica(path) != null, PATH), 'the replica is stored with the save')
+  await until(() => page.evaluate((path) => window.devHost.history.kdmState(path) != null, PATH), 'the KDM state is stored with the save')
   const checkpoint = await host('recordCheckpoint', () => window.devHost.recordCheckpoint({ origin: 'save', label: 'Before the third layer' }))
   assert.ok(checkpoint?.id, 'a checkpoint is recorded')
   const listed = await host('the checkpoint list', (path) => window.devHost.history.checkpoints(path), PATH)

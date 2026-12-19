@@ -1,5 +1,5 @@
 //! Comment threads on a drawing (KitModel M23, KitCommon CM-C): the shared `CommentThread` and
-//! `Comment` objects of `kition_kit::kdm::comment`, beside the drawing in its replica (nothing in
+//! `Comment` objects of `kition_kit::kdm::comment`, beside the drawing in its KDM state (nothing in
 //! the drawing points at a thread). A `.kvector` file keeps them in its content, and so does the
 //! `.kvector` file an SVG carries as its editing data ([`crate::file`]); an SVG without editing
 //! data has none.
@@ -22,7 +22,7 @@
 
 use kition_kit::comments::Anchors;
 use kition_kit::kdm::comment::{self, AnchorPoint, CommentAnchor, CommentThread};
-use kition_kit::kdm::{KdmError, Replica, Tx};
+use kition_kit::kdm::{KdmError, KdmState, Tx};
 use kition_kit::session::KitError;
 use kition_vector_doc::{Document, NodeId};
 use serde_json::{Map, Value, json};
@@ -180,8 +180,8 @@ pub fn placed(doc: &Document, anchor: &CommentAnchor) -> bool {
 /// `comment.list { resolved?, author? }` → `{ threads }`: kition-sdk's list (each thread's
 /// `thread:…` id, its anchor as written, its comments in order with their `comment:…` ids), with
 /// `orphaned: true` on a thread whose objects (or artboard) are all gone from `doc` (CM-C4).
-pub fn list(doc: &Document, replica: &Replica, params: &Value) -> kition_kit::session::Result<Value> {
-    let mut listed = kition_kit::comments::list(replica, params)?;
+pub fn list(doc: &Document, kdm_state: &KdmState, params: &Value) -> kition_kit::session::Result<Value> {
+    let mut listed = kition_kit::comments::list(kdm_state, params)?;
     for thread in listed.get_mut("threads").and_then(Value::as_array_mut).into_iter().flatten() {
         let anchor = thread.get("anchor").cloned().and_then(|anchor| serde_json::from_value::<CommentAnchor>(anchor).ok());
         let orphaned = anchor.is_none_or(|anchor| !placed(doc, &anchor));
@@ -192,14 +192,14 @@ pub fn list(doc: &Document, replica: &Replica, params: &Value) -> kition_kit::se
     Ok(listed)
 }
 
-/// The threads `replica` holds, empty when it has none (or no comment types).
-pub fn threads(replica: &Replica) -> Vec<CommentThread> {
-    comment::threads(replica).unwrap_or_default()
+/// The threads `kdm_state` holds, empty when it has none (or no comment types).
+pub fn threads(kdm_state: &KdmState) -> Vec<CommentThread> {
+    comment::threads(kdm_state).unwrap_or_default()
 }
 
 /// Writes `threads` into the transaction as they are, each thread and comment under its own object
-/// id: what a file keeps and a new replica of the same drawing starts with. A thread or comment
-/// whose id the replica holds already is left as it is.
+/// id: what a file keeps and a new KDM state of the same drawing starts with. A thread or comment
+/// whose id the KDM state holds already is left as it is.
 pub fn write_threads(tx: &mut Tx<'_>, threads: &[CommentThread]) -> Result<(), KdmError> {
     for thread in threads {
         if tx.exists(&thread.id) {
