@@ -1,4 +1,5 @@
 import type { KitModuleManifest } from '@kition/sdk/editor'
+import kit from '../../kit.json'
 
 /** The commands that write only comment threads (kit.json `collaboration.comments.commands`). */
 export const COMMENT_COMMANDS = ['comment.add', 'comment.reply', 'comment.edit', 'comment.resolve', 'comment.move', 'comment.delete'] as const
@@ -24,8 +25,9 @@ export function engineManifest(readOnly = false): KitModuleManifest {
     // comment commands (kit.json `collaboration.comments`), naming a comment by its `comment:…` id.
     commentCommands: COMMENT_COMMANDS,
     sharedComments: true,
-    // The comments part is the home of an SVG's comments (kit.json `collaboration.comments.home`).
-    commentsHome: ['.svg'],
+    // The editor reads from kit.json `collaboration.comments.home` that the comments part is the
+    // home of an SVG's comments.
+    collaboration: kit.collaboration,
     ...(readOnly ? { setup: [{ method: 'setReadOnly', args: [true] }] } : {}),
   }
 }

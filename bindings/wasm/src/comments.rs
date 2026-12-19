@@ -131,7 +131,9 @@ impl VectorDocument {
             return navigate(command, params, &listed);
         }
         let origin = origin.cloned().unwrap_or_else(|| self.session.origin());
-        let caller = Caller::of(&origin).with_role(self.comment_role).with_person_name(self.comment_name.as_deref());
+        // The person's name goes on their comments and on those of a step the editor runs for them
+        // (`editor.commands.run`, an `ai/run` origin); any other agent keeps its own.
+        let caller = Caller::serving(&origin, self.comment_role, self.comment_name.as_deref());
         let anchors = VectorAnchors { doc: Some(&doc) };
         let written = self.session.write_comments(&origin, |_, tx| kition_kit::comments::write(tx, command, params, &caller, &anchors))?;
         self.comments_unsaved = true;
