@@ -553,7 +553,7 @@ fn every_write_rests_on_what_its_handler_reads() {
     if let Ok(path) = std::env::var("DECLARATIONS_REPORT") {
         std::fs::write(path, report.join("\n")).unwrap();
     }
-    assert_eq!(writes.len(), 513, "the write commands read");
+    assert_eq!(writes.len(), 511, "the write commands read");
     assert!(wrong.is_empty(), "{} rows differ from their readings:\n{}", wrong.len(), wrong.join("\n"));
 }
 
