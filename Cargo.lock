@@ -1236,6 +1236,7 @@ dependencies = [
  "kition-kit-server",
  "kition-kits",
  "kition-vector-engine",
+ "kition-vector-format",
  "kition-vector-kit",
  "serde_json",
  "tokio",

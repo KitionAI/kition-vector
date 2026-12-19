@@ -71,6 +71,7 @@ mod list;
 mod read;
 mod refs;
 mod session;
+pub mod template;
 mod text;
 mod validate;
 mod write;

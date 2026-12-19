@@ -380,6 +380,24 @@ pub fn editing_data(svg: &str) -> Option<String> {
     editing(svg).map(|e| e.data)
 }
 
+/// `svg` carrying the native document `data` (base64) in place of the one it carries, every other
+/// byte as it is (so the hash of the markup around `<metadata>` still matches); `None` when it
+/// carries none.
+pub fn with_editing_data(svg: &str, data: &str) -> Option<String> {
+    if !svg.contains(EDITING_NS) {
+        return None;
+    }
+    let opts = usvg::roxmltree::ParsingOptions { allow_dtd: true, ..Default::default() };
+    let xml = usvg::roxmltree::Document::parse_with_options(svg, opts).ok()?;
+    let el = xml.descendants().find(|n| n.tag_name().namespace() == Some(EDITING_NS) && n.tag_name().name() == "document")?;
+    let range = el.range();
+    let element = svg.get(range.clone())?;
+    // The data is everything between the start tag and the end tag (a hash attribute holds no `>`).
+    let start = range.start + element.find('>')? + 1;
+    let end = range.start + element.rfind("</")?;
+    (start <= end).then(|| format!("{}<![CDATA[{data}]]>{}", svg.get(..start).unwrap_or(""), svg.get(end..).unwrap_or("")))
+}
+
 /// The hash [`ExportOptions::preserve_editing`] keeps of an SVG's markup outside its
 /// `<metadata>` (`parts`, in order): FNV-1a of the text with whitespace between tags dropped and
 /// other whitespace runs read as one space, so re-indenting or other line endings don't count as

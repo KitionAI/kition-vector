@@ -1,0 +1,24 @@
+format: 1
+id: vector.document.templates/instantiate
+feature: vector.document.templates
+intent: >-
+  kition-headless's template conformance check (template_ready) on sample drawings, through
+  template.instantiate as a host calls it and through the editor's own steps (check_with_page): a
+  new drawing holds no Kition id of its own, leaves the comment a .kvector or an .svg template
+  holds out by default and keeps it with comments "keep", every other byte of the SVG as it is; a
+  template that shows a picture comes as a package of it and the new drawing keeps it; a file of no
+  drawing format is template_unsupported, a package of another kit's document template_invalid, and
+  an existing target is never replaced.
+layer: gate
+source:
+  kind: synthetic
+  from: bindings/headless/tests/templates.rs (drawings_instantiate_as_templates_by_the_rules)
+  license: Apache-2.0
+input: []
+steps:
+  - cargo-test: { package: kition-vector, test: templates, filter: drawings_instantiate_as_templates_by_the_rules }
+expected:
+  - actual: out:cargo-test
+    compare: exit
+    value: 0
+since: "2026-12-19"

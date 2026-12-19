@@ -760,6 +760,18 @@ pub(crate) fn kit_session() -> Session {
 }
 
 impl KitDocument for VectorDocument {
+    /// A drawing made from a template (`KitTemplates 1.0` TI4, TI5): the comment threads a
+    /// `.kvector` holds, or the editing data of an `.svg`, are left out unless `params.comments`
+    /// keeps them; every other byte as it is ([`kdm_model::template::instantiate`]). A file holds
+    /// no Kition id of its own, so `fork_file` keeps its default: the bytes as they are.
+    fn instantiate_format(
+        bytes: &[u8],
+        format: &str,
+        params: &kition_kit::template::InstantiateFormatParams,
+    ) -> Result<kition_kit::template::InstantiatedFormat, kition_kit::template::TemplateError> {
+        kdm_model::template::instantiate(bytes, format, params)
+    }
+
     /// A named entry a model batch creates gets its persistent identity in the batch's own
     /// transaction ([`kdm_model::settle_batch`]).
     fn batch_settler(&self) -> Option<kition_kit::BatchSettler> {

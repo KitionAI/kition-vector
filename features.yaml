@@ -126,6 +126,14 @@ features:
     paths: [bindings/headless/src/main.rs, bindings/headless/tests/identity.rs, kit.json]
     cases: [vector.document.identity/no-kdm-state]
     since: "2026-11-20"
+  - id: vector.document.templates
+    title: "A drawing is a template: template.instantiate makes a new drawing from a .kvector or an .svg, the template's comments left out unless kept, its attachments carried, other files refused (KitTemplates 1.0)"
+    dimension: [platform, data-safety]
+    priority: P1
+    status: has
+    paths: [kit.json, bindings/wasm/src/lib.rs, crates/kdm/kdm-model/src/template.rs, crates/formats/svg/src/lib.rs, bindings/headless/tests/templates.rs]
+    cases: [vector.document.templates/instantiate]
+    since: "2026-12-19"
   - id: vector.document.outside-change
     title: "A drawing changed outside Kition keeps its KDM state: the engine writes the newer file's state onto it as one import change (Kit UI protocol UI-R1)"
     dimension: [collab, data-safety]
