@@ -88,6 +88,9 @@ pub struct VectorDocument {
     /// What the person the editor serves may do with comments (`setCommentRole`, KitCommon
     /// CM-C12): every comment command runs with it.
     comment_role: kition_kit::comments::Role,
+    /// The display name of the person the editor serves (`setCommentName`, KitCommon CM-C12): a
+    /// comment whose author is only a name is theirs when it is this name.
+    comment_name: Option<String>,
 }
 
 /// What a `.kvector` file held beside the drawing, which a save of it writes again: its other
@@ -242,6 +245,7 @@ impl VectorDocument {
             own_svg: false,
             comments_unsaved: false,
             comment_role: kition_kit::comments::Role::Edit,
+            comment_name: None,
         }
     }
 
