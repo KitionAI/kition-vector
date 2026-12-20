@@ -10,7 +10,7 @@ layer: gate
 source: { kind: issue, from: bindings/wasm/tests/comments.rs, license: owned }
 input: []
 steps:
-  - cargo-test: { package: kition-vector-kit, test: comments, filter: a_changed_kvector_brings_its_own_comments_and_an_unchanged_one_keeps_the_kdm_states }
+  - cargo-test: { package: kition-vector-kit, test: comments, filter: a_changed_kvector_brings_its_own_comments_and_an_unchanged_one_keeps_the_kdm_state }
 expected:
   - { actual: out:cargo-test, compare: exit, value: 0 }
 since: "2026-12-18"

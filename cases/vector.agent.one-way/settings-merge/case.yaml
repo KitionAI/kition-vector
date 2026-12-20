@@ -7,7 +7,7 @@ intent: >-
   writes another setting of that group (the bleed, antiAlias, collate, the tiling origin) saves both;
   the agent's tools no longer run these commands.
 layer: gate
-source: {kind: synthetic, from: kition-plan decisions-batch2.md section 6 (2026-12-11), license: Apache-2.0}
+source: {kind: synthetic, from: a review of settings groups changed by two programs, license: Apache-2.0}
 input: []
 steps:
   - cargo-test: {package: kition-vector-kit, test: settings_merge}
