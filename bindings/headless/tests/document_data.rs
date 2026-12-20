@@ -1,83 +1,70 @@
 //! The comments of an `.svg` live beside it (its `kit.json` names `.svg` a comments `home`: the
-//! format has no place for them). Through the real `kition-vector` process with a workspace, as
-//! `kition mcp` runs it, a thread written in one session is kept in the workspace's document data
-//! when the drawing is saved (`model.state`: no entry was stored yet) and is back in the next
-//! session's drawing (`model.reconcileComments`); before, both were unserved and the thread was
-//! lost when the session ended.
+//! format has no place for them). The person's editor writes them and the workspace's document
+//! data keeps them; the headless `kition-vector` process, as `kition mcp` runs it, serves the
+//! agent's face, which offers no comment command yet (`kit.json` `agent.editorOnly`) and saves no
+//! `.svg` (an export). What it serves is the document data (`with_comment_members`): the host
+//! brings the stored comments part into the drawing it opens from the file
+//! (`model.reconcileComments`), and reads the drawing's KDM state to store with the part
+//! (`model.state`). Before, neither was served: the host held the part for the session.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
+use std::time::Duration;
 
-use kition_kits::{Caller, KitDefinition, KitManager};
-use serde_json::{Map, Value, json};
+use kition_kit::KitDocument;
+use kition_kit::kdm::comments_part::{CommentsRole, KitionComments};
+use kition_kit::session::sha256_hex;
+use kition_kit_host::{HeadlessKit, LaunchOptions};
+use kition_vector_kit::VectorDocument;
+use serde_json::{Value, json};
 
 const FILE: &str = "Plan.svg";
+const LIMIT: Duration = Duration::from_secs(30);
 
-fn kits(dir: &Path) -> KitManager {
-    let kit = KitDefinition::from_manifest_text(include_str!("../../../kit.json")).unwrap();
-    KitManager::new(Some(dir.to_path_buf()), vec![(kit, Some(PathBuf::from(env!("CARGO_BIN_EXE_kition-vector"))))])
-}
-
-fn params(value: Value) -> Map<String, Value> {
-    value.as_object().cloned().unwrap_or_default()
-}
-
-/// The comments parts stored under `dir`.
-fn parts(dir: &Path) -> Vec<PathBuf> {
-    let mut found = Vec::new();
-    for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
-        let path = entry.path();
-        if path.is_dir() {
-            found.extend(parts(&path));
-        } else if path.file_name().is_some_and(|name| name == "comments.json") {
-            found.push(path);
-        }
-    }
-    found
-}
-
-async fn bodies(kits: &KitManager) -> Vec<String> {
-    let view = kits.open(Caller::User, FILE).await.unwrap();
-    let listed = kits.execute(Caller::User, view.kit_id, &view.document_id, "comment.list", Map::new()).await.unwrap().result.unwrap();
-    listed["threads"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .flat_map(|thread| thread["comments"].as_array().cloned().unwrap_or_default())
-        .filter_map(|comment| comment["body"].as_str().map(str::to_owned))
-        .collect()
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn a_thread_on_an_svg_outlives_the_headless_session() {
+fn workspace() -> PathBuf {
     let dir = std::env::temp_dir().join(format!("kition-vector-document-data-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let dir = std::fs::canonicalize(dir).unwrap();
-    std::fs::write(dir.join(FILE), r#"<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"></svg>"#).unwrap();
+    std::fs::canonicalize(dir).unwrap()
+}
 
-    let first = kits(&dir);
-    let view = first.open(Caller::User, FILE).await.unwrap();
-    let rect = first
-        .execute(Caller::User, view.kit_id, &view.document_id, "shape.rectangle", params(json!({"x": 20, "y": 20, "width": 80, "height": 50})))
-        .await
-        .unwrap()
-        .result
-        .unwrap()["id"]
-        .as_u64()
-        .unwrap();
-    let thread = json!({"anchor": {"ids": [format!("shape:{rect}")]}, "body": "Keep the margin."});
-    first.execute(Caller::User, view.kit_id, &view.document_id, "comment.add", params(thread)).await.unwrap();
-    first.save(Caller::User, view.kit_id, &view.document_id).await.unwrap();
-    first.shutdown().await;
-    assert!(!std::fs::read_to_string(dir.join(FILE)).unwrap().contains("Keep the margin."), "an SVG holds no comments");
-    let stored = parts(&dir.join(".kition"));
-    assert_eq!(stored.len(), 1, "the save keeps the comments part beside the drawing: {stored:?}");
-    let part: Value = serde_json::from_slice(&std::fs::read(&stored[0]).unwrap()).unwrap();
+/// An empty drawing as another program wrote it (no editing data), and the comments part the
+/// person's editor keeps beside it once the person wrote a thread at a point of its artboard.
+fn drawn() -> (Vec<u8>, Value) {
+    let bytes = br#"<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"></svg>"#.to_vec();
+    let mut doc = VectorDocument::open(FILE, &bytes).unwrap();
+    let anchor = json!({"page": "artboard:1", "point": {"x": 20, "y": 20}});
+    doc.execute("comment.add", json!({"anchor": anchor, "body": "Keep the margin."})).unwrap();
+    let listed = doc.execute("comment.list", json!({})).unwrap();
+    let part = KitionComments::from_list(CommentsRole::Home, &sha256_hex(&bytes), &listed).unwrap();
+    (bytes, serde_json::from_slice(&part.to_json()).unwrap())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_comments_part_kept_beside_an_svg_is_brought_into_the_headless_drawing() {
+    let dir = workspace();
+    let (bytes, part) = drawn();
+    assert!(!String::from_utf8_lossy(&bytes).contains("Keep the margin."), "the SVG holds no comments");
     assert_eq!(part["role"], "home", "{part}");
+    assert_eq!(part["threads"][0]["comments"][0]["body"], "Keep the margin.", "{part}");
+    std::fs::write(dir.join(FILE), &bytes).unwrap();
 
-    let second = kits(&dir);
-    assert_eq!(bodies(&second).await, ["Keep the margin."], "the next session's drawing has the thread back");
-    second.shutdown().await;
+    let mut options = LaunchOptions::new(env!("CARGO_BIN_EXE_kition-vector"));
+    options.workspace = Some(dir.clone());
+    let kit = HeadlessKit::launch(options).await.unwrap();
+    let opened = kit.open(FILE, false, LIMIT).await.unwrap();
+    let document_id = opened["documentId"].as_str().unwrap().to_owned();
+    let before = kit.request("model.state", json!({ "documentId": document_id }), LIMIT).await.unwrap();
+
+    let reconciled = kit.request("model.reconcileComments", json!({ "documentId": document_id, "part": part }), LIMIT).await.unwrap();
+    assert!(reconciled.get("damage").is_some(), "the part is brought in: {reconciled}");
+    let after = kit.request("model.state", json!({ "documentId": document_id }), LIMIT).await.unwrap();
+    assert!(after["snapshot"].as_str().is_some_and(|snapshot| !snapshot.is_empty()), "{after}");
+    assert_ne!(after["snapshot"], before["snapshot"], "the drawing's KDM state holds the thread now");
+
+    // The person's thread is the person's: the agent's face still offers no comment command.
+    let listed = kit.request("command.execute", json!({ "documentId": document_id, "command": "comment.list", "params": {} }), LIMIT).await;
+    assert!(listed.is_err(), "{listed:?}");
+    kit.shutdown(LIMIT).await;
     let _ = std::fs::remove_dir_all(dir);
 }
