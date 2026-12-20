@@ -13,6 +13,12 @@ charStyle.apply	start	a value, no object: a byte offset in the text to start fro
 clipboard.exportPng	scale	a value, no object: a scale factor
 clipboard.importPdf	page	a position inside the file being read (PDF pages (1-based))
 color.harmony	steps	a value, no object: a count of steps
+comment.add	mentions[].length	a value, no object: the length of the `@Name` a mention covers in `body`, in UTF-16 code units (kition-sdk's kdm.CommentMentions)
+comment.add	mentions[].start	a value, no object: where the `@Name` a mention covers starts in `body`, in UTF-16 code units (kition-sdk's kdm.CommentMentions)
+comment.edit	mentions[].length	a value, no object: the length of the `@Name` a mention covers in `body`, in UTF-16 code units (kition-sdk's kdm.CommentMentions)
+comment.edit	mentions[].start	a value, no object: where the `@Name` a mention covers starts in `body`, in UTF-16 code units (kition-sdk's kdm.CommentMentions)
+comment.reply	mentions[].length	a value, no object: the length of the `@Name` a mention covers in `body`, in UTF-16 code units (kition-sdk's kdm.CommentMentions)
+comment.reply	mentions[].start	a value, no object: where the `@Name` a mention covers starts in `body`, in UTF-16 code units (kition-sdk's kdm.CommentMentions)
 edit.colors.overprintBlack	percentage	a value, no object: a ratio
 effect.apply	row	an appearance item (fill, stroke) inside the target; the target's own premise holds its appearance
 effect.duplicate	index	a position inside the target object's own geometry or paint, held by the target's premise (effects (0-based, list chosen by row))

@@ -18,11 +18,16 @@ colorTheme.save	name	a new name the command assigns, not a lookup
 comment.add	anchor.label	a short name of the thread's place, shown with it: free text, not a lookup
 comment.add	author	the principal a comment is written as (kition-sdk's shared comment commands): no object of the drawing
 comment.add	created	when the comment was written, an ISO 8601 time: not a lookup
+comment.add	mentions[].name	the mentioned person's display name, the `@Name` in `body` (kition-sdk's kdm.CommentMentions): free text, not a lookup
 comment.add	name	the author's display name: free text, not a lookup
+comment.delete	author	the principal the caller acts as, checked against the author it may change (kition-sdk's shared comment commands): no object of the drawing
 comment.edit	author	the principal a comment is written as (kition-sdk's shared comment commands): no object of the drawing
+comment.edit	mentions[].name	the mentioned person's display name, the `@Name` in `body` (kition-sdk's kdm.CommentMentions): free text, not a lookup
 comment.move	anchor.label	a short name of the thread's place, shown with it: free text, not a lookup
+comment.move	author	the principal the caller acts as, checked against the author it may change (kition-sdk's shared comment commands): no object of the drawing
 comment.reply	author	the principal a comment is written as (kition-sdk's shared comment commands): no object of the drawing
 comment.reply	created	when the comment was written, an ISO 8601 time: not a lookup
+comment.reply	mentions[].name	the mentioned person's display name, the `@Name` in `body` (kition-sdk's kdm.CommentMentions): free text, not a lookup
 comment.reply	name	the author's display name: free text, not a lookup
 dataset.capture	name	a new name the command assigns, not a lookup
 dataset.delete	names	a dataset name: datasets are no object-model type of the drawing (session, preferences, libraries or fonts)
