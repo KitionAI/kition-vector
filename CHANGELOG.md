@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.7
+
 - An SVG's comments live in the document's comments part (`comments.json`): `kit.json` declares
   `.svg` in `collaboration.comments.home`, and the engine takes the part in once the drawing opened
   (`reconcileComments`).
