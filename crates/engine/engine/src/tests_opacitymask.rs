@@ -212,11 +212,13 @@ fn saving_while_editing_writes_no_editing_layer() {
     // Still editing in the session.
     assert!(doc(&s).mask_edit.is_some() && has_edit_layer(doc(&s)));
     // An editing record in the settings (what versions before the current one wrote when saving
-    // mid-edit) is not read: no editing mode opens with the file.
+    // mid-edit) is refused, naming the member: the file opens neither an editing mode nor a drawing
+    // with the editing layer dropped.
     let layer = doc(&s).mask_edit.unwrap().layer.0;
     let old = kdm_model::file::forge(doc(&s), |_| vec![("maskEdit".into(), json!({"object": obj.0, "layer": layer}))]).unwrap();
     assert!(kdm_model::file::content_text(&old).contains("\"maskEdit\""), "the file holds the editing record");
-    assert!(kdm_model::file::load(&old).unwrap().mask_edit.is_none());
+    let err = kdm_model::file::load(&old).unwrap_err().to_string();
+    assert!(err.contains("maskEdit"), "{err}");
 }
 
 #[test]

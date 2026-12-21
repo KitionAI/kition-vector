@@ -192,6 +192,7 @@ pub(crate) fn read_with(
     if doc.get("printSetup").is_some_and(|v| v.as_object().is_some_and(Map::is_empty)) {
         doc.remove("printSetup");
     }
+    refuse_retired(&doc)?;
     for key in SETTINGS_WITH_IDS {
         if let Some(v) = doc.get_mut(*key) {
             map_setting(key, v, &mapper);
@@ -705,4 +706,22 @@ impl Reader<'_> {
         }
         Ok((Tree { entries, children, roots, local }, ids))
     }
+}
+
+/// Settings only earlier versions wrote: the opacity-mask editing record, and in `unknown` the
+/// Overprint Black object list and the assigned profiles. A drawing holding one is refused (old
+/// files are not read), not opened with the member carried along to the next save.
+const RETIRED_SETTINGS: &[&str] = &["maskEdit"];
+const RETIRED_UNKNOWN: &[&str] = &["overprintBlack", "colorProfiles"];
+
+fn refuse_retired(settings: &Map<String, Value>) -> KdmResult<()> {
+    let retired = |key: &str| format!("the drawing's settings hold `{key}`, which only earlier versions wrote: the file is not read");
+    if let Some(key) = RETIRED_SETTINGS.iter().find(|key| settings.contains_key(**key)) {
+        return Err(kdm_err(retired(key)));
+    }
+    let unknown = settings.get("unknown").and_then(Value::as_object);
+    if let Some(key) = RETIRED_UNKNOWN.iter().find(|key| unknown.is_some_and(|u| u.contains_key(**key))) {
+        return Err(kdm_err(retired(&format!("unknown.{key}"))));
+    }
+    Ok(())
 }

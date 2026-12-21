@@ -6,7 +6,6 @@
 use std::sync::{Mutex, MutexGuard};
 
 use kition_vector_color::cms;
-use kition_vector_engine::cmd::colormgmt::doc_profiles;
 use kition_vector_testkit::fixtures::session;
 use serde_json::json;
 
@@ -45,11 +44,11 @@ fn legacy_profile_name_resolves_in_commands_and_files() {
     assert!(names.contains(&cms::WIDE_GAMUT_RGB) && !names.contains(&old));
     let r = s.execute("edit.assignProfile", &json!({"rgb": old})).unwrap();
     assert_eq!(r["rgb"], cms::WIDE_GAMUT_RGB, "stored under the current name");
-    // Profiles kept in `unknown.colorProfiles`, as files before format v3 kept them, are not read.
+    // Profiles kept in `unknown.colorProfiles`, as files before format v3 kept them, are refused.
     let mut d = (*s.doc().unwrap().doc).clone();
     d.color_profiles = Default::default();
     d.unknown.insert("colorProfiles".into(), json!({"rgb": cms::WIDE_GAMUT_RGB, "cmyk": null}));
-    let back = kdm_model::file::load(&kdm_model::file::save(&d)).unwrap();
-    assert_eq!(doc_profiles(&back), (None, None));
+    let err = kdm_model::file::load(&kdm_model::file::save(&d)).unwrap_err().to_string();
+    assert!(err.contains("colorProfiles"), "{err}");
     cms::set_active(&before).unwrap();
 }

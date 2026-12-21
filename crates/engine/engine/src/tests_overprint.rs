@@ -1,5 +1,5 @@
 //! Overprint per fill and stroke (`object.setOverprint`, `attribute.info`), its preview, the
-//! legacy Overprint Black list, and Edit → Edit Colors → Overprint Black.
+//! refusal of a file that holds an Overprint Black list, and Edit → Edit Colors → Overprint Black.
 
 use kition_vector_doc::{Document, Node, NodeKind};
 use kition_vector_geom::Affine;
@@ -169,7 +169,7 @@ fn overprinting_type_previews_through() {
 }
 
 #[test]
-fn an_overprint_black_list_of_older_documents_is_not_read() {
+fn an_overprint_black_list_of_older_documents_is_refused() {
     let mut s = session();
     rect(&mut s, [0.0, 0.0, 100.0, 100.0], cyan_ink(), None, 0.0);
     let k = rect(&mut s, [25.0, 25.0, 50.0, 50.0], black_ink(), Some(cyan_ink()), 1.0);
@@ -180,10 +180,9 @@ fn an_overprint_black_list_of_older_documents_is_not_read() {
     let text = kdm_model::file::content_text(&bytes);
     assert!(text.contains("\"overprintBlack\"") && !text.contains("\"overprint\""));
 
-    // Not a list the reader converts: the fills and strokes keep knocking out.
-    let doc = kdm_model::file::load(&bytes).unwrap();
-    let n = doc.node(k).unwrap();
-    assert!(!n.appearance.fill().unwrap().overprint && !n.appearance.stroke().unwrap().overprint, "nothing overprints");
+    // Not a list the reader converts or carries along: the file is refused, naming the member.
+    let err = kdm_model::file::load(&bytes).unwrap_err().to_string();
+    assert!(err.contains("overprintBlack"), "{err}");
 }
 
 fn overprints(s: &Session, id: NodeId) -> (bool, bool) {
@@ -213,6 +212,13 @@ fn overprint_black_options() {
     assert_eq!(undo_len(&s), before + 1, "one undo step");
     s.execute("edit.colors.overprintBlack", &json!({"ids": ids, "percentage": 0.75})).unwrap();
     assert_eq!(overprints(&s, rich), (true, true), "80% K at 75%");
+    // The enabled flags survive saving in the native format and opening again.
+    let saved = (*s.doc().unwrap().doc).clone();
+    let back = kdm_model::file::load(&kdm_model::file::save(&saved)).unwrap();
+    for id in [k, rich, rgb] {
+        assert_eq!(back.node(id).unwrap().appearance, saved.node(id).unwrap().appearance);
+    }
+    assert!(back.node(k).unwrap().appearance.fill().unwrap().overprint && back.node(rich).unwrap().appearance.stroke().unwrap().overprint);
 
     s.execute("edit.colors.overprintBlack", &json!({"ids": ids, "remove": true, "stroke": false, "includeCmyBlacks": true})).unwrap();
     assert_eq!((overprints(&s, k), overprints(&s, rich)), ((false, true), (false, true)), "remove from fills only");

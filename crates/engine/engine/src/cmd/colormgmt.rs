@@ -4,8 +4,7 @@
 //!
 //! Colour settings and the proof view are process-wide (`kition_vector_color::cms::active`,
 //! `kition_vector_render::proof::view`). A document's assigned profiles are stored in
-//! `Document::color_profiles` (files before format v3: `Document.unknown["colorProfiles"]`) and
-//! become active when assigned.
+//! `Document::color_profiles` and become active when assigned.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
