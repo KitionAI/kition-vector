@@ -6,11 +6,7 @@ use std::sync::Arc;
 
 use kition_vector_color::{BlendMode, Color, Paint};
 
-use crate::{Document, Node, NodeId, NodeKind};
-
-/// `Document.unknown` key of files from before per-fill/stroke overprint: the ids of objects
-/// marked Overprint Black ([`Document::migrate_overprint_black`]).
-pub const LEGACY_OVERPRINT_KEY: &str = "overprintBlack";
+use crate::{Document, Node, NodeKind};
 
 /// Black ink of at least `min_k` (0..1): CMYK with that much K and, unless `rich`, no cyan,
 /// magenta or yellow; or a grey that dark. RGB and Lab colours are never black ink.
@@ -133,20 +129,6 @@ impl Document {
     pub fn spot_names(&self) -> Vec<String> {
         self.swatches_iter().filter(|s| s.spot).map(|s| s.name.clone()).collect()
     }
-
-    /// Files from before per-fill/stroke overprint listed the objects marked Overprint Black
-    /// under [`LEGACY_OVERPRINT_KEY`]: their 100% black fills and strokes overprint now.
-    pub fn migrate_overprint_black(&mut self) {
-        let Some(list) = self.unknown.remove(LEGACY_OVERPRINT_KEY) else { return };
-        let ids: Vec<NodeId> = list.as_array().into_iter().flatten().filter_map(|v| v.as_u64()).map(NodeId).collect();
-        // The old list marked spot-linked blacks too (so the spot names don't matter).
-        let op = OverprintBlack { spot: true, ..Default::default() };
-        for id in ids {
-            if let Some(n) = self.node_mut(id) {
-                op.apply(n, &[]);
-            }
-        }
-    }
 }
 
 /// Whether any fill or stroke of `n`'s subtree overprints, characters' too.
@@ -179,7 +161,7 @@ pub fn clear_overprints(a: &mut Arc<Node>) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Appearance, CharStyle, TextObject};
+    use crate::{Appearance, CharStyle, NodeId, TextObject};
     use kition_vector_geom::Point;
 
     fn cmyk(c: f32, m: f32, y: f32, k: f32) -> Paint {
@@ -231,23 +213,6 @@ mod tests {
         OverprintBlack { spot: true, ..Default::default() }.apply(&mut t, &["Ink".to_string()]);
         let NodeKind::Text(tx) = &t.kind else { panic!("type") };
         assert!(tx.runs[0].style.overprint_fill);
-    }
-
-    #[test]
-    fn legacy_overprint_black_list_migrates() {
-        let mut d = Document::new(100.0, 100.0);
-        let layer = d.default_layer().unwrap();
-        let k = cmyk(0.0, 0.0, 0.0, 1.0);
-        let a = d.alloc_id();
-        d.insert(Some(layer), usize::MAX, Node::path(a, Default::default(), Appearance::basic(k.clone(), cmyk(1.0, 0.0, 0.0, 0.0), 1.0))).unwrap();
-        let b = d.alloc_id();
-        d.insert(Some(layer), usize::MAX, Node::path(b, Default::default(), Appearance::basic(k, Paint::None, 1.0))).unwrap();
-        d.unknown.insert(LEGACY_OVERPRINT_KEY.into(), serde_json::json!([a.0]));
-        d.migrate_overprint_black();
-        assert!(!d.unknown.contains_key(LEGACY_OVERPRINT_KEY));
-        let na = d.node(a).unwrap();
-        assert!(na.appearance.fill().unwrap().overprint && !na.appearance.stroke().unwrap().overprint, "the black fill, not the cyan stroke");
-        assert!(!d.node(b).unwrap().has_overprint(), "objects not listed keep knocking out");
     }
 
     #[test]

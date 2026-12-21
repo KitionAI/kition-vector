@@ -630,9 +630,9 @@ pub struct Document {
     /// Pattern editing mode, while active.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pattern_edit: Option<PatternEdit>,
-    /// Opacity-mask editing mode, while active. Never saved (see [`Document::without_edit_modes`]);
-    /// still read so files saved mid-edit by older versions load without the editing layer.
-    #[serde(default, skip_serializing)]
+    /// Opacity-mask editing mode, while active. Never saved (see [`Document::without_edit_modes`])
+    /// and never read.
+    #[serde(skip)]
     pub mask_edit: Option<MaskEdit>,
     next_id: u64,
     /// Foreign data preserved on round-trip.
@@ -665,8 +665,7 @@ pub struct Document {
     /// ([`Document::raster_effects_ppi`]).
     #[serde(default, skip_serializing_if = "skip::is_default")]
     pub raster_effects: RasterEffectsSettings,
-    /// Edit → Assign Profile: the profiles the document is tagged with (files before format v3
-    /// kept them in `unknown`, see [`Document::migrate_color_profiles`]).
+    /// Edit → Assign Profile: the profiles the document is tagged with.
     #[serde(default, skip_serializing_if = "ColorProfiles::is_empty")]
     pub color_profiles: ColorProfiles,
     /// Embed ICC Profiles: the ICC files of the profiles the document is tagged with that were

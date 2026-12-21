@@ -325,11 +325,6 @@ pub fn decode(bytes: &[u8]) -> Result<Opened> {
             image.bytes = preview;
         }
     }
-    // What the document model still reads of its own earlier forms (an opacity-mask editing layer,
-    // an Overprint Black list, profiles kept in `unknown`).
-    document.drop_edit_modes();
-    document.migrate_overprint_black();
-    document.migrate_color_profiles();
     document.fix_next_id();
     // Untrusted: a name twice in a table would make a write by that name pick one.
     document.unique_names();

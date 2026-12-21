@@ -169,7 +169,7 @@ fn overprinting_type_previews_through() {
 }
 
 #[test]
-fn old_documents_with_an_overprint_black_list_still_preview() {
+fn an_overprint_black_list_of_older_documents_is_not_read() {
     let mut s = session();
     rect(&mut s, [0.0, 0.0, 100.0, 100.0], cyan_ink(), None, 0.0);
     let k = rect(&mut s, [25.0, 25.0, 50.0, 50.0], black_ink(), Some(cyan_ink()), 1.0);
@@ -180,18 +180,10 @@ fn old_documents_with_an_overprint_black_list_still_preview() {
     let text = kdm_model::file::content_text(&bytes);
     assert!(text.contains("\"overprintBlack\"") && !text.contains("\"overprint\""));
 
+    // Not a list the reader converts: the fills and strokes keep knocking out.
     let doc = kdm_model::file::load(&bytes).unwrap();
-    assert!(!doc.unknown.contains_key("overprintBlack"), "migrated on load");
     let n = doc.node(k).unwrap();
-    assert!(n.appearance.fill().unwrap().overprint && !n.appearance.stroke().unwrap().overprint, "the black fill, not the cyan stroke");
-    let over = pixel(&doc, true, 50, 50);
-    assert!(over[2] as i32 > over[0] as i32 + 10 && over[2] <= 128, "black overprints the cyan: {over:?}");
-    let knock = pixel(&doc, false, 50, 50);
-    assert!((knock[0] as i32 - knock[2] as i32).abs() < 8, "knockout without the preview: {knock:?}");
-
-    // The flags round-trip through the native format.
-    let back = kdm_model::file::load(&kdm_model::file::save(&doc)).unwrap();
-    assert_eq!(back.node(k).unwrap().appearance, n.appearance);
+    assert!(!n.appearance.fill().unwrap().overprint && !n.appearance.stroke().unwrap().overprint, "nothing overprints");
 }
 
 fn overprints(s: &Session, id: NodeId) -> (bool, bool) {

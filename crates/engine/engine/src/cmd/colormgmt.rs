@@ -19,10 +19,6 @@ use serde_json::{Value, json};
 
 use super::*;
 
-/// `Document.unknown` key under which files before format v3 kept the assigned profiles (migrated
-/// to `Document::color_profiles` on load).
-pub const PROFILES_KEY: &str = kition_vector_doc::profiles::LEGACY_PROFILES_KEY;
-
 pub fn specs() -> Vec<CommandSpec> {
     vec![
         cmd!(

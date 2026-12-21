@@ -62,8 +62,6 @@ fn source(bytes: &[u8]) -> Option<Vec<u8>> {
     let file: Value = serde_json::from_slice(bytes).ok()?;
     let mut doc: Document = serde_json::from_value(file.get("document")?.clone()).ok()?;
     doc.drop_edit_modes();
-    doc.migrate_overprint_black();
-    doc.migrate_color_profiles();
     doc.fix_next_id();
     export(&doc).ok()
 }

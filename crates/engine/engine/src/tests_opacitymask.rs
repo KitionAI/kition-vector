@@ -211,16 +211,12 @@ fn saving_while_editing_writes_no_editing_layer() {
     assert_eq!(back.node(obj).unwrap().mask.as_ref().unwrap().art.geometric_bounds().unwrap().x0, 50.0);
     // Still editing in the session.
     assert!(doc(&s).mask_edit.is_some() && has_edit_layer(doc(&s)));
-    // A file saved mid-edit by an older version (editing record and layer written) opens clean:
-    // the drawing written as it is, the editing layer a layer of it and the record a setting, so
-    // the reader sees both and drops them.
+    // An editing record in the settings (what versions before the current one wrote when saving
+    // mid-edit) is not read: no editing mode opens with the file.
     let layer = doc(&s).mask_edit.unwrap().layer.0;
     let old = kdm_model::file::forge(doc(&s), |_| vec![("maskEdit".into(), json!({"object": obj.0, "layer": layer}))]).unwrap();
-    let text = kdm_model::file::content_text(&old);
-    assert!(text.contains("\"maskEdit\"") && text.contains(MASK_EDIT_LAYER), "the file holds the editing record and layer");
-    let old = kdm_model::file::load(&old).unwrap();
-    assert!(old.mask_edit.is_none() && !has_edit_layer(&old) && old.layers.len() == 1);
-    assert_eq!(old.node(obj).unwrap().mask.as_ref().unwrap().art.geometric_bounds().unwrap().x0, 50.0, "the mask is kept");
+    assert!(kdm_model::file::content_text(&old).contains("\"maskEdit\""), "the file holds the editing record");
+    assert!(kdm_model::file::load(&old).unwrap().mask_edit.is_none());
 }
 
 #[test]
