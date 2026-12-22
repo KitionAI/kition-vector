@@ -16,6 +16,9 @@
   commands an agent is offered: recolouring, masks and a path's points name the command that does them.
 - The frames of `artboard.new`, `artboard.setProps` and an area text in `text.add` are listed without a
   `rotation`, which they refuse.
+- `vector_check` and `vector_inspect` list a stored value the schema does not allow as the warning
+  `vector.invalid-value`, with its object, what is stored and what is expected; the file still opens
+  and saves the same bytes. A tool call with an argument the tool does not have is refused.
 
 ## 0.2.7
 
