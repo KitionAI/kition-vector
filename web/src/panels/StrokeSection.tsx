@@ -46,7 +46,7 @@ export function StrokeSection({ info }: { info: VectorInfo }) {
           <>
             <div className="vector-field" data-wide>
               <span className="vector-field-label">{t('stroke.cap')}</span>
-              <Segmented label={t('stroke.cap')} value={options.cap} disabled={readOnly} segments={['butt', 'round', 'square'].map((value) => ({ value, label: t(`stroke.cap.${value}`) }))} onChange={(cap) => set({ cap })} testId="vector-stroke-cap" />
+              <Segmented label={t('stroke.cap')} value={options.cap} disabled={readOnly} segments={['flat', 'round', 'square'].map((value) => ({ value, label: t(`stroke.cap.${value}`) }))} onChange={(cap) => set({ cap })} testId="vector-stroke-cap" />
             </div>
             <div className="vector-field" data-wide>
               <span className="vector-field-label">{t('stroke.join')}</span>

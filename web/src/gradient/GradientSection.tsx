@@ -56,7 +56,7 @@ export function GradientSection({ info }: { info: VectorInfo }) {
   const stopsOf = (next: GradientDraft) => ({ stroke, stops: engineStops(next) })
   const sortedPlace = (next: GradientDraft, key: number) => {
     const moved = next.stops[key]
-    return moved ? Math.max(0, [...next.stops].sort((a, b) => a.offset - b.offset).indexOf(moved)) : 0
+    return moved ? Math.max(0, [...next.stops].sort((a, b) => a.position - b.position).indexOf(moved)) : 0
   }
   const base = () => work.current ?? draft
   const show = (next: GradientDraft) => {
@@ -89,7 +89,7 @@ export function GradientSection({ info }: { info: VectorInfo }) {
     const from = base()
     const k = Number(key)
     if (!from || !from.stops[k]) return
-    const next = { ...from, stops: from.stops.map((item, i) => (i === k ? { ...item, offset: at } : item)) }
+    const next = { ...from, stops: from.stops.map((item, i) => (i === k ? { ...item, position: at } : item)) }
     if (final) commit(next, k)
     else preview(next)
   }
@@ -197,8 +197,8 @@ export function GradientSection({ info }: { info: VectorInfo }) {
           </div>
           <div onPointerDownCapture={pressBar}>
             <GradientStops
-              stops={draft.stops.map((item, key) => ({ key: String(key), at: item.offset, color: item.hex, alpha: item.opacity, testId: `vector-gradient-stop-${sortedPlace(draft, key)}` }))}
-              midpoints={[...draft.stops].sort((a, b) => a.offset - b.offset).slice(0, -1).map((item) => item.midpoint)}
+              stops={draft.stops.map((item, key) => ({ key: String(key), at: item.position, color: item.hex, alpha: item.opacity, testId: `vector-gradient-stop-${sortedPlace(draft, key)}` }))}
+              midpoints={[...draft.stops].sort((a, b) => a.position - b.position).slice(0, -1).map((item) => item.midpoint)}
               selected={String(index)}
               onSelect={(key) => setSelected(Number(key))}
               onMove={moveTo}
@@ -235,7 +235,7 @@ export function GradientSection({ info }: { info: VectorInfo }) {
               <PanelNumber label={t('gradient.opacity')} value={Math.round(stop.opacity * 100)} unit="%" decimals={0} min={0} max={100} onSet={(value) => edit({ stops: engineStops(setStop(draft, index, { opacity: value / 100 })) })} testId="vector-gradient-stop-opacity" />
               <PanelNumber
                 label={t('gradient.location')}
-                value={Math.round(stop.offset * 1000) / 10}
+                value={Math.round(stop.position * 1000) / 10}
                 unit="%"
                 decimals={1}
                 min={0}

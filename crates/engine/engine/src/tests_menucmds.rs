@@ -1205,7 +1205,7 @@ fn greys_document() -> (Session, Vec<NodeId>, NodeId, NodeId) {
     let tint = rect(&mut s, 0.0, 0.0, 10.0, 10.0);
     s.execute("paint.setFill", &json!({"ids": [tint.0], "swatch": "Ink", "tint": 0.4})).unwrap();
     let grad = rect(&mut s, 0.0, 0.0, 10.0, 10.0);
-    let stops = json!([{"offset": 0, "color": {"rgb": "#ffffff"}}, {"offset": 1, "color": {"rgb": "#333333"}}]);
+    let stops = json!([{"position": 0, "color": {"rgb": "#ffffff"}}, {"position": 1, "color": {"rgb": "#333333"}}]);
     s.execute("paint.setFill", &json!({"ids": [grad.0], "gradient": {"kind": "linear", "stops": stops}})).unwrap();
     let tile = rect(&mut s, 0.0, 0.0, 10.0, 10.0);
     fill(&mut s, tile, "#808080");

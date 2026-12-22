@@ -41,7 +41,7 @@ fn gradient(s: &Session, id: NodeId) -> GradientPaint {
 
 /// Ink at `tint` % → white.
 fn ink_to_white(tint: f64) -> Value {
-    json!({"stops": [{"offset": 0, "swatch": "Ink", "tint": tint / 100.0}, {"offset": 1, "color": {"rgb": "#ffffff"}}]})
+    json!({"stops": [{"position": 0, "swatch": "Ink", "tint": tint / 100.0}, {"position": 1, "color": {"rgb": "#ffffff"}}]})
 }
 
 #[test]
@@ -67,12 +67,13 @@ fn stops_link_to_swatches_and_follow_their_edits() {
     // A tint swatch links the stop to its base at its tint; a process swatch just gives its colour.
     run(&mut s, "paint.setFill", json!({"swatch": "Ink", "tint": 0.4}));
     run(&mut s, "swatch.new", json!({}));
-    run(&mut s, "paint.setFill", json!({"gradient": {"stops": [{"offset": 0, "swatch": "Ink 40%"}, {"offset": 1, "swatch": "Black"}]}}));
+    run(&mut s, "paint.setFill", json!({"gradient": {"stops": [{"position": 0, "swatch": "Ink 40%"}, {"position": 1, "swatch": "Black"}]}}));
     let stops = gradient(&s, id).gradient.stops;
     assert_eq!((stops[0].swatch.as_deref(), stops[0].tint), (Some("Ink"), 0.4));
     assert_eq!((stops[1].swatch.as_deref(), stops[1].tint), (None, 1.0));
     assert!(
-        s.execute("paint.editGradient", &json!({"stops": [{"offset": 0, "swatch": "Nope"}, {"offset": 1, "color": {"rgb": "#ffffff"}}]})).is_err()
+        s.execute("paint.editGradient", &json!({"stops": [{"position": 0, "swatch": "Nope"}, {"position": 1, "color": {"rgb": "#ffffff"}}]}))
+            .is_err()
     );
     // Editing the swatch recolours the stops (and the tint swatch) as one undo step.
     let undo = s.doc().unwrap().history.undo.len();
@@ -136,7 +137,7 @@ fn spot_gradients_export_as_separation_shadings() {
     // Its function runs over the tints: 80 % (204 / 255) to 0 %.
     assert!(pdf.contains("/C0[0.8]/C1[0]"), "the shading's tints");
     // Mixing the spot ink with another colour falls back to process colours, with a warning.
-    run(&mut s, "paint.editGradient", json!({"stops": [{"offset": 0, "swatch": "Ink"}, {"offset": 1, "color": {"rgb": "#00ff00"}}]}));
+    run(&mut s, "paint.editGradient", json!({"stops": [{"position": 0, "swatch": "Ink"}, {"position": 1, "color": {"rgb": "#00ff00"}}]}));
     let (pdf, warnings) = pdf_of(&s);
     assert!(!pdf.contains("/Separation"), "no Separation for a mixed gradient");
     assert!(warnings.iter().any(|w| w.contains("spot")), "{warnings:?}");
@@ -150,7 +151,7 @@ fn linked_stops_round_trip() {
     let back = kdm_model::file::load(&kdm_model::file::save(&d)).unwrap();
     assert_eq!(back.node(id).unwrap().appearance.fill_paint(), d.node(id).unwrap().appearance.fill_paint());
     // Stops from before links read as unlinked.
-    let old: GradientStop = serde_json::from_value(json!({"offset": 0.5, "color": {"rgb": "#FF0000"}})).unwrap();
+    let old: GradientStop = serde_json::from_value(json!({"position": 0.5, "color": {"rgb": "#FF0000"}})).unwrap();
     assert_eq!(old, GradientStop::new(0.5, Color::rgb(1.0, 0.0, 0.0)));
     assert!(!serde_json::to_string(&old).unwrap().contains("tint"));
 }
@@ -161,12 +162,13 @@ fn linked_stops_round_trip() {
 fn ratios_read_out_as_written_and_write_back_unchanged() {
     let (mut s, id) = setup();
     // A stop linked to a spot colour at a tint, with its opacity and midpoint.
-    let stops = json!([{"offset": 0.3, "swatch": "Ink", "tint": 0.37, "opacity": 0.7, "midpoint": 0.35}, {"offset": 1, "color": {"rgb": "#ffffff"}}]);
+    let stops =
+        json!([{"position": 0.3, "swatch": "Ink", "tint": 0.37, "opacity": 0.7, "midpoint": 0.35}, {"position": 1, "color": {"rgb": "#ffffff"}}]);
     run(&mut s, "paint.setFill", json!({"gradient": {"stops": stops}}));
     let stored = gradient(&s, id);
     let read = kition_vector_tools::params::stops_json(&stored.gradient.stops);
     assert_eq!(
-        (&read[0]["offset"], &read[0]["tint"], &read[0]["opacity"], &read[0]["midpoint"]),
+        (&read[0]["position"], &read[0]["tint"], &read[0]["opacity"], &read[0]["midpoint"]),
         (&json!(0.3), &json!(0.37), &json!(0.7), &json!(0.35)),
         "{read}"
     );
@@ -183,7 +185,7 @@ fn ratios_read_out_as_written_and_write_back_unchanged() {
     assert_eq!(swatch(&tint)["tint"], json!(0.37), "{list}");
     let ramp = swatch(&grad);
     assert_eq!(
-        (&ramp["stops"][0]["offset"], &ramp["stops"][0]["opacity"], &ramp["stops"][0]["midpoint"]),
+        (&ramp["stops"][0]["position"], &ramp["stops"][0]["opacity"], &ramp["stops"][0]["midpoint"]),
         (&json!(0.3), &json!(0.7), &json!(0.35)),
         "{ramp}"
     );

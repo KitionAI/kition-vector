@@ -2363,7 +2363,7 @@ const ROWS: &[Row] = &[
     r("paint.editGradient", r#"{"angle":-45}"#, &["$R"], "mode,selection", &[("$R", "appearance", false)]),
     r(
         "paint.editGradient",
-        r##"{"ids":["$R"],"stroke":false,"stops":[{"offset":0,"swatch":"Brand"},{"offset":1,"color":{"rgb":"#000000"}}]}"##,
+        r##"{"ids":["$R"],"stroke":false,"stops":[{"position":0,"swatch":"Brand"},{"position":1,"color":{"rgb":"#000000"}}]}"##,
         &[],
         "mode",
         &[("$R", "appearance", false), ("swatch:Brand", "*", false)],

@@ -213,7 +213,7 @@ fn a_cmyk_document_starts_with_cmyk_swatches_and_stores_new_colours_as_cmyk() {
     run(
         &mut s,
         "paint.setFill",
-        json!({"ids": [a.0], "gradient": {"stops": [{"offset": 0, "color": {"rgb": "#ffffff"}}, {"offset": 1, "color": {"rgb": "#0000ff"}}]}}),
+        json!({"ids": [a.0], "gradient": {"stops": [{"position": 0, "color": {"rgb": "#ffffff"}}, {"position": 1, "color": {"rgb": "#0000ff"}}]}}),
     );
     let Paint::Gradient(g) = fill(&s, a) else { panic!("a gradient") };
     assert!(g.gradient.stops.iter().all(|st| matches!(st.color, Color::Cmyk { .. })));

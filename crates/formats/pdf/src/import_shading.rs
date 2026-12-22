@@ -53,12 +53,12 @@ pub(crate) fn shading_gradient(sp: &ShadingPattern, colors: &mut Colors<'_>) -> 
     }
     keep.push(N);
     let ts: Vec<f32> = keep.iter().filter_map(|&k| pts.get(k)).map(|p| p.0).collect();
-    let mut stop_at = |t: f32, offset: f32| -> GradientStop {
+    let mut stop_at = |t: f32, position: f32| -> GradientStop {
         let rgb = sample(t).unwrap_or(Color::BLACK);
         match at(t).and_then(|v| colors.native(space, &v)) {
-            Some(Native { color, link: Some((name, tint)) }) => GradientStop { swatch: Some(name), tint, ..GradientStop::new(offset, color) },
-            Some(Native { color, link: None }) => GradientStop::new(offset, color),
-            None => GradientStop::new(offset, rgb),
+            Some(Native { color, link: Some((name, tint)) }) => GradientStop { swatch: Some(name), tint, ..GradientStop::new(position, color) },
+            Some(Native { color, link: None }) => GradientStop::new(position, color),
+            None => GradientStop::new(position, rgb),
         }
     };
     let c = |x: f32, y: f32| m * Point::new(x as f64, y as f64);
@@ -234,15 +234,15 @@ pub(crate) fn fold_stop_opacity(content: &Node, mask: &OpacityMask) -> Option<No
     if mg.gradient.kind != g.gradient.kind || !opaque(leaf) || !same_geom(g.geom.as_ref()?, mg.geom.as_ref()?) {
         return None;
     }
-    let mut offsets: Vec<f32> = g.gradient.stops.iter().chain(&mg.gradient.stops).map(|s| s.offset).collect();
-    offsets.sort_by(f32::total_cmp);
-    offsets.dedup_by(|a, b| (*a - *b).abs() < 1e-4);
-    let stops = offsets
+    let mut positions: Vec<f32> = g.gradient.stops.iter().chain(&mg.gradient.stops).map(|s| s.position).collect();
+    positions.sort_by(f32::total_cmp);
+    positions.dedup_by(|a, b| (*a - *b).abs() < 1e-4);
+    let stops = positions
         .iter()
         .map(|&t| {
             let (mc, mo) = mg.gradient.sample(t);
             let alpha = round3(luminance(&mc) * mo);
-            let mut s = match g.gradient.stops.iter().find(|s| (s.offset - t).abs() < 1e-4) {
+            let mut s = match g.gradient.stops.iter().find(|s| (s.position - t).abs() < 1e-4) {
                 Some(s) => s.clone(),
                 None => {
                     let (c, o) = g.gradient.sample_with(t, lerp_color);

@@ -63,7 +63,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Swatches",
             [],
             None,
-            "{group?: name (only that colour group's swatches)} → {swatches: [{name, kind: \"none\"|\"color\"|\"gradient\"|\"pattern\", group, global, spot, color?, hex?, tintOf?: base swatch of a tint swatch, tint?: its ratio (0..1), gradient?: linear|radial|freeform, angle?, stops?: [{offset, color, hex, opacity, midpoint}] (a gradient's), pattern?}] (the built-in [Registration] after None: it prints on every plate and can't be edited, moved or deleted), groups: [{name, swatches: [names]}]}",
+            "{group?: name (only that colour group's swatches)} → {swatches: [{name, kind: \"none\"|\"color\"|\"gradient\"|\"pattern\", group, global, spot, color?, hex?, tintOf?: base swatch of a tint swatch, tint?: its ratio (0..1), gradient?: linear|radial|freeform, angle?, stops?: [{position, color, hex, opacity, midpoint}] (a gradient's), pattern?}] (the built-in [Registration] after None: it prints on every plate and can't be edited, moved or deleted), groups: [{name, swatches: [names]}]}",
             has_doc,
             swatch_list
         ),
@@ -612,7 +612,7 @@ pub(super) fn swatch_json(sw: &Swatch, group: Option<&str>) -> Value {
                 .iter()
                 .map(|stop| {
                     json!({
-                        "offset": short_f32::short(stop.offset),
+                        "position": short_f32::short(stop.position),
                         "color": stop.color,
                         "hex": stop.color.to_hex(),
                         "opacity": short_f32::short(stop.opacity),

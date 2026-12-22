@@ -123,7 +123,8 @@ fn arb_color() -> impl Strategy<Value = Value> {
 }
 
 fn arb_paint() -> impl Strategy<Value = Value> {
-    let stop = (arb_num(), arb_color(), arb_num(), arb_num()).prop_map(|(o, c, a, m)| json!({"offset": o, "color": c, "opacity": a, "midpoint": m}));
+    let stop =
+        (arb_num(), arb_color(), arb_num(), arb_num()).prop_map(|(o, c, a, m)| json!({"position": o, "color": c, "opacity": a, "midpoint": m}));
     let freeform = (
         prop::collection::vec((arb_point(), arb_color(), arb_num()).prop_map(|(at, c, s)| json!({"at": at, "color": c, "spread": s})), 0..3),
         arb_junk(),

@@ -50,7 +50,7 @@ fn closed_shapes_start_where_they_dont_twist() {
 fn dashes_caps_and_width_profiles_interpolate() {
     let mut s = session();
     let a = rect(&mut s, 0.0, 0.0, 40.0, 40.0);
-    s.execute("stroke.set", &json!({"ids": [a.0], "strokeWidth": 2, "dash": [10, 10], "cap": "butt"})).unwrap();
+    s.execute("stroke.set", &json!({"ids": [a.0], "strokeWidth": 2, "dash": [10, 10], "cap": "flat"})).unwrap();
     let b = rect(&mut s, 200.0, 0.0, 40.0, 40.0);
     s.execute("stroke.set", &json!({"ids": [b.0], "strokeWidth": 6, "cap": "round", "profile": "lens"})).unwrap();
     let g = make(&mut s, &[a, b], 3);

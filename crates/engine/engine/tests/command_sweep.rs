@@ -268,10 +268,10 @@ fn structured_junk() {
         ("path.blob", json!({"points": [[0, 0], [0, 0]], "size": -5})),
         ("path.smoothRegion", json!({"points": [[100, 80], [120, 90]], "radius": 1e308})),
         ("paint.setFill", json!({"gradient": {"stops": []}})),
-        ("paint.setFill", json!({"gradient": {"stops": [{"offset": 0.5, "color": {"rgb": "#ff0000"}}]}})),
+        ("paint.setFill", json!({"gradient": {"stops": [{"position": 0.5, "color": {"rgb": "#ff0000"}}]}})),
         (
             "paint.setFill",
-            json!({"gradient": {"kind": "radial", "stops": [{"offset": -5, "color": [1, 0, 0]}, {"offset": 99, "color": {"gray": -49}}], "angle": 1e308}}),
+            json!({"gradient": {"kind": "radial", "stops": [{"position": -5, "color": [1, 0, 0]}, {"position": 99, "color": {"gray": -49}}], "angle": 1e308}}),
         ),
         ("paint.setFill", json!({"color": [1e308, -1e308, 2]})),
         ("paint.setFill", json!({"color": {"cmyk": [200, -1, 0, 1e9]}})),

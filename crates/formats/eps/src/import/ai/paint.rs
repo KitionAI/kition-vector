@@ -146,7 +146,7 @@ impl GradientDef {
         if self.gradient.stops.is_empty() {
             return None;
         }
-        self.gradient.stops.sort_by(|a, b| a.offset.total_cmp(&b.offset));
+        self.gradient.stops.sort_by(|a, b| a.position.total_cmp(&b.position));
         Some((self.name, self.gradient))
     }
 }

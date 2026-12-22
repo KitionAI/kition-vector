@@ -29,9 +29,9 @@ fn edit_gradient_converts_and_keeps_stops() {
     s.execute(
         "paint.editGradient",
         &json!({"stroke": false, "kind": "radial", "stops": [
-            {"offset": 1.0, "color": {"rgb": "#0000ff"}},
-            {"offset": 0.0, "color": {"rgb": "#ff0000"}, "opacity": 0.5, "midpoint": 0.3},
-            {"offset": 0.5, "color": {"rgb": "#00ff00"}}]}),
+            {"position": 1.0, "color": {"rgb": "#0000ff"}},
+            {"position": 0.0, "color": {"rgb": "#ff0000"}, "opacity": 0.5, "midpoint": 0.3},
+            {"position": 0.5, "color": {"rgb": "#00ff00"}}]}),
     )
     .unwrap();
     let Paint::Gradient(g) = node(&s, id).appearance.fill_paint() else { panic!("not a gradient") };
@@ -57,13 +57,13 @@ fn edit_gradient_angle_reverse_and_errors() {
     let Paint::Gradient(g) = node(&s, id).appearance.fill_paint() else { panic!() };
     assert_eq!(g.gradient.stops[0].color.to_hex(), "#000000");
     // An off-centre midpoint is mirrored, not reset.
-    let stops = json!([{"offset": 0, "color": {"rgb": "#ff0000"}, "midpoint": 0.2}, {"offset": 1, "color": {"rgb": "#0000ff"}}]);
+    let stops = json!([{"position": 0, "color": {"rgb": "#ff0000"}, "midpoint": 0.2}, {"position": 1, "color": {"rgb": "#0000ff"}}]);
     s.execute("paint.editGradient", &json!({"stroke": false, "stops": stops})).unwrap();
     s.execute("paint.editGradient", &json!({"stroke": false, "reverse": true})).unwrap();
     let Paint::Gradient(g) = node(&s, id).appearance.fill_paint() else { panic!() };
     assert_eq!(g.gradient.stops[0].color.to_hex(), "#0000ff");
     assert!((g.gradient.stops[0].midpoint - 0.8).abs() < 1e-6, "{:?}", g.gradient.stops);
-    assert!(s.execute("paint.editGradient", &json!({"stops": [{"offset": 0, "color": {"rgb": "#ffffff"}}]})).is_err());
+    assert!(s.execute("paint.editGradient", &json!({"stops": [{"position": 0, "color": {"rgb": "#ffffff"}}]})).is_err());
     assert!(s.execute("paint.editGradient", &json!({"kind": "conic"})).is_err());
 }
 

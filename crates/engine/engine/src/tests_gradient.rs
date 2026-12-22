@@ -32,7 +32,7 @@ fn fill_gradient(s: &Session, id: NodeId) -> GradientPaint {
 
 /// A three-stop freeform gradient with a 0.3 midpoint, partial opacity and a placed vector.
 fn three_stops() -> GradientPaint {
-    let stop = |offset, color, opacity, midpoint| GradientStop { opacity, midpoint, ..GradientStop::new(offset, color) };
+    let stop = |position, color, opacity, midpoint| GradientStop { opacity, midpoint, ..GradientStop::new(position, color) };
     let mut g = GradientPaint::new(PaintGradient {
         kind: GradientKind::Freeform,
         stops: vec![
@@ -77,10 +77,10 @@ fn bad_gradients_are_rejected_without_editing() {
     let before = node(&s, id).appearance.clone();
     let undo = s.doc().unwrap().history.undo.len();
     for bad in [
-        json!({"stops": [{"offset": 0, "color": {"rgb": "#ff0000"}}]}),
-        json!({"stops": [{"offset": 0, "color": {"rgb": "#ff0000"}}, {"offset": 1}]}),
-        json!({"stops": [{"offset": 0, "color": {"rgb": "#ff0000"}}, {"color": {"rgb": "#000000"}}]}),
-        json!({"stops": [{"offset": "a", "color": {"rgb": "#ff0000"}}, {"offset": 1, "color": {"rgb": "#000000"}}]}),
+        json!({"stops": [{"position": 0, "color": {"rgb": "#ff0000"}}]}),
+        json!({"stops": [{"position": 0, "color": {"rgb": "#ff0000"}}, {"position": 1}]}),
+        json!({"stops": [{"position": 0, "color": {"rgb": "#ff0000"}}, {"color": {"rgb": "#000000"}}]}),
+        json!({"stops": [{"position": "a", "color": {"rgb": "#ff0000"}}, {"position": 1, "color": {"rgb": "#000000"}}]}),
         json!({"stops": "red"}),
         json!({"kind": "conic"}),
         json!({"start": [0, 0]}),
@@ -102,14 +102,14 @@ fn stop_opacity_and_offsets_are_normalised() {
     let id = rect(&mut s, 0.0, 0.0, 100.0, 100.0);
     s.execute(
         "paint.setFill",
-        &json!({"gradient": {"stops": [{"offset": 1.5, "color": {"rgb": "#000000"}, "opacity": 0.5}, {"offset": -1, "color": {"rgb": "#ffffff"}, "opacity": 0.25, "midpoint": 0.99}]}}),
+        &json!({"gradient": {"stops": [{"position": 1.5, "color": {"rgb": "#000000"}, "opacity": 0.5}, {"position": -1, "color": {"rgb": "#ffffff"}, "opacity": 0.25, "midpoint": 0.99}]}}),
     )
     .unwrap();
     let g = fill_gradient(&s, id);
-    // Sorted, offsets clamped, 0..100 opacity normalised, midpoint clamped to the diamond's range.
+    // Sorted, positions clamped, 0..100 opacity normalised, midpoint clamped to the diamond's range.
     let st = &g.gradient.stops;
-    assert_eq!((st[0].offset, st[0].opacity, st[0].midpoint), (0.0, 0.25, 0.87));
-    assert_eq!((st[1].offset, st[1].opacity), (1.0, 0.5));
+    assert_eq!((st[0].position, st[0].opacity, st[0].midpoint), (0.0, 0.25, 0.87));
+    assert_eq!((st[1].position, st[1].opacity), (1.0, 0.5));
     assert!(g.geom.is_none());
 }
 
@@ -304,7 +304,7 @@ fn annotator_gestures_edit_the_gradient_as_single_undo_steps() {
     gesture(&mut s, &[(PointerKind::Down, 130.0, 150.0), (PointerKind::Up, 130.0, 150.0)]);
     let stops = fill_gradient(&s, id).gradient.stops;
     assert_eq!(stops.len(), 3);
-    assert!((stops[1].offset - 0.3).abs() < 1e-6);
+    assert!((stops[1].position - 0.3).abs() < 1e-6);
     assert_eq!(s.selected_stop(), Some(1));
     // Dragging the end handle changes only the end, as one undo step.
     let undo = s.doc().unwrap().history.undo.len();

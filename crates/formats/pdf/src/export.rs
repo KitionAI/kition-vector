@@ -702,11 +702,11 @@ impl Exporter<'_> {
         let tint = |t: f32| -> krilla::color::Color { SepColor::new(q(t), space.clone()).into() };
         let mut out = vec![];
         for (i, s) in g.stops.iter().enumerate() {
-            out.push((s.offset, tint(tints[i]), s.opacity));
+            out.push((s.position, tint(tints[i]), s.opacity));
             if let Some(n) = g.stops.get(i + 1)
                 && (s.midpoint - 0.5).abs() > 1e-3
             {
-                let at = s.offset + (n.offset - s.offset) * s.midpoint;
+                let at = s.position + (n.position - s.position) * s.midpoint;
                 out.push((at, tint((tints[i] + tints[i + 1]) / 2.0), (s.opacity + n.opacity) / 2.0));
             }
         }

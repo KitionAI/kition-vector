@@ -88,7 +88,7 @@ type InspectedNode = { id?: number; name?: string; kind?: string; live?: { kind?
 function strokeOptionsOf(options: InspectedNode['strokeOptions']): StrokeOptions | null {
   if (!options) return null
   return {
-    cap: options.cap ?? 'butt',
+    cap: options.cap ?? 'flat',
     join: options.join ?? 'miter',
     miterLimit: typeof options.miterLimit === 'number' ? options.miterLimit : 10,
     align: options.align ?? 'center',

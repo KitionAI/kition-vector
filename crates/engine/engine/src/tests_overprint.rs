@@ -233,7 +233,7 @@ fn overprint_black_covers_type_gradients_spots_and_groups() {
     let t = NodeId(s.execute("text.add", &json!({"x": 10, "y": 50, "text": "Hi"})).unwrap()["id"].as_u64().unwrap());
     s.execute("paint.setFill", &json!({"ids": [t.0], "color": black_ink()})).unwrap();
     let g = rect(&mut s, [0.0, 0.0, 10.0, 10.0], black_ink(), None, 0.0);
-    let stops = json!([{"offset": 0, "color": black_ink()}, {"offset": 1, "color": ink(50, 0, 0, 100)}]);
+    let stops = json!([{"position": 0, "color": black_ink()}, {"position": 1, "color": ink(50, 0, 0, 100)}]);
     s.execute("paint.setFill", &json!({"ids": [g.0], "gradient": {"stops": stops}})).unwrap();
     let spot = rect(&mut s, [20.0, 0.0, 10.0, 10.0], black_ink(), None, 0.0);
     let name =

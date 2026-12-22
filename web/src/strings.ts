@@ -509,7 +509,7 @@ const ROWS: ReadonlyArray<readonly [string, string, string]> = [
   ['appearance.opacity', 'Opacity', '不透明度'],
   ['appearance.blend', 'Blending mode', '混合模式'],
   ['stroke.cap', 'Cap', '端点'],
-  ['stroke.cap.butt', 'Butt', '平头'],
+  ['stroke.cap.flat', 'Butt', '平头'],
   ['stroke.cap.round', 'Round', '圆头'],
   ['stroke.cap.square', 'Projecting', '方头'],
   ['stroke.join', 'Corner', '边角'],

@@ -99,7 +99,7 @@ shift, a guide's position, an inset or an offset is in **pixels** (`px`, SVG use
 so 1 pt is 4/3 px), in the drawing's space, whose y axis points down; a rectangle is a `frame`
 `{x, y, width, height}`; a transform (`xf`) is an affine matrix `{a, b, c, d, e, f}` with `e` and `f`
 in px; an angle is in degrees, positive from x+ toward y+ (clockwise on the page); a ratio (an
-opacity, a tint, a scale, a gradient stop's `offset`, `opacity` and `midpoint`, a position along a
+opacity, a tint, a scale, a gradient stop's `position`, `opacity` and `midpoint`, a position along a
 path, a width profile's position, a pen pressure, a character's `hScale`, `vScale`, `smallCaps`,
 superscript and subscript `size` and `position`, Document Setup's `smallCapsSize`, Shrink Text to
 Fit's `minScale`, a stroke's `arrowScale`, a warp's `bend` and distortions, a brush's proportions, a
@@ -410,7 +410,7 @@ tool id `shape:` + `id`; `layer:` where `data.kind` is `layer`.
 | `smallCaps` | after | number | fraction |
 | `strikethrough` | after | boolean |  |
 | `stroke` | after | [`Paint`](#paint) |  |
-| `strokeCap` | after | one of `butt`, `round`, `square` |  |
+| `strokeCap` | after | one of `flat`, `round`, `square` |  |
 | `strokeDash` | after | [`Dash`](#dash) |  |
 | `strokeJoin` | after | one of `miter`, `round`, `bevel` |  |
 | `strokeMiterLimit` | after | [`Multiple`](#multiple) |  |
@@ -571,7 +571,7 @@ tool id `symbol:` + `key`.
 | `smallCaps` | after | number | fraction |
 | `strikethrough` | after | boolean |  |
 | `stroke` | after | [`Paint`](#paint) |  |
-| `strokeCap` | after | one of `butt`, `round`, `square` |  |
+| `strokeCap` | after | one of `flat`, `round`, `square` |  |
 | `strokeDash` | after | [`Dash`](#dash) |  |
 | `strokeJoin` | after | one of `miter`, `round`, `bevel` |  |
 | `strokeMiterLimit` | after | [`Multiple`](#multiple) |  |
@@ -820,7 +820,7 @@ Character attributes. A run's style holds every attribute without a default; a c
 | `styleName` | string |  |  | The character style these attributes come from. |
 | `overprintFill` | boolean |  | `false` |  |
 | `overprintStroke` | boolean |  | `false` |  |
-| `strokeCap` | one of `butt`, `round`, `square` |  | `"butt"` |  |
+| `strokeCap` | one of `flat`, `round`, `square` |  | `"flat"` |  |
 | `strokeJoin` | one of `miter`, `round`, `bevel` |  | `"miter"` |  |
 | `strokeMiterLimit` | [`Multiple`](#multiple) |  | `10` | A multiple of the stroke width. |
 | `strokeDash` | [`Dash`](#dash) |  |  |  |
@@ -1043,7 +1043,7 @@ A rectangle by its top-left corner and size, in the drawing's space (y down).
 
 | Member | Value | Unit | Default | Meaning |
 | --- | --- | --- | --- | --- |
-| `offset` | number | fraction | required | Where along the gradient. |
+| `position` | number | fraction | required | Where along the gradient. |
 | `color` | [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor) |  | required |  |
 | `opacity` | number | fraction | required |  |
 | `midpoint` | number | fraction | required | The midpoint to the next stop (0.13 to 0.87). |
@@ -1743,7 +1743,7 @@ A Shaper group's edits over its source paths.
 | --- | --- | --- | --- | --- |
 | `paint` | [`Paint`](#paint) |  | required |  |
 | `width` | number | pixels | required | The stroke width. |
-| `cap` | one of `butt`, `round`, `square` |  | `"butt"` |  |
+| `cap` | one of `flat`, `round`, `square` |  | `"flat"` |  |
 | `join` | one of `miter`, `round`, `bevel` |  | `"miter"` |  |
 | `miterLimit` | [`Multiple`](#multiple) |  | `10` | The miter limit, a multiple of the stroke width. |
 | `align` | one of `center`, `inside`, `outside` |  | `"center"` |  |

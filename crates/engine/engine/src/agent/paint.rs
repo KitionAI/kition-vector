@@ -24,14 +24,6 @@ fn ratio(r: f32) -> Value {
     json!(kition_vector_color::short_f32::short(r))
 }
 
-fn cap_word(c: LineCap) -> &'static str {
-    match c {
-        LineCap::Butt => "flat",
-        LineCap::Round => "round",
-        LineCap::Square => "square",
-    }
-}
-
 fn join_word(j: LineJoin) -> &'static str {
     match j {
         LineJoin::Miter => "miter",
@@ -202,7 +194,7 @@ pub fn gradient_json(g: &GradientPaint) -> Value {
         .stops
         .iter()
         .map(|s| {
-            let mut v = json!({ "position": ratio(s.offset), "color": s.color });
+            let mut v = json!({ "position": ratio(s.position), "color": s.color });
             if s.opacity != 1.0 {
                 v["opacity"] = ratio(s.opacity);
             }
@@ -283,7 +275,7 @@ fn stroke_json(doc: &Document, s: &StrokeLayer) -> Value {
         m.insert("align".into(), json!(align_word(s.align)));
     }
     if s.cap != LineCap::Butt {
-        m.insert("cap".into(), json!(cap_word(s.cap)));
+        m.insert("cap".into(), json!(s.cap));
     }
     if s.join != LineJoin::Miter {
         m.insert("join".into(), json!(join_word(s.join)));

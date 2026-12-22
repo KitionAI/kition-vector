@@ -167,7 +167,7 @@ Affinity, DXF) are written from the Rust values, so their output does not follow
   recorded pressure's `{"at","pressure"}`, an object's data attributes `{"name","value"}`.
 - **Shared print forms.** A colour is the shared `kdm.Color` (`{"rgb":"#RRGGBB"}`, `{"cmyk":[…]}`,
   `{"gray":level}`, `{"lab":[…]}`), a gradient
-  `{"kind","stops":[{"offset","color","opacity","midpoint"}]}` and a path
+  `{"kind","stops":[{"position","color","opacity","midpoint"}]}` and a path
   `{"subpaths":[{"anchors":[{"p":[x,y],"in"?,"out"?,"kind"?}],"closed"}]}`, the forms kition-layout
   stores too; only their names and words follow the rules above.
 - **Assets.** An image's bytes and a linked image's preview are asset references (an `Image`'s
@@ -185,7 +185,7 @@ Units:
 | A position, a size, a stroke width, a dash, a font size, leading, an indent, a spacing, a baseline shift, a guide's position, an inset or offset | px (SVG user units, 96 to the inch), in the drawing's space, whose y axis points down |
 | A transform (`xf`) | an affine matrix `{a, b, c, d, e, f}`, `e` and `f` in px |
 | An angle (a gradient's `angle`, a character's `rotation`, `bboxAngle`, a repeat's angles, a live ellipse's `pie`, a brush's angle) | degrees, from x+ toward y+ (clockwise on the y-down page) |
-| Opacity, a tint, a gradient stop's `offset`, `opacity` and `midpoint`, a position along a path (`start`, `end`), a width profile's points, a pen pressure, a layer's `dimImages`, a pattern's `dimCopies`, a graph's `columnWidth` and `clusterWidth`, a character's `hScale` and `vScale`, `smallCaps`, superscript and subscript `size` and `position`, Shrink Text to Fit's `minScale`, a stroke's `arrowScale`, a warp's `bend` and distortions, a brush's proportions | a ratio, 1 being 100% |
+| Opacity, a tint, a gradient stop's `position`, `opacity` and `midpoint`, a position along a path (`start`, `end`), a width profile's points, a pen pressure, a layer's `dimImages`, a pattern's `dimCopies`, a graph's `columnWidth` and `clusterWidth`, a character's `hScale` and `vScale`, `smallCaps`, superscript and subscript `size` and `position`, Shrink Text to Fit's `minScale`, a stroke's `arrowScale`, a warp's `bend` and distortions, a brush's proportions | a ratio, 1 being 100% |
 | Tracking and kerning | 1/1000 em |
 | A colour | the shared `kdm.Color`: `{"rgb": "#RRGGBB"}`, `{"cmyk": [c, m, y, k]}` (0 … 1), `{"gray": level}` (0 black … 1 white), `{"lab": [l, a, b]}` (CIE L\*a\*b\*, D50) |
 | An image object's `width` and `height` | pixels of the image |

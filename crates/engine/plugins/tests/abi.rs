@@ -51,8 +51,8 @@ fn example_desaturate_moves_every_colour_model_to_grey() {
     let input = json!({"objects": [{"id": 3, "kind": "path", "fills": [
         {"kind": "solid", "color": {"rgb": "#FF0000"}},
         {"kind": "gradient", "gradient": {"kind": "linear", "stops": [
-            {"offset": 0.0, "color": {"lab": [50.0, 40.0, -20.0]}},
-            {"offset": 1.0, "color": {"cmyk": [0.9, 0.0, 0.3, 0.1]}}]}}]}]});
+            {"position": 0.0, "color": {"lab": [50.0, 40.0, -20.0]}},
+            {"position": 1.0, "color": {"cmyk": [0.9, 0.0, 0.3, 0.1]}}]}}]}]});
     let out = p.run(input.to_string().as_bytes(), br#"{"amount": 1}"#).unwrap();
     let out: Value = serde_json::from_slice(&out).unwrap();
     let fills = &out["objects"][0]["fills"];

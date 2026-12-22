@@ -26,7 +26,7 @@ fn gradient_vector_runs_across_the_text() {
     exec(
         &mut s,
         "paint.setFill",
-        json!({"gradient": {"stops": [{"offset": 0, "color": {"rgb": "#ff0000"}}, {"offset": 1, "color": {"rgb": "#0000ff"}}]}}),
+        json!({"gradient": {"stops": [{"position": 0, "color": {"rgb": "#ff0000"}}, {"position": 1, "color": {"rgb": "#0000ff"}}]}}),
     );
     exec(&mut s, "paint.setGradientGeom", json!({"start": [10, 50], "end": [200, 50]}));
     let img = render_view(&s.doc().unwrap().doc, 300, 100);
@@ -62,7 +62,7 @@ fn unplaced_run_stroke_gradients_fit_the_stroke_inflated_box() {
     exec(
         &mut s,
         "paint.setStroke",
-        json!({"gradient": {"stops": [{"offset": 0, "color": {"rgb": "#ff0000"}}, {"offset": 1, "color": {"rgb": "#0000ff"}}]}}),
+        json!({"gradient": {"stops": [{"position": 0, "color": {"rgb": "#ff0000"}}, {"position": 1, "color": {"rgb": "#0000ff"}}]}}),
     );
     let id = s.doc().unwrap().selection.objects[0];
     let mut doc: Document = (*s.doc().unwrap().doc).clone();

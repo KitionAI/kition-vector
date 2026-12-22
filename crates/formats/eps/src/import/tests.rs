@@ -241,7 +241,7 @@ fn shadings_become_gradients() {
     let o = objects(&r.document);
     let Some(Paint::Gradient(g)) = fill(&o[0]) else { panic!() };
     assert_eq!(g.gradient.kind, GradientKind::Radial);
-    let offsets: Vec<f32> = g.gradient.stops.iter().map(|s| s.offset).collect();
+    let offsets: Vec<f32> = g.gradient.stops.iter().map(|s| s.position).collect();
     assert_eq!(offsets, vec![0.0, 0.25, 1.0]);
 }
 

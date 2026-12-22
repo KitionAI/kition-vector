@@ -256,8 +256,8 @@ try {
   for (let i = 1; i <= 6; i += 1) await page.mouse.move(addedBox.x + addedBox.width / 2 - i * 8, addedBox.y + addedBox.height / 2)
   await page.mouse.up()
   await page.waitForTimeout(600)
-  const offsets = (await proxies())?.fill?.gradient?.stops?.map((stop) => Math.round(stop.offset * 100))
-  step('dragging a stop moves it and leaves one step', offsets?.[1] < 45 && (await steps()) === before + 1, JSON.stringify({ offsets, steps: await steps(), before }))
+  const positions = (await proxies())?.fill?.gradient?.stops?.map((stop) => Math.round(stop.position * 100))
+  step('dragging a stop moves it and leaves one step', positions?.[1] < 45 && (await steps()) === before + 1, JSON.stringify({ positions, steps: await steps(), before }))
 
   // The stop's colour from the picker: the stop changes, the gradient stays a gradient.
   before = await steps()
@@ -290,7 +290,7 @@ try {
   const box = (await details()).selectionFrame
   const stopsNow = (await proxies())?.fill?.gradient?.stops ?? []
   const lastStop = stopsNow.at(-1)
-  const chip = view.toScreen(box.x + box.width * (lastStop?.offset ?? 1), box.y + box.height / 2 + 10 / view.zoom)
+  const chip = view.toScreen(box.x + box.width * (lastStop?.position ?? 1), box.y + box.height / 2 + 10 / view.zoom)
   await page.mouse.dblclick(chip.x, chip.y)
   const asked = await until(async () => (await kit.getByTestId('vector-color-dialog').count()) === 1, 40)
   before = await steps()

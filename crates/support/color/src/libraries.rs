@@ -169,9 +169,9 @@ fn group(name: &str, swatches: Vec<Swatch>) -> SwatchGroup {
     SwatchGroup { uid: Default::default(), name: name.into(), swatches }
 }
 
-/// A gradient swatch through `stops` of (offset, colour, opacity).
+/// A gradient swatch through `stops` of (position, colour, opacity).
 pub(crate) fn gradient(name: &str, kind: GradientKind, stops: &[(f32, Color, f32)]) -> Swatch {
-    let stops = stops.iter().map(|&(offset, color, opacity)| GradientStop { opacity, ..GradientStop::new(offset, color) }).collect();
+    let stops = stops.iter().map(|&(position, color, opacity)| GradientStop { opacity, ..GradientStop::new(position, color) }).collect();
     Swatch {
         uid: Default::default(),
         name: name.into(),
@@ -532,8 +532,8 @@ mod tests {
             for s in lib.iter() {
                 if let Paint::Gradient(g) = &s.paint {
                     let st = &g.gradient.stops;
-                    assert!(st.len() >= 2 && st.windows(2).all(|w| w[0].offset <= w[1].offset), "{}", s.name);
-                    assert!(st.iter().all(|s| (0.0..=1.0).contains(&s.offset) && (0.0..=1.0).contains(&s.opacity)));
+                    assert!(st.len() >= 2 && st.windows(2).all(|w| w[0].position <= w[1].position), "{}", s.name);
+                    assert!(st.iter().all(|s| (0.0..=1.0).contains(&s.position) && (0.0..=1.0).contains(&s.opacity)));
                 }
             }
         }

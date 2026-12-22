@@ -187,7 +187,7 @@ fn a_new_width_grows_away_from_the_origin() {
 fn a_whole_paint_read_goes_back_unchanged() {
     let mut s = session();
     let id = rect(&mut s);
-    let gradient = json!({"kind": "radial", "stops": [{"offset": 0, "color": {"rgb": "#ff0000"}}, {"offset": 0.6, "color": {"cmyk": [0, 0.5, 1, 0]}, "opacity": 0.5}, {"offset": 1, "color": {"gray": 0.2}}], "aspect": 0.5});
+    let gradient = json!({"kind": "radial", "stops": [{"position": 0, "color": {"rgb": "#ff0000"}}, {"position": 0.6, "color": {"cmyk": [0, 0.5, 1, 0]}, "opacity": 0.5}, {"position": 1, "color": {"gray": 0.2}}], "aspect": 0.5});
     s.execute("paint.setFill", &json!({"ids": [id], "gradient": gradient})).unwrap();
     s.execute("paint.setStroke", &json!({"ids": [id], "gradient": {"kind": "linear", "angle": 30}})).unwrap();
     let fill = summary(&mut s, id)["fill"].clone();
@@ -315,12 +315,12 @@ fn single_precision_values_read_as_written() {
     let fill = summary(&mut s, id)["fill"].clone();
     assert_eq!(fill["tint"], json!(0.4), "{fill}");
     unchanged(&mut s, "paint.setFill", json!({"ids": [id], "paint": fill}), |s| summary(s, id)["fill"].clone());
-    let stops = json!([{"offset": 0.1, "color": {"rgb": "#ff0000"}, "opacity": 0.3, "midpoint": 0.35}, {"offset": 0.7, "color": {"gray": 0.2}, "opacity": 0.9}]);
+    let stops = json!([{"position": 0.1, "color": {"rgb": "#ff0000"}, "opacity": 0.3, "midpoint": 0.35}, {"position": 0.7, "color": {"gray": 0.2}, "opacity": 0.9}]);
     s.execute("paint.setFill", &json!({"ids": [id], "gradient": {"kind": "linear", "stops": stops}})).unwrap();
     let fill = summary(&mut s, id)["fill"].clone();
     let read = &fill["gradient"]["stops"];
     assert_eq!(
-        (&read[0]["offset"], &read[0]["opacity"], &read[1]["opacity"], &read[0]["midpoint"]),
+        (&read[0]["position"], &read[0]["opacity"], &read[1]["opacity"], &read[0]["midpoint"]),
         (&json!(0.1), &json!(0.3), &json!(0.9), &json!(0.35)),
         "{fill}"
     );

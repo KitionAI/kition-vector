@@ -42,7 +42,7 @@ pub(super) fn expand(kind: GradientKind, geom: &mut GradientGeom, stops: &mut Ve
     for j in 0..n as usize {
         let mirrored = reflect && (lo as i64 + j as i64).rem_euclid(2) == 1;
         let one = if mirrored { mirror(&period) } else { period.clone() };
-        out.extend(one.into_iter().map(|s| GradientStop { offset: ((j as f64 + s.offset as f64) / n) as f32, ..s }));
+        out.extend(one.into_iter().map(|s| GradientStop { position: ((j as f64 + s.position as f64) / n) as f32, ..s }));
     }
     *stops = out;
     let u = geom.end - geom.start;
@@ -62,16 +62,16 @@ pub(super) fn expand(kind: GradientKind, geom: &mut GradientGeom, stops: &mut Ve
     if capped { Expanded::Capped } else { Expanded::Whole }
 }
 
-/// The stops of one period, from offset 0 to 1: the end colours held out to the ends.
+/// The stops of one period, from position 0 to 1: the end colours held out to the ends.
 fn whole_period(stops: &[GradientStop]) -> Vec<GradientStop> {
     let mut out = stops.to_vec();
-    if let Some(first) = out.first().filter(|s| s.offset > 0.0).cloned() {
-        out.insert(0, GradientStop { offset: 0.0, ..first });
+    if let Some(first) = out.first().filter(|s| s.position > 0.0).cloned() {
+        out.insert(0, GradientStop { position: 0.0, ..first });
     }
     if let Some(last) = out.last_mut() {
         // The last stop's midpoint leads nowhere; the copy at 1 takes over.
-        if last.offset < 1.0 {
-            let end = GradientStop { offset: 1.0, ..last.clone() };
+        if last.position < 1.0 {
+            let end = GradientStop { position: 1.0, ..last.clone() };
             out.push(end);
         }
     }
@@ -104,7 +104,7 @@ mod tests {
         assert_eq!(r, Expanded::Whole);
         // From -10 to 30: four periods.
         assert_eq!((geom.start, geom.end), (Point::new(-10.0, 0.0), Point::new(30.0, 0.0)));
-        let offsets: Vec<f32> = s.iter().map(|s| s.offset).collect();
+        let offsets: Vec<f32> = s.iter().map(|s| s.position).collect();
         assert_eq!(offsets, [0.0, 0.25, 0.25, 0.5, 0.5, 0.75, 0.75, 1.0]);
         assert!(s.iter().step_by(2).all(|s| s.color == Color::BLACK && (s.midpoint - 0.3).abs() < 1e-6));
     }
@@ -125,7 +125,7 @@ mod tests {
         let mut geom = GradientGeom { start: Point::new(0.0, 0.0), end: Point::new(10.0, 0.0), aspect: 1.0, focal: None };
         let mut s = vec![GradientStop::new(0.25, Color::BLACK), GradientStop::new(0.75, Color::WHITE)];
         expand(GradientKind::Linear, &mut geom, &mut s, false, Rect::new(0.0, 0.0, 20.0, 10.0));
-        let offsets: Vec<f32> = s.iter().map(|s| s.offset).collect();
+        let offsets: Vec<f32> = s.iter().map(|s| s.position).collect();
         assert_eq!(offsets, [0.0, 0.125, 0.375, 0.5, 0.5, 0.625, 0.875, 1.0]);
     }
 

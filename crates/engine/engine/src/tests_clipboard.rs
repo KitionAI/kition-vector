@@ -232,7 +232,7 @@ fn gradient_stops_stay_linked_to_their_swatches() {
 fn gradient_swatches_come_along_with_their_stop_links() {
     let mut s = session();
     s.execute("swatch.new", &json!({"name": "Sky", "color": {"rgb": "#3080ff"}, "global": true})).unwrap();
-    let glow = json!({"stops": [{"offset": 0, "swatch": "Sky"}, {"offset": 1, "color": {"rgb": "#ffffff"}}]});
+    let glow = json!({"stops": [{"position": 0, "swatch": "Sky"}, {"position": 1, "color": {"rgb": "#ffffff"}}]});
     s.execute("swatch.new", &json!({"name": "Glow", "gradient": glow})).unwrap();
     let r = rect(&mut s, 0.0, 0.0, 50.0, 50.0);
     s.execute("paint.setFill", &json!({"ids": [r.0], "swatch": "Glow"})).unwrap();
@@ -243,7 +243,7 @@ fn gradient_swatches_come_along_with_their_stop_links() {
     s.execute("swatch.new", &json!({"name": "Sky", "color": {"rgb": "#000080"}, "global": true})).unwrap();
     s.execute(
         "swatch.new",
-        &json!({"name": "Glow", "gradient": {"stops": [{"offset": 0, "color": {"rgb": "#ff0000"}}, {"offset": 1, "color": {"rgb": "#000000"}}]}}),
+        &json!({"name": "Glow", "gradient": {"stops": [{"position": 0, "color": {"rgb": "#ff0000"}}, {"position": 1, "color": {"rgb": "#000000"}}]}}),
     )
     .unwrap();
     let v = s.execute("edit.paste", &json!({"swatchConflict": "add"})).unwrap();

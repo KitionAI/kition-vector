@@ -10,7 +10,7 @@
 import { cmykToRgb, rgbToHex, type Cmyk, type Rgb } from './colorMath.ts'
 
 export type EngineColor = { rgb?: string; cmyk?: number[]; gray?: number; lab?: number[] }
-export type EngineStop = { offset?: number; color?: EngineColor | string; opacity?: number; midpoint?: number }
+export type EngineStop = { position?: number; color?: EngineColor | string; opacity?: number; midpoint?: number }
 export type EnginePaint =
   | { kind: 'none' }
   | { kind: 'solid'; color: EngineColor; swatch?: string }
@@ -94,14 +94,14 @@ const rgba = (hex: string, opacity: number) => {
  * its opacity, and between two stops the colour hint where their midpoint puts the half-way mix.
  */
 export function stopsCss(stops: readonly EngineStop[], radial = false): string {
-  const sorted = [...stops].sort((a, b) => (a.offset ?? 0) - (b.offset ?? 0))
+  const sorted = [...stops].sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
   const parts: string[] = []
   sorted.forEach((stop, index) => {
-    const at = unit(stop.offset) * 100
+    const at = unit(stop.position) * 100
     parts.push(`${rgba(colorHex(stop.color) ?? '#000000', stop.opacity ?? 1)} ${Math.round(at * 100) / 100}%`)
     const next = sorted[index + 1]
     const mid = stop.midpoint ?? 0.5
-    if (next && Math.abs(mid - 0.5) > 1e-3) parts.push(`${Math.round((at + (unit(next.offset) * 100 - at) * mid) * 100) / 100}%`)
+    if (next && Math.abs(mid - 0.5) > 1e-3) parts.push(`${Math.round((at + (unit(next.position) * 100 - at) * mid) * 100) / 100}%`)
   })
   if (parts.length === 1) parts.push(parts[0])
   return radial ? `radial-gradient(circle, ${parts.join(', ')})` : `linear-gradient(to right, ${parts.join(', ')})`

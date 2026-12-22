@@ -189,9 +189,12 @@ fn fx(id: &str, params: Value) -> Effect {
     Effect { id: id.into(), params, visible: true }
 }
 
-/// A gradient of `(offset, colour, opacity)` stops.
+/// A gradient of `(position, colour, opacity)` stops.
 fn gradient(kind: GradientKind, stops: &[(f32, &str, f32)]) -> PaintGradient {
-    PaintGradient { kind, stops: stops.iter().map(|&(offset, c, opacity)| GradientStop { opacity, ..GradientStop::new(offset, hex(c)) }).collect() }
+    PaintGradient {
+        kind,
+        stops: stops.iter().map(|&(position, c, opacity)| GradientStop { opacity, ..GradientStop::new(position, hex(c)) }).collect(),
+    }
 }
 
 /// A linear gradient fitted to each object's box at `angle` degrees (90: upwards).

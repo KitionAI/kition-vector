@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "camelCase")]
 pub enum LineCap {
     #[default]
+    #[serde(rename = "flat")]
     Butt,
     Round,
     Square,

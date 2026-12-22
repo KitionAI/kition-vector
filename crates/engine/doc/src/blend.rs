@@ -59,10 +59,10 @@ fn solid_gradient(c: Color, like: &PaintGradient) -> PaintGradient {
     g
 }
 
-/// `g` with its stops at `offsets`, each painting what `g` paints there (midpoints centred).
-fn resample_stops(g: &PaintGradient, offsets: &[f32]) -> PaintGradient {
+/// `g` with its stops at `positions`, each painting what `g` paints there (midpoints centred).
+fn resample_stops(g: &PaintGradient, positions: &[f32]) -> PaintGradient {
     let mut out = g.clone();
-    out.stops = offsets
+    out.stops = positions
         .iter()
         .map(|&o| {
             let (color, opacity) = g.sample_with(o, lerp_color);
@@ -72,14 +72,14 @@ fn resample_stops(g: &PaintGradient, offsets: &[f32]) -> PaintGradient {
     out
 }
 
-/// Where a gradient changes: its stop offsets and its off-centre midpoints.
+/// Where a gradient changes: its stop positions and its off-centre midpoints.
 fn gradient_breaks(g: &PaintGradient, out: &mut Vec<f32>) {
     for (i, s) in g.stops.iter().enumerate() {
-        out.push(s.offset);
+        out.push(s.position);
         if let Some(n) = g.stops.get(i + 1)
             && (s.midpoint - 0.5).abs() > 1e-3
         {
-            out.push(s.offset + (n.offset - s.offset) * s.midpoint);
+            out.push(s.position + (n.position - s.position) * s.midpoint);
         }
     }
 }
@@ -115,7 +115,7 @@ fn lerp_gradient(a: &GradientPaint, b: &GradientPaint, t: f32) -> Option<Gradien
         .map(|(sa, sb)| GradientStop {
             opacity: lerp_f32(sa.opacity, sb.opacity, t),
             midpoint: lerp_f32(sa.midpoint, sb.midpoint, t),
-            ..GradientStop::new(lerp_f32(sa.offset, sb.offset, t), lerp_color(&sa.color, &sb.color, t))
+            ..GradientStop::new(lerp_f32(sa.position, sb.position, t), lerp_color(&sa.color, &sb.color, t))
         })
         .collect();
     out.angle = a.angle + (b.angle - a.angle) * t as f64;

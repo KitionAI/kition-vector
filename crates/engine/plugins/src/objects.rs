@@ -179,13 +179,13 @@ fn decode_paint(v: &Value, at: &str) -> Result<Paint> {
                 return Err(out_err(at, format!("a gradient needs 1-{MAX_ITEMS} stops")));
             }
             for s in stops.iter_mut() {
-                s.offset = unit(s.offset);
+                s.position = unit(s.position);
                 s.opacity = unit(s.opacity);
                 s.midpoint = s.midpoint.clamp(0.13, 0.87);
                 s.tint = unit(s.tint);
                 s.color = clamp_color(s.color);
             }
-            stops.sort_by(|a, b| a.offset.total_cmp(&b.offset));
+            stops.sort_by(|a, b| a.position.total_cmp(&b.position));
             g.angle = g.angle.rem_euclid(360.0);
             if let Some(geom) = &mut g.geom {
                 check_point(geom.start, at)?;

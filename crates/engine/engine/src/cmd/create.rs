@@ -253,7 +253,7 @@ fn flare(s: &mut Session, p: &Value) -> Result<Value> {
         seed ^= seed << 17;
         (seed >> 11) as f64 / (1u64 << 53) as f64
     };
-    let stop = |offset: f32, opacity: f32| GradientStop { opacity, ..GradientStop::new(offset, kition_vector_color::Color::WHITE) };
+    let stop = |position: f32, opacity: f32| GradientStop { opacity, ..GradientStop::new(position, kition_vector_color::Color::WHITE) };
     let radial = |centre: Point, radius: f64, stops: Vec<GradientStop>| {
         let mut g = GradientPaint::new(PaintGradient { kind: GradientKind::Radial, stops });
         g.geom = Some(GradientGeom { start: centre, end: centre + kition_vector_geom::Vec2::new(radius, 0.0), aspect: 1.0, focal: None });

@@ -9,7 +9,7 @@ import { colorHex, type EngineColor, type EnginePaint, type EngineStop } from '.
 
 export type GradientKind = 'linear' | 'radial' | 'freeform'
 /** A stop's `color` is a kdm.Color, as `paint.editGradient` takes it (a bare `#rrggbb` is refused). */
-export type Stop = { offset: number; color: EngineColor; hex: string; opacity: number; midpoint: number }
+export type Stop = { position: number; color: EngineColor; hex: string; opacity: number; midpoint: number }
 export type GradientDraft = { kind: GradientKind; angle: number; stops: Stop[] }
 
 /** The engine keeps a midpoint between 13 % and 87 % of its segment. */
@@ -19,39 +19,39 @@ export const MIDPOINT_MAX = 0.87
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, Number.isFinite(value) ? value : low))
 const round = (value: number, places = 4) => Math.round(value * 10 ** places) / 10 ** places
 
-/** The draft of a gradient paint, or null when the paint is not a gradient. Stops come sorted by offset. */
+/** The draft of a gradient paint, or null when the paint is not a gradient. Stops come sorted by position. */
 export function fromPaint(paint: EnginePaint | null | undefined): GradientDraft | null {
   if (paint?.kind !== 'gradient') return null
   const kind = (paint.gradient?.kind ?? 'linear').toLowerCase()
   const stops = (paint.gradient?.stops ?? [])
     .map((stop: EngineStop) => ({
-      offset: clamp(stop.offset ?? 0, 0, 1),
+      position: clamp(stop.position ?? 0, 0, 1),
       color: stop.color && typeof stop.color === 'object' ? stop.color : { rgb: colorHex(stop.color) ?? '#000000' },
       hex: colorHex(stop.color) ?? '#000000',
       opacity: clamp(stop.opacity ?? 1, 0, 1),
       midpoint: clamp(stop.midpoint ?? 0.5, MIDPOINT_MIN, MIDPOINT_MAX),
     }))
-    .sort((a, b) => a.offset - b.offset)
+    .sort((a, b) => a.position - b.position)
   return { kind: kind === 'radial' || kind === 'freeform' ? kind : 'linear', angle: Number.isFinite(paint.angle) ? (paint.angle as number) : 0, stops }
 }
 
 /** `paint.editGradient`'s stops for a draft (sorted, rounded). */
 export function engineStops(draft: GradientDraft) {
-  return [...draft.stops].sort((a, b) => a.offset - b.offset).map((stop) => ({ offset: round(stop.offset), color: stop.color, opacity: round(stop.opacity, 3), midpoint: round(stop.midpoint, 3) }))
+  return [...draft.stops].sort((a, b) => a.position - b.position).map((stop) => ({ position: round(stop.position), color: stop.color, opacity: round(stop.opacity, 3), midpoint: round(stop.midpoint, 3) }))
 }
 
 /** The colour (`#rrggbb`) and opacity a draft has at `t` (0 to 1), midpoints included. */
 export function sampleAt(draft: GradientDraft, t: number): { hex: string; opacity: number } {
-  const stops = [...draft.stops].sort((a, b) => a.offset - b.offset)
+  const stops = [...draft.stops].sort((a, b) => a.position - b.position)
   const first = stops[0]
   if (!first) return { hex: '#000000', opacity: 1 }
-  if (t <= first.offset) return { hex: first.hex, opacity: first.opacity }
+  if (t <= first.position) return { hex: first.hex, opacity: first.opacity }
   for (let index = 1; index < stops.length; index += 1) {
     const a = stops[index - 1]
     const b = stops[index]
-    if (t > b.offset) continue
-    const span = b.offset - a.offset
-    const local = span <= 0 ? 1 : (t - a.offset) / span
+    if (t > b.position) continue
+    const span = b.position - a.position
+    const local = span <= 0 ? 1 : (t - a.position) / span
     // The midpoint is where the mix is half and half: a piecewise-linear bend of the segment.
     const mid = a.midpoint
     const mix = local <= mid ? (local / mid) * 0.5 : 0.5 + ((local - mid) / (1 - mid)) * 0.5
@@ -65,18 +65,18 @@ export function sampleAt(draft: GradientDraft, t: number): { hex: string; opacit
 
 /** The draft with a new stop at `at`, of the colour and opacity the gradient has there; answers its index in the sorted stops. */
 export function addStop(draft: GradientDraft, at: number): { draft: GradientDraft; index: number } {
-  const offset = clamp(at, 0, 1)
-  const { hex, opacity } = sampleAt(draft, offset)
-  const stops = [...draft.stops, { offset, color: { rgb: hex }, hex, opacity, midpoint: 0.5 }].sort((a, b) => a.offset - b.offset)
-  return { draft: { ...draft, stops }, index: stops.findIndex((stop) => stop.offset === offset && stop.hex === hex) }
+  const position = clamp(at, 0, 1)
+  const { hex, opacity } = sampleAt(draft, position)
+  const stops = [...draft.stops, { position, color: { rgb: hex }, hex, opacity, midpoint: 0.5 }].sort((a, b) => a.position - b.position)
+  return { draft: { ...draft, stops }, index: stops.findIndex((stop) => stop.position === position && stop.hex === hex) }
 }
 
 /** The draft with stop `index` moved to `at`; answers where it now sorts. */
 export function moveStop(draft: GradientDraft, index: number, at: number): { draft: GradientDraft; index: number } {
   const moved = draft.stops[index]
   if (!moved) return { draft, index }
-  const stop = { ...moved, offset: clamp(at, 0, 1) }
-  const stops = draft.stops.map((item, i) => (i === index ? stop : item)).sort((a, b) => a.offset - b.offset)
+  const stop = { ...moved, position: clamp(at, 0, 1) }
+  const stops = draft.stops.map((item, i) => (i === index ? stop : item)).sort((a, b) => a.position - b.position)
   return { draft: { ...draft, stops }, index: stops.indexOf(stop) }
 }
 
@@ -105,15 +105,15 @@ export function setMidpoint(draft: GradientDraft, index: number, fraction: numbe
 
 /** Where each midpoint sits on the bar (0 to 1), after each stop but the last, in sorted order. */
 export function midpointPlaces(draft: GradientDraft): number[] {
-  const stops = [...draft.stops].sort((a, b) => a.offset - b.offset)
-  return stops.slice(0, -1).map((stop, index) => stop.offset + (stops[index + 1].offset - stop.offset) * stop.midpoint)
+  const stops = [...draft.stops].sort((a, b) => a.position - b.position)
+  return stops.slice(0, -1).map((stop, index) => stop.position + (stops[index + 1].position - stop.position) * stop.midpoint)
 }
 
-/** The draft reversed: offsets mirrored, the stops' order and their midpoints with them. */
+/** The draft reversed: positions mirrored, the stops' order and their midpoints with them. */
 export function reversed(draft: GradientDraft): GradientDraft {
-  const stops = [...draft.stops].sort((a, b) => a.offset - b.offset)
+  const stops = [...draft.stops].sort((a, b) => a.position - b.position)
   const mirrored = stops
-    .map((stop, index) => ({ ...stop, offset: round(1 - stop.offset), midpoint: index > 0 ? clamp(1 - stops[index - 1].midpoint, MIDPOINT_MIN, MIDPOINT_MAX) : 0.5 }))
+    .map((stop, index) => ({ ...stop, position: round(1 - stop.position), midpoint: index > 0 ? clamp(1 - stops[index - 1].midpoint, MIDPOINT_MIN, MIDPOINT_MAX) : 0.5 }))
     .reverse()
   return { ...draft, stops: mirrored }
 }

@@ -37,7 +37,7 @@ impl GradientKind {
 pub struct GradientStop {
     /// 0..=1 along the gradient.
     #[serde(serialize_with = "crate::short_f32::serialize")]
-    pub offset: f32,
+    pub position: f32,
     pub color: Color,
     #[serde(default = "one", serialize_with = "crate::short_f32::serialize")]
     pub opacity: f32,
@@ -53,9 +53,9 @@ pub struct GradientStop {
 }
 
 impl GradientStop {
-    /// An opaque, unlinked stop of `color` at `offset` with a centred midpoint.
-    pub fn new(offset: f32, color: Color) -> Self {
-        Self { offset, color, opacity: 1.0, midpoint: 0.5, swatch: None, tint: 1.0 }
+    /// An opaque, unlinked stop of `color` at `position` with a centred midpoint.
+    pub fn new(position: f32, color: Color) -> Self {
+        Self { position, color, opacity: 1.0, midpoint: 0.5, swatch: None, tint: 1.0 }
     }
     /// Give the stop `color`, linked to `link` (a global swatch and tint) or unlinked.
     pub fn set_color(&mut self, color: Color, link: Option<(String, f32)>) {
@@ -100,14 +100,14 @@ impl PaintGradient {
         if stops.is_empty() {
             return (Color::BLACK, 1.0);
         }
-        if t <= stops[0].offset {
+        if t <= stops[0].position {
             return (stops[0].color, stops[0].opacity);
         }
         for w in stops.windows(2) {
             let (a, b) = (&w[0], &w[1]);
-            if t <= b.offset {
-                let span = (b.offset - a.offset).max(1e-6);
-                let u = (t - a.offset) / span;
+            if t <= b.position {
+                let span = (b.position - a.position).max(1e-6);
+                let u = (t - a.position) / span;
                 // Map through the midpoint: u=mid → 0.5.
                 let m = a.midpoint.clamp(0.01, 0.99);
                 let v = if u < m { 0.5 * u / m } else { 0.5 + 0.5 * (u - m) / (1.0 - m) };
@@ -128,14 +128,14 @@ impl PaintGradient {
     pub fn expanded(&self) -> impl Iterator<Item = (f32, Color, f32, Option<f32>)> + '_ {
         self.stops.iter().enumerate().flat_map(move |(i, s)| {
             let mid = self.stops.get(i + 1).filter(|_| (s.midpoint - 0.5).abs() > 1e-3).map(|n| {
-                let t = s.offset + (n.offset - s.offset) * s.midpoint;
+                let t = s.position + (n.position - s.position) * s.midpoint;
                 let (c, o) = self.sample(t);
                 (t, c, o, Some(s.midpoint))
             });
-            std::iter::once((s.offset, s.color, s.opacity, None)).chain(mid)
+            std::iter::once((s.position, s.color, s.opacity, None)).chain(mid)
         })
     }
-    /// The same ramp the other way round: the stops in reverse order at mirrored offsets, each
+    /// The same ramp the other way round: the stops in reverse order at mirrored positions, each
     /// segment's midpoint mirrored with it.
     pub fn reverse(&mut self) {
         self.stops.reverse();
@@ -144,13 +144,13 @@ impl PaintGradient {
             // one the next stop (not yet mirrored) had, measured from the other end.
             let mid = self.stops.get(i + 1).map_or(0.5, |n| 1.0 - n.midpoint);
             if let Some(s) = self.stops.get_mut(i) {
-                s.offset = 1.0 - s.offset;
+                s.position = 1.0 - s.position;
                 s.midpoint = mid;
             }
         }
     }
     pub fn sort(&mut self) {
-        self.stops.sort_by(|a, b| a.offset.total_cmp(&b.offset));
+        self.stops.sort_by(|a, b| a.position.total_cmp(&b.position));
     }
     /// The part of the gradient from `from` to `to` (0..1, either way round) as a linear gradient
     /// of its own running 0 → 1: the same colours (midpoints become stops, as in
@@ -161,9 +161,9 @@ impl PaintGradient {
             g.reverse();
             return g;
         }
-        let stop = |offset: f32, t: f32| {
+        let stop = |position: f32, t: f32| {
             let (color, opacity) = self.sample(t);
-            GradientStop { opacity, ..GradientStop::new(offset, color) }
+            GradientStop { opacity, ..GradientStop::new(position, color) }
         };
         let d = to - from;
         let mut stops = vec![stop(0.0, from)];
@@ -185,20 +185,20 @@ impl PaintGradient {
 /// Fewest stops a gradient keeps: deleting a stop never goes below this.
 pub const MIN_STOPS: usize = 2;
 
-/// Put `s` among `stops` (sorted by offset, after stops at the same offset). Returns its index.
+/// Put `s` among `stops` (sorted by position, after stops at the same position). Returns its index.
 fn place_stop(stops: &mut Vec<GradientStop>, s: GradientStop) -> usize {
-    let i = stops.iter().position(|o| o.offset > s.offset).unwrap_or(stops.len());
+    let i = stops.iter().position(|o| o.position > s.position).unwrap_or(stops.len());
     stops.insert(i, s);
     i
 }
 
-/// Insert a stop at `offset`, coloured by sampling the gradient there. Returns the new stops and
+/// Insert a stop at `position`, coloured by sampling the gradient there. Returns the new stops and
 /// the new stop's index.
-pub fn insert_stop(g: &PaintGradient, offset: f32) -> (Vec<GradientStop>, usize) {
-    let offset = offset.clamp(0.0, 1.0);
-    let (color, opacity) = g.sample(offset);
+pub fn insert_stop(g: &PaintGradient, position: f32) -> (Vec<GradientStop>, usize) {
+    let position = position.clamp(0.0, 1.0);
+    let (color, opacity) = g.sample(position);
     let mut stops = g.stops.clone();
-    let i = place_stop(&mut stops, GradientStop { opacity, ..GradientStop::new(offset, color) });
+    let i = place_stop(&mut stops, GradientStop { opacity, ..GradientStop::new(position, color) });
     (stops, i)
 }
 
@@ -212,28 +212,28 @@ pub fn remove_stop(stops: &[GradientStop], i: usize) -> Option<Vec<GradientStop>
     Some(v)
 }
 
-/// Move stop `i` to `offset`, keeping the list sorted. Returns the stops and the stop's new index.
-pub fn move_stop(stops: &[GradientStop], i: usize, offset: f32) -> (Vec<GradientStop>, usize) {
+/// Move stop `i` to `position`, keeping the list sorted. Returns the stops and the stop's new index.
+pub fn move_stop(stops: &[GradientStop], i: usize, position: f32) -> (Vec<GradientStop>, usize) {
     let mut v = stops.to_vec();
     if i >= v.len() {
         return (v, i);
     }
     let mut s = v.remove(i);
-    s.offset = offset.clamp(0.0, 1.0);
+    s.position = position.clamp(0.0, 1.0);
     let ni = place_stop(&mut v, s);
     (v, ni)
 }
 
-/// Add a copy of stop `i` at `offset` (Alt-drag). Returns the stops and the copy's index.
-pub fn duplicate_stop(stops: &[GradientStop], i: usize, offset: f32) -> (Vec<GradientStop>, usize) {
+/// Add a copy of stop `i` at `position` (Alt-drag). Returns the stops and the copy's index.
+pub fn duplicate_stop(stops: &[GradientStop], i: usize, position: f32) -> (Vec<GradientStop>, usize) {
     let mut v = stops.to_vec();
     let Some(s) = v.get(i).cloned() else { return (v, i) };
-    let ni = place_stop(&mut v, GradientStop { offset: offset.clamp(0.0, 1.0), ..s });
+    let ni = place_stop(&mut v, GradientStop { position: position.clamp(0.0, 1.0), ..s });
     (v, ni)
 }
 
 /// Swap the colours of stops `a` and `b` (Alt-dropping one stop on another), with their swatch
-/// links and tints; offsets, opacities and midpoints stay. Out-of-range indices leave the stops
+/// links and tints; positions, opacities and midpoints stay. Out-of-range indices leave the stops
 /// unchanged.
 pub fn swap_stop_colors(stops: &[GradientStop], a: usize, b: usize) -> Vec<GradientStop> {
     let mut v = stops.to_vec();
@@ -259,14 +259,14 @@ pub fn set_midpoint(stops: &[GradientStop], i: usize, m: f32) -> Vec<GradientSto
 /// Absolute position (0..1) of the midpoint diamond after stop `i`.
 pub fn midpoint_pos(stops: &[GradientStop], i: usize) -> Option<f32> {
     let (a, b) = (stops.get(i)?, stops.get(i + 1)?);
-    Some(a.offset + (b.offset - a.offset) * a.midpoint)
+    Some(a.position + (b.position - a.position) * a.midpoint)
 }
 
 /// Inverse of [`midpoint_pos`]: the relative midpoint for an absolute position.
 pub fn midpoint_from_pos(stops: &[GradientStop], i: usize, pos: f32) -> Option<f32> {
     let (a, b) = (stops.get(i)?, stops.get(i + 1)?);
-    let span = (b.offset - a.offset).max(1e-6);
-    Some(((pos - a.offset) / span).clamp(0.13, 0.87))
+    let span = (b.position - a.position).max(1e-6);
+    Some(((pos - a.position) / span).clamp(0.13, 0.87))
 }
 
 /// Where the gradient sits on an object, in document coordinates.
@@ -358,7 +358,7 @@ impl GradientGeom {
     }
 
     /// Move the placement from box `from` to box `to`: the start and end keep their position
-    /// relative to the box (along a side `from` has no extent on, their offset from its centre).
+    /// relative to the box (along a side `from` has no extent on, their position from its centre).
     /// The aspect ratio is kept.
     pub fn rebase(&mut self, from: Rect, to: Rect) {
         self.start = rebase_point(self.start, from, to);
@@ -445,7 +445,7 @@ impl GradientGeom {
 }
 
 /// `p` moved from box `from` to box `to`, keeping its position relative to the box (along a side
-/// `from` has no extent on, its offset from the centre).
+/// `from` has no extent on, its position from the centre).
 fn rebase_point(p: Point, from: Rect, to: Rect) -> Point {
     let axis = |v: f64, a0: f64, a1: f64, b0: f64, b1: f64| {
         if (a1 - a0).abs() > 1e-12 { b0 + (v - a0) / (a1 - a0) * (b1 - b0) } else { v - (a0 + a1) / 2.0 + (b0 + b1) / 2.0 }
@@ -596,14 +596,14 @@ mod tests {
         let mut g = PaintGradient::default();
         g.reverse();
         assert_eq!(g.stops[0].color.to_hex(), "#000000");
-        assert_eq!(g.stops[0].offset, 0.0);
+        assert_eq!(g.stops[0].position, 0.0);
     }
 
     /// Reversing mirrors off-centre midpoints with their segments, so the ramp is the same
     /// the other way round.
     #[test]
     fn reverse_mirrors_midpoints() {
-        let stop = |offset, hex, midpoint| GradientStop { midpoint, ..GradientStop::new(offset, Color::from_hex(hex).unwrap()) };
+        let stop = |position, hex, midpoint| GradientStop { midpoint, ..GradientStop::new(position, Color::from_hex(hex).unwrap()) };
         let two = PaintGradient { kind: GradientKind::Linear, stops: vec![stop(0.0, "#ff0000", 0.2), stop(1.0, "#0000ff", 0.5)] };
         let three = PaintGradient {
             kind: GradientKind::Linear,
@@ -622,7 +622,7 @@ mod tests {
                 assert!(same && (ao - bo).abs() < 1e-6, "t {t}: {a:?} vs {b:?}");
             }
             r.reverse();
-            let back = r.stops.iter().zip(&g.stops).all(|(a, b)| (a.offset - b.offset).abs() < 1e-6 && (a.midpoint - b.midpoint).abs() < 1e-6);
+            let back = r.stops.iter().zip(&g.stops).all(|(a, b)| (a.position - b.position).abs() < 1e-6 && (a.midpoint - b.midpoint).abs() < 1e-6);
             assert!(back, "reversed twice, it is as it was: {:?}", r.stops);
         }
     }
@@ -705,7 +705,7 @@ mod tests {
         assert!((r - 0.75).abs() < 1e-4, "sampled {r}");
         let (stops, i) = insert_stop(&g, 2.0);
         assert_eq!(i, 2);
-        assert_eq!(stops[2].offset, 1.0);
+        assert_eq!(stops[2].position, 1.0);
     }
 
     #[test]
@@ -723,17 +723,17 @@ mod tests {
         let (v, i) = move_stop(&g.stops, 0, 0.8);
         assert_eq!(i, 1);
         assert_eq!(v[1].color.to_hex(), "#ffffff");
-        assert!(v.windows(2).all(|w| w[0].offset <= w[1].offset));
+        assert!(v.windows(2).all(|w| w[0].position <= w[1].position));
         let (v, i) = move_stop(&g.stops, 1, -3.0);
         // Clamped to 0 and placed after the existing stop at 0.
-        assert_eq!((i, v[i].offset, v[i].color.to_hex()), (1, 0.0, "#ff0000".to_string()));
+        assert_eq!((i, v[i].position, v[i].color.to_hex()), (1, 0.0, "#ff0000".to_string()));
     }
 
     #[test]
     fn duplicate_copies_the_stop_to_a_new_offset() {
         let g = g3();
         let (v, i) = duplicate_stop(&g.stops, 1, 0.9);
-        assert_eq!((v.len(), i, v[i].offset, v[i].color.to_hex()), (4, 2, 0.9, "#ff0000".to_string()));
+        assert_eq!((v.len(), i, v[i].position, v[i].color.to_hex()), (4, 2, 0.9, "#ff0000".to_string()));
         assert_eq!(v[1], g.stops[1], "the original stays");
         assert_eq!(duplicate_stop(&g.stops, 7, 0.5).0, g.stops);
     }
@@ -744,7 +744,7 @@ mod tests {
         g.stops[0].opacity = 0.25;
         let v = swap_stop_colors(&g.stops, 0, 1);
         assert_eq!((v[0].color.to_hex(), v[1].color.to_hex()), ("#ff0000".to_string(), "#ffffff".to_string()));
-        assert_eq!((v[0].offset, v[0].opacity, v[1].offset, v[1].opacity), (0.0, 0.25, 0.5, 1.0));
+        assert_eq!((v[0].position, v[0].opacity, v[1].position, v[1].opacity), (0.0, 0.25, 0.5, 1.0));
         assert_eq!(swap_stop_colors(&g.stops, 0, 9), g.stops);
     }
 
@@ -765,7 +765,7 @@ mod tests {
         let mut g = GradientGeom { start: Point::new(110.0, 150.0), end: Point::new(190.0, 120.0), aspect: 0.5, focal: None };
         g.rebase(Rect::new(100.0, 100.0, 200.0, 200.0), Rect::new(500.0, 0.0, 700.0, 50.0));
         assert!(close(g.start, Point::new(520.0, 25.0)) && close(g.end, Point::new(680.0, 10.0)) && g.aspect == 0.5, "{g:?}");
-        // A box without height (a horizontal line) keeps the offset from its centre line.
+        // A box without height (a horizontal line) keeps the position from its centre line.
         let mut h = GradientGeom { start: Point::new(0.0, 12.0), end: Point::new(10.0, 10.0), aspect: 1.0, focal: None };
         h.rebase(Rect::new(0.0, 10.0, 10.0, 10.0), Rect::new(0.0, 0.0, 20.0, 40.0));
         assert!(close(h.start, Point::new(0.0, 22.0)) && close(h.end, Point::new(20.0, 20.0)), "{h:?}");

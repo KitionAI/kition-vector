@@ -84,7 +84,7 @@ pub enum Part {
     Focal,
     /// The handle on a radial's extent ellipse, across the bar: the aspect ratio.
     Aspect,
-    /// The bar at an offset (0..1): a click adds a stop there.
+    /// The bar at a position (0..1): a click adds a stop there.
     Bar(f32),
 }
 
@@ -116,7 +116,7 @@ impl Annotator {
     fn vector(&self) -> Vec2 {
         self.geom.end - self.geom.start
     }
-    /// The point at offset `t` along the bar.
+    /// The point at position `t` along the bar.
     pub fn at(&self, t: f64) -> Point {
         self.geom.start + self.vector() * t
     }
@@ -129,13 +129,13 @@ impl Annotator {
     /// Where stop `i`'s chip sits.
     pub fn stop_point(&self, cx: &ToolContext, i: usize) -> Option<Point> {
         let s = self.gradient.stops.get(i)?;
-        Some(self.at(s.offset as f64) + self.normal() * cx.tol(STOP_GAP))
+        Some(self.at(s.position as f64) + self.normal() * cx.tol(STOP_GAP))
     }
     /// Where the midpoint diamond after stop `i` sits.
     pub fn mid_point(&self, cx: &ToolContext, i: usize) -> Option<Point> {
         Some(self.at(midpoint_pos(&self.gradient.stops, i)? as f64) - self.normal() * cx.tol(MID_GAP))
     }
-    /// `p` as (offset along the bar, signed distance from it towards the stop row).
+    /// `p` as (position along the bar, signed distance from it towards the stop row).
     fn project(&self, p: Point) -> (f64, f64) {
         let v = self.vector();
         let l2 = v.hypot2();
@@ -272,7 +272,7 @@ fn annotator_overlays(cx: &ToolContext, a: &Annotator) -> Vec<Overlay> {
     }
     for (i, st) in a.gradient.stops.iter().enumerate() {
         let Some(p) = a.stop_point(cx, i) else { continue };
-        o.push(Overlay::Line { a: a.at(st.offset as f64), b: p, color: BAR, dashed: false });
+        o.push(Overlay::Line { a: a.at(st.position as f64), b: p, color: BAR, dashed: false });
         o.push(Overlay::Swatch { p, color: st.color.to_rgba8(st.opacity), selected: cx.gradient_stop == Some(i) });
     }
     o
@@ -534,7 +534,7 @@ impl Tool for GradientTool {
             },
             _ => {
                 let step = if mods.shift { NUDGE_BIG } else { NUDGE };
-                move_stop(stops, i, stops[i].offset + if key == ToolKey::Left { -step } else { step })
+                move_stop(stops, i, stops[i].position + if key == ToolKey::Left { -step } else { step })
             }
         };
         vec![Action::Exec("paint.editGradient".into(), Self::stops_params(cx, &new)), Self::select_stop(sel)]
@@ -633,9 +633,9 @@ mod tests {
         Point::new(v[0].as_f64().unwrap(), v[1].as_f64().unwrap())
     }
 
-    /// Stop offsets in percent (rounded: offsets travel as f32).
-    fn offsets(v: &Value) -> Vec<f64> {
-        v["stops"].as_array().unwrap().iter().map(|s| (s["offset"].as_f64().unwrap() * 100.0).round()).collect()
+    /// Stop positions in percent (rounded: positions travel as f32).
+    fn positions(v: &Value) -> Vec<f64> {
+        v["stops"].as_array().unwrap().iter().map(|s| (s["position"].as_f64().unwrap() * 100.0).round()).collect()
     }
 
     #[test]
@@ -762,7 +762,7 @@ mod tests {
         assert!(t.pointer(&cx, &ev(PointerKind::Down, Point::new(130.0, 150.0))).is_empty());
         let a = t.pointer(&cx, &ev(PointerKind::Up, Point::new(130.0, 150.0)));
         let (c, v) = exec(&a[0]);
-        assert_eq!((c, offsets(v)), ("paint.editGradient", vec![0.0, 30.0, 100.0]));
+        assert_eq!((c, positions(v)), ("paint.editGradient", vec![0.0, 30.0, 100.0]));
         assert_eq!(a[1], GradientTool::select_stop(1));
     }
 
@@ -775,16 +775,16 @@ mod tests {
         let mut t = GradientTool::default();
         // Pressing a stop selects it; dragging moves it.
         assert_eq!(t.pointer(&cx, &ev(PointerKind::Down, chip)), vec![GradientTool::select_stop(0)]);
-        assert_eq!(offsets(preview(&t.pointer(&cx, &ev(PointerKind::Drag, Point::new(140.0, chip.y))))), vec![40.0, 100.0]);
+        assert_eq!(positions(preview(&t.pointer(&cx, &ev(PointerKind::Drag, Point::new(140.0, chip.y))))), vec![40.0, 100.0]);
         assert_eq!(t.cursor(&cx, chip, Mods::default()), Cursor::Move);
         assert_eq!(t.pointer(&cx, &ev(PointerKind::Up, Point::new(140.0, chip.y))), vec![Action::Commit, GradientTool::select_stop(0)]);
         // Two stops never lose one: dragged off the bar, the stop stays.
         t.pointer(&cx, &ev(PointerKind::Down, chip));
-        assert_eq!(offsets(preview(&t.pointer(&cx, &ev(PointerKind::Drag, Point::new(100.0, 260.0))))), vec![0.0, 100.0]);
+        assert_eq!(positions(preview(&t.pointer(&cx, &ev(PointerKind::Drag, Point::new(100.0, 260.0))))), vec![0.0, 100.0]);
         t.pointer(&cx, &ev(PointerKind::Up, Point::new(100.0, 260.0)));
         // Alt-drag leaves the original and drags a copy.
         t.pointer(&cx, &with(ALT, ev(PointerKind::Down, chip)));
-        assert_eq!(offsets(preview(&t.pointer(&cx, &with(ALT, ev(PointerKind::Drag, Point::new(150.0, chip.y)))))), vec![0.0, 50.0, 100.0]);
+        assert_eq!(positions(preview(&t.pointer(&cx, &with(ALT, ev(PointerKind::Drag, Point::new(150.0, chip.y)))))), vec![0.0, 50.0, 100.0]);
         assert_eq!(t.pointer(&cx, &ev(PointerKind::Up, Point::new(150.0, chip.y))), vec![Action::Commit, GradientTool::select_stop(1)]);
 
         // With three stops, dragging the middle one off the bar deletes it.
@@ -792,7 +792,7 @@ mod tests {
         let cx = crate::testutil::cx(&d, &s, &p);
         let chip = Annotator::of(&cx).unwrap().stop_point(&cx, 1).unwrap();
         t.pointer(&cx, &ev(PointerKind::Down, chip));
-        assert_eq!(offsets(preview(&t.pointer(&cx, &ev(PointerKind::Drag, Point::new(150.0, 200.0))))), vec![0.0, 100.0]);
+        assert_eq!(positions(preview(&t.pointer(&cx, &ev(PointerKind::Drag, Point::new(150.0, 200.0))))), vec![0.0, 100.0]);
         assert_eq!(t.cursor(&cx, Point::new(150.0, 200.0), Mods::default()), Cursor::RemoveStop);
         assert_eq!(t.pointer(&cx, &ev(PointerKind::Up, Point::new(150.0, 200.0))), vec![Action::Commit, GradientTool::select_stop(1)]);
     }
@@ -822,14 +822,14 @@ mod tests {
         assert!(t.key(&cx, ToolKey::Delete, Mods::default()).is_empty());
         let a = t.key(&cx, ToolKey::Left, SHIFT);
         let (c, v) = exec(&a[0]);
-        assert_eq!((c, offsets(v)), ("paint.editGradient", vec![0.0, 90.0]));
+        assert_eq!((c, positions(v)), ("paint.editGradient", vec![0.0, 90.0]));
         assert_eq!(a[1], GradientTool::select_stop(1));
         // With three stops Delete removes the selected one and selects its successor.
         let (d, s) = graded(three());
         let mut cx = crate::testutil::cx(&d, &s, &p);
         cx.gradient_stop = Some(1);
         let a = t.key(&cx, ToolKey::Backspace, Mods::default());
-        assert_eq!(offsets(exec(&a[0]).1), vec![0.0, 100.0]);
+        assert_eq!(positions(exec(&a[0]).1), vec![0.0, 100.0]);
         assert_eq!(a[1], GradientTool::select_stop(1));
     }
 

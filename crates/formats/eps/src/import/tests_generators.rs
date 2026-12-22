@@ -443,7 +443,7 @@ showpage"##
     let d = &r.document;
     let Some(Paint::Gradient(g)) = all(d).into_iter().find_map(|n| fill(&n).cloned()) else { panic!("no gradient") };
     // The sampled function's colours, not its middle one: red, green, blue.
-    let at = |t: f32| g.gradient.stops.iter().find(|s| (s.offset - t).abs() < 1e-3).map(|s| s.color.to_rgb_uncalibrated());
+    let at = |t: f32| g.gradient.stops.iter().find(|s| (s.position - t).abs() < 1e-3).map(|s| s.color.to_rgb_uncalibrated());
     assert_eq!([at(0.0), at(0.5), at(1.0)], [Some([1.0, 0.0, 0.0]), Some([0.0, 1.0, 0.0]), Some([0.0, 0.0, 1.0])]);
     assert!(d.swatch("PANTONE 185 C").is_some_and(|s| s.spot));
     assert!(all(d).iter().any(|n| matches!(fill(n), Some(Paint::Solid { swatch: Some(s), .. }) if s == "PANTONE 185 C")));
@@ -904,7 +904,7 @@ fn stitch_stops(body: &str) -> Vec<f32> {
     let o = objects(&r.document);
     let [node] = o.as_slice() else { panic!("{o:?}") };
     let Some(Paint::Gradient(g)) = fill(node) else { panic!("{node:?}") };
-    g.gradient.stops.iter().map(|s| s.offset).collect()
+    g.gradient.stops.iter().map(|s| s.position).collect()
 }
 
 /// A gradient stitched from linear pieces keeps their bounds as its stops up to the cap, and is

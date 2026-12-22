@@ -279,7 +279,7 @@ pub fn find_nodes(doc: &Document, filter: &FindFilter, limit: u64) -> (Vec<Value
 }
 
 /// Cap names as `stroke.set` takes them.
-pub const CAPS: [(LineCap, &str); 3] = [(LineCap::Butt, "butt"), (LineCap::Round, "round"), (LineCap::Square, "square")];
+pub const CAPS: [(LineCap, &str); 3] = [(LineCap::Butt, "flat"), (LineCap::Round, "round"), (LineCap::Square, "square")];
 /// Join names as `stroke.set` takes them.
 pub const JOINS: [(LineJoin, &str); 3] = [(LineJoin::Miter, "miter"), (LineJoin::Round, "round"), (LineJoin::Bevel, "bevel")];
 /// Stroke alignment names as `stroke.set` takes them.

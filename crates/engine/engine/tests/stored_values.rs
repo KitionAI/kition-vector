@@ -278,7 +278,7 @@ fn a_path_text_gradient_and_image_are_stored_as_the_rules_give() {
         })
     );
 
-    let stop = |offset: u8, color: Value| json!({"offset": offset, "color": color, "opacity": 1, "midpoint": 0.5});
+    let stop = |position: u8, color: Value| json!({"position": position, "color": color, "opacity": 1, "midpoint": 0.5});
     assert_eq!(
         node_named(&content, "Ramp")["appearance"],
         json!({"items": [
@@ -525,7 +525,7 @@ fn every_feature() -> (Document, Vec<String>) {
         "swatches",
         json!({"name": "Freeform", "paint": {
             "kind": "gradient",
-            "gradient": {"kind": "freeform", "stops": [{"offset": 0, "color": red, "swatch": "Brand", "tint": 0.5}, {"offset": 1, "color": {"gray": 0}}]},
+            "gradient": {"kind": "freeform", "stops": [{"position": 0, "color": red, "swatch": "Brand", "tint": 0.5}, {"position": 1, "color": {"gray": 0}}]},
             "angle": 0, "geometry": {"start": {"x": 0, "y": 0}, "end": {"x": 10, "y": 0}, "aspect": 2, "focal": {"x": 1, "y": 1}},
             "freeform": {"points": [{"at": {"x": 0, "y": 0}, "color": {"rgb": "#00FF00"}, "opacity": 0.5, "spread": 0.3},
                                     {"at": {"x": 5, "y": 5}, "color": {"rgb": "#0000FF"}}],

@@ -106,8 +106,7 @@ fn new_swatch_saves_the_active_pattern_or_gradient() {
     assert_eq!(name, "New Pattern Swatch 1");
     assert!(matches!(&doc(&s).swatch(&name).unwrap().paint, Paint::Pattern { pattern: p, .. } if *p == pattern));
     assert!(s.execute("swatch.new", &json!({"pattern": "Nope"})).is_err());
-    let g =
-        json!({"gradient": {"kind": "radial", "stops": [{"offset": 0, "color": {"rgb": "#ffffff"}}, {"offset": 1, "color": {"rgb": "#000000"}}]}});
+    let g = json!({"gradient": {"kind": "radial", "stops": [{"position": 0, "color": {"rgb": "#ffffff"}}, {"position": 1, "color": {"rgb": "#000000"}}]}});
     let name = run(&mut s, "swatch.new", g)["name"].as_str().unwrap().to_string();
     assert_eq!(name, "New Gradient Swatch 1");
     assert!(matches!(doc(&s).swatch(&name).unwrap().paint, Paint::Gradient(_)));
@@ -361,7 +360,7 @@ fn a_group_from_a_mesh_holds_its_point_colours() {
 }
 
 /// The Swatches panel draws a gradient swatch as its gradient: `swatch.list` answers its stops
-/// (offset, colour, hex, opacity, midpoint) and angle, not just its kind.
+/// (position, colour, hex, opacity, midpoint) and angle, not just its kind.
 #[test]
 fn gradient_swatches_list_their_stops() {
     let mut s = session();
@@ -370,7 +369,7 @@ fn gradient_swatches_list_their_stops() {
     assert_eq!(sunset["kind"], "gradient");
     let stops = sunset["stops"].as_array().unwrap();
     assert!(stops.len() >= 2, "{sunset}");
-    assert_eq!(stops[0]["offset"], json!(0.0));
+    assert_eq!(stops[0]["position"], json!(0.0));
     assert!(stops.iter().all(|stop| stop["hex"].as_str().is_some_and(|hex| hex.len() == 7) && stop["opacity"].is_number()), "{sunset}");
     assert!(sunset["angle"].is_number());
     // Solid colours keep their own form.

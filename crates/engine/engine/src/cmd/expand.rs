@@ -358,14 +358,14 @@ fn breaks(g: &PaintGradient, t0: f64, t1: f64, max_gap: f64) -> Vec<(f64, (Color
     let at = |t: f64| (t, g.sample_with(t as f32, lerp_color));
     let mut v = vec![at(t0)];
     for (i, s) in g.stops.iter().enumerate() {
-        let o = s.offset as f64;
+        let o = s.position as f64;
         if o > t0 && o < t1 {
             v.push((o, (s.color, s.opacity)));
         }
         if let Some(n) = g.stops.get(i + 1)
             && (s.midpoint - 0.5).abs() > 1e-3
         {
-            let m = (s.offset + (n.offset - s.offset) * s.midpoint) as f64;
+            let m = (s.position + (n.position - s.position) * s.midpoint) as f64;
             if m > t0 && m < t1 {
                 v.push(at(m));
             }

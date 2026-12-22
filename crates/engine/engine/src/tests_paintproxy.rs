@@ -74,7 +74,7 @@ fn last_color_and_gradient_are_reapplied() {
     let id = rect(&mut s);
     s.execute(
         "paint.setFill",
-        &json!({"gradient": {"kind": "radial", "stops": [{"offset": 0, "color": {"rgb": "#ff0000"}}, {"offset": 1, "color": {"rgb": "#0000ff"}}]}}),
+        &json!({"gradient": {"kind": "radial", "stops": [{"position": 0, "color": {"rgb": "#ff0000"}}, {"position": 1, "color": {"rgb": "#0000ff"}}]}}),
     )
     .unwrap();
     s.execute("paint.setFill", &json!({"color": {"rgb": "#336699"}})).unwrap();
@@ -192,7 +192,7 @@ fn a_mixed_selection_shows_a_question_mark_proxy() {
     s.execute("select.set", &json!({"ids": [a.0, b.0]})).unwrap();
     s.execute(
         "paint.setFill",
-        &json!({"gradient": {"stops": [{"offset": 0, "color": {"rgb": "#000000"}}, {"offset": 1, "color": {"rgb": "#ffffff"}}]}}),
+        &json!({"gradient": {"stops": [{"position": 0, "color": {"rgb": "#000000"}}, {"position": 1, "color": {"rgb": "#ffffff"}}]}}),
     )
     .unwrap();
     assert_eq!(s.proxy_mixed(), (false, false));
@@ -304,7 +304,7 @@ fn stop_swatch_and_item_colours_are_kdm_colors_not_strings() {
         let e = s.execute(cmd, &p).unwrap_err().to_string();
         assert!(e.contains(r##"{"rgb": "#123456"}"##) && e.contains("not the string"), "{cmd} {p}: {e}");
     };
-    let stops = |c: Value| json!([{"offset": 0, "color": c}, {"offset": 1, "color": {"rgb": "#ffffff"}}]);
+    let stops = |c: Value| json!([{"position": 0, "color": c}, {"position": 1, "color": {"rgb": "#ffffff"}}]);
     refused(&mut s, "paint.setFill", json!({"ids": [id.0], "gradient": {"stops": stops(json!("#123456"))}}));
     s.execute("paint.setFill", &json!({"ids": [id.0], "gradient": {"stops": stops(json!({"rgb": "#123456"}))}})).unwrap();
     refused(&mut s, "paint.editGradient", json!({"ids": [id.0], "stops": stops(json!("#123456"))}));

@@ -126,8 +126,8 @@ object, holding only geometry (`kind`, `path`, `fillRule`, `area`).
    "fillRule": "nonzero",
    "fills": [{"kind": "solid", "color": {"rgb": "#E6331A"}}],
    "strokes": [{"paint": {"kind": "gradient", "gradient": {"kind": "linear", "stops": [
-       {"offset": 0, "color": {"gray": 1}},
-       {"offset": 1, "color": {"cmyk": [0, 0.5, 1, 0]}}]}, "angle": 0},
+       {"position": 0, "color": {"gray": 1}},
+       {"position": 1, "color": {"cmyk": [0, 0.5, 1, 0]}}]}, "angle": 0},
      "width": 2}],
    "opacity": 1,
    "area": {"x": 10, "y": 0, "width": 65, "height": 60}}
@@ -139,7 +139,7 @@ object, holding only geometry (`kind`, `path`, `fillRule`, `area`).
   (absent: no handle), `kind` `"smooth"` when the handles stay collinear. Coordinates are px (SVG user units), y down.
 - `fills`, `strokes`: the object's fills and strokes in paint order (bottom first); `null` is no paint. Paints use the
   stored form: `{"kind": "solid", "color", "swatch"?, "tint"?}`, `{"kind": "gradient", "gradient":
-  {"kind": "linear"|"radial"|"freeform", "stops": [{offset, color, opacity, midpoint}]}, "geom"?, "angle",
+  {"kind": "linear"|"radial"|"freeform", "stops": [{position, color, opacity, midpoint}]}, "geom"?, "angle",
   "freeform"?}`, `{"kind": "pattern", "pattern", "xf"?: {a, b, c, d, e, f}}`. Colours are the shared `kdm.Color`: `{"rgb": "#RRGGBB"}`,
   `{"cmyk": [c, m, y, k]}` (0–1), `{"gray": level}` (0 black, 1 white) or `{"lab": [l, a, b]}`.
 - `area`: `{x, y, width, height}`, the geometric bounds (read only: an output's `area` is ignored).

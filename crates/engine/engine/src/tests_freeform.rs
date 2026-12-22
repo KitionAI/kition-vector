@@ -78,7 +78,7 @@ fn the_first_application_places_points_inside_the_shape() {
 #[test]
 fn new_stops_recolour_the_points() {
     let (mut s, id) = freeform_rect();
-    let stops = json!([{"offset": 0, "color": {"rgb": "#ff0000"}}, {"offset": 1, "color": {"rgb": "#0000ff"}}]);
+    let stops = json!([{"position": 0, "color": {"rgb": "#ff0000"}}, {"position": 1, "color": {"rgb": "#0000ff"}}]);
     s.execute("paint.editGradient", &json!({"stops": stops})).unwrap();
     let f = points(&s, id);
     assert_eq!((f.points[0].color.to_hex(), f.points.last().unwrap().color.to_hex()), ("#ff0000".into(), "#0000ff".into()));

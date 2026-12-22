@@ -18,7 +18,7 @@ pub fn stops_json(stops: &[GradientStop]) -> Value {
             .iter()
             .map(|s| {
                 let mut v =
-                    json!({"offset": short(s.offset), "color": color_json(&s.color), "opacity": short(s.opacity), "midpoint": short(s.midpoint)});
+                    json!({"position": short(s.position), "color": color_json(&s.color), "opacity": short(s.opacity), "midpoint": short(s.midpoint)});
                 if let Some(n) = &s.swatch {
                     v["swatch"] = json!(n);
                     v["tint"] = json!(short(s.tint));

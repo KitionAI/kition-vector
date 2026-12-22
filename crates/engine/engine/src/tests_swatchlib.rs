@@ -415,7 +415,7 @@ fn gradient_libraries_are_listed_and_gradient_swatches_rename_and_take_new_gradi
     assert_eq!(doc(&s).swatch("Early").unwrap().paint, before);
     // An edited gradient replaces it, unplaced and unlinked; one undo step.
     let undo = undo_len(&s);
-    let g = json!({"gradient": {"kind": "radial", "stops": [{"offset": 0, "color": {"rgb": "#ff0000"}}, {"offset": 1, "color": {"rgb": "#0000ff"}}], "swatch": "Early"}});
+    let g = json!({"gradient": {"kind": "radial", "stops": [{"position": 0, "color": {"rgb": "#ff0000"}}, {"position": 1, "color": {"rgb": "#0000ff"}}], "swatch": "Early"}});
     run(&mut s, "swatch.edit", json!({"name": "Early", "paint": g}));
     let Paint::Gradient(gp) = &doc(&s).swatch("Early").unwrap().paint else { panic!("a gradient") };
     assert_eq!((gp.gradient.kind, gp.gradient.stops.len(), gp.swatch.clone(), gp.geom), (kition_vector_color::GradientKind::Radial, 2, None, None));

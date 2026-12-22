@@ -176,7 +176,7 @@ impl Freeform {
     /// swatch chips, exports without freeform shading and re-seeding on other art use.
     pub fn stops(&self) -> Vec<GradientStop> {
         let n = self.points.len();
-        let stop = |offset: f32, p: &FreeformPoint| GradientStop { opacity: p.opacity, ..GradientStop::new(offset, p.color) };
+        let stop = |position: f32, p: &FreeformPoint| GradientStop { opacity: p.opacity, ..GradientStop::new(position, p.color) };
         match n {
             0 => PaintGradient::default().stops,
             1 => vec![stop(0.0, &self.points[0]), stop(1.0, &self.points[0])],

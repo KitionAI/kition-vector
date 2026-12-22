@@ -95,7 +95,7 @@ fn type_size_steps_steps_the_text_it_is_given() {
 
 fn set_gradient(s: &mut Session, n: NodeId, colors: &[&str]) {
     let k = (colors.len() - 1) as f64;
-    let stops: Vec<Value> = colors.iter().enumerate().map(|(i, c)| json!({"offset": i as f64 / k, "color": {"rgb": c}})).collect();
+    let stops: Vec<Value> = colors.iter().enumerate().map(|(i, c)| json!({"position": i as f64 / k, "color": {"rgb": c}})).collect();
     s.execute("paint.setFill", &json!({"ids": [n.0], "gradient": {"stops": stops}})).unwrap();
 }
 
