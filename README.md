@@ -144,19 +144,19 @@ A real session on a copy of the landscape above, trimmed:
 
 ```text
 > vector_inspect {"path":"lake.kvector"}
-Opened `lake.kvector`: 1200 × 800
-{"details":{"artboards":[{"frame":{"height":800.0,"width":1200.0,"x":0.0,"y":0.0},"id":"artboard:1","name":"Artboard 1"}],"colorMode":"rgb",
-  "layers":[{…,"children":[{"anchors":3,…,"id":27,"kind":"path",…,"stroke":{"color":{"rgb":"#2B2D6E"},"kind":"solid"},…},…],…,"name":"Forest",…},
-  {…,"name":"Lake",…},{…,"name":"Near Range",…},{…,"name":"Far Range",…},{…,"name":"Sky",…}],…},"revision":"zxf0",…}
+Opened `lake.kvector`: 1272 × 872
+{…,"details":{"artboards":[{"frame":{"height":800.0,"width":1200.0,"x":0.0,"y":0.0},"id":"artboard:1","name":"Artboard 1"}],
+  "layers":[{"children":[{…,"id":"shape:27","kind":"path","strokes":[{"cap":"round","color":{"rgb":"#2B2D6E"},"join":"round","width":3.0}]},…],
+    …,"id":"layer:19","kind":"layer","name":"Forest"},{…,"id":"layer:11",…,"name":"Lake"},{…,"name":"Near Range"},{…,"name":"Far Range"},
+    {…,"name":"Sky"}],…},…,"revision":"dcw0",…}
 
-> vector_run {"path":"lake.kvector","basis":"zxf0","steps":[
-    {"command":"artboard.new","params":{"name":"Square","frame":{"width":800,"height":800}}}]}
-Ran 1 commands on `lake.kvector` (saved): 2020 × 800 Changes: objects 1 created, 1 changed.
+> vector_run {"path":"lake.kvector","basis":"dcw0","steps":[
+    {"command":"artboard.new","params":{"name":"Square","frame":{"x":1260,"y":0,"width":800,"height":800}}}]}
+Ran 1 commands on `lake.kvector` (saved): 2060 × 872 Changes: objects 1 created, 1 changed.
 {"changes":{"changed":[{"edits":[{"after":[1,2],"before":[1],"field":"~artboards"}],…,"id":"drawing","type":"Drawing"}],
-  "created":[{…,"id":"artboard:2","type":"Artboard","values":{"frame":{"height":800,"width":800,"x":1220,"y":0},"id":2,
-    "props":{"name":"Square",…}}}],…},
+  "created":[{"at":{"field":"artboards","index":1,"parent":"drawing"},"id":"artboard:2","type":"Artboard"}],…},
   "completed":[{"command":"artboard.new","result":{"id":"artboard:2"}}],"diagnostics":{"new":[],"resolved":[]},
-  "revision":"zxf1","saved":true}
+  …,"revision":"dcw1","saved":true}
 
 > vector_check {"path":"lake.kvector"}
 Checked `lake.kvector`: the kit found nothing wrong.
