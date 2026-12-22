@@ -1,0 +1,21 @@
+format: 1
+id: regressions/issue-frame-rotation-refused
+feature: vector.agent.one-way
+intent: >-
+  A frame is listed with the members its command takes. artboard.new, artboard.setProps and
+  text.add's area text refuse a `rotation`, and vector_commands listed one for them as for a shape's
+  frame.
+layer: gate
+source:
+  kind: probe
+  from: "vector_commands of artboard.new in detail"
+  license: Apache-2.0
+input: []
+steps:
+  - cargo-test: { package: kition-vector, test: agent_told, filter: a_frame_that_cannot_turn }
+expected:
+  - actual: out:cargo-test
+    compare: exit
+    value: 0
+tags: [headless]
+since: "2026-12-22"

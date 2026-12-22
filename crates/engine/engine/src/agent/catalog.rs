@@ -49,7 +49,7 @@ fn frame(what: &str) -> Value {
     f
 }
 
-/// A frame whose members left out keep their values.
+/// A frame that may be turned, every member optional.
 fn frame_partial(what: &str) -> Value {
     json!({
         "type": "object",
@@ -57,6 +57,18 @@ fn frame_partial(what: &str) -> Value {
         "description": format!("{what}: {{x, y, width, height, rotation?}}, px; x, y the top-left corner of the unturned box, rotation degrees clockwise about its centre (left out: 0), as vector_inspect reads `frame`"),
         "properties": { "x": { "type": "number" }, "y": { "type": "number" }, "width": { "type": "number" }, "height": { "type": "number" }, "rotation": { "type": "number" } }
     })
+}
+
+/// A frame that cannot be turned (an artboard's, an area text's): `rotation` is refused, so it is
+/// not offered. With `partial`, a member left out keeps its value.
+fn upright_frame(what: &str, partial: bool) -> Value {
+    let mut f = if partial { frame_partial(what) } else { frame(what) };
+    let form = if partial { "{x?, y?, width?, height?}" } else { "{x, y, width, height}" };
+    f["description"] = json!(format!("{what}: {form}, px; x, y the top-left corner; it is not turned"));
+    if let Some(members) = f["properties"].as_object_mut() {
+        members.remove("rotation");
+    }
+    f
 }
 
 fn point(what: &str) -> Value {
@@ -160,7 +172,7 @@ pub fn kept() -> Vec<Kept> {
                 "parent": parent(),
                 "text": req(json!({ "type": "string", "x-khp-type": "vector.PlainText", "description": "the characters; \\n starts a new paragraph" })),
                 "at": point("point text: where its first baseline starts"),
-                "frame": frame("area text: the box it flows in"),
+                "frame": upright_frame("area text: the box it flows in", false),
                 "style": text_style(),
                 "name": name(),
             }),
@@ -346,15 +358,15 @@ pub fn kept() -> Vec<Kept> {
         Kept {
             id: "artboard.new",
             title: "New Artboard",
-            description: "Adds an artboard at `frame` (px; no rotation). Answers {id}.".into(),
-            schema: json!({ "frame": req(frame("the artboard")), "name": json!({ "type": "string", "description": "its name (left out: \"Artboard <n>\")" }) }),
+            description: "Adds an artboard at `frame`. Answers {id}.".into(),
+            schema: json!({ "frame": req(upright_frame("the artboard", false)), "name": json!({ "type": "string", "description": "its name (left out: \"Artboard <n>\")" }) }),
             mutates: true,
         },
         Kept {
             id: "artboard.setProps",
             title: "Artboard Options",
             description: "Renames or moves and sizes the artboard `id`; the art stays where it is.".into(),
-            schema: json!({ "id": req(json!({ "description": "an `artboard:…` id" })), "name": json!({ "type": "string" }), "frame": frame_partial("the artboard's new box (a member left out keeps its value)") }),
+            schema: json!({ "id": req(json!({ "description": "an `artboard:…` id" })), "name": json!({ "type": "string" }), "frame": upright_frame("the artboard's new box (a member left out keeps its value)", true) }),
             mutates: true,
         },
         Kept {

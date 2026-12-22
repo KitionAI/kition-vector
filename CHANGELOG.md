@@ -10,6 +10,12 @@
 - The `txt` export of a drawing without text is one empty line, with a warning (it was an empty file).
 - A `.kvector` whose `content.json` holds a host's snapshot (the content with its `version`) is
   refused as `damaged`; it was taken for the file's content.
+- The line the tools say about an open drawing is its artboards and their size ("1 artboard, 1200 × 800
+  px"); it was the size of the canvas with its margin.
+- What a refused command names instead is a thing to use, or "nothing" with the reason, and only
+  commands an agent is offered: recolouring, masks and a path's points name the command that does them.
+- The frames of `artboard.new`, `artboard.setProps` and an area text in `text.add` are listed without a
+  `rotation`, which they refuse.
 
 ## 0.2.7
 

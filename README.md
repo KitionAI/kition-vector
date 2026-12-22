@@ -144,7 +144,7 @@ A real session on a copy of the landscape above, trimmed:
 
 ```text
 > vector_inspect {"path":"lake.kvector"}
-Opened `lake.kvector`: 1272 × 872
+Opened `lake.kvector`: 1 artboard, 1200 × 800 px
 {…,"details":{"artboards":[{"frame":{"height":800.0,"width":1200.0,"x":0.0,"y":0.0},"id":"artboard:1","name":"Artboard 1"}],
   "layers":[{"children":[{…,"id":"shape:27","kind":"path","strokes":[{"cap":"round","color":{"rgb":"#2B2D6E"},"join":"round","width":3.0}]},…],
     …,"id":"layer:19","kind":"layer","name":"Forest"},{…,"id":"layer:11",…,"name":"Lake"},{…,"name":"Near Range"},{…,"name":"Far Range"},
@@ -152,7 +152,7 @@ Opened `lake.kvector`: 1272 × 872
 
 > vector_run {"path":"lake.kvector","basis":"dcw0","steps":[
     {"command":"artboard.new","params":{"name":"Square","frame":{"x":1260,"y":0,"width":800,"height":800}}}]}
-Ran 1 commands on `lake.kvector` (saved): 2060 × 872 Changes: objects 1 created, 1 changed.
+Ran 1 commands on `lake.kvector` (saved): 2 artboards, 1200 × 800 px and 1 more size Changes: objects 1 created, 1 changed.
 {"changes":{"changed":[{"edits":[{"after":[1,2],"before":[1],"field":"~artboards"}],…,"id":"drawing","type":"Drawing"}],
   "created":[{"at":{"field":"artboards","index":1,"parent":"drawing"},"id":"artboard:2","type":"Artboard"}],…},
   "completed":[{"command":"artboard.new","result":{"id":"artboard:2"}}],"diagnostics":{"new":[],"resolved":[]},

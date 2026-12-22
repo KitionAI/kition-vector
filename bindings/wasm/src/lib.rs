@@ -844,6 +844,27 @@ impl KitDocument for VectorDocument {
         self.bounds().height().round().max(1.0) as u32
     }
 
+    /// The drawing, not the canvas: `width` and `height` add the pasteboard around the artboards.
+    fn summary(&self) -> String {
+        let Ok(state) = self.active() else { return "no document is open".to_owned() };
+        let mut sizes: Vec<(f64, f64)> = Vec::new();
+        for board in &state.doc.artboards {
+            let size = (board.rect.width().round(), board.rect.height().round());
+            if !sizes.contains(&size) {
+                sizes.push(size);
+            }
+        }
+        let count = state.doc.artboards.len();
+        let boards = format!("{count} artboard{}", if count == 1 { "" } else { "s" });
+        match sizes.as_slice() {
+            [] => "no artboard".to_owned(),
+            [(width, height)] => format!("{boards}, {width} × {height} px"),
+            [(width, height), others @ ..] => {
+                format!("{boards}, {width} × {height} px and {} more size{}", others.len(), if others.len() == 1 { "" } else { "s" })
+            }
+        }
+    }
+
     fn revision(&self) -> u64 {
         self.active().map_or(0, |state| state.revision)
     }

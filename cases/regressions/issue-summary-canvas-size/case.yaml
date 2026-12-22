@@ -1,0 +1,21 @@
+format: 1
+id: regressions/issue-summary-canvas-size
+feature: vector.agent.observe
+intent: >-
+  The one line the tools say about an open drawing is its artboards and their size in pixels ("1
+  artboard, 1200 × 800 px"). It was the size of the canvas, the artboards and the art off them with
+  a margin: 1272 × 872 for the same drawing.
+layer: gate
+source:
+  kind: probe
+  from: "vector_inspect of a 1200 × 800 drawing with art over its edge"
+  license: Apache-2.0
+input: []
+steps:
+  - cargo-test: { package: kition-vector, test: agent_told, filter: a_drawing_is_summed_up_by_its_artboards }
+expected:
+  - actual: out:cargo-test
+    compare: exit
+    value: 0
+tags: [headless]
+since: "2026-12-22"
