@@ -147,8 +147,8 @@ features:
     dimension: [data-safety, collab]
     priority: P0
     status: has
-    paths: [crates/formats/format/src/lib.rs, crates/kdm/kdm-model/src/file.rs, crates/engine/engine/src/cmd/fileio/save.rs, crates/engine/engine/src/cmd/fileio/native.rs, bindings/wasm/tests/deterministic_save.rs]
-    cases: [vector.file.drawing-only/same-bytes, vector.file.drawing-only/reopen-same-ids]
+    paths: [crates/formats/format/src/lib.rs, crates/kdm/kdm-model/src/file.rs, crates/engine/engine/src/cmd/fileio/save.rs, crates/engine/engine/src/cmd/fileio/native.rs, crates/kdm/kdm-model/src/template.rs, bindings/wasm/tests/deterministic_save.rs, crates/kdm/kdm-model/tests/content.rs]
+    cases: [vector.file.drawing-only/same-bytes, vector.file.drawing-only/reopen-same-ids, vector.file.drawing-only/host-snapshot-refused]
     since: "2026-11-23"
   - id: vector.document.inspect
     title: "Document setup, units, colour mode and inspection"

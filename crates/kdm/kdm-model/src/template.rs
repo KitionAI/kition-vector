@@ -10,6 +10,7 @@
 //! of its own (the kit makes a KDM state under a new id each time it opens one), so the fork before
 //! this is the bytes as they are.
 
+use kition_kit::kdm::{ActorId, KdmError, KdmState};
 use kition_kit::session::KitModel;
 use kition_kit::template::{InstantiateFormatParams, InstantiatedFormat, TemplateError};
 use kition_vector_format::ContainerError;
@@ -17,11 +18,17 @@ use kition_vector_format::ContainerError;
 use crate::VectorModel;
 
 /// The KDM content a `.kvector` file holds (its `content.json`), or `None` for any other file.
+/// Refuses (`damaged`) content that does not load as a file's, a host's snapshot among it; content
+/// of a newer schema is the caller's to refuse, which reads it next.
 pub fn kdm_content(bytes: &[u8]) -> Result<Option<Vec<u8>>, ContainerError> {
     if !kition_vector_format::sniff(bytes) {
         return Ok(None);
     }
-    kition_vector_format::read(bytes).map(|container| Some(container.content))
+    let content = kition_vector_format::read(bytes)?.content;
+    match KdmState::load_content(VectorModel::schema(), &content, ActorId::random()) {
+        Ok(_) | Err(KdmError::NewerSchema { .. }) => Ok(Some(content)),
+        Err(error) => Err(ContainerError::Damaged(error.to_string())),
+    }
 }
 
 /// The `.kvector` file `bytes` holding `content` in place of its own, every other entry as it is.

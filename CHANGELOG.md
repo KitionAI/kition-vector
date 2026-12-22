@@ -8,6 +8,8 @@
   layer is drawn where it stands. The picture is drawn on white with the canvas's edge smoothing (it
   was transparent), and a drawing without an artboard shows all its visible art (it was refused).
 - The `txt` export of a drawing without text is one empty line, with a warning (it was an empty file).
+- A `.kvector` whose `content.json` holds a host's snapshot (the content with its `version`) is
+  refused as `damaged`; it was taken for the file's content.
 
 ## 0.2.7
 

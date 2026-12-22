@@ -32,7 +32,8 @@ A reader refuses a file, opening nothing, with one of three codes: `not-a-vector
 `mimetype` first entry naming the drawing's media type, or a `meta.json` that names another
 format), `too-new` (a newer `formatVersion`, or a minimum schema version newer than the kit's) and
 `damaged` (a missing entry, an unsafe or repeated entry name, encryption, ZIP64, a limit broken, a
-`meta.json` naming another kit or another document than its content).
+`meta.json` naming another kit or another document than its content, a `content.json` that holds a
+`version`, which is a host's snapshot).
 
 The kit also opens SVG and SVGZ (and `.ai` and EPS, read for their art) as drawings, and writes
 them among its exports; what each keeps is under "Round trip".

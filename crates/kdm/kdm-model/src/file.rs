@@ -284,8 +284,9 @@ pub struct Opened {
 
 /// Reads a `.kvector` file: the drawing its content holds, with the bytes of the assets it
 /// carries and those a drawing of this process still holds ([`recall`]). Refuses (`damaged`) a
-/// file whose `meta.json` names another document than its content and a package whose assets are
-/// damaged or missing ([`check_package`]), and (`too-new`) content of a newer schema.
+/// file whose `meta.json` names another document than its content, a host's snapshot (the content
+/// with its `version`) in the content's place and a package whose assets are damaged or missing
+/// ([`check_package`]), and (`too-new`) content of a newer schema.
 pub fn decode(bytes: &[u8]) -> Result<Opened> {
     let container = kition_vector_format::read(bytes).map_err(kit_err)?;
     let package = kition_vector_format::is_package(&container.extra);
@@ -293,7 +294,7 @@ pub fn decode(bytes: &[u8]) -> Result<Opened> {
     for (hash, bytes) in kition_vector_format::packed_assets(&container.extra) {
         blobs.0.insert(hash, Arc::from(bytes));
     }
-    let kdm_state = KdmState::load(VectorModel::schema(), &container.content, ActorId::random()).map_err(|error| match error {
+    let kdm_state = KdmState::load_content(VectorModel::schema(), &container.content, ActorId::random()).map_err(|error| match error {
         KdmError::NewerSchema { .. } => KitError::new(format!("too-new: {error}")),
         other => KitError::new(format!("damaged: {other}")),
     })?;
@@ -378,7 +379,9 @@ pub fn threads_of(bytes: &[u8]) -> Vec<CommentThread> {
 /// The content of the `.kvector` file `bytes` as a KDM state (of a fresh actor), its comment
 /// threads among it; `None` when the bytes are not a drawing's file.
 pub fn kdm_state_of(bytes: &[u8]) -> Option<KdmState> {
-    kition_vector_format::read(bytes).ok().and_then(|container| KdmState::load(VectorModel::schema(), &container.content, ActorId::random()).ok())
+    kition_vector_format::read(bytes)
+        .ok()
+        .and_then(|container| KdmState::load_content(VectorModel::schema(), &container.content, ActorId::random()).ok())
 }
 
 /// The drawing a `.kvector` file holds ([`decode`]).
