@@ -57,3 +57,26 @@ fn basic_is_clean_and_checking_changes_nothing() {
     assert_eq!(drawing.inspect().unwrap(), before);
     assert!(!drawing.dirty());
 }
+
+/// Every target the check gives on its fixtures is a view `file.render` draws (KHP A24), as the
+/// person's editor reads it and as an agent does; a drawing without an artboard is drawn whole.
+#[test]
+fn every_check_target_is_drawn() {
+    let mut drawn = 0;
+    for entry in CATALOGUE {
+        let name = format!("check-{}.kvector", entry.code.trim_start_matches("vector."));
+        let mut drawing = open(&name);
+        let whole = drawing.execute("file.render", serde_json::json!({})).unwrap_or_else(|error| panic!("{name}: {error}"));
+        assert!(whole["width"].as_u64().is_some_and(|width| width > 1), "{name}");
+        let mut targets: Vec<_> = drawing.check().into_iter().chain(drawing.agent_check()).map(|found| found.target).collect();
+        targets.retain(|target| target.object_id.is_some());
+        targets.truncate(4);
+        for target in targets {
+            let params = serde_json::json!({ "target": target });
+            let answer = drawing.execute("file.render", params.clone()).unwrap_or_else(|error| panic!("{name} {params}: {error}"));
+            assert!(answer["png"].as_str().is_some_and(|png| !png.is_empty()), "{name} {params}");
+            drawn += 1;
+        }
+    }
+    assert!(drawn >= 10, "{drawn}");
+}

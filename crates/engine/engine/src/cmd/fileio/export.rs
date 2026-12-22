@@ -250,37 +250,36 @@ fn export_per_object(doc: &Document, f: &Format, q: &Value, ids: &[NodeId], path
 /// Most image pixels per drawing pixel `file.render` draws at.
 const RENDER_MAX_SCALE: f64 = 16.0;
 
-/// `file.render`: a picture of one artboard for an agent, as PNG → `{png, width, height,
-/// artboard, scale}`. `target: {artboard}` (its id, `"artboard:<n>"`; default the current one) picks it, `scale` its
-/// image pixels per drawing pixel (default 1), `maxSize` the most pixels of its longer side. Changes nothing.
+/// What `file.render` shows around an object, in drawing pixels.
+const RENDER_MARGIN: f64 = 8.0;
+
+/// What `file.render` draws.
+enum View {
+    /// The artboard at this place of the list.
+    Artboard(usize),
+    /// The drawing over this area.
+    Area(kition_vector_geom::Rect),
+}
+
+/// `file.render`: a picture of one artboard, or of one object where it stands, for an agent, as PNG
+/// → `{png, width, height, artboard?, scale}`. `target` picks it: `{artboard}` or `{id}` (an
+/// artboard's id, `"artboard:<n>"`), `{id}` (an object's, `"shape:<n>"`, or a layer's,
+/// `"layer:<n>"`), or `{objectId}` as a diagnostic of `file.check` gives it; by default the current
+/// artboard, or all visible art when there is none. `scale` is its image pixels per drawing pixel
+/// (default 1), `maxSize` the most pixels of its longer side. The page is white, as on screen.
+/// Changes nothing.
 pub(super) fn render(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "file.render";
     let st = s.doc()?;
     let doc = &st.doc;
-    if doc.artboards.is_empty() {
-        return Err(bad(C, "the document has no artboard to draw"));
-    }
-    let named = match p.get("target").filter(|t| !t.is_null()) {
-        None => None,
-        Some(Value::Object(target)) => {
-            if let Some(other) = target.keys().find(|key| key.as_str() != "artboard") {
-                return Err(bad(C, format!("`target.{other}` is not a view it draws: `target` takes `artboard` (its id)")));
-            }
-            match target.get("artboard") {
-                None | Some(Value::Null) => None,
-                Some(v) => {
-                    let n = super::super::layer::artboard_number(v, "target.artboard", C)?;
-                    Some(doc.artboards.iter().position(|a| a.id == n).ok_or_else(|| {
-                        let ids: Vec<String> = doc.artboards.iter().map(super::super::layer::artboard_tool_id).collect();
-                        bad(C, format!("no artboard {v}: the drawing's artboards are {}", ids.join(", ")))
-                    })?)
-                }
-            }
-        }
-        Some(v) => return Err(bad(C, format!("`target` is {v}: an object such as {{\"artboard\": \"artboard:1\"}}"))),
+    let view = match p.get("target").filter(|t| !t.is_null()) {
+        None => whole_view(st, C)?,
+        Some(target) => target_view(st, target, C)?,
     };
-    let index = named.unwrap_or_else(|| current_artboard(st));
-    let rect = doc.artboards[index].rect;
+    let rect = match &view {
+        View::Artboard(index) => doc.artboards[*index].rect,
+        View::Area(area) => *area,
+    };
     let mut scale = match p.get("scale").filter(|v| !v.is_null()) {
         None => 1.0,
         Some(v) => v
@@ -295,11 +294,84 @@ pub(super) fn render(s: &mut Session, p: &Value) -> Result<Value> {
             scale *= max / longer;
         }
     }
-    let bytes = super::encode(doc, "png", &json!({ "range": (index + 1).to_string(), "useArtboards": true, "scale": scale }))?;
-    let side = |at: usize| bytes.get(at..at + 4).and_then(|b| b.try_into().ok()).map_or(0, u32::from_be_bytes);
-    Ok(
-        json!({ "png": kition_vector_format::base64_encode(&bytes), "width": side(16), "height": side(20), "artboard": super::super::layer::artboard_tool_id(&doc.artboards[index]), "scale": scale }),
-    )
+    // As on screen: white under the art, and each edge smoothed as the canvas smooths it.
+    let options = kition_vector_render::RenderOptions { background: Some([255; 4]), skip_tracing: true, precise: true, ..Default::default() };
+    kition_vector_render::raster_size(rect, scale).map_err(|why| bad(C, why))?;
+    let picture = kition_vector_render::Renderer::new().render_region_with(doc, rect, scale, &options);
+    let bytes = picture.to_png().map_err(|why| bad(C, why))?;
+    let mut answer = json!({ "png": kition_vector_format::base64_encode(&bytes), "width": picture.width, "height": picture.height, "scale": scale });
+    if let View::Artboard(index) = view {
+        answer["artboard"] = json!(super::super::layer::artboard_tool_id(&doc.artboards[index]));
+    }
+    Ok(answer)
+}
+
+/// The current artboard, or in a drawing without one all its visible art.
+fn whole_view(st: &DocState, cmd: &str) -> Result<View> {
+    if !st.doc.artboards.is_empty() {
+        return Ok(View::Artboard(current_artboard(st)));
+    }
+    kition_vector_render::encode::art_bounds(&st.doc)
+        .map(|bounds| View::Area(around(bounds)))
+        .ok_or_else(|| bad(cmd, "the document has no artboard and no art to draw"))
+}
+
+/// `bounds` with [`RENDER_MARGIN`] around it, on whole pixels.
+fn around(bounds: kition_vector_geom::Rect) -> kition_vector_geom::Rect {
+    bounds.inflate(RENDER_MARGIN, RENDER_MARGIN).expand()
+}
+
+/// What `target` names. An object with no place of its own (an empty group) is shown by the group
+/// or layer it is in, else by the artboard.
+fn target_view(st: &DocState, target: &Value, cmd: &str) -> Result<View> {
+    const FORMS: &str =
+        "`target` takes one of `artboard` (its id), `id` (an artboard's, a layer's or an object's id) and `objectId` (as a diagnostic gives it)";
+    let doc = &st.doc;
+    let Some(members) = target.as_object() else {
+        return Err(bad(cmd, format!("`target` is {target}: an object such as {{\"artboard\": \"artboard:1\"}}")));
+    };
+    if let Some(other) = members.keys().find(|key| !["artboard", "id", "objectId"].contains(&key.as_str())) {
+        return Err(bad(cmd, format!("`target.{other}` is not a view it draws: {FORMS}")));
+    }
+    let mut given = members.iter().filter(|(_, value)| !value.is_null());
+    let Some((key, value)) = given.next() else { return whole_view(st, cmd) };
+    if given.next().is_some() {
+        return Err(bad(cmd, format!("`target` names more than one view: {FORMS}")));
+    }
+    if key == "artboard" || value.as_str().is_some_and(|id| id.starts_with("artboard:")) {
+        let n = super::super::layer::artboard_number(value, &format!("target.{key}"), cmd)?;
+        return doc.artboards.iter().position(|a| a.id == n).map(View::Artboard).ok_or_else(|| {
+            let ids: Vec<String> = doc.artboards.iter().map(super::super::layer::artboard_tool_id).collect();
+            bad(cmd, format!("no artboard {value}: the drawing's artboards are {}", ids.join(", ")))
+        });
+    }
+    let number = value.as_str().and_then(|text| {
+        // The person's editor reads a diagnostic's object by its number alone.
+        let bare = (key == "objectId").then_some(text);
+        text.strip_prefix("shape:").or_else(|| text.strip_prefix("layer:")).or(bare)?.parse::<u64>().ok()
+    });
+    let Some(id) = number.map(NodeId) else {
+        return Err(bad(
+            cmd,
+            format!("`target.{key}` is {value}: an object's `shape:…` id, a layer's `layer:…` id or an artboard's `artboard:…` id"),
+        ));
+    };
+    let node = doc.node(id).filter(|node| {
+        let layer = value.as_str().is_some_and(|text| text.starts_with("layer:"));
+        let shape = value.as_str().is_some_and(|text| text.starts_with("shape:"));
+        if node.is_layer() { !shape } else { !layer }
+    });
+    let Some(node) = node else {
+        return Err(bad(cmd, format!("`target.{key}` is {value}: the drawing has no such object")));
+    };
+    let mut bounds = node.visual_bounds();
+    let mut inside = id;
+    while bounds.is_none() {
+        let Some(parent) = doc.parent_of(inside) else { return whole_view(st, cmd) };
+        bounds = doc.node(parent).and_then(|node| node.visual_bounds());
+        inside = parent;
+    }
+    bounds.map_or_else(|| whole_view(st, cmd), |bounds| Ok(View::Area(around(bounds))))
 }
 
 /// `doc` with only the objects `ids` (each in its layers and groups, a clipping group with its

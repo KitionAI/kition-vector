@@ -42,7 +42,7 @@ features:
     priority: P0
     status: has
     requirements: [AX13]
-    cases: [vector.agent.recover/off-artboard, regressions/issue-unknown-params, regressions/issue-param-notation]
+    cases: [vector.agent.recover/off-artboard, regressions/issue-check-target-preview, regressions/issue-agent-ready, regressions/issue-unknown-params, regressions/issue-param-notation]
     since: "2026-11-17"
   - id: vector.agent.draft
     title: An agent works in a draft over a conversation
@@ -70,7 +70,7 @@ features:
     commands: [file.serialize, file.export, file.render, file.exportForScreens, file.formats, file.pdfInfo, file.exportSettings, file.formatOptions, file.pdfSettings, file.package, file.print, file.dxfInfo, file.exportForWeb, file.exportForWeb.preview]
     paths: [bindings/wasm/src/files.rs, crates/engine/engine/src/cmd/fileio/mod.rs, crates/engine/engine/src/cmd/fileio/export.rs, bindings/wasm/src/lib.rs, bindings/wasm/src/params.rs, web/src/io/useVectorExport.tsx, web/src/exporting.ts]
     target: "Illustrator"
-    cases: [vector.file.export/export-bytes]
+    cases: [vector.file.export/export-bytes, regressions/issue-empty-text-export]
     gap: "File › Export… (the shared export dialog) writes every format of exports through the host, with the format's options, every artboard, the current one, a range or the selection, a preview and the file's size (web/tests/flow.mjs, web/tests/files.mjs; feature vector.editor.files). Export for Screens and Save for Web have no editor dialog that writes through the host, so the editor's menus leave them out; agents still run them."
     since: "2026-11-17"
   - id: vector.file.presets

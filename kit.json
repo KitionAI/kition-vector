@@ -1,7 +1,7 @@
 {
   "$schema": "https://github.com/KitionAI/kition-sdk/schemas/kit.schema.json",
   "khp": "202612",
-  "level": "basic",
+  "level": "agent-ready",
   "common": "1.0",
   "commonOwn": [
     {
@@ -188,6 +188,7 @@
     "objectModel": true,
     "on": "ranges",
     "layout": false,
+    "render": "file.render",
     "export": {
       "command": "file.export",
       "data": "dataBase64"

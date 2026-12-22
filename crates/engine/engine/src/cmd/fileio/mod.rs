@@ -109,7 +109,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Render",
             [],
             None,
-            "{target?: {artboard: \"artboard:<n>\"} (an artboard's id, as file.inspect reads artboards[].id; default the artboard the selection is on, else the first), scale?: 1 (image pixels per drawing pixel, at most 16), maxSize?: px (the most pixels of the longer side; the scale is lowered to fit)} a picture of one artboard for an agent → {png: base64, width, height, artboard, scale}. Changes nothing",
+            "{target?: {artboard?: \"artboard:<n>\", id?: \"shape:<n>\", objectId?: \"shape:<n>\"} (one of them: an artboard by its id, as file.inspect reads artboards[].id; an object (`shape:…`), a layer (`layer:…`) or an artboard by its `id`; or the `objectId` of a diagnostic of the check. An object or a layer is drawn where it stands, with a little of the drawing around it. Default the artboard the selection is on, else the first, else all visible art), scale?: 1 (image pixels per drawing pixel, at most 16), maxSize?: px (the most pixels of the longer side; the scale is lowered to fit)} a picture of one artboard, or of one object, for an agent → {png: base64, width, height, artboard?, scale}. Changes nothing",
             has_doc,
             export::render
         ),

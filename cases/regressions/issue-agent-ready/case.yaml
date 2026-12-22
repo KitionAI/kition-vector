@@ -1,0 +1,13 @@
+format: 1
+id: regressions/issue-agent-ready
+feature: vector.agent.recover
+intent: The backend kition-vector serves passes the shared agent-ready check on the fixtures in conformance.
+layer: gate
+dimension: ai
+source: {kind: probe, from: khp check at agent-ready, license: Apache-2.0}
+input: []
+steps:
+  - cargo-test: {package: kition-vector, test: agent_ready}
+expected:
+  - {actual: exit, compare: exit, value: 0}
+since: "2026-12-22"

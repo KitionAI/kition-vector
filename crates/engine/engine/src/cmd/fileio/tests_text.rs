@@ -52,6 +52,18 @@ fn text_export_writes_the_stories_in_stacking_order() {
 }
 
 #[test]
+fn text_export_of_a_drawing_without_text_is_one_empty_line_and_says_so() {
+    let mut s = Session::new();
+    s.execute("file.new", &json!({"width": 40, "height": 30})).unwrap();
+    let r = s.execute("file.export", &json!({"format": "txt"})).unwrap();
+    assert_eq!(b64(&r), b"\n");
+    assert!(r["warnings"][0].as_str().is_some_and(|warning| warning.contains("no visible text")), "{r}");
+    text(&mut s, 5.0, 20.0, "Words");
+    let r = s.execute("file.export", &json!({"format": "txt"})).unwrap();
+    assert_eq!((b64(&r), r["warnings"].clone()), (b"Words\n".to_vec(), json!([])));
+}
+
+#[test]
 fn webp_is_lossless_and_says_so_when_lossy_is_asked_for() {
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 30, "height": 20})).unwrap();

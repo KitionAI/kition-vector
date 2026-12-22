@@ -1,0 +1,13 @@
+format: 1
+id: regressions/issue-check-target-preview
+feature: vector.agent.recover
+intent: Every target the check gives on its fixtures is a view file.render draws, in the forms an agent and a host give it.
+layer: gate
+dimension: ai
+source: {kind: probe, from: khp check at agent-ready (the preview of a diagnostic target was refused), license: Apache-2.0}
+input: []
+steps:
+  - cargo-test: {package: kition-vector-kit, test: checks, filter: every_check_target_is_drawn}
+expected:
+  - {actual: exit, compare: exit, value: 0}
+since: "2026-12-22"

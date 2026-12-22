@@ -1169,12 +1169,12 @@
   }
  },
  "file.render": {
-  "description": "Draws one artboard as a PNG picture for an agent to look at (the artboard the selection is on unless target names one), at a scale or fitted to a largest size; answers the picture as base64 with its pixel size. Changes nothing.",
+  "description": "Draws one artboard, or one object where it stands, as a PNG picture for an agent to look at (the artboard the selection is on unless target names a view), at a scale or fitted to a largest size; answers the picture as base64 with its pixel size. Changes nothing.",
   "output": {
    "additionalProperties": true,
    "properties": {
     "artboard": {
-     "description": "the artboard's id, \"artboard:<n>\"",
+     "description": "the artboard's id, \"artboard:<n>\"; absent in the picture of an object",
      "type": "string"
     },
     "height": {
@@ -1203,10 +1203,18 @@
    },
    "target": {
     "additionalProperties": false,
-    "description": "what to draw: {artboard} (its id)",
+    "description": "what to draw: one of artboard, id and objectId",
     "properties": {
      "artboard": {
       "description": "the artboard's id, \"artboard:<n>\" as file.inspect reads artboards[].id",
+      "type": "string"
+     },
+     "id": {
+      "description": "the id of an object (\"shape:<n>\"), a layer (\"layer:<n>\") or an artboard (\"artboard:<n>\"); an object is drawn where it stands, with a little of the drawing around it",
+      "type": "string"
+     },
+     "objectId": {
+      "description": "the target.objectId of a diagnostic of the check, drawn as id draws it",
       "type": "string"
      }
     },

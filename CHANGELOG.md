@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- `kit.json` claims conformance level `agent-ready`; the headless tests run the shared check.
+- `file.render` is the kit's render command (`agent.render`). Its `target` takes one of `artboard`,
+  `id` (an object, a layer or an artboard) and `objectId` (as a diagnostic gives it): an object or a
+  layer is drawn where it stands. The picture is drawn on white with the canvas's edge smoothing (it
+  was transparent), and a drawing without an artboard shows all its visible art (it was refused).
+- The `txt` export of a drawing without text is one empty line, with a warning (it was an empty file).
+
 ## 0.2.7
 
 - An SVG's comments live in the document's comments part (`comments.json`): `kit.json` declares

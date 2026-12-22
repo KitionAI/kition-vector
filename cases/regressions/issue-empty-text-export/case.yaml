@@ -1,0 +1,13 @@
+format: 1
+id: regressions/issue-empty-text-export
+feature: vector.file.export
+intent: The txt export of a drawing without text is one empty line and says so, never an empty file.
+layer: gate
+dimension: function
+source: {kind: probe, from: khp check at agent-ready (the txt export was a file of 0 bytes), license: Apache-2.0}
+input: []
+steps:
+  - cargo-test: {package: kition-vector-engine, filter: text_export_of_a_drawing_without_text_is_one_empty_line_and_says_so}
+expected:
+  - {actual: exit, compare: exit, value: 0}
+since: "2026-12-22"

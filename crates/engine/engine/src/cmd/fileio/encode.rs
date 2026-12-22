@@ -443,7 +443,10 @@ fn encode_files(doc: &Document, f: &Format, p: &Value) -> Result<Encoded> {
     }
     let bytes = match f.id {
         "kvector" => super::native::encode(C, f, doc, p)?,
-        "txt" => super::text::encode(doc, p)?,
+        "txt" => {
+            let (bytes, warnings) = super::text::encode(doc, p)?;
+            return Ok(Encoded { warnings, ..Encoded::one(bytes) });
+        }
         "svg" | "svgz" => return super::svg::encode(doc, p, f.id == "svgz").map_err(|e| bad(C, e)),
         "dxf" => return super::dxf::encode(doc, p, use_artboards),
         // As Save As writes it (a PDF of every artboard carrying the native document).

@@ -243,6 +243,42 @@ fn render_draws_one_artboard_within_max_size() {
 }
 
 #[test]
+fn render_draws_an_object_where_it_stands() {
+    let mut s = session(200.0, 100.0, 1);
+    let shape = |s: &mut Session, x: f64, fill: &str| {
+        let made = s.execute("shape.rectangle", &json!({"x": x, "y": 10, "width": 40, "height": 20})).unwrap();
+        s.execute("paint.setFill", &json!({"color": {"rgb": fill}})).unwrap();
+        made["id"].as_u64().unwrap()
+    };
+    let (red, blue) = (shape(&mut s, 10.0, "#ff0000"), shape(&mut s, 500.0, "#0000ff"));
+    let png = |v: &Value| rgba(&kition_vector_format::base64_decode(v["png"].as_str().expect("png")).unwrap());
+    let has = |v: &Value, colour: [u8; 3]| png(v).pixels().any(|p| p.0[..3] == colour && p.0[3] == 255);
+    let on = s.execute("file.render", &json!({"target": {"id": format!("shape:{red}")}})).unwrap();
+    assert!(has(&on, [255, 0, 0]) && !has(&on, [0, 0, 255]), "the red one alone is there");
+    assert!(on["artboard"].is_null(), "it is no artboard's picture: {on}");
+    let (width, height) = png(&on).dimensions();
+    assert!((56..=60).contains(&width) && (36..=40).contains(&height), "the object and a margin: {width} x {height}");
+    let off = s.execute("file.render", &json!({"target": {"objectId": format!("shape:{blue}")}, "scale": 2})).unwrap();
+    assert!(has(&off, [0, 0, 255]), "an object off every artboard is drawn");
+    assert_eq!(png(&off).dimensions(), (width * 2, height * 2));
+    let bare = s.execute("file.render", &json!({"target": {"objectId": blue.to_string()}, "scale": 2})).unwrap();
+    assert_eq!(bare["png"], off["png"], "the editor's own number names it too");
+    let board = s.execute("file.render", &json!({"target": {"id": "artboard:1"}})).unwrap();
+    assert_eq!(board["png"], s.execute("file.render", &json!({"target": {"artboard": "artboard:1"}})).unwrap()["png"]);
+    for (bad, member) in [
+        (json!({"id": "shape:99999"}), "target.id"),
+        (json!({"id": format!("layer:{red}")}), "target.id"),
+        (json!({"id": red}), "target.id"),
+        (json!({"objectId": "Badge"}), "target.objectId"),
+        (json!({"id": "artboard:9"}), "artboard:9"),
+        (json!({"id": format!("shape:{red}"), "artboard": "artboard:1"}), "more than one"),
+    ] {
+        let error = s.execute("file.render", &json!({"target": bad})).unwrap_err().to_string();
+        assert!(error.contains(member), "{bad}: {error}");
+    }
+}
+
+#[test]
 fn save_copy_writes_the_kit_s_own_format_only() {
     let mut s = session(40.0, 30.0, 1);
     let dir = tmp_dir("savecopy");

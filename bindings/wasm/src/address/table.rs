@@ -1024,7 +1024,7 @@ pub(crate) const TABLE: &[D] = &[
         objects: &[],
         all_objects: &[],
         types: &[],
-        places: &["target.artboard"],
+        places: &["target.artboard", "target.id", "target.objectId"],
         names: &[],
         reads: &[R::Selection],
         add: &[],

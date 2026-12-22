@@ -34,8 +34,9 @@ struct TextOptions {
     line_endings: Option<String>,
 }
 
-/// The text file of `doc` with the text options of `p`.
-pub(super) fn encode(doc: &Document, p: &Value) -> Result<Vec<u8>> {
+/// The text file of `doc` with the text options of `p`, and its warnings. A drawing without text
+/// gives one empty line, and a warning that says so, never a file of no bytes.
+pub(super) fn encode(doc: &Document, p: &Value) -> Result<(Vec<u8>, Vec<String>)> {
     let o = if p.is_object() { TextOptions::deserialize(p).map_err(|e| bad(C, format!("Text options: {e}")))? } else { TextOptions::default() };
     let eol = match o.line_endings.as_deref().map(str::to_ascii_lowercase).as_deref() {
         None | Some("lf") => "\n",
@@ -43,7 +44,13 @@ pub(super) fn encode(doc: &Document, p: &Value) -> Result<Vec<u8>> {
         Some(other) => return Err(bad(C, format!("lineEndings `{other}`: lf or crlf"))),
     };
     let mut text = String::new();
-    for story in stories(doc) {
+    let mut warnings = vec![];
+    let mut stories = stories(doc);
+    if stories.is_empty() {
+        warnings.push("the drawing has no visible text: the file is one empty line".to_owned());
+        stories.push(String::new());
+    }
+    for story in stories {
         // Any line break in the story becomes the chosen one; every story ends with one.
         let story = story.replace("\r\n", "\n").replace('\r', "\n");
         for line in story.split('\n') {
@@ -51,11 +58,12 @@ pub(super) fn encode(doc: &Document, p: &Value) -> Result<Vec<u8>> {
             text.push_str(eol);
         }
     }
-    match o.encoding.as_deref().map(|e| e.to_ascii_lowercase().replace(['-', '_'], "")).as_deref() {
-        None | Some("utf8") => Ok(text.into_bytes()),
-        Some("utf16" | "utf16le" | "unicode") => Ok([0xFF, 0xFE].into_iter().chain(text.encode_utf16().flat_map(u16::to_le_bytes)).collect()),
-        Some(_) => Err(bad(C, format!("encoding `{}`: utf8 or utf16", o.encoding.unwrap_or_default()))),
-    }
+    let bytes = match o.encoding.as_deref().map(|e| e.to_ascii_lowercase().replace(['-', '_'], "")).as_deref() {
+        None | Some("utf8") => text.into_bytes(),
+        Some("utf16" | "utf16le" | "unicode") => [0xFF, 0xFE].into_iter().chain(text.encode_utf16().flat_map(u16::to_le_bytes)).collect(),
+        Some(_) => return Err(bad(C, format!("encoding `{}`: utf8 or utf16", o.encoding.unwrap_or_default()))),
+    };
+    Ok((bytes, warnings))
 }
 
 /// The text of every visible story in stacking order (back to front).
