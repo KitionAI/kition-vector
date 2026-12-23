@@ -1,0 +1,22 @@
+format: 1
+id: regressions/issue-view-only-files
+feature: vector.agent.one-way
+intent: >-
+  The agent's guide said that AI and EPS files open as imports, and vector_inspect refused an .ai
+  with "is not a vector drawing (SVG or .kvector)": the tools open the formats the manifest edits
+  (.svg, .kvector), and the ones it views (.ai, .eps) open in the person's editor. The guide says so,
+  and the tools refuse them naming what they open.
+layer: gate
+source:
+  kind: probe
+  from: "vector_inspect of an exported .ai"
+  license: Apache-2.0
+input: []
+steps:
+  - cargo-test: { package: kition-vector, test: agent_told, filter: the_guide_says_which_files_the_tools_open }
+expected:
+  - actual: out:cargo-test
+    compare: exit
+    value: 0
+tags: [headless]
+since: "2026-12-23"

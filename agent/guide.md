@@ -1,11 +1,12 @@
 # Vector kit
 
 The Vector kit opens, edits and checks vector drawings: an SVG carrying the drawing's editing data
-(what Kition creates, saved as itself) or a `.kvector`; other SVG, AI and EPS files open as imports
-and save as `.kvector`. An agent draws shapes and paths, places pictures, sets text and aligns and
-indents its paragraphs, paints fills and strokes with colours, gradients and swatches, groups,
-stacks, aligns and combines objects, works with layers, artboards, graphic styles and symbols,
-checks the drawing and exports it to SVG, PDF or PNG.
+(what Kition creates, saved as itself), a `.kvector`, or another SVG, opened as an import and saved
+as `.kvector`. The tools open no other file: an `.ai` or `.eps` opens only in the person's editor,
+which saves it as a `.kvector` for the tools to open. An agent draws shapes and paths, places
+pictures, sets text and aligns and indents its paragraphs, paints fills and strokes with colours,
+gradients and swatches, groups, stacks, aligns and combines objects, works with layers, artboards,
+graphic styles and symbols, checks the drawing and exports it to SVG, PDF or PNG.
 
 <!-- agent-start -->
 ## Start here

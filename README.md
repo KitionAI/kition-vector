@@ -76,7 +76,7 @@ Every sample is built with Vector's own commands. [See all of them](https://gith
 
 | Opens | Creates | Exports |
 | --- | --- | --- |
-| `.svg` (an SVG Vector wrote saves as itself), `.kvector`; `.ai` and `.eps` for viewing | `.svg`, `.kvector` | `.svg`, `.pdf`, `.png` |
+| `.svg` (an SVG Vector wrote saves as itself), `.kvector`; in the editor, `.ai` and `.eps` for viewing | `.svg`, `.kvector` | `.svg`, `.pdf`, `.png` |
 
 ## Quick start
 
@@ -115,7 +115,8 @@ permissions, co-editing, and an agent working in the open editor.
 ### Give it to your agent
 
 The engine also runs headless, and `kition`, the Kition SDK's command line, serves it as MCP tools
-(`vector_inspect`, `vector_run`, `vector_check`, ...) on a folder of drawings, for any MCP client.
+(`vector_inspect`, `vector_run`, `vector_check`, ...) on a folder of `.svg` and `.kvector` drawings,
+for any MCP client.
 Nothing is compiled: you need neither Rust nor the Kition app. Install `kition`, then connect your
 agent in the folder:
 

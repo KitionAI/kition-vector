@@ -5,6 +5,7 @@
 //!   commands it is offered.
 //! - A frame that cannot be turned is not listed with a `rotation`.
 //! - The one line on an open drawing says its artboards and their size, not the canvas around them.
+//! - The guide says which files the tools open, and which only the person's editor does.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
 
 use std::collections::BTreeSet;
@@ -15,6 +16,7 @@ use kition_kits::{KitDefinition, KitManager};
 use serde_json::{Value, json};
 
 const MANIFEST: &str = include_str!("../../../kit.json");
+const GUIDE: &str = include_str!("../../../agent/guide.md");
 
 /// A folder with `Logo.kvector`, the conformance drawing, served by the tools.
 struct Workspace {
@@ -154,5 +156,35 @@ async fn a_drawing_is_summed_up_by_its_artboards() {
     assert!(ran.summary.contains("2 artboards, 1200 × 800 px"), "{}", ran.summary);
     let ran = ws.done("vector_run", json!({ "path": "New.kvector", "steps": [board(2600, 800)] })).await;
     assert!(ran.summary.contains("3 artboards, 1200 × 800 px and 1 more size"), "{}", ran.summary);
+    ws.close().await;
+}
+
+/// The formats the manifest only views (`.ai`, `.eps`) are the person's editor's: the tools refuse
+/// such a file, naming what they open, and the guide says so rather than that they open it.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_guide_says_which_files_the_tools_open() {
+    let ws = Workspace::new("files");
+    let manifest: Value = serde_json::from_str(MANIFEST).unwrap();
+    let of = |role: &str| -> Vec<String> {
+        let formats = manifest["formats"].as_array().unwrap().iter().filter(|format| format["role"] == role);
+        formats.flat_map(|format| format["extensions"].as_array().unwrap()).map(|extension| extension.as_str().unwrap().to_owned()).collect()
+    };
+    let guide = GUIDE.split_whitespace().collect::<Vec<_>>().join(" ");
+    let views = of("view").iter().map(|extension| format!("`.{extension}`")).collect::<Vec<_>>().join(" or ");
+    assert!(guide.contains(&format!("The tools open no other file: an {views} opens only in the person's editor")), "{views}");
+    for extension in of("view") {
+        let path = format!("Art.{extension}");
+        std::fs::write(ws.dir.join(&path), b"%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 0 0 10 10\n%%EOF\n").unwrap();
+        for tool in ["vector_inspect", "vector_check"] {
+            let refused = ws.refused(tool, json!({ "path": path })).await;
+            assert!(refused.contains("is not a vector drawing (SVG or .kvector)"), "{refused}");
+        }
+    }
+    for extension in of("edit") {
+        assert!(guide.contains(&format!("`.{extension}`")) || guide.contains(&format!("an {}", extension.to_uppercase())), "{extension}");
+        let path = format!("New.{extension}");
+        ws.done("vector_create", json!({ "path": path })).await;
+        ws.done("vector_inspect", json!({ "path": path })).await;
+    }
     ws.close().await;
 }
