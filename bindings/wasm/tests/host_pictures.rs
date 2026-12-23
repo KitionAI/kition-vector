@@ -34,7 +34,7 @@ fn saved(blue: u8) -> Kept {
     doc.execute("file.place", json!({ "name": "photo.png", "dataBase64": kition_vector_format::base64_encode(&picture), "link": false })).unwrap();
     let hash = sha256_hex(&picture);
     let file = doc.save(None).unwrap();
-    assert_eq!(named(&file), [hash.clone()], "the file names the picture");
+    assert_eq!(named(&file), std::slice::from_ref(&hash), "the file names the picture");
     assert!(!kition_vector_format::is_package(&kition_vector_format::read(&file).unwrap().extra), "and leaves its bytes to the host");
     let (snapshot, blobs, version) = (doc.snapshot().unwrap(), doc.blobs().unwrap(), doc.version().unwrap());
     Kept { hash, file, snapshot, blobs, version, drawn: drawn(&doc) }
@@ -55,7 +55,7 @@ fn a_picture_that_is_not_at_hand_stays_named_and_shows_when_the_host_gives_it() 
     assert!(drawn(&doc) != kept.drawn, "the control: the picture is not here");
     assert!(doc.save(None).unwrap() == kept.file, "saved unchanged, the same file");
     doc.execute("layer.new", json!({ "name": "Notes" })).unwrap();
-    assert_eq!(named(&doc.save(None).unwrap()), [kept.hash.clone()], "an edit elsewhere leaves the picture named");
+    assert_eq!(named(&doc.save(None).unwrap()), std::slice::from_ref(&kept.hash), "an edit elsewhere leaves the picture named");
 
     doc.add_blobs(&kept.blobs).unwrap();
     assert!(drawn(&doc) == kept.drawn, "the picture shows once its bytes are here");
