@@ -12,6 +12,8 @@
   pixels are not here.
 - The editor opens a drawing with the pictures the host kept for it. A drawing opened again in a new
   page lost each picture that only the host had.
+- Chinese, Japanese and Korean text shows in the pictures an agent makes: the headless kit carries the
+  editor's two fonts for them (6 MB). Every such character was a box.
 - The agent's guide and the README say which files the tools open: `.svg` and `.kvector`. An `.ai` or
   an `.eps` opens in the person's editor only.
 - Undo is offered and works while you type into a drawing just opened. It was off until the caret

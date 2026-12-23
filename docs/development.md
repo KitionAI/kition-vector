@@ -220,6 +220,11 @@ KITION_FONTS_DIR="$PWD/../kition-fonts" cargo xtask ci
   build scripts run in the crate's directory. Nothing is downloaded, and kition-fonts is never a
   `Cargo.toml` dependency. A bad path is a build warning, or an error with `KITION_FONTS_REQUIRED=1`.
 - A `wasm32` build embeds only BIZ UDPGothic Regular, to keep the `.wasm` small.
+- `bindings/headless/build.rs` compiles the editor's Chinese and Korean fonts (Droid Sans Fallback
+  and NanumGothic, 6 MB) into the headless executable, from the checkout `KITION_FONTS_DIR` names or else
+  the one beside this repository; no host gives that process fonts. Without a checkout the
+  executable builds with a warning and draws those characters as boxes
+  (`bindings/headless/tests/cjk_text.rs` then fails).
 - The text crate's tests that need the kition-fonts glyphs skip when built without it.
   `bindings/wasm/tests/kit_fonts.rs` is the exception: at run time it reads a font from the checkout
   (`KITION_FONTS_DIR`, else `../kition-fonts` beside this repository) and fails without one.
