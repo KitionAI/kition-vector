@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.8
+
 - A picture an agent placed in a `.kvector` is there the next time the drawing is opened: the headless
   kit has no host that keeps the pictures, so the `.kvector` it saves carries them
   (`assets/<sha256>`), and an agent's draft travels with its pictures. Before, the file only named
