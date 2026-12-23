@@ -10,6 +10,9 @@
   an `.eps` opens in the person's editor only.
 - Undo is offered and works while you type into a drawing just opened. It was off until the caret
   moved or the typing ended, when nothing had been changed before.
+- Korean text shows in the editor: the package carries Nanum Gothic (2 MB), loaded only once a drawing
+  has text the other fonts cannot draw; it is in the font menu too. Every syllable was a box. Chinese
+  and Japanese text looks as before.
 - `kit.json` claims conformance level `agent-ready`; the headless tests run the shared check.
 - `file.render` is the kit's render command (`agent.render`). Its `target` takes one of `artboard`,
   `id` (an object, a layer or an artboard) and `objectId` (as a diagnostic gives it): an object or a

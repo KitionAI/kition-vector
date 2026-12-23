@@ -12,6 +12,7 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "test:unit": "node --test src/exporting.test.mjs src/dialogs/dialogs.test.mjs src/dialogs/menuRows.test.mjs src/canvas/canvas.test.mjs src/panels/paint.test.mjs src/layers/layers.test.mjs src/type/type.test.mjs src/view/view.test.mjs src/io/io.test.mjs",
+    "test:fonts": "node tests/fonts.mjs",
     "test:flow": "node tests/flow.mjs chromium && node tests/flow.mjs webkit",
     "test:modes": "node tests/modes.mjs chromium && node tests/modes.mjs webkit",
     "test:focus": "node tests/focus.mjs chromium && node tests/focus.mjs webkit",

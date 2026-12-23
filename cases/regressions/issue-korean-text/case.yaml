@@ -1,0 +1,20 @@
+format: 1
+id: regressions/issue-korean-text
+feature: vector.editor.type
+intent: >-
+  Korean text draws in Nanum Gothic when the font it asks for is missing (it showed a box for every
+  syllable in the editor), and what the Chinese face draws stays in that one. The editor gives its
+  engine both only once a drawing's text has a character no other face covers.
+layer: gate
+source:
+  kind: issue
+  from: Korean text showed as boxes in the editor (2026-12-22)
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-vector-kit, test: korean_text }
+expected:
+  - actual: out:cargo-test
+    compare: exit
+    value: 0
+since: "2026-12-23"

@@ -31,7 +31,7 @@ Chinese by `imachus`). None is recorded as reviewed by a native speaker; the cat
 | Indonesian | `id` | 0 | none | Latin | no | none |
 | Japanese | `ja` | 4,004 / 4,020 (99.6%) | all | interface and input methods as above; vertical type partial; Japanese crop marks and composition settings | no | full |
 | German | `de` | 3,952 / 4,020 (98%) | all (602 of 604 message rows) | Latin | contributor-written, not reviewed | full |
-| Korean | `ko` | 0 | none | interface text drawn by the browser; the IME path exists; document text needs a Hangul font the host adds | no | none |
+| Korean | `ko` | 0 | none | interface text drawn by the browser; the IME path exists; document text in NanumGothic (Regular), which the editor gives the engine once a drawing needs it; the headless kit has no Hangul font | no | none |
 | Vietnamese | `vi` | 0 | none | Latin with stacked diacritics (precomposed forms render) | no | none |
 
 **12-language score: ~54%** (equal weights: 100 + 85 + 100 + 0 + 0 + 100 + 68 + 0 + 100 + 98 + 0 + 0, over 12).

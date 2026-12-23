@@ -15,10 +15,11 @@ rm -f "$web/public/engine/.gitignore" "$web/public/engine/package.json"
 # KITION_FONTS_DIR); never committed here. Each folder is copied whole (the font files with their
 # licence beside them) into public/fonts, and its lines of kition-fonts' manifest become
 # public/fonts/manifest.txt, which the font menu reads (web/src/type/served.ts): a family loads when
-# a person picks it or a drawing names it. Droid Sans Fallback is also the engine's lazy font
-# (web/src/engine.ts): it loads once text has a character no other face has (Chinese).
+# a person picks it or a drawing names it. Droid Sans Fallback (Chinese) and
+# NanumGothic (Korean, of which the first has almost nothing) are also the engine's lazy fonts
+# (web/src/lazyFonts.ts): they load once text has a character no other face has.
 kition_fonts="${KITION_FONTS_DIR:-$repo/../kition-fonts}"
-served="droid-sans-fallback lora bricolage-grotesque arimo tinos cousine ma-shan-zheng"
+served="droid-sans-fallback nanum-gothic lora bricolage-grotesque arimo tinos cousine ma-shan-zheng"
 rm -rf "$web/public/fonts"
 if [ -f "$kition_fonts/fonts/manifest.txt" ]; then
   mkdir -p "$web/public/fonts"
