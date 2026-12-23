@@ -357,6 +357,16 @@ impl kition_kit::session::model::KdmStatePort for VectorDocument {
         self.import_changes(bytes).map(|_| ())
     }
 
+    /// The images' bytes beside the changes: an agent's draft is stored, opened and merged with them,
+    /// and no host keeps them for the headless kit.
+    fn model_add_blobs(&mut self, blobs: &[u8]) -> Result<(), String> {
+        self.add_blobs(blobs)
+    }
+
+    fn model_blobs_since(&mut self, since: &[u8]) -> Result<Vec<u8>, String> {
+        self.blobs_since(since)
+    }
+
     /// Every call kition-headless runs for the agent or the host, and every `command` operation of
     /// `model.batch`: the agent's gate first ([`crate::gate`]), and for the commands it runs in
     /// turn (a batch's steps).

@@ -115,7 +115,8 @@ no bytes: an image, a linked image's preview, a placed document's file and an em
 asset references (`kition-asset:<sha256>`, M30) whose bytes the host keeps. A **package** is the same
 file with the bytes of the assets its content names under `assets/<sha256>`: what the engine writes
 itself (Save to a path, Preserve Editing in SVG, PDF, `.ai` and EPS, library graphics, packaged
-documents), and what the committed conformance drawings, case inputs and the editor's sample are. A
+documents), what the headless kit saves (no host keeps attachments for it:
+`kition_vector_kit::hosting::package_every_file`), and what the committed conformance drawings, case inputs and the editor's sample are. A
 drawing opened from a package saves as one, and the editor's save writes back the other entries a file held. The
 document id comes from the content (a UUID of its SHA-256), so the same drawing saves to the same
 bytes in every session. A file that is not the drawing's is refused with `not-a-vector`, `damaged` or

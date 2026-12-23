@@ -29,6 +29,20 @@ pub fn files_only() -> bool {
     FILES_ONLY.load(Ordering::SeqCst)
 }
 
+static EVERY_FILE_A_PACKAGE: AtomicBool = AtomicBool::new(false);
+
+/// Says no host keeps the assets this process's drawings name (`kition-vector`, the headless kit):
+/// every `.kvector` it saves is a package, carrying the bytes of its images (kit-assets standard
+/// K3, K4). In the page the host keeps them, and only a drawing opened from a package saves as one.
+pub fn package_every_file() {
+    EVERY_FILE_A_PACKAGE.store(true, Ordering::SeqCst);
+}
+
+/// Whether every `.kvector` this process saves is a package ([`package_every_file`]).
+pub fn packages_every_file() -> bool {
+    EVERY_FILE_A_PACKAGE.load(Ordering::SeqCst)
+}
+
 static AGENT_FACE: AtomicBool = AtomicBool::new(false);
 
 /// Says this process serves its documents to agents through the kits' tools (`kition-vector`,

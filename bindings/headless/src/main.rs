@@ -22,6 +22,8 @@ fn main() -> std::process::ExitCode {
     kition_vector_kit::hosting::set_files_only();
     // An agent reaches the drawing through this process: it serves the agent's face.
     kition_vector_kit::hosting::serve_agents();
+    // No host keeps attachments for this process: the files it saves carry their images' bytes.
+    kition_vector_kit::hosting::package_every_file();
     let kit = match KitInfo::from_manifest(include_str!("../../../kit.json"), SANDBOXED, VOLATILE) {
         Ok(kit) => kit,
         Err(error) => {

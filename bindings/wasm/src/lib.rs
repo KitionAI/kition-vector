@@ -959,7 +959,8 @@ impl KitDocument for VectorDocument {
     /// references; the host keeps their bytes (`blobs()`). Its document id comes from the content,
     /// so the same drawing saves to the same bytes in every session. Entries another program put
     /// in the file are written back as they came, and a drawing opened from a package saves as
-    /// one, with the assets it names now. `.svg`, for a drawing whose own file is an SVG carrying
+    /// one, with the assets it names now, as does every drawing the headless kit saves
+    /// ([`crate::hosting::package_every_file`]). `.svg`, for a drawing whose own file is an SVG carrying
     /// its editing data (made as one, or opened from one): the first artboard's art as SVG with
     /// that `.kvector` file in `<metadata>`, a package carrying every asset it names, so the SVG
     /// opens as the same drawing anywhere; both are of the drawing in the form a read of the file
@@ -989,7 +990,11 @@ impl KitDocument for VectorDocument {
             let settled = kdm_model::file::load(&package(drawing)?).map_err(|error| error.to_string())?;
             return kition_vector_engine::cmd::fileio::svg_with_editing_data(&settled, &package(&settled)?);
         }
-        let carry = if self.file.package { kdm_model::file::Carry::Everything } else { kdm_model::file::Carry::Nothing };
+        let carry = if self.file.package || crate::hosting::packages_every_file() {
+            kdm_model::file::Carry::Everything
+        } else {
+            kdm_model::file::Carry::Nothing
+        };
         kdm_model::file::encode_with_threads(drawing, carry, extras, &threads).map_err(|error| error.to_string())
     }
 
