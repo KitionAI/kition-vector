@@ -168,10 +168,10 @@ pub fn has_multi(s: &Session) -> std::result::Result<(), String> {
     if st.selection.len() < 2 { Err("select at least two objects".into()) } else { Ok(()) }
 }
 pub fn can_undo(s: &Session) -> std::result::Result<(), String> {
-    s.active().filter(|d| !d.history.undo.is_empty() || !d.other_history.undo.is_empty()).map(|_| ()).ok_or_else(|| "nothing to undo".into())
+    s.active().filter(|d| d.can_undo() || !d.other_history.undo.is_empty()).map(|_| ()).ok_or_else(|| "nothing to undo".into())
 }
 pub fn can_redo(s: &Session) -> std::result::Result<(), String> {
-    s.active().filter(|d| !d.history.redo.is_empty() || !d.other_history.redo.is_empty()).map(|_| ()).ok_or_else(|| "nothing to redo".into())
+    s.active().filter(|d| d.can_redo() || !d.other_history.redo.is_empty()).map(|_| ()).ok_or_else(|| "nothing to redo".into())
 }
 /// Why a handler's own check refuses, as a predicate's reason: a command whose run would refuse the
 /// selection is off in the menu, and says what the run would have said.

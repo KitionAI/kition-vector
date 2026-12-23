@@ -293,6 +293,16 @@ impl DocState {
     pub fn mark_saved_as(&mut self, snapshot: &Arc<Document>) {
         self.saved_doc = snapshot.clone();
     }
+    /// Whether the person can undo now: a step of theirs, or what is in progress (typing, a drag),
+    /// which Undo keeps as a step and takes back.
+    pub fn can_undo(&self) -> bool {
+        let begun = || self.interaction.as_ref().is_some_and(|it| it.preview.is_some() && !Arc::ptr_eq(&it.doc, &self.doc));
+        !self.history.undo.is_empty() || (self.history_scope == UndoScope::Person && begun())
+    }
+    /// Whether the person can redo now.
+    pub fn can_redo(&self) -> bool {
+        !self.history.redo.is_empty()
+    }
     /// Keep what interaction `it` (taken from this document) changed, as one undo step.
     pub(crate) fn keep_interaction(&mut self, it: Interaction) {
         if !Arc::ptr_eq(&it.doc, &self.doc) {

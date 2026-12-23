@@ -141,11 +141,11 @@ impl VectorDocument {
     }
 
     pub fn can_undo(&self) -> bool {
-        self.session.active().is_some_and(|state| !state.history.undo.is_empty())
+        self.session.active().is_some_and(|state| state.can_undo())
     }
 
     pub fn can_redo(&self) -> bool {
-        self.session.active().is_some_and(|state| !state.history.redo.is_empty())
+        self.session.active().is_some_and(|state| state.can_redo())
     }
 
     /// Runs a command as `origin` (a person, an agent): the KDM state records it as theirs, and it

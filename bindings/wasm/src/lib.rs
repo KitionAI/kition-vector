@@ -907,14 +907,12 @@ impl KitDocument for VectorDocument {
             return self.agent_inspect();
         }
         let mut inspected = self.peek("file.inspect")?;
-        let can_undo = inspected.get("history").and_then(Value::as_array).is_some_and(|history| !history.is_empty());
-        let can_redo = inspected.get("redo").and_then(Value::as_array).is_some_and(|redo| !redo.is_empty());
         let origin = self.origin();
         // The files the drawing links to and whether they were read (KHP A42), when it links any.
         let links = kition_vector_engine::cmd::links::report(&self.active()?.doc);
         if let Some(object) = inspected.as_object_mut() {
-            object.insert("canUndo".into(), Value::Bool(can_undo));
-            object.insert("canRedo".into(), Value::Bool(can_redo));
+            object.insert("canUndo".into(), Value::Bool(self.can_undo()));
+            object.insert("canRedo".into(), Value::Bool(self.can_redo()));
             object.insert("origin".into(), json!([origin.x, origin.y]));
             // The keys the active tool takes now ahead of their shortcuts (the editor gives them to it).
             object.insert("toolKeys".into(), json!(self.claims));

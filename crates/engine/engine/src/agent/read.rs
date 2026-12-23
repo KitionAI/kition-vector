@@ -59,8 +59,8 @@ pub fn read(st: &DocState) -> Value {
         "units": "px",
         "artboards": artboards,
         "layers": layers,
-        "canUndo": !st.history.undo.is_empty(),
-        "canRedo": !st.history.redo.is_empty(),
+        "canUndo": st.can_undo(),
+        "canRedo": st.can_redo(),
     });
     if !swatches.is_empty() {
         v["swatches"] = json!(swatches);

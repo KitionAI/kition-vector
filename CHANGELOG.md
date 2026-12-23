@@ -8,6 +8,8 @@
   them, and the picture was gone after a restart or when another server merged the draft.
 - The agent's guide and the README say which files the tools open: `.svg` and `.kvector`. An `.ai` or
   an `.eps` opens in the person's editor only.
+- Undo is offered and works while you type into a drawing just opened. It was off until the caret
+  moved or the typing ended, when nothing had been changed before.
 - `kit.json` claims conformance level `agent-ready`; the headless tests run the shared check.
 - `file.render` is the kit's render command (`agent.render`). Its `target` takes one of `artboard`,
   `id` (an object, a layer or an artboard) and `objectId` (as a diagnostic gives it): an object or a

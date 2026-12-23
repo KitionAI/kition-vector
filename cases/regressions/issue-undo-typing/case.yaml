@@ -1,0 +1,20 @@
+format: 1
+id: regressions/issue-undo-typing
+feature: vector.editor.type
+intent: >-
+  In a drawing just opened, whose undo history is empty, the letters typed into its text are the
+  person's to take back: `canUndo` and the Undo command say so while the typing goes on, and Undo
+  takes them back. Before, Undo was off and refused until the caret moved or the typing ended.
+layer: gate
+source:
+  kind: issue
+  from: a review of what the menus' Undo is shown by (2026-12-23)
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-vector-kit, test: type_editing, filter: undo_is_offered_while_typing_and_takes_the_typing_back }
+expected:
+  - actual: out:cargo-test
+    compare: exit
+    value: 0
+since: "2026-12-23"

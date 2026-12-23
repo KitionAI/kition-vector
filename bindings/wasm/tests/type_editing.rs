@@ -96,6 +96,35 @@ fn a_selection_tools_double_click_puts_the_caret_where_it_was_clicked() {
     assert_eq!(typing(&doc)["editing"], id);
 }
 
+/// Undo is offered for what is being typed (engine contract E6, E14a; regressions/issue-undo-typing):
+/// in a drawing just opened, whose history is empty, the letters typed into its text are the
+/// person's to take back. Before, Undo was off and refused until the typing ended.
+#[test]
+fn undo_is_offered_while_typing_and_takes_the_typing_back() {
+    let mut made = VectorDocument::create("type.kvector", 600, 400).unwrap();
+    run(&mut made, "text.add", json!({ "x": 50, "y": 100, "text": "Hello world", "fontSize": 24 }));
+    let mut doc = VectorDocument::open("type.kvector", &made.save(None).unwrap()).unwrap();
+    let offered = |doc: &VectorDocument| {
+        let shown = doc.inspect().unwrap();
+        let undo = doc.commands().into_iter().find(|command| command.id == "edit.undo").unwrap();
+        (shown["canUndo"].as_bool().unwrap(), shown["canRedo"].as_bool().unwrap(), undo.enabled)
+    };
+    doc.select_tool("type", 1.0).unwrap();
+    press(&mut doc, PointerAction::Down, 70.0, 95.0);
+    press(&mut doc, PointerAction::Up, 70.0, 95.0);
+    let id = typing(&doc)["editing"].clone();
+    assert_eq!(text_of(&doc, &id), "Hello world");
+    assert_eq!(offered(&doc), (false, false, false), "a caret changes nothing");
+    KitTools::text(&mut doc, "!", 1.0).unwrap();
+    assert_eq!(text_of(&doc, &id).len(), 12);
+    assert_eq!(offered(&doc), (true, false, true));
+    assert!(doc.undo().unwrap().0);
+    assert_eq!(text_of(&doc, &id), "Hello world");
+    assert_eq!(offered(&doc), (false, true, false));
+    assert!(doc.redo().unwrap().0);
+    assert_eq!(text_of(&doc, &id).len(), 12);
+}
+
 /// Editing the same type again (regressions/issue-dblclick-again): type edited,
 /// Escape, V, and a double-click at the same place a moment later put the caret there again. Before,
 /// the Type tool still counted its last clicks there, so the click the double-click hands it was its
