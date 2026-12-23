@@ -33,7 +33,8 @@ static EVERY_FILE_A_PACKAGE: AtomicBool = AtomicBool::new(false);
 
 /// Says no host keeps the assets this process's drawings name (`kition-vector`, the headless kit):
 /// every `.kvector` it saves is a package, carrying the bytes of its images (kit-assets standard
-/// K3, K4). In the page the host keeps them, and only a drawing opened from a package saves as one.
+/// K3, K4), unless the drawing names images a person's host keeps, which this process lacks: it goes
+/// on naming those. In the page the host keeps them, and only a drawing opened from a package saves as one.
 pub fn package_every_file() {
     EVERY_FILE_A_PACKAGE.store(true, Ordering::SeqCst);
 }

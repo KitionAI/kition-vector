@@ -158,15 +158,20 @@ pub fn file_form(d: &Document) -> Value {
     v
 }
 
-/// Each image of `d` by key: its type and digests of its bytes and preview.
+/// Each image of `d` by key: its type and digests of its bytes and preview (of one that is not at
+/// hand, the reference to it).
 fn image_digests(d: &Document) -> Value {
     let mut images = Map::new();
     for (key, img) in &d.images {
+        let digest = |bytes: &[u8], stored: &Option<kition_vector_doc::AssetRef>| match stored {
+            Some(reference) if bytes.is_empty() => Value::String(reference.asset.clone()),
+            _ => Value::String(digest(bytes)),
+        };
         let mut entry = Map::new();
         entry.insert("mime".into(), Value::String(img.mime.clone()));
-        entry.insert("bytes".into(), Value::String(digest(&img.bytes)));
+        entry.insert("bytes".into(), digest(&img.bytes, &img.stored.bytes));
         if let Some(p) = &img.proxy {
-            entry.insert("proxy".into(), Value::String(digest(p)));
+            entry.insert("proxy".into(), digest(p, &img.stored.proxy));
         }
         images.insert(key.clone(), Value::Object(entry));
     }
@@ -353,6 +358,7 @@ pub(crate) fn same_content(a: &Document, b: &Document) -> bool {
     let images_same = a.images.len() == b.images.len()
         && a.images.iter().zip(&b.images).all(|((ka, x), (kb, y))| {
             ka == kb
+                && x.stored == y.stored
                 && (Arc::ptr_eq(&x.bytes, &y.bytes) || x.bytes == y.bytes)
                 && match (&x.proxy, &y.proxy) {
                     (None, None) => true,

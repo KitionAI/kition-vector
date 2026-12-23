@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{Document, ImageBlob, ImageObject, Node, NodeKind};
+use crate::{Document, ImageBlob, ImageObject, Node, NodeKind, StoredImage};
 
 /// The longest side of a linked image's preview (pixels). Smaller images keep no preview: their
 /// full pixels are saved instead.
@@ -75,7 +75,7 @@ pub fn hash_bytes(bytes: &[u8]) -> String {
 impl ImageBlob {
     /// A blob of encoded image `bytes` of type `mime`, without a preview.
     pub fn new(mime: impl Into<String>, bytes: Vec<u8>) -> Self {
-        Self { mime: mime.into(), bytes: Arc::new(bytes), proxy: None }
+        Self { mime: mime.into(), bytes: Arc::new(bytes), proxy: None, stored: StoredImage::default() }
     }
 
     /// This blob with a preview of at most [`PROXY_SIZE`] pixels a side (PNG), when the image is
@@ -85,6 +85,11 @@ impl ImageBlob {
             self.proxy = proxy_png(&self.bytes).map(Arc::new);
         }
         self
+    }
+
+    /// Does the drawing name the image's bytes without holding them, or a preview in their place?
+    pub fn is_elsewhere(&self) -> bool {
+        self.bytes.is_empty() && self.stored.bytes.is_some()
     }
 
     /// Are the bytes the preview (the linked file hasn't been read)?

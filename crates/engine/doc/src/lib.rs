@@ -97,6 +97,7 @@ pub use text::{
 pub use trace::TraceView;
 pub use variables::{DataSet, DataValue, Variable, VariableKind, Variables};
 
+pub use kition_kdm::asset::AssetRef;
 pub use kition_vector_color::swatch::Uid;
 use kition_vector_color::{Swatch, SwatchGroup};
 use kition_vector_geom::{Affine, Point, Rect, Vec2};
@@ -575,6 +576,18 @@ pub struct ImageBlob {
     /// what `bytes` hold while the linked file can't be read.
     #[serde(skip)]
     pub proxy: Option<Arc<Vec<u8>>>,
+    /// The references the drawing holds to those of the two that were not at hand when it was read.
+    #[serde(skip)]
+    pub stored: StoredImage,
+}
+
+/// The asset references (`KitModel` M30) of an image's bytes and of its preview, each only while
+/// the drawing was read without them (the host keeps them): what a save goes on naming, and what
+/// they are found by once they are here.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct StoredImage {
+    pub bytes: Option<AssetRef>,
+    pub proxy: Option<AssetRef>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

@@ -2,13 +2,16 @@
 //! K4): no host keeps attachments for the `kition-vector` executable, so the `.kvector` it writes
 //! carries the bytes of the images its content names (`assets/<sha256>`). Through the kits' MCP
 //! server's tools on the executable, as an agent calls them; each `Desk` is a server of its own.
+//! A picture the person's host keeps is not the executable's to lose: the file goes on naming it.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
 
 use std::path::{Path, PathBuf};
 
+use kition_kit::KitDocument;
 use kition_kit::kdm::asset::sha256_hex;
 use kition_kits::tools::{self, CallOptions, Guard};
 use kition_kits::{KitDefinition, KitManager, drafts};
+use kition_vector_kit::VectorDocument;
 use serde_json::{Value, json};
 
 const FILE: &str = "Poster.kvector";
@@ -28,6 +31,11 @@ impl Folder {
 
     fn file(&self) -> Vec<u8> {
         std::fs::read(self.0.join(FILE)).unwrap()
+    }
+
+    /// The hashes of the images the drawing's file names, carried or not.
+    fn named(&self) -> Vec<String> {
+        kdm_model::file::named_assets(&kition_vector_format::read(&self.file()).unwrap().content).into_iter().collect()
     }
 
     /// The hashes of the images the drawing's file carries, each entry's bytes hashing to its name.
@@ -73,6 +81,16 @@ impl Desk {
             Some(Ok(output)) => output.output,
             Some(Err(error)) => panic!("{tool} {input}: {}", error.structured()),
             None => panic!("{tool} is no tool"),
+        }
+    }
+
+    /// The words a step is refused with.
+    async fn refused(&self, command: &str, params: Value) -> String {
+        let input = json!({ "path": FILE, "steps": [{ "command": command, "params": params }] });
+        let options = CallOptions { guard: Guard::Off, ..CallOptions::default() };
+        match tools::call_as(&self.0, "vector_run", &input, options, "agent-pictures").await {
+            Some(Err(error)) => error.structured().to_string(),
+            other => panic!("{command} {params} ran: {}", other.is_some()),
         }
     }
 
@@ -141,4 +159,45 @@ async fn a_draft_keeps_its_pictures_until_another_server_merges_it() {
     desk.close().await;
     assert!(folder.file() != file, "the draft's layer is in the file");
     assert_eq!(folder.carried(), [sha256_hex(&picture())]);
+}
+
+/// The drawing as the person's editor saved it: its file names the picture, their host keeps the
+/// bytes, which this executable never sees. An agent's edit leaves the picture named, so it shows
+/// where the host gives the bytes. A file cannot carry one picture and only name another (it would
+/// not open), so a picture is not placed beside one that is not here.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_picture_the_persons_host_keeps_stays_named() {
+    let folder = Folder::new("named");
+    let hash = sha256_hex(&picture());
+    let drawn = |doc: &VectorDocument| doc.render(0.0, 0.0, 1.0, doc.width(), doc.height()).unwrap();
+    let (blobs, before, shown) = {
+        let mut doc = VectorDocument::create(FILE, 400, 300).unwrap();
+        let data = kition_vector_format::base64_encode(&picture());
+        let placed = doc.execute("file.place", json!({ "name": PICTURE, "dataBase64": data, "link": false })).unwrap();
+        std::fs::write(folder.0.join(FILE), doc.save(None).unwrap()).unwrap();
+        (doc.blobs().unwrap(), drawn(&doc), placed["ids"][0].clone())
+    };
+    assert_eq!((folder.named(), folder.carried()), (vec![hash.clone()], Vec::new()), "the control: named, not carried");
+
+    let desk = Desk::open(&folder.0);
+    desk.run(false, "layer.new", json!({ "name": "Notes" })).await;
+    assert_eq!((folder.named(), folder.carried()), (vec![hash.clone()], Vec::new()), "the edit leaves the picture named");
+    let file = folder.file();
+    {
+        let mut doc = VectorDocument::open(FILE, &file).unwrap();
+        doc.add_blobs(&blobs).unwrap();
+        assert!(drawn(&doc) == before, "the host's bytes show it again");
+    }
+
+    let logo = image::RgbaImage::from_pixel(32, 32, image::Rgba([200, 30, 30, 255]));
+    logo.save(folder.0.join("logo.png")).unwrap();
+    let why = desk.refused("image.place", json!({ "path": "logo.png" })).await;
+    assert!(why.contains("not here"), "{why}");
+    assert!(folder.file() == file, "a refused step leaves the file as it is");
+    // Without the other one, the drawing's pictures are all here.
+    desk.run(false, "edit.delete", json!({ "ids": [format!("shape:{shown}")] })).await;
+    desk.run(false, "image.place", json!({ "path": "logo.png" })).await;
+    desk.close().await;
+    let logo = sha256_hex(&std::fs::read(folder.0.join("logo.png")).unwrap());
+    assert_eq!((folder.named(), folder.carried()), (vec![logo.clone()], vec![logo]));
 }

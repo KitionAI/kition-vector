@@ -785,7 +785,11 @@ impl Session {
     /// transaction (not an undo step) under the KDM state's own identity, so collaborators get it as
     /// ordinary changes. The document opens clean either way. `name` gives the file's format.
     pub fn open_with_kdm_state(&mut self, name: &str, file: &[u8], snapshot: &[u8], blobs: MemoryBlobs) -> Result<usize> {
-        let loaded = if file.is_empty() { None } else { Some(crate::cmd::fileio::load(name, file)?.doc) };
+        let mut loaded = if file.is_empty() { None } else { Some(crate::cmd::fileio::load(name, file)?.doc) };
+        // The file only names its images: their bytes are the ones the host kept with the KDM state.
+        if let Some(doc) = &mut loaded {
+            kdm_model::file::fill_images(doc, &blobs);
+        }
         let index = self.open_snapshot(snapshot, blobs)?;
         let st = self.doc_mut()?;
         if let Some(mut doc) = loaded {

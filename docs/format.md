@@ -26,7 +26,9 @@ profile are asset references (`{"asset": "kition-asset:<sha256>", "mime": …}`,
 whose bytes the host keeps. A **package**, the same file with the bytes of the assets its content
 names under `assets/<sha256>`, is what the engine writes itself (a save to a path, Preserve Editing
 in SVG, PDF, `.ai` and EPS, library graphics) and what the committed drawings are. Any other entry
-with a safe name is kept byte for byte and written back after these; a `blobs/` entry is refused.
+with a safe name is kept byte for byte and written back after these; a `blobs/` entry is refused. An
+image whose bytes a reader does not have stays named when it saves the drawing again; a package that
+lacks the bytes of an image it names is refused (`damaged`).
 
 A reader refuses a file, opening nothing, with one of three codes: `not-a-vector` (no stored
 `mimetype` first entry naming the drawing's media type, or a `meta.json` that names another

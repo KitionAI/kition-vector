@@ -519,7 +519,7 @@ fn linked_images_save_their_preview_where_only_links_show_them() {
     // Include Linked Files (everything) with only the preview loaded: the preview, marked as one.
     let mut missing = Document::new(100.0, 100.0);
     let loaded = Arc::new(preview.clone());
-    missing.images.insert("k".into(), ImageBlob { mime: "image/png".into(), bytes: loaded.clone(), proxy: Some(loaded) });
+    missing.images.insert("k".into(), ImageBlob { mime: "image/png".into(), bytes: loaded.clone(), proxy: Some(loaded), stored: Default::default() });
     let n = image(&mut missing, "k", Some(LinkInfo::new("/art/photo.png")));
     place(&mut missing, n);
     let out = encode(&missing, Carry::Everything).unwrap();

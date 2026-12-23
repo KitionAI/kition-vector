@@ -10,7 +10,9 @@
 //!
 //! [`decode`] reads a file back: the drawing its content holds, with the bytes its package carries
 //! and those a drawing of this process still holds ([`recall`]: a file opened again in the same
-//! process finds them as it would in the host's store). A file that is not a drawing's is refused
+//! process finds them as it would in the host's store). An image whose bytes are neither stays
+//! named: a save writes its reference again ([`kition_vector_doc::StoredImage`]). A file that is not
+//! a drawing's is refused
 //! with the container's codes (`not-a-vector`, `damaged`, `too-new`); nothing of an earlier layout
 //! is read.
 
@@ -21,7 +23,7 @@ use kition_kit::kdm::asset::{asset_hash_of, asset_ref, is_asset_hash, sha256_hex
 use kition_kit::kdm::comment::CommentThread;
 use kition_kit::kdm::{ActorId, DocId, KdmError, KdmState, Origin};
 use kition_kit::session::{BlobSource, KitError, KitModel, MemoryBlobs};
-use kition_vector_doc::Document;
+use kition_vector_doc::{AssetRef, Document, ImageBlob, StoredImage};
 use kition_vector_format::{Container, ContainerError, Meta};
 use serde_json::Value;
 
@@ -227,7 +229,14 @@ pub fn encode_with(doc: &Document, carry: Carry<'_>, extras: Extras<'_>) -> Resu
 /// [`encode_with`] with the drawing's comment threads ([`crate::comments`]), which the content
 /// keeps beside the drawing, each under its own ids.
 pub fn encode_with_threads(doc: &Document, carry: Carry<'_>, extras: Extras<'_>, threads: &[CommentThread]) -> Result<Vec<u8>> {
-    let d = file_part(doc, extras.profiles);
+    let mut d = file_part(doc, extras.profiles);
+    // A package carries the images it names ([`check_package`] refuses one that lacks some): an
+    // image whose bytes are not here is not named beside others the package carries.
+    if !matches!(carry, Carry::Nothing) && d.images.values().any(|image| !image.bytes.is_empty()) {
+        for image in d.images.values_mut().filter(|image| image.is_elsewhere()) {
+            image.stored = StoredImage::default();
+        }
+    }
     let (content, doc_id, mut blobs) = content_of(&d, threads)?;
     let meta = Meta { kdm: KDM, schema_version: VectorModel::schema().schema_version, doc_id, ..Meta::default() };
     let entries = extras.entries.iter().filter(|(name, _)| !name.starts_with(kition_vector_format::PACKED)).cloned().collect();
@@ -247,6 +256,36 @@ pub fn encode_with_threads(doc: &Document, carry: Carry<'_>, extras: Extras<'_>,
         .collect();
     kition_vector_format::pack(&mut container, assets);
     kition_vector_format::write(&container).map_err(kit_err)
+}
+
+/// The images `doc` shows whose bytes are not here, only named ([`ImageBlob::is_elsewhere`]), by
+/// key, and the hashes of those that are here: a package cannot hold both ([`check_package`]).
+pub fn elsewhere_and_here(doc: &Document) -> (BTreeSet<String>, BTreeSet<String>) {
+    if !doc.images.values().any(ImageBlob::is_elsewhere) {
+        return Default::default();
+    }
+    let shown = file_part(doc, None).images;
+    let elsewhere = shown.iter().filter(|(_, image)| image.is_elsewhere()).map(|(key, _)| key.clone()).collect();
+    (elsewhere, shown.values().filter(|image| !image.bytes.is_empty()).map(|image| sha256_hex(&image.bytes)).collect())
+}
+
+/// Gives `doc` the bytes `blobs` has of the images it only names (read where they were not at hand).
+pub fn fill_images(doc: &mut Document, blobs: &dyn BlobSource) {
+    let found = |stored: &mut Option<AssetRef>| {
+        let hash = stored.as_ref()?.hash()?.to_owned();
+        let bytes = Arc::new(blobs.get(&hash)?.to_vec());
+        remember(&hash, &bytes);
+        *stored = None;
+        Some(bytes)
+    };
+    for image in doc.images.values_mut() {
+        if let Some(bytes) = found(&mut image.stored.bytes) {
+            image.bytes = bytes;
+        }
+        if let Some(preview) = found(&mut image.stored.proxy) {
+            image.proxy = Some(if preview == image.bytes { image.bytes.clone() } else { preview });
+        }
+    }
 }
 
 /// The hashes of the own bytes of linked images only linked images show and whose preview is
@@ -409,6 +448,7 @@ pub fn rewrite(bytes: &[u8], edit: impl FnOnce(&mut Value)) -> Result<Vec<u8>> {
         {
             image.bytes = old.bytes.clone();
             image.proxy = old.proxy.clone();
+            image.stored = old.stored.clone();
         }
     }
     of_document(after)

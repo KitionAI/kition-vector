@@ -28,7 +28,7 @@ use std::sync::Arc;
 use kition_kit::kdm::{NodeRef, ObjectId, Tx};
 use kition_kit::session::{BlobSink, IdMap, TextRun as Delta, write_rich_text};
 use kition_vector_doc::links::preview_mime;
-use kition_vector_doc::{Artboard, Document, ExportAsset, Guide, ImageBlob, Node, NodeId, NodeKind, Slice, TextKind, TextObject};
+use kition_vector_doc::{Artboard, AssetRef, Document, ExportAsset, Guide, ImageBlob, Node, NodeId, NodeKind, Slice, TextKind, TextObject};
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 
@@ -376,7 +376,8 @@ fn asset_fields(a: &ExportAsset, ids: &Ids) -> KdmResult<Fields> {
 
 /// An `Image` object: its `blob` and `proxy` hold the shared asset reference (`{"asset":
 /// "kition-asset:<sha256>", "mime", "size"}`, KitModel M30) of the bytes and of a linked image's
-/// preview; `key` (what image objects name) and `mime` describe it for the kit.
+/// preview, also when the drawing was read without them ([`kition_vector_doc::StoredImage`]); `key`
+/// (what image objects name) and `mime` describe it for the kit.
 fn image_fields(key: &str, img: &ImageBlob, blobs: &mut dyn BlobSink) -> KdmResult<Fields> {
     // A file of this drawing opened again in this process finds the bytes it holds.
     let mut put = |bytes: &Arc<Vec<u8>>, mime: &str| {
@@ -389,11 +390,12 @@ fn image_fields(key: &str, img: &ImageBlob, blobs: &mut dyn BlobSink) -> KdmResu
     // A linked image whose file was not read holds its preview as its bytes: they are the
     // preview's, of the preview's own type.
     let mime = if img.is_proxy() { preview_mime(&img.bytes) } else { img.mime.as_str() };
-    let blob = if img.bytes.is_empty() { Value::Null } else { put(&img.bytes, mime)? };
+    let named = |stored: &Option<AssetRef>| stored.as_ref().map_or(Ok(Value::Null), value);
+    let blob = if img.bytes.is_empty() { named(&img.stored.bytes)? } else { put(&img.bytes, mime)? };
     let proxy = match &img.proxy {
-        Some(p) if Arc::ptr_eq(p, &img.bytes) && !blob.is_null() => blob.clone(),
+        Some(p) if !p.is_empty() && Arc::ptr_eq(p, &img.bytes) => blob.clone(),
         Some(p) if !p.is_empty() => put(p, preview_mime(p))?,
-        _ => Value::Null,
+        _ => named(&img.stored.proxy)?,
     };
     Ok(vec![("key", json!(key)), ("mime", json!(img.mime)), ("blob", blob), ("proxy", proxy)])
 }
@@ -401,6 +403,7 @@ fn image_fields(key: &str, img: &ImageBlob, blobs: &mut dyn BlobSink) -> KdmResu
 fn same_image(a: &ImageBlob, b: &ImageBlob) -> bool {
     let same_bytes = |x: &Arc<Vec<u8>>, y: &Arc<Vec<u8>>| Arc::ptr_eq(x, y) || x == y;
     a.mime == b.mime
+        && a.stored == b.stored
         && same_bytes(&a.bytes, &b.bytes)
         && match (&a.proxy, &b.proxy) {
             (None, None) => true,

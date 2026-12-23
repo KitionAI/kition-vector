@@ -16,7 +16,7 @@ use std::sync::Arc;
 use kition_kit::kdm::asset::AssetRef;
 use kition_kit::kdm::{KdmError, KdmState, ObjectId, TreeEntry};
 use kition_kit::session::BlobSource;
-use kition_vector_doc::{Document, FORMAT_VERSION, Guide, ImageBlob, Node, NodeId, NodeKind, TextObject};
+use kition_vector_doc::{Document, FORMAT_VERSION, Guide, ImageBlob, Node, NodeId, NodeKind, StoredImage, TextObject};
 use serde_json::{Map, Value, json};
 
 use crate::ids::{Ids, Known, TreeIds, index};
@@ -371,13 +371,11 @@ pub(crate) fn read_with(
             continue;
         }
         let mime = string(kdm_state.get(&object, "mime")?);
-        let bytes = match blob(kdm_state.get(&object, "blob")?, blobs, cache, &mut out_cache, &key)? {
-            Some(bytes) => bytes,
-            None => Arc::new(Vec::new()),
-        };
-        let proxy = blob(kdm_state.get(&object, "proxy")?, blobs, cache, &mut out_cache, &key)?;
-        let proxy = proxy.map(|p| if p == bytes { bytes.clone() } else { p });
-        taken.insert(key.clone(), ImageBlob { mime, bytes, proxy });
+        let mut stored = StoredImage::default();
+        let mut read = |field: &str, stored: &mut Option<AssetRef>| blob(kdm_state.get(&object, field)?, blobs, cache, &mut out_cache, stored);
+        let bytes = read("blob", &mut stored.bytes)?.unwrap_or_default();
+        let proxy = read("proxy", &mut stored.proxy)?.map(|p| if p == bytes { bytes.clone() } else { p });
+        taken.insert(key.clone(), ImageBlob { mime, bytes, proxy, stored });
         r.ids.images.insert(key, object);
     }
     document.images = taken;
@@ -390,8 +388,15 @@ fn empty_group() -> Node {
     Node::new(NodeId(1), NodeKind::Group { children: Vec::new(), clip: false })
 }
 
-/// The bytes a blob reference names (from the view's cache when it already holds them).
-fn blob(v: Value, blobs: &dyn BlobSource, cache: &ImageCache, out: &mut ImageCache, _key: &str) -> KdmResult<Option<Arc<Vec<u8>>>> {
+/// The bytes a blob reference names (from the view's cache when it already holds them); `stored`
+/// keeps the reference when they are not here.
+fn blob(
+    v: Value,
+    blobs: &dyn BlobSource,
+    cache: &ImageCache,
+    out: &mut ImageCache,
+    stored: &mut Option<AssetRef>,
+) -> KdmResult<Option<Arc<Vec<u8>>>> {
     if v.is_null() {
         return Ok(None);
     }
@@ -406,7 +411,10 @@ fn blob(v: Value, blobs: &dyn BlobSource, cache: &ImageCache, out: &mut ImageCac
             // Not here yet (blobs travel apart from changes): an empty image, not cached, until
             // the bytes arrive (`VectorSession::add_blobs` reloads it). Failing the read would
             // take the drawing off its KDM state over bytes that are only late.
-            None => return Ok(Some(Arc::new(Vec::new()))),
+            None => {
+                *stored = Some(r);
+                return Ok(Some(Arc::new(Vec::new())));
+            }
         },
     };
     // A file of this drawing opened again in this process finds the bytes its view holds.

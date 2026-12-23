@@ -103,19 +103,15 @@ pub fn check_as(doc: &Document, has_font: &mut dyn FnMut(&str) -> bool, can_draw
         let name = label(node);
         match &node.kind {
             NodeKind::Image(image) => {
-                let held = doc
-                    .images
-                    .get(&image.key)
-                    .is_some_and(|blob| !blob.bytes.is_empty() || blob.proxy.as_ref().is_some_and(|proxy| !proxy.is_empty()));
+                let blob = doc.images.get(&image.key);
+                let held = blob.is_some_and(|blob| !blob.bytes.is_empty() || blob.proxy.as_ref().is_some_and(|proxy| !proxy.is_empty()));
                 if !held {
-                    found.push(
-                        Diagnostic::new(
-                            "vector.missing-image",
-                            Severity::Error,
-                            format!("{name} shows an image the drawing does not hold, so it draws nothing."),
-                        )
-                        .on(on(id, agent)),
-                    );
+                    let why = if blob.is_some_and(|blob| blob.is_elsewhere()) {
+                        "whose pixels are not here (the person's editor keeps them), so it draws nothing here"
+                    } else {
+                        "the drawing does not hold, so it draws nothing"
+                    };
+                    found.push(Diagnostic::new("vector.missing-image", Severity::Error, format!("{name} shows an image {why}.")).on(on(id, agent)));
                 }
             }
             NodeKind::SymbolInstance { symbol, .. } if !symbols.contains(symbol.as_str()) => found.push(

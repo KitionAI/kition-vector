@@ -101,6 +101,9 @@ pub struct VectorDocument {
 pub(crate) struct FileParts {
     entries: Vec<(String, Vec<u8>)>,
     package: bool,
+    /// In a process no host keeps assets for ([`hosting::package_every_file`]): the assets a file
+    /// that is no package names, which the person's host keeps.
+    named: std::collections::BTreeSet<String>,
 }
 
 impl FileParts {
@@ -109,6 +112,11 @@ impl FileParts {
         match kition_vector_format::read(bytes) {
             Ok(file) => Self {
                 package: kition_vector_format::is_package(&file.extra),
+                named: if hosting::packages_every_file() && !kition_vector_format::is_package(&file.extra) {
+                    kdm_model::file::named_assets(&file.content)
+                } else {
+                    Default::default()
+                },
                 entries: file.extra.into_iter().filter(|(name, _)| !name.starts_with(kition_vector_format::PACKED)).collect(),
             },
             Err(_) => Self::default(),
@@ -127,6 +135,14 @@ impl FileParts {
             _ => (Self::default(), None),
         }
     }
+}
+
+/// Why `what`: `count` images of the drawing are only named here ([`VectorDocument::carry`]).
+fn images_elsewhere(what: &str, count: usize) -> String {
+    let (images, them) = if count == 1 { ("an image", "it") } else { ("images", "them") };
+    format!(
+        "{what}: it shows {images} whose pixels are not here (the person's editor keeps {them}), and a file cannot carry one image and lack another; open the drawing in the editor to add images"
+    )
 }
 
 /// The extension of the file `name`, lower case, without its dot (empty when it has none).
@@ -298,6 +314,25 @@ impl VectorDocument {
             .map_err(|error| error.to_string())
     }
 
+    /// Which assets the `.kvector` file a save writes carries: none where a host keeps them, every
+    /// one in a package. The headless kit writes a package, but for a drawing with images the
+    /// person's host keeps and this process lacks: that file goes on naming its images and carries
+    /// none, since a file that carries some and lacks others does not open.
+    fn carry(&self, drawing: &kition_vector_doc::Document) -> Result<kdm_model::file::Carry<'static>, String> {
+        use kdm_model::file::Carry;
+        if !hosting::packages_every_file() {
+            return Ok(if self.file.package { Carry::Everything } else { Carry::Nothing });
+        }
+        let (elsewhere, here) = kdm_model::file::elsewhere_and_here(drawing);
+        if elsewhere.is_empty() {
+            return Ok(Carry::Everything);
+        }
+        if here.is_subset(&self.file.named) {
+            return Ok(Carry::Nothing);
+        }
+        Err(images_elsewhere("the drawing cannot be saved with a new image", elsewhere.len()))
+    }
+
     fn active(&self) -> Result<&kition_vector_engine::DocState, String> {
         self.session.active().ok_or_else(|| "no document is open".to_owned())
     }
@@ -368,6 +403,12 @@ impl VectorDocument {
             || kition_vector_engine::agent::catalog::PASSTHROUGH.contains(&command);
         if offered && origin.is_some_and(|o| matches!(o.kind, kition_kit::kdm::OriginKind::Agent | kition_kit::kdm::OriginKind::System)) {
             self.check_call(command, &params, for_agent)?;
+        }
+        if command == "image.place" && hosting::packages_every_file() {
+            let (elsewhere, _) = kdm_model::file::elsewhere_and_here(&self.active()?.doc);
+            if !elsewhere.is_empty() {
+                return Err(images_elsewhere("not-allowed: no image is placed in this drawing", elsewhere.len()));
+            }
         }
         if (hosting::agent_face() || for_agent) && !matches!(command, "edit.undo" | "edit.redo") {
             if kition_vector_engine::agent::catalog::is_kept(command) {
@@ -957,8 +998,8 @@ impl KitDocument for VectorDocument {
     /// references; the host keeps their bytes (`blobs()`). Its document id comes from the content,
     /// so the same drawing saves to the same bytes in every session. Entries another program put
     /// in the file are written back as they came, and a drawing opened from a package saves as
-    /// one, with the assets it names now, as does every drawing the headless kit saves
-    /// ([`crate::hosting::package_every_file`]). `.svg`, for a drawing whose own file is an SVG carrying
+    /// one, with the assets it names now, as does every drawing the headless kit saves whose images
+    /// are here ([`VectorDocument::carry`]). `.svg`, for a drawing whose own file is an SVG carrying
     /// its editing data (made as one, or opened from one): the first artboard's art as SVG with
     /// that `.kvector` file in `<metadata>`, a package carrying every asset it names, so the SVG
     /// opens as the same drawing anywhere; both are of the drawing in the form a read of the file
@@ -988,11 +1029,7 @@ impl KitDocument for VectorDocument {
             let settled = kdm_model::file::load(&package(drawing)?).map_err(|error| error.to_string())?;
             return kition_vector_engine::cmd::fileio::svg_with_editing_data(&settled, &package(&settled)?);
         }
-        let carry = if self.file.package || crate::hosting::packages_every_file() {
-            kdm_model::file::Carry::Everything
-        } else {
-            kdm_model::file::Carry::Nothing
-        };
+        let carry = self.carry(drawing)?;
         kdm_model::file::encode_with_threads(drawing, carry, extras, &threads).map_err(|error| error.to_string())
     }
 

@@ -1,0 +1,24 @@
+format: 1
+id: regressions/issue-host-pictures
+feature: vector.agent.act
+intent: >-
+  A .kvector the editor saved names its pictures (kition-asset:<sha256>) and the person's host keeps
+  their bytes. Read without them, the drawing forgot which picture it was, so the headless kit's
+  save after an agent's edit elsewhere in the drawing named it no more, and the editor, which reads
+  the file before the blobs the host kept, lost it when it opened the drawing in a new page. The
+  picture stays named, and shows once the host gives its bytes. A file cannot carry one image and
+  lack another, so an agent's image.place is refused in such a drawing.
+layer: gate
+source:
+  kind: issue
+  from: Kition Vector quality work, 2026-12-23
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-vector-kit, test: host_pictures }
+  - cargo-test: { package: kition-vector, test: pictures_kept, filter: a_picture_the_persons_host_keeps_stays_named }
+expected:
+  - actual: out:cargo-test
+    compare: exit
+    value: 0
+since: "2026-12-23"

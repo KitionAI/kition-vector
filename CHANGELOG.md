@@ -6,6 +6,12 @@
   kit has no host that keeps the pictures, so the `.kvector` it saves carries them
   (`assets/<sha256>`), and an agent's draft travels with its pictures. Before, the file only named
   them, and the picture was gone after a restart or when another server merged the draft.
+- An agent's edit of a `.kvector` you saved keeps your pictures. The file names them and your host keeps
+  their bytes, which the headless kit does not have; it saved a drawing that named them no more, and
+  they were gone. `image.place` is refused in such a drawing, saying why; `vector_check` says that the
+  pixels are not here.
+- The editor opens a drawing with the pictures the host kept for it. A drawing opened again in a new
+  page lost each picture that only the host had.
 - The agent's guide and the README say which files the tools open: `.svg` and `.kvector`. An `.ai` or
   an `.eps` opens in the person's editor only.
 - Undo is offered and works while you type into a drawing just opened. It was off until the caret

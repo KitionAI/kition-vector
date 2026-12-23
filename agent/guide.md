@@ -142,7 +142,7 @@ Every code the kit reports is on the [checks page](/kits/vector/checks/).
 
 | Code | Severity | What to do |
 |---|---|---|
-| `vector.missing-image` | error | The image's pixels are gone: place the picture again with `image.place {path}` or delete the object |
+| `vector.missing-image` | error | The image's pixels are gone: place the picture again with `image.place {path}` or delete the object. When the message says that the person's editor keeps them, leave the object as it is: it shows there, and no image can be placed beside it here |
 | `vector.missing-symbol` | error | The instance names a symbol the drawing lacks: delete the instance |
 | `vector.no-artboard` | warning | Add an artboard around the art: `artboard.new {frame}` |
 | `vector.missing-graphic-style` | warning | Apply an existing graphic style: `graphicStyle.apply {ids, style}` |
