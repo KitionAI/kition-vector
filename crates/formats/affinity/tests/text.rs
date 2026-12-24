@@ -1,18 +1,20 @@
 //! Synthetic `.af` version-12 text regression oracles; see support/text_fixture.rs for provenance.
 //! Unicode ranges below test the scalar-index contract corroborated by the pinned Affinity 3
 //! mixed-run fixture. Broad complex typography still needs independent visual validation.
-#![cfg(feature = "synth")]
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 mod support {
     pub mod corpus;
     pub mod text_fixture;
 }
+use kition_affinity::{
+    Limits,
+    synth::{F, tag},
+};
 use kition_vector_affinity::{
-    Document, Limits,
+    Document,
     model::{Align, Kind, Text},
     paint::{Color, Paint},
-    synth::{F, tag},
 };
 use support::text_fixture::*;
 

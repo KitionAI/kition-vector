@@ -80,7 +80,7 @@ fn public_affinity_documents_render_like_their_affinity_thumbnails() {
         let loaded = kition_vector_engine::cmd::fileio::load(name, &bytes).unwrap();
         assert!(!loaded.preview_only, "{name} opened as its preview: {:?}", loaded.warnings);
         let d = &loaded.doc;
-        let thumb = image::load_from_memory(kition_vector_affinity::preview(&bytes).unwrap().png).unwrap().to_rgba8();
+        let thumb = image::load_from_memory(kition_affinity::preview(&bytes).unwrap().png).unwrap().to_rgba8();
         // The embedded thumbnail shows the union of the artboards. Check every board,
         // including small ones that the previous largest-board-only check omitted.
         let union = d.artboards.iter().map(|a| a.rect).reduce(|a, b| a.union(b)).unwrap();

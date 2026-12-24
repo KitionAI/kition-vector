@@ -26,6 +26,7 @@ kition-vector-cad = { workspace = true }
 kition-vector-eps = { workspace = true }
 kition-vector-metafile = { workspace = true }
 kition-vector-plugins = { workspace = true }
+kition-affinity = { workspace = true }
 kition-vector-affinity = { workspace = true }
 kdm-model = { workspace = true }
 image = { workspace = true }
@@ -37,7 +38,7 @@ thiserror = { workspace = true }
 log = { workspace = true }
 
 [dev-dependencies]
-kition-vector-affinity = { workspace = true, features = ["synth"] }
+kition-affinity = { workspace = true, features = ["synth"] }
 crc32fast = { workspace = true }
 kition-vector-testkit = { workspace = true }
 proptest = { workspace = true }

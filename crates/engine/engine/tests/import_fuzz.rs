@@ -37,7 +37,7 @@ fn affinity_preview_sample() -> Vec<u8> {
     let mut png = Vec::new();
     im.write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
     let mut b = vec![0; 72];
-    b[..4].copy_from_slice(kition_vector_affinity::MAGIC);
+    b[..4].copy_from_slice(kition_affinity::MAGIC);
     b[4..6].copy_from_slice(&12u16.to_le_bytes());
     b[8..12].copy_from_slice(b"nsrP");
     b[12..16].copy_from_slice(b"#Inf");
@@ -58,7 +58,7 @@ fn affinity_preview_sample() -> Vec<u8> {
 /// parametric shape it knows, a compound, gradients, a stroke, text, a mask and an artboard. Not
 /// an Affinity writer: the layout is the one the reader accepts.
 fn affinity_native_stream() -> Vec<u8> {
-    use kition_vector_affinity::synth::{self, F, tag};
+    use kition_affinity::synth::{self, F, tag};
     let f32s = |v: &[f32]| F::Struct(v.iter().flat_map(|x| x.to_le_bytes()).collect());
     let rec = |x: f64, y: f64, role: u8| {
         let mut r = x.to_le_bytes().to_vec();
@@ -185,13 +185,13 @@ fn affinity_native_stream() -> Vec<u8> {
     ])
 }
 
-fn affinity_native(stream: &[u8], method: kition_vector_affinity::synth::Method) -> Vec<u8> {
-    kition_vector_affinity::synth::container(&[("doc.dat", stream, method)], None)
+fn affinity_native(stream: &[u8], method: kition_affinity::synth::Method) -> Vec<u8> {
+    kition_affinity::synth::container(&[("doc.dat", stream, method)], None)
 }
 
 #[test]
 fn the_native_affinity_sample_reaches_every_reader_path() {
-    let bytes = affinity_native(&affinity_native_stream(), kition_vector_affinity::synth::Method::Zstd);
+    let bytes = affinity_native(&affinity_native_stream(), kition_affinity::synth::Method::Zstd);
     let l = kition_vector_engine::cmd::fileio::load("x.af", &bytes).unwrap();
     assert!(!l.preview_only, "{:?}", l.warnings);
     let kinds = l.doc.layers.iter().flat_map(|l| l.children().into_iter().flatten()).count();
@@ -215,7 +215,7 @@ proptest! {
         let n = stream.len();
         for (at, b) in edits { stream[at % n] = b; }
         stream.truncate(cut.max(16));
-        let bytes = affinity_native(&stream, kition_vector_affinity::synth::Method::Stored);
+        let bytes = affinity_native(&stream, kition_affinity::synth::Method::Stored);
         survive("Affinity native stream", || kition_vector_engine::cmd::fileio::load("x.af", &bytes).ok().map(|l| l.doc))?;
     }
 
@@ -224,7 +224,7 @@ proptest! {
         edits in prop::collection::vec((0usize..8192, any::<u8>()), 1..16),
         method in 0u8..3,
     ) {
-        use kition_vector_affinity::synth::Method;
+        use kition_affinity::synth::Method;
         let m = [Method::Stored, Method::Zlib, Method::Zstd][usize::from(method)];
         let mut bytes = affinity_native(&affinity_native_stream(), m);
         let n = bytes.len();
@@ -234,7 +234,7 @@ proptest! {
 
     #[test]
     fn affinity_garbage_never_panics(tail in prop::collection::vec(any::<u8>(), 0..2048)) {
-        let mut bytes = kition_vector_affinity::MAGIC.to_vec();
+        let mut bytes = kition_affinity::MAGIC.to_vec();
         bytes.extend(tail);
         survive("Affinity garbage", || kition_vector_engine::cmd::fileio::load("x.af", &bytes).ok().map(|l| l.doc))?;
     }
@@ -254,7 +254,7 @@ proptest! {
 
     #[test]
     fn affinity_placement_is_rejected_without_panicking(tail in prop::collection::vec(any::<u8>(), 0..2048)) {
-        let mut bytes = kition_vector_affinity::MAGIC.to_vec();
+        let mut bytes = kition_affinity::MAGIC.to_vec();
         bytes.extend(tail);
         let r = catch_quiet(|| {
             let mut s = kition_vector_engine::Session::new();

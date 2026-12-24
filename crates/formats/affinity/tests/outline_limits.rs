@@ -1,19 +1,21 @@
 //! Original synthetic graph tests for bounded `.af` outline expansion. These model the reader's
 //! accepted schema, without using Affinity software, third-party parser code or external assets.
-#![cfg(feature = "synth")]
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use kition_vector_affinity::{
-    Document, Limits,
-    model::{Kind, Path, Point},
+use kition_affinity::{
+    Limits,
     synth::{self, F, Method, tag},
+};
+use kition_vector_affinity::{
+    Document,
+    model::{Kind, Path, Point},
 };
 
 fn compound(id: u32, children: Vec<F>) -> F {
     F::Def(id, vec![tag(b"Comp")], vec![(tag(b"Chld"), F::Shared(children))])
 }
 
-fn shape(id: u32, class: &[u8; 4], parameters: Vec<(kition_vector_affinity::stream::Tag, F)>) -> F {
+fn shape(id: u32, class: &[u8; 4], parameters: Vec<(kition_affinity::stream::Tag, F)>) -> F {
     F::Def(
         id,
         vec![tag(b"ShpN")],

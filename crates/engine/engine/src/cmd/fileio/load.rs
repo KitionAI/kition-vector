@@ -48,7 +48,7 @@ pub fn file_name(name: &str) -> String {
 /// extension of `name`.
 pub fn detect(name: &str, bytes: &[u8]) -> Option<&'static Format> {
     let by_name = format_for_name(name).filter(|f| f.read);
-    if kition_vector_affinity::is_affinity(bytes) {
+    if kition_affinity::is_affinity(bytes) {
         return format("affinity");
     }
     if kition_vector_format::sniff(bytes) {

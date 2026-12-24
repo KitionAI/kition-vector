@@ -2,11 +2,11 @@
 //! the pinned real-file corpus. These are reader fixtures, never claimed as Affinity-authored.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use kition_vector_affinity::synth::{self, F, Method, tag};
+use kition_affinity::synth::{self, F, Method, tag};
 use kition_vector_doc::{Document, Node, NodeKind};
 use kurbo::Rect;
 
-fn field(t: &[u8; 4], f: F) -> (kition_vector_affinity::stream::Tag, F) {
+fn field(t: &[u8; 4], f: F) -> (kition_affinity::stream::Tag, F) {
     (tag(t), f)
 }
 

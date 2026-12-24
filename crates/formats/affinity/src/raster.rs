@@ -4,9 +4,9 @@
 
 use std::collections::HashMap;
 
-use crate::Error;
 use crate::model::{Affine, Image, Pixels, Reader};
-use crate::stream::{self, ObjId, Tag, Value};
+use kition_affinity::Error;
+use kition_affinity::stream::{self, ObjId, Tag, Value};
 
 /// Pixels decoded per layer (the content's bounding box, not the canvas).
 const MAX_PIXELS: u64 = 64 << 20;
@@ -314,7 +314,7 @@ fn copy(out: &mut [u8], row: usize, (bx0, py0, bx1, py1): (usize, usize, usize, 
 mod tests {
     use super::*;
     use crate::model::Kind;
-    use crate::synth::{self, F, Method, tag};
+    use kition_affinity::synth::{self, F, Method, tag};
 
     fn png() -> Vec<u8> {
         let pixels = image::RgbaImage::from_fn(300, 2, |x, y| image::Rgba([(x % 251) as u8, (y * 31) as u8, 77, 255]));
@@ -378,7 +378,7 @@ mod tests {
 
     #[test]
     fn source_tiles_and_cached_edits_survive_crop_rotation_and_tile_boundaries() {
-        let doc = crate::read(&fixture(&png(), 0), crate::Limits::default()).unwrap();
+        let doc = crate::read(&fixture(&png(), 0), kition_affinity::Limits::default()).unwrap();
         assert_eq!(doc.warnings, ["edited placed images use their stored pixels"]);
         let Kind::Image(image) = &doc.spreads[0].nodes[0].kind else { panic!() };
         assert_eq!((image.width, image.height), (20, 2));
@@ -395,7 +395,7 @@ mod tests {
     #[test]
     fn unreadable_sources_and_unknown_origins_preserve_cached_edits_and_warn() {
         for bytes in [fixture(b"invalid image", 0), fixture(&png(), 1)] {
-            let doc = crate::read(&bytes, crate::Limits::default()).unwrap();
+            let doc = crate::read(&bytes, kition_affinity::Limits::default()).unwrap();
             assert!(doc.warnings.iter().any(|w| w == "pixel layers drawn from an embedded image (left empty) (4×)"));
             let Kind::Image(image) = &doc.spreads[0].nodes[0].kind else { panic!() };
             let Pixels::Rgba8(pixels) = &image.pixels else { panic!() };

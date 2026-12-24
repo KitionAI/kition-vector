@@ -3,11 +3,8 @@
 //! no third-party Affinity parser, source code or application is used as an oracle.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use kition_vector_affinity::{
-    Archive, Limits,
-    model::{Affine, Document, Image, Kind, Node, Pixels},
-    stream,
-};
+use kition_affinity::{Archive, Limits, stream};
+use kition_vector_affinity::model::{Affine, Document, Image, Kind, Node, Pixels};
 
 #[path = "support/corpus.rs"]
 mod corpus;

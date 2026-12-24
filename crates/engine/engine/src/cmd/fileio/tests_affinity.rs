@@ -16,7 +16,7 @@ fn png() -> Vec<u8> {
 /// Synthetic envelope without a native object graph; not a native Affinity writer.
 fn file(png: &[u8]) -> Vec<u8> {
     let mut b = vec![0; 72];
-    b[..4].copy_from_slice(kition_vector_affinity::MAGIC);
+    b[..4].copy_from_slice(kition_affinity::MAGIC);
     b[4..6].copy_from_slice(&12u16.to_le_bytes());
     b[8..12].copy_from_slice(b"nsrP");
     b[12..16].copy_from_slice(b"#Inf");
@@ -172,7 +172,7 @@ proptest! {
 
 mod native {
     use super::*;
-    use kition_vector_affinity::synth::{self, F, Method, tag};
+    use kition_affinity::synth::{self, F, Method, tag};
     use kition_vector_doc::{NodeKind, appearance::AppearanceItem};
 
     fn rgba(r: f32, g: f32, b: f32, a: f32) -> F {

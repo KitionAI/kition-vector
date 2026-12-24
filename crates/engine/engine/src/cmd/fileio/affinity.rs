@@ -28,7 +28,7 @@ pub(super) struct Imported {
 }
 
 pub(super) fn import(name: &str, bytes: &[u8]) -> Result<Imported> {
-    match kition_vector_affinity::read(bytes, kition_vector_affinity::Limits::default()) {
+    match kition_vector_affinity::read(bytes, kition_affinity::Limits::default()) {
         Ok(d) => {
             let mut b = Builder { doc: Document::new(0.0, 0.0), warnings: Vec::new(), k: kition_vector_doc::PX_PER_IN / d.dpi, layer: 0 };
             b.document(&d)?;
@@ -44,8 +44,8 @@ pub(super) fn import(name: &str, bytes: &[u8]) -> Result<Imported> {
 }
 
 /// The embedded preview, for files whose native document can't be read.
-fn preview(name: &str, bytes: &[u8], native: &kition_vector_affinity::Error) -> Result<(Document, String)> {
-    let p = kition_vector_affinity::preview(bytes).map_err(|e| err(format!("{native}; its embedded preview can't be read either ({e})")))?;
+fn preview(name: &str, bytes: &[u8], native: &kition_affinity::Error) -> Result<(Document, String)> {
+    let p = kition_affinity::preview(bytes).map_err(|e| err(format!("{native}; its embedded preview can't be read either ({e})")))?;
     // `raster_doc` normally probes PNG dimensions and keeps its encoded bytes. Verify this
     // untrusted preview's complete pixels first, so corrupt data cannot create a blank image.
     let mut reader = image::ImageReader::with_format(Cursor::new(p.png), image::ImageFormat::Png);

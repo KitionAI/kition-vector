@@ -8,7 +8,7 @@ mod corpus;
 #[path = "../../../formats/affinity/tests/support/text_fixture.rs"]
 mod fixture;
 use fixture::*;
-use kition_vector_affinity::synth::{F, tag};
+use kition_affinity::synth::{F, tag};
 use kition_vector_doc::{
     Document, Node, NodeKind, TextObject,
     text::{CharStyle, Justify, TextKind},

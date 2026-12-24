@@ -6,7 +6,7 @@
 
 use std::path::{Path, PathBuf};
 
-use kition_vector_affinity::{Archive, Limits, stream};
+use kition_affinity::{Archive, Limits, stream};
 
 #[path = "support/corpus.rs"]
 mod corpus;
