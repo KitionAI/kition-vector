@@ -6,7 +6,7 @@
 //! graphic style ids have their own. Swatches, swatch groups, graphic styles, text styles,
 //! symbols, patterns, guides and text threads have no id of their own in the model: their objects
 //! are kept in the view's order, and paired between two versions of a list by content
-//! ([`crate::list::align`]; a thread by its frames). A symbol's art has node ids of its own, which
+//! ([`kition_kit::kdm::list::align_named`]; a thread by its frames). A symbol's art has node ids of its own, which
 //! are the art's (data: they get fresh ones when the art is used), not the drawing's: they are
 //! not written, and a read gives each art node the id the view gave its object, else a fresh one
 //! unique in that symbol.

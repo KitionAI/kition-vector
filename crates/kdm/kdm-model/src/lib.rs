@@ -67,7 +67,6 @@ pub mod comments;
 mod compare;
 pub mod file;
 mod ids;
-mod list;
 mod read;
 mod refs;
 mod session;

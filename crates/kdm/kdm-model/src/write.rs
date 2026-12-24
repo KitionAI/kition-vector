@@ -25,6 +25,7 @@ use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
 use std::sync::Arc;
 
+use kition_kit::kdm::list::{align_named, sync_list};
 use kition_kit::kdm::{NodeRef, ObjectId, Tx};
 use kition_kit::session::{BlobSink, IdMap, TextRun as Delta, write_rich_text};
 use kition_vector_doc::links::preview_mime;
@@ -33,7 +34,6 @@ use serde::Serialize;
 use serde_json::{Map, Value, json};
 
 use crate::ids::{Ids, TreeIds, check_unique, index};
-use crate::list::{align, sync_list};
 use crate::refs::{Mapper, Names, SETTINGS_WITH_IDS, map_asset_nodes, map_setting, names_out};
 use crate::text::encode;
 use crate::{KdmResult, MAX_DEPTH, kdm_err, root_id};
@@ -858,7 +858,7 @@ impl<'w, 'tx> Writer<'w, 'tx> {
         } else {
             let b: Vec<(Value, String)> = before.iter().map(|x| Ok((value(x)?, name(x)))).collect::<KdmResult<_>>()?;
             let a: Vec<(Value, String)> = after.iter().map(|x| Ok((value(x)?, name(x)))).collect::<KdmResult<_>>()?;
-            align(&b, &a)
+            align_named(&b, &a)
         };
         let kept: HashSet<usize> = partner.iter().flatten().copied().collect();
         if before.len() == before_objects.len() {
