@@ -1,7 +1,6 @@
 //! Compiles in the fonts the headless kit draws Chinese, Japanese and Korean type with: the two
-//! files the editor gives its engine for them (`web/src/lazyFonts.ts`), from the kition-fonts
-//! checkout, so an agent's pictures show such type as the person's editor does. No host gives this
-//! process fonts.
+//! files the editor's engine reads for them (`kition_vector_text::PACKAGE`), from the kition-fonts
+//! checkout, so an agent's pictures show such type as the person's editor does.
 //!
 //! The checkout is the folder `KITION_FONTS_DIR` names, else `kition-fonts` beside this repository.
 //! Without one the kit builds with a warning and draws those characters as missing-glyph boxes;
@@ -13,7 +12,7 @@
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
-/// The editor's lazy fonts, in its order: Chinese, then Korean, so what the Chinese face draws
+/// The package's fonts for them, in its order: Chinese, then Korean, so what the Chinese face draws
 /// stays in it.
 const FONTS: [&str; 2] = ["droid-sans-fallback/DroidSansFallbackFull.ttf", "nanum-gothic/NanumGothic-Regular.ttf"];
 

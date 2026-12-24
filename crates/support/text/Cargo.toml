@@ -12,6 +12,7 @@ workspace = true
 [dependencies]
 kition-vector-geom = { workspace = true }
 kition-vector-doc = { workspace = true }
+kition-fontbook = { workspace = true }
 kurbo = { workspace = true }
 skrifa = { workspace = true }
 harfrust = { workspace = true }
@@ -31,6 +32,7 @@ write-fonts = { version = "0.48", optional = true }
 test-fonts = ["dep:write-fonts"]
 
 [dev-dependencies]
+kition-fontbook = { workspace = true, features = ["testing"] }
 write-fonts = "0.48"
 
 # Fonts registered with Windows outside its font folders ("install as shortcut", installers);

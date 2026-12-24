@@ -1,7 +1,8 @@
 //! Kition Vector text: font database, shaping, layout, glyph outlines.
 //!
 //! API contract used by `kition-vector-render`, `kition-vector-tools` and the UI:
-//! - [`FontDb::global`]: process-wide database preloaded with the bundled OFL fonts.
+//! - [`FontDb::global`]: process-wide database preloaded with the bundled OFL fonts (in the page, with
+//!   what the files of the kit's package hold, each read once a text needs it).
 //! - [`layout`]: lays out a [`TextObject`] into glyph outlines in *text space* (apply `t.xf` to
 //!   get document coordinates), plus line and caret information.
 //! - [`caret_position`] / [`hit_byte`]: caret geometry and hit testing for the Type tool.
@@ -23,17 +24,20 @@ mod suitcase;
 #[cfg(any(test, feature = "test-fonts"))]
 pub mod test_fonts;
 pub mod thread;
+mod to_come;
 
 pub use features::{LIGATURE_TRACKING_LIMITS, OtFeatures, explicit_ligatures, ligatures_suppressed_by};
 pub use fontdb::{
     FALLBACK_FAMILY, FontClass, FontDb, FontFace, FontMatch, FontTraits, IcfMargins, PlatformFontFiles, WantedFont, WantedFonts, app_font_dir,
-    is_font_file, is_suitcase, set_app_font_dir, set_platform_font_files, set_user_font_dirs, style_weight, system_font_dirs, user_font_dirs,
+    families_of, fonts_from_package, is_font_file, is_suitcase, set_app_font_dir, set_platform_font_files, set_user_font_dirs, style_italic,
+    style_weight, system_font_dirs, user_font_dirs,
 };
 pub use hyphen::{hyphenation_exceptions, set_hyphenation_exceptions};
 pub use kition_fonts::{KITION_FONTS, KitionFont};
 pub use kition_vector_doc::TextObject;
 use kurbo::{Affine, BezPath, Point, Rect, Vec2};
 pub use layout::{decorations, layout, layout_with};
+pub use to_come::{PACKAGE, need_fonts};
 
 pub use kition_vector_doc::{AreaFit, FirstBaseline, VerticalAlign};
 

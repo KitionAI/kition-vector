@@ -1,12 +1,13 @@
 // Type's pure parts (feature vector.editor.type): what the engine reports
-// of the Type tool, what the Character and Paragraph panels send, the font catalog and recent list,
+// of the Type tool, what the Character and Paragraph panels send, the font menu's list and the recent one,
 // the caret's blink, the keys that go to the text; and, against the built web engine when it is
 // there, the requests and commands they send. Run with `pnpm --dir web test:unit`.
 import { existsSync, readFileSync } from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { ALIGNMENTS, NO_TYPING, byteSlice, characterStep, hasRange, labelPaint, paragraphStep, typeRequest, typingOf } from './typing.ts'
-import { fontList, parseManifest, recentOf, withRecent } from './catalog.ts'
+import { fontList, recentOf, withRecent } from './catalog.ts'
+import { previewFile } from './fonts.ts'
 import { caretHidden, BLINK_MS } from './caret.ts'
 import { canvasKey } from '../canvas/keys.ts'
 import { CATALOGS, PHRASES } from '../strings.ts'
@@ -57,11 +58,11 @@ test('paint labels read as paints; byte offsets as the engine counts them', () =
   assert.equal(byteSlice('Hello world', 6, 11), 'world')
 })
 
-test('the font menu: served families, recently used first, a missing family kept', () => {
-  const catalog = parseManifest('# x\nLora | Regular | fonts/lora/Lora-Variable.ttf | Latn,Cyrl | OFL-1.1\nBad | Regular | ../escape.ttf | Latn\nMa Shan Zheng | Regular | fonts/ma-shan-zheng/MaShanZheng-Regular.ttf | Hans')
-  assert.deepEqual([...catalog.keys()], ['Lora', 'Ma Shan Zheng'])
-  const list = fontList(['Inter', 'Source Sans 3'], catalog, new Set(['Ma Shan Zheng']), 'Gone')
-  assert.deepEqual(list.map((row) => `${row.family}:${row.state}`), ['Gone:missing', 'Inter:loaded', 'Lora:served', 'Ma Shan Zheng:loading', 'Source Sans 3:loaded'])
+test('the font menu: the families of the package, recently used first, a missing family kept', () => {
+  assert.deepEqual(['Lora', 'Ma Shan Zheng', 'Bad', 'constructor'].map(previewFile), ['Lora-Variable.ttf', 'MaShanZheng-Regular.ttf', undefined, undefined])
+  const list = fontList(['Source Sans 3', 'Ma Shan Zheng', 'Inter', 'Lora', 'Inter'], 'Gone')
+  assert.deepEqual(list.map((row) => `${row.family}:${row.state}`), ['Gone:missing', 'Inter:here', 'Lora:here', 'Ma Shan Zheng:here', 'Source Sans 3:here'])
+  assert.deepEqual(fontList(['Lora'], 'Lora'), [{ family: 'Lora', state: 'here' }])
   assert.deepEqual(withRecent(['Inter', 'Lora', 'A', 'B', 'C'], 'lora'), ['lora', 'Inter', 'A', 'B', 'C'])
   assert.equal(recentOf('nope'), undefined)
   assert.deepEqual(recentOf(['a']), ['a'])
@@ -139,11 +140,12 @@ test('an input method\'s marked text and new type\'s size are Type requests', { 
   assert.deepEqual(inspect().typing.newType, { fontFamily: 'Source Serif 4', fontStyle: null, fontSize: 30 })
 })
 
-test('a served family given to the engine joins its families', { skip }, () => {
+test('a family given to the engine is among its families', { skip }, () => {
   const lora = new URL('../../../../kition-fonts/fonts/lora/Lora-Variable.ttf', import.meta.url)
   if (!existsSync(lora)) return
   const { doc, execute } = typed()
   const answer = JSON.parse(doc.addFace(readFileSync(lora)))
   assert.ok(answer.faces > 0)
+  assert.deepEqual(answer.fontFamilies, ['Lora'])
   assert.ok(execute('text.fontList').families.includes('Lora'))
 })

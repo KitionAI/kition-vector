@@ -22,6 +22,7 @@ mod conformance;
 mod cursors;
 pub mod document_text;
 mod files;
+mod fonts;
 pub mod gate;
 pub mod hosting;
 mod live;
@@ -47,7 +48,7 @@ use serde_json::{Value, json};
 
 /// One open Kition Vector drawing.
 pub struct VectorDocument {
-    session: Session,
+    session: fonts::Renewable<Session>,
     name: String,
     renderer: RefCell<Renderer>,
     /// Where the pointer hovers, for the hover highlight.
@@ -91,6 +92,12 @@ pub struct VectorDocument {
     /// The display name of the person the editor serves (`setCommentName`, KitCommon CM-C12): a
     /// comment whose author is only a name is theirs when it is this name.
     comment_name: Option<String>,
+    /// What the drawing was opened from, while fonts its text is set in may still come ([`fonts`]).
+    opening: RefCell<Option<fonts::Opening>>,
+    /// The fonts there were ([`kition_vector_text::FontDb::generation`]) when its text was laid out.
+    fonts: Cell<u64>,
+    /// The fonts there were when it last looked for the ones it needs.
+    fonts_sought: Cell<Option<u64>>,
 }
 
 /// What a `.kvector` file held beside the drawing, which a save of it writes again: its other
@@ -241,7 +248,7 @@ impl VectorDocument {
     /// A document over a session the caller set up (its active drawing is the one shown).
     fn from_session(session: Session, name: &str) -> Self {
         Self {
-            session,
+            session: fonts::Renewable::new(session),
             name: name.to_owned(),
             renderer: RefCell::new(Renderer::new()),
             hover: None,
@@ -262,7 +269,20 @@ impl VectorDocument {
             comments_unsaved: false,
             comment_role: kition_kit::comments::Role::Edit,
             comment_name: None,
+            opening: RefCell::new(None),
+            fonts: Cell::new(kition_vector_text::FontDb::global().generation()),
+            fonts_sought: Cell::new(None),
         }
+    }
+
+    /// The drawing the file `name` holds, read with the fonts there are now ([`KitDocument::open`]).
+    pub(crate) fn read(name: &str, bytes: &[u8]) -> Result<Self, String> {
+        let mut session = kit_session();
+        let opened =
+            session.execute("file.open", &json!({ "name": name, "dataBase64": kition_vector_format::base64_encode(bytes) })).map_err(engine_error)?;
+        let mut doc = Self::from_session(session, name);
+        doc.adopt_file(name, bytes, opened.get("restored").and_then(Value::as_bool) == Some(true));
+        Ok(doc)
     }
 
     /// Takes on the file `name` the drawing was opened from: what it held beside the drawing, and
@@ -333,7 +353,9 @@ impl VectorDocument {
         Err(images_elsewhere("the drawing cannot be saved with a new image", elsewhere.len()))
     }
 
+    /// The drawing, in the fonts there are now.
     fn active(&self) -> Result<&kition_vector_engine::DocState, String> {
+        self.follow_fonts();
         self.session.active().ok_or_else(|| "no document is open".to_owned())
     }
 
@@ -374,6 +396,7 @@ impl VectorDocument {
 
     /// Both command entry points return a working copy under the open file's name.
     fn run_command(&mut self, command: &str, params: Value, origin: Option<&kition_vector_engine::Origin>) -> Result<Value, String> {
+        self.settle_type();
         // Comments are beside the drawing: no undo step, and a person who may only comment writes
         // them. They are the person's editor's (an agent is not offered them yet).
         let agent_call = hosting::agent_face() || origin.is_some_and(|o| o.kind == kition_kit::kdm::OriginKind::Agent);
@@ -856,11 +879,8 @@ impl KitDocument for VectorDocument {
     /// An SVG carrying the drawing's editing data opens as the drawing that data holds, and its
     /// save writes such an SVG again.
     fn open(name: &str, bytes: &[u8]) -> Result<Self, String> {
-        let mut session = kit_session();
-        let opened =
-            session.execute("file.open", &json!({ "name": name, "dataBase64": kition_vector_format::base64_encode(bytes) })).map_err(engine_error)?;
-        let mut doc = Self::from_session(session, name);
-        doc.adopt_file(name, bytes, opened.get("restored").and_then(Value::as_bool) == Some(true));
+        let mut doc = Self::read(name, bytes)?;
+        doc.wait_for_fonts(bytes, None);
         Ok(doc)
     }
 
@@ -950,6 +970,30 @@ impl KitDocument for VectorDocument {
 
     fn execute(&mut self, command: &str, params: Value) -> Result<Value, String> {
         self.run_command(command, params, None)
+    }
+
+    fn font_families(&self) -> Vec<kition_kit::fonts::FontUse> {
+        self.fonts_named()
+    }
+
+    fn command_fonts(&self, command: &str, params: &Value) -> Vec<kition_kit::fonts::FontUse> {
+        fonts::command_fonts(command, params)
+    }
+
+    fn add_fonts(files: Vec<kition_kit::fonts::FontFile>) -> usize {
+        fonts::add_fonts(files)
+    }
+
+    fn set_font_families(families: &[kition_kit::fonts::FontFamilyEntry]) {
+        fonts::set_font_families(families);
+    }
+
+    fn package_fonts(&self) -> Vec<String> {
+        self.package_fonts_needed()
+    }
+
+    fn add_package_font(file: &str, bytes: Vec<u8>) -> usize {
+        fonts::add_package_font(file, bytes)
     }
 
     /// The drawing as JSON: artboards, layer tree with bounds, selection, history.
@@ -1520,23 +1564,17 @@ fn local_edits(doc: &kition_vector_doc::Document) -> bool {
     doc.layers.iter().all(|layer| plain(layer))
 }
 
-/// Adds a font file's faces to the engine's (engine contract E9: the editor's `lazyFonts`, a
-/// served family picked in the font menu, a file the person loads): text in a family it names, or
-/// with characters no other face has (Chinese in a web build, which embeds no CJK face), is set in
-/// them from then on. Answers how many faces it added (none for bytes that are not a font).
+/// Adds a font file's faces to the engine's (a file the person loads, a font a test gives): text in
+/// a family it names, or with characters no other face has, is set in them from then on. Answers
+/// how many faces it added (none for bytes that are not a font).
 pub fn add_font(bytes: &[u8]) -> usize {
     kition_vector_text::FontDb::global().add_font(bytes.to_vec())
 }
 
-/// Whether text laid out since the last call had a character no face covers (it drew as a missing
-/// glyph); the call clears it (engine contract E9a: the editor loads its `lazyFonts` then).
-pub fn wants_fonts() -> bool {
-    kition_vector_text::FontDb::global().take_wanted()
-}
-
 impl VectorDocument {
     /// [`add_font`], then the drawing's type laid out again in what it added (no history step; a
-    /// saved drawing stays saved): `{faces, families}`, the families that were new.
+    /// saved drawing stays saved): `{faces, families, fontFamilies}`, the families that were new and
+    /// every one of the file.
     pub fn add_face(&mut self, bytes: &[u8]) -> Value {
         let before = kition_vector_text::FontDb::global().family_list();
         let faces = add_font(bytes);
@@ -1545,13 +1583,15 @@ impl VectorDocument {
         if faces > 0 {
             self.refresh_type();
         }
-        json!({ "faces": faces, "families": families })
+        json!({ "faces": faces, "families": families, "fontFamilies": kition_vector_text::families_of(bytes) })
     }
 
     /// Lays the drawing's type out again in the fonts there are now (after fonts were added): its
     /// bounds follow the faces it is set in. No history step; a saved drawing stays saved.
     pub fn refresh_type(&mut self) -> bool {
-        self.session.execute("text.rescanFonts", &json!({})).is_ok()
+        self.follow_fonts();
+        let generation = kition_vector_text::FontDb::global().generation();
+        self.fonts.replace(generation) == generation || self.session.execute("text.rescanFonts", &json!({})).is_ok()
     }
 
     /// Whether the host opened the drawing read-only (a viewer's session, Kit UI protocol UI-K7;
@@ -1585,27 +1625,15 @@ pub mod web {
         kition_vector_engine::Origin::decode(origin).ok_or_else(|| error(format!("origin is not [kind, principal, label]: {origin}")))
     }
 
-    /// Adds a font file's faces (the editor's `lazyFonts`: Chinese in a web build); answers how many.
-    #[wasm_bindgen(js_name = addFont, wasm_bindgen = kition_kit::wasm_bindgen)]
-    pub fn add_font(bytes: &[u8]) -> u32 {
-        u32::try_from(crate::add_font(bytes)).unwrap_or(u32::MAX)
-    }
-
-    /// Whether text laid out since the last call drew a missing glyph; the call clears it.
-    #[wasm_bindgen(js_name = wantsFonts, wasm_bindgen = kition_kit::wasm_bindgen)]
-    pub fn wants_fonts() -> bool {
-        crate::wants_fonts()
-    }
-
     #[wasm_bindgen(js_class = "VectorDocument", wasm_bindgen = kition_kit::wasm_bindgen)]
     impl WebDocument {
-        /// Adds a font file's faces and lays the drawing's type out again in them: `{faces, families}` as JSON.
+        /// Adds a font file's faces and lays the drawing's type out again in them: `{faces, families, fontFamilies}` as JSON.
         #[wasm_bindgen(js_name = addFace)]
         pub fn add_face(&mut self, bytes: &[u8]) -> String {
             self.0.add_face(bytes).to_string()
         }
 
-        /// Lays the drawing's type out again in the fonts there are now (after the editor's `lazyFonts` came).
+        /// Lays the drawing's type out again in the fonts there are now (after some came).
         #[wasm_bindgen(js_name = refreshType)]
         pub fn refresh_type(&mut self) -> bool {
             self.0.refresh_type()

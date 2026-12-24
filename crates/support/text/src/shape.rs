@@ -224,6 +224,7 @@ pub(crate) fn style_metrics(db: &FontDb, st: &CharStyle) -> (f64, f64, f64) {
     let Some(face) = db.face_version(&st.font_family, &st.font_style, st.font_version.as_deref()) else {
         return (st.size * 0.8 * vs, st.size * 0.2 * vs, st.effective_leading());
     };
+    face.need_file();
     let k = st.size / face.upem;
     (face.ascent * k * vs, face.descent * k * vs, st.effective_leading())
 }
@@ -234,6 +235,7 @@ pub(crate) fn cap_x_heights(db: &FontDb, st: &CharStyle) -> (f64, f64) {
     let Some(face) = db.face_version(&st.font_family, &st.font_style, st.font_version.as_deref()) else {
         return (st.size * 0.7 * vs, st.size * 0.5 * vs);
     };
+    face.need_file();
     let k = st.size / face.upem * vs;
     (face.cap_height * k, face.x_height * k)
 }
@@ -301,7 +303,9 @@ pub(crate) fn shape_range(
             continue;
         }
         let Some(primary) = db.face_version(&st.font_family, &st.font_style, st.font_version.as_deref()) else { continue };
-        let pmap = primary.skrifa().map(|f| f.charmap());
+        // A face whose file is not here says by its description what it covers.
+        let pmap = if primary.is_to_come() { None } else { primary.skrifa().map(|f| f.charmap()) };
+        let covers = |c: char| if primary.is_to_come() { primary.covers(c) } else { pmap.as_ref().is_none_or(|m| m.map(c).is_some()) };
         // Synthesized Small Caps shape lowercase letters separately (as smaller capitals).
         let small_caps = st.small_caps.is_some() && !st.all_caps;
         // Split into segments by font coverage (and case, for Small Caps).
@@ -312,7 +316,7 @@ pub(crate) fn shape_range(
         for (i, c) in text[a..b].char_indices() {
             let i = a + i;
             let level = level_at(i);
-            let covered = c.is_whitespace() || c.is_control() || pmap.as_ref().is_none_or(|m| m.map(c).is_some());
+            let covered = c.is_whitespace() || c.is_control() || covers(c);
             let face = if covered {
                 primary.clone()
             } else if let Some((_, f)) = cache.iter().find(|(k, _)| *k == c) {
@@ -381,6 +385,7 @@ fn shaping_script(c: char) -> Script {
 /// descent grow to the art's extent so a tall graphic opens up its line. A missing symbol takes a
 /// square of the same height and draws nothing.
 fn inline_glyph(face: &Arc<FontFace>, st: &CharStyle, art: &InlineArt, run: usize, range: Range<usize>, text: &str, level: Level) -> SGlyph {
+    face.need_file();
     let size = if st.size.is_finite() { st.size.max(0.0) } else { 0.0 };
     let vs = if st.v_scale.is_finite() { st.v_scale / 100.0 } else { 1.0 };
     let km = size / face.upem;
@@ -448,6 +453,7 @@ fn is_mark(c: char) -> bool {
 
 fn shape_segment(text: &str, context: &Range<usize>, seg: &Segment, feats: &OtFeatures, out: &mut Vec<SGlyph>) {
     let Segment { range, run, st, face, small, level } = seg;
+    face.need_file();
     let (range, run, small) = (range.clone(), *run, *small);
     let text_seg = &text[range.clone()];
     let full = st.size.max(0.0);

@@ -317,7 +317,7 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
   // Text typed on the canvas: an input method's composition in place, its candidate window at the
   // caret, copy and paste of characters, triple-click timing, the blinking caret.
   const typeEditing = useTypeEditing({ info: state, wantsText: tools.wantsText, activeTool: tools.active, tool: session.tool, refresh: tools.refresh, canvas, view: viewTick })
-  // The fonts the drawing needs: the editor's lazy Chinese face once text wants it, served families it names.
+  // The fonts the drawing needs: its type is laid out again in one that comes after it was shown.
   useDrawingFonts(doc)
 
   // Art off the artboards widens the extent and may move its origin: the view moves with it, so

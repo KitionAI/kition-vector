@@ -1,0 +1,25 @@
+format: 1
+id: regressions/issue-host-fonts
+feature: vector.editor.type
+intent: >-
+  A drawing is set in the fonts installed where its host runs (engine contract E9b): the kit names the
+  families of its text, takes the files the host lends, one face of a collection too, finds them by
+  their Chinese names, and the font menu offers what the host has. The centred text of an SVG is
+  centred in the lent font. A font lent for one drawing draws nothing in another, and the order fonts
+  were lent in changes nothing.
+layer: unit
+source:
+  kind: synthetic
+  from: kition-sdk issue 16
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-vector-kit, test: lent_fonts }
+  - cargo-test: { package: kition-vector-text, filter: a_lent_face_draws_the_text_that_names_it_and_no_other }
+  - cargo-test: { package: kition-vector-text, filter: the_font_menus_offer_what_the_host_can_lend }
+  - cargo-test: { package: kition-vector-text, filter: lent_faces_answer_the_same_in_any_order }
+expected:
+  - actual: out:exit
+    compare: exit
+    value: 0
+since: "2026-12-24"

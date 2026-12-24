@@ -121,7 +121,7 @@ impl VectorDocument {
         let doc = self.active()?.doc.clone();
         if command == "comment.list" || NAVIGATION.contains(&command) {
             let listed = {
-                let kdm = self.session.comments_kdm_state().map_err(crate::engine_error)?;
+                let kdm = self.shared().comments_kdm_state().map_err(crate::engine_error)?;
                 let list_params = if command == "comment.list" { params.clone() } else { json!({}) };
                 kdm_model::comments::list(&doc, kdm.kdm_state(), &list_params).map_err(|error| error.to_string())?
             };
@@ -135,7 +135,7 @@ impl VectorDocument {
         // (`editor.commands.run`, an `ai/run` origin); any other agent keeps its own.
         let caller = Caller::serving(&origin, self.comment_role, self.comment_name.as_deref());
         let anchors = VectorAnchors { doc: Some(&doc) };
-        let written = self.session.write_comments(&origin, |_, tx| kition_kit::comments::write(tx, command, params, &caller, &anchors))?;
+        let written = self.shared().write_comments(&origin, |_, tx| kition_kit::comments::write(tx, command, params, &caller, &anchors))?;
         self.comments_unsaved = true;
         Ok(written)
     }

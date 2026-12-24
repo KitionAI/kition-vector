@@ -182,6 +182,25 @@ impl Session {
         let inside = keep(snapshot.draw_inside);
         self.draw_inside = inside;
     }
+
+    /// Goes on where `before` is, a session of the same drawing, which was read again: the tool, the
+    /// selection, the paint, the preferences and the clipboard stay as they are, and the revision
+    /// goes up, so views draw it again.
+    pub fn go_on_from(&mut self, before: &Session) {
+        self.prefs = before.prefs.clone();
+        self.clipboard = before.clipboard.clone();
+        self.ui_language = before.ui_language.clone();
+        self.read_only = before.read_only;
+        if let (Some(state), Some(old)) = (self.active_mut(), before.active()) {
+            state.revision = old.revision + 1;
+            state.transparency_grid = old.transparency_grid;
+            state.print_tiling = old.print_tiling;
+            state.layers_open = old.layers_open.clone();
+        }
+        if let Some(snapshot) = before.editor_snapshot() {
+            self.restore_editor(snapshot);
+        }
+    }
 }
 
 /// What of `saved`, an editor state as [`EditorSnapshot::to_json`] gives it (another session's,

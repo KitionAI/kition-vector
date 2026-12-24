@@ -18,6 +18,7 @@ use kition_kit::KitDocument;
 use kition_vector_engine::{Damage, MemoryBlobs, Origin, Session, Version};
 use serde_json::{Value, json};
 
+use crate::fonts::Stored;
 use crate::{VectorDocument, engine_error};
 
 impl VectorDocument {
@@ -46,6 +47,15 @@ impl VectorDocument {
     /// comment threads of a file that holds them (a `.kvector`, an SVG with its editing data)
     /// replace them. A file with no place for comments (a plain SVG) leaves them as they are.
     pub fn open_with_kdm_state_keeping(name: &str, bytes: &[u8], snapshot: &[u8], blobs: &[u8], file_unchanged: bool) -> Result<Self, String> {
+        let stored = Stored { snapshot, blobs, file_unchanged };
+        let mut doc = Self::read_with_kdm_state(name, bytes, stored)?;
+        doc.wait_for_fonts(bytes, Some(stored));
+        Ok(doc)
+    }
+
+    /// The drawing of the file `name` and its KDM state, read with the fonts there are now.
+    pub(crate) fn read_with_kdm_state(name: &str, bytes: &[u8], stored: Stored<'_>) -> Result<Self, String> {
+        let Stored { snapshot, blobs, file_unchanged } = stored;
         let restored = (|| -> Result<Session, String> {
             let blobs = decode_blobs(blobs)?;
             let mut session = crate::kit_session();
@@ -77,7 +87,7 @@ impl VectorDocument {
                 }
                 Ok(doc)
             }
-            Err(_) => Self::open(name, bytes),
+            Err(_) => Self::read(name, bytes),
         }
     }
 
@@ -98,19 +108,19 @@ impl VectorDocument {
 
     /// The drawing's KDM state version (empty before it has made one).
     pub fn version(&mut self) -> Result<Vec<u8>, String> {
-        Ok(self.session.version().map_err(engine_error)?.encode())
+        Ok(self.shared().version().map_err(engine_error)?.encode())
     }
 
     /// The drawing's changes since `since` (empty bytes: every change).
     pub fn export_changes(&mut self, since: &[u8]) -> Result<Vec<u8>, String> {
         let since = if since.is_empty() { Version::empty() } else { Version::decode(since).map_err(engine_error)? };
-        self.session.export_changes(&since).map_err(engine_error)
+        self.shared().export_changes(&since).map_err(engine_error)
     }
 
     /// Imports a peer's (or stored) changes; add their blobs first with
     /// [`VectorDocument::add_blobs`]. Answers what went stale on screen.
     pub fn import_changes(&mut self, bytes: &[u8]) -> Result<Damage, String> {
-        let damage = self.session.import_changes(bytes).map_err(engine_error)?;
+        let damage = self.shared().import_changes(bytes).map_err(engine_error)?;
         self.after_command();
         Ok(damage)
     }
@@ -119,7 +129,7 @@ impl VectorDocument {
     /// drawing ([`VectorDocument::open`]'ing the saved bytes does not: `.kvector` carries
     /// no KDM state).
     pub fn snapshot(&mut self) -> Result<Vec<u8>, String> {
-        self.session.snapshot().map_err(engine_error)
+        self.shared().snapshot().map_err(engine_error)
     }
 
     /// Undoes the drawing's last local step on its KDM state. `done` is `false`, not an error,
@@ -158,7 +168,7 @@ impl VectorDocument {
     /// Every blob the drawing's KDM state references or can still bring back, as one buffer a
     /// peer feeds straight into [`VectorDocument::add_blobs`].
     pub fn blobs(&mut self) -> Result<Vec<u8>, String> {
-        let blobs = self.session.blobs().map_err(engine_error)?;
+        let blobs = self.shared().blobs().map_err(engine_error)?;
         Ok(encode_blobs(&blobs))
     }
 
@@ -166,7 +176,7 @@ impl VectorDocument {
     /// [`VectorDocument::import_changes`], which a host calls right after.
     pub fn add_blobs(&mut self, bytes: &[u8]) -> Result<(), String> {
         let blobs = decode_blobs(bytes)?;
-        self.session.add_blobs(&blobs).map_err(engine_error)
+        self.shared().add_blobs(&blobs).map_err(engine_error)
     }
 
     /// The blobs the drawing's KDM state has newly needed since `since` (empty bytes: every
@@ -174,13 +184,13 @@ impl VectorDocument {
     /// live sync, so one change ships only the blobs it needs rather than the whole store.
     pub fn blobs_since(&mut self, since: &[u8]) -> Result<Vec<u8>, String> {
         let since = if since.is_empty() { Version::empty() } else { Version::decode(since).map_err(engine_error)? };
-        let blobs = self.session.blobs_since(&since).map_err(engine_error)?;
+        let blobs = self.shared().blobs_since(&since).map_err(engine_error)?;
         Ok(encode_blobs(&blobs))
     }
 
     /// The replicated state, the KDM state made first if there is none yet.
     pub(crate) fn replicated_state(&mut self) -> Result<Value, String> {
-        self.session.version().map_err(engine_error)?;
+        self.shared().version().map_err(engine_error)?;
         let kdm = self.session.kdm().ok_or("the drawing has no KDM state")?;
         kdm.kdm_state().state_json().map_err(engine_error)
     }
@@ -195,7 +205,7 @@ impl VectorDocument {
     pub fn merge_changes(&mut self, bytes: &[u8], origin: &Origin) -> Result<Value, String> {
         self.pass.reset();
         let before = self.replicated_state()?;
-        let (scope, damage) = self.session.merge_changes(bytes, origin).map_err(engine_error)?;
+        let (scope, damage) = self.shared().merge_changes(bytes, origin).map_err(engine_error)?;
         let after = self.replicated_state()?;
         Ok(json!({
             "damage": damage,
@@ -220,7 +230,7 @@ impl VectorDocument {
     /// states are equal; another document's snapshot is refused.
     pub fn restore_state(&mut self, snapshot: &[u8], origin: &Origin) -> Result<Damage, String> {
         self.pass.reset();
-        self.session.restore_state(snapshot, origin).map_err(engine_error)
+        self.shared().restore_state(snapshot, origin).map_err(engine_error)
     }
 
     /// An agent's reply (JSON text) with every object id it holds as a value or a key named as
@@ -401,7 +411,9 @@ impl kition_kit::comments::CommentMembers for VectorDocument {
     /// Brings the comment threads in line with the comments part `part` the host stored (Kit UI
     /// protocol UI-R8): an SVG's part is their home, a `.kvector`'s only gives back user ids.
     fn reconcile_comments(&mut self, part: &kition_kit::kdm::comments_part::KitionComments) -> Result<Value, String> {
-        self.session.reconcile_comments(part).map(|changed| json!({ "kind": if changed { "full" } else { "none" } }))
+        let changed = self.session.reconcile_comments(part)?;
+        self.keep_comments_part(part);
+        Ok(json!({ "kind": if changed { "full" } else { "none" } }))
     }
 
     /// What the person the editor serves may do with comments (KitCommon CM-C12).

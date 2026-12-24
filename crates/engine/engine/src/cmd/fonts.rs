@@ -44,7 +44,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Font List",
             [],
             None,
-            "{fontFamily?} → {families: [names]} sorted: the bundled fonts, fonts added and the fonts installed on the system (none on the web), each the family's English (canonical) name for `text.setStyle` and documents (without the system's hidden families, whose names start with a dot; they still resolve by name). Preferences › Type › Show Font Names in English only changes the UI menu labels, not this list; with fontFamily: {fontFamily, styles: [names]} (upright styles by weight, then italics; an error when the family isn't available)",
+            "{fontFamily?} → {families: [names]} sorted: the bundled fonts, fonts added and the fonts installed on the system (on the web, those the host lends), each the family's English (canonical) name for `text.setStyle` and documents (without the system's hidden families, whose names start with a dot; they still resolve by name). Preferences › Type › Show Font Names in English only changes the UI menu labels, not this list; with fontFamily: {fontFamily, styles: [names]} (upright styles by weight, then italics; an error when the family isn't available)",
             always,
             font_list
         ),
@@ -258,12 +258,13 @@ fn font_list(_: &mut Session, p: &Value) -> Result<Value> {
     let db = kition_vector_text::FontDb::global();
     match str_param(p, "fontFamily") {
         Some(family) => {
-            if !db.has_family(family) {
+            // A family the host lends is available too, and read once text is set in it.
+            if !db.has_family(family) && !db.is_lendable(family) {
                 return Err(bad("text.fontList", format!("font family `{family}` is not available")));
             }
             // The name as the font spells it.
-            let name = db.family_list().iter().find(|f| f.eq_ignore_ascii_case(family)).cloned().unwrap_or_else(|| family.to_string());
-            Ok(json!({ "fontFamily": name, "styles": db.styles(family) }))
+            let name = db.menu_family_list().iter().find(|f| f.eq_ignore_ascii_case(family)).cloned().unwrap_or_else(|| family.to_string());
+            Ok(json!({ "fontFamily": name, "styles": db.offered_styles(family) }))
         }
         None => Ok(json!({ "families": *db.menu_family_list() })),
     }

@@ -4,10 +4,10 @@
 // Shift selection, a double-click selecting a word and a quick triple-click its paragraph, Cmd+A
 // selecting the text only, copy and paste of characters, area type by a drag and type on a path by
 // a click; a Selection-tool double-click putting the caret where it was clicked; size and colour of
-// a few characters only, one step each; the Character panel, the font menu (a served family loaded
-// on choosing, recently used first, a font file loaded through the host) and the Paragraph panel;
+// a few characters only, one step each; the Character panel, the font menu (a family of the package
+// read when chosen, recently used first, a font file loaded through the host) and the Paragraph panel;
 // what new type is set in; an input method's composition shown at the caret and committed once
-// (Chinese, drawn with the lazily loaded Chinese face); the typing session one undo step.
+// (Chinese, drawn with the Chinese face, read for it); the typing session one undo step.
 // SHOTS=<folder> saves screenshots.
 import { mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -226,7 +226,7 @@ try {
   await shot('font-menu')
   await kit.getByTestId('vector-char-font-font-Lora').click()
   const lora = await until(async () => (await typing()).character?.fontFamily === 'Lora', 100)
-  step('the font menu searches, and a served family loads when chosen and is set', lora, JSON.stringify((await typing()).character))
+  step('the font menu searches, and a family of the package loads when chosen and is set', lora, JSON.stringify((await typing()).character))
   await kit.getByTestId('vector-char-font-arrow').click()
   const recent = await until(async () => (await kit.getByTestId('vector-char-font-recent-Lora').count()) === 1)
   step('the family is then among the recently used', recent)
@@ -254,7 +254,7 @@ try {
     const bytes = await (await fetch(url)).arrayBuffer()
     window.devHost.files.set('Cousine-Bold.ttf', { bytes, version: 1 })
     window.devHost.scriptHostPick('Cousine-Bold.ttf')
-  }, `${origin}/fonts/cousine/Cousine-Bold.ttf`)
+  }, `${origin}/fonts/Cousine-Bold.ttf`)
   await kit.getByTestId('vector-control-font-arrow').click()
   await until(async () => (await kit.getByTestId('vector-control-font-load').count()) === 1)
   await kit.getByTestId('vector-control-font-load').click()

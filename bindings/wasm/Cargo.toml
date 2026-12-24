@@ -32,4 +32,6 @@ kition-kit = { workspace = true, features = ["session", "reproducible-ids"] }
 kition-vector-svg = { workspace = true }
 # The Kition platform kit suite's performance mode (tests/perf.rs), on the same kition-sdk revision.
 kition-convergence = { workspace = true }
+# Fonts made in code, as a host lends them (tests/lent_fonts.rs).
+kition-fontbook = { workspace = true, features = ["testing"] }
 image = { workspace = true }

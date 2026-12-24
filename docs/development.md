@@ -219,10 +219,19 @@ KITION_FONTS_DIR="$PWD/../kition-fonts" cargo xtask ci
   `kition_vector_text::KITION_FONTS` (empty without `KITION_FONTS_DIR`). Give it an absolute path:
   build scripts run in the crate's directory. Nothing is downloaded, and kition-fonts is never a
   `Cargo.toml` dependency. A bad path is a build warning, or an error with `KITION_FONTS_REQUIRED=1`.
-- A `wasm32` build embeds only BIZ UDPGothic Regular, to keep the `.wasm` small.
-- `bindings/headless/build.rs` compiles the editor's Chinese and Korean fonts (Droid Sans Fallback
+- A `wasm32` build embeds none of them: they are files of its package.
+- `pnpm engine` copies the fonts of `assets/fonts/` and some of the kition-fonts checkout into the
+  `fonts/` folder of the editor's package. The web engine has only Source Sans 3 Regular compiled in
+  and asks for the files a drawing's text needs ([architecture](architecture.md#fonts)). What it knows
+  of each file is written by kition-sdk's
+  `cargo run -p kition-fontbook --example catalogue -- <kit>/assets/fonts/*.ttf`
+  (`crates/support/text/src/own_fonts.rs`; `kition_fontbook::kition_fonts` for the others), and every
+  name its styles answer to by the text crate's test
+  `the_styles_of_the_package_are_described_as_its_files_say` run with `WRITE_PACKAGE_STYLES=1`
+  (`package_styles.rs`). A file that changed, or one more, needs both, and the tests hold them together.
+- `bindings/headless/build.rs` compiles the package's Chinese and Korean fonts (Droid Sans Fallback
   and NanumGothic, 6 MB) into the headless executable, from the checkout `KITION_FONTS_DIR` names or else
-  the one beside this repository; no host gives that process fonts. Without a checkout the
+  the one beside this repository. Without a checkout the
   executable builds with a warning and draws those characters as boxes
   (`bindings/headless/tests/cjk_text.rs` then fails).
 - The text crate's tests that need the kition-fonts glyphs skip when built without it.

@@ -119,11 +119,27 @@ fn orientation(s: &mut Session, p: &Value, vertical: bool) -> Result<Value> {
 pub(crate) fn refresh_bounds(t: &mut TextObject) {
     // Edits that changed the paragraph count keep one paragraph style per paragraph.
     t.normalize_paras();
-    auto_height(t);
-    refresh_layout_cache(t);
+    if !waits_for_fonts(t) {
+        auto_height(t);
+        refresh_layout_cache(t);
+    }
+}
+
+/// Whether fonts `t` is set in are still to come: it is laid out once they are here
+/// (`text.rescanFonts`), and until then its bounds are an estimate.
+fn waits_for_fonts(t: &mut TextObject) -> bool {
+    let waits = kition_vector_text::need_fonts(kition_vector_text::FontDb::global(), t);
+    if waits {
+        t.cached_bounds = None;
+        t.cached_baselines.clear();
+    }
+    waits
 }
 
 pub(super) fn refresh_layout_cache(t: &mut TextObject) {
+    if waits_for_fonts(t) {
+        return;
+    }
     let lay = kition_vector_text::layout(kition_vector_text::FontDb::global(), t);
     t.cached_bounds = Some(lay.bounds);
     t.cached_baselines = lay.baselines();

@@ -1,0 +1,29 @@
+format: 1
+id: regressions/issue-package-fonts
+feature: vector.editor.type
+intent: >-
+  The editor's engine reads the files of its package a drawing's text is set in and no others (engine
+  contract E9c), and draws the drawing as with every font in memory, whichever files came first. Text
+  whose fonts are to come is laid out once they are here, and an SVG whose text is placed by its width
+  is read again then. A file that cannot be read leaves its text to the next font that would do.
+layer: unit
+source:
+  kind: synthetic
+  from: kition-sdk issue 16
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-vector-kit, test: package_fonts }
+  - cargo-test: { package: kition-vector-text, filter: the_package_is_described_as_its_files_are }
+  - cargo-test: { package: kition-vector-text, filter: the_styles_of_the_package_are_described_as_its_files_say }
+  - cargo-test: { package: kition-vector-text, filter: the_page_is_built_with_the_whole_package }
+  - cargo-test: { package: kition-vector-text, filter: a_lookup_answers_as_with_every_file_here }
+  - cargo-test: { package: kition-vector-text, filter: only_what_a_text_is_set_with_is_asked_for }
+  - cargo-test: { package: kition-vector-text, filter: a_text_is_laid_out_as_with_every_file_here }
+  - cargo-test: { package: kition-vector-text, filter: a_file_brings_its_faces_and_is_asked_for_no_more }
+  - cargo-test: { package: kition-vector-text, filter: a_file_that_cannot_be_read_is_done_without }
+expected:
+  - actual: out:exit
+    compare: exit
+    value: 0
+since: "2026-12-24"

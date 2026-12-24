@@ -1,53 +1,49 @@
-import { useRef } from 'react'
-import { DownloadIcon as Download } from '@kition/tessera/icons/react'
+import { useEffect, useRef } from 'react'
 import { Button, toast, useEngineQuery, useHostPick, useKitEditor, useKitStore } from '@kition/sdk/editor'
 import { ComboInput } from '@kition/tessera/ui'
 import { toWorkspace } from '../panels/fields'
 import { fontList, recentOf, withRecent, type FontState } from './catalog'
-import { ensureFamily, loadFontFile, useServedFonts } from './served'
+import { loadFontFile, showFamily, useFontsAdded } from './fonts'
 
 /** The font files "Load Font File…" offers. */
 const FONT_FILES = ['ttf', 'otf', 'ttc', 'woff', 'woff2']
 
-/** The families the engine draws (`text.fontList`), asked again when fonts were added. */
+/** The families the engine offers (`text.fontList`), asked again when fonts were added. */
 export function useFamilies(): string[] {
-  const served = useServedFonts()
-  return useEngineQuery<{ families?: string[] }>('text.fontList', {}, served.added)?.families ?? []
+  return useEngineQuery<{ families?: string[] }>('text.fontList', {}, useFontsAdded())?.families ?? []
 }
 
 /** A family's styles (`text.fontList {fontFamily}`), or none for a family the engine does not have. */
 export function useStyles(family: string | null): string[] {
-  const served = useServedFonts()
-  const answer = useEngineQuery<{ styles?: string[] }>('text.fontList', family ? { fontFamily: family } : {}, `${family}|${served.added}`)
+  const added = useFontsAdded()
+  const answer = useEngineQuery<{ styles?: string[] }>('text.fontList', family ? { fontFamily: family } : {}, `${family}|${added}`)
   return family ? (answer?.styles ?? []) : []
 }
 
 /**
  * The font menu, Tessera's `ComboInput`: a box showing the family, in
  * which a family can be typed (Enter sets the one it names, or the first that starts with it), and
- * an arrow that opens a searchable list of every family the engine draws and the editor serves,
- * each drawn in its own face where the page has it, the recently used ones first. A served family
- * loads when it is chosen (its state shows beside it, a spinner while it loads); "Load Font File…"
- * under the list gives the engine a font from the workspace through the host. Once a family is set
- * the keyboard goes back to the workspace.
+ * an arrow that opens a searchable list of every family the engine offers (its package's, those the
+ * host lends, those the person loaded), each drawn in its own face where the page has it, the
+ * recently used ones first. The engine reads a font once type is set in it; "Load Font File…" under
+ * the list gives it one from the workspace through the host. Once a family is set the keyboard goes
+ * back to the workspace.
  */
 export function FontPicker({ value, onPick, disabled, label, testId }: { value: string | null; onPick: (family: string) => void; disabled?: boolean; label: string; testId: string }) {
   const { session, t, report } = useKitEditor()
-  const served = useServedFonts()
   const engine = useFamilies()
   const host = useHostPick()
   const [recent, setRecent] = useKitStore('kit.vector', 'recentFonts', { initial: [] as string[], validate: recentOf })
   const field = useRef<HTMLSpanElement>(null)
-  const list = fontList(engine, served.catalog, served.loading, value ?? '')
+  const list = fontList(engine, value ?? '')
   const known = new Map(list.map((row) => [row.family.toLowerCase(), row]))
   const recentRows = recent.map((family) => known.get(family.toLowerCase())).filter((row): row is { family: string; state: FontState } => !!row)
 
-  const choose = async (family: string, state: FontState) => {
-    const doc = session.doc
-    if (state === 'served' && doc) {
-      const loaded = await ensureFamily(doc, family)
-      if (!loaded) return void toast('error', t('type.fontFailed', { family }))
-    }
+  useEffect(() => {
+    if (value) showFamily(value)
+  }, [value])
+
+  const choose = (family: string) => {
     setRecent(withRecent(recent, family))
     onPick(family)
   }
@@ -56,7 +52,7 @@ export function FontPicker({ value, onPick, disabled, label, testId }: { value: 
     const typed = text.trim().toLowerCase()
     if (!typed || typed === (value ?? '').toLowerCase()) return
     const row = known.get(typed) ?? list.find((item) => item.family.toLowerCase().startsWith(typed))
-    if (row) void choose(row.family, row.state)
+    if (row) choose(row.family)
   }
   const loadFile = async () => {
     const doc = session.doc
@@ -84,11 +80,9 @@ export function FontPicker({ value, onPick, disabled, label, testId }: { value: 
         <span className="vector-font-sample" style={face(item.family)} aria-hidden="true">
           Aa 永
         </span>
-        {item.state === 'served' ? <Download size={12} aria-label={t('type.loadsOnPick')} className="vector-font-state" /> : null}
         {item.state === 'missing' ? <span className="vector-font-state">{t('type.missing')}</span> : null}
       </span>
     ),
-    loading: item.state === 'loading',
     testId: `${testId}-${prefix}-${item.family.replace(/\s+/g, '-')}`,
   })
   return (

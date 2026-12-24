@@ -103,6 +103,26 @@ native builds, single-threaded in the WebAssembly build, which the editor runs i
 thread. The editor draws the rendered pixels on a 2D canvas (`@kition/sdk/editor`). Raster effects are rendered
 offscreen per object and cached while panning. See [hardware-parity.md](parity/hardware-parity.md).
 
+### Fonts
+
+The kit never draws with the machine's fonts itself. The page's engine has one font compiled in, Source
+Sans 3 Regular, which everything falls back to. The others are files of the package's `fonts/` folder
+(kition-sdk's engine contract, E9c), of which the engine knows the names, the styles and the characters
+(`crates/support/text/src/to_come.rs`): it picks the face of a text as if every file were here, and asks
+for the file of a face text is shaped, measured or drawn with (`packageFonts()`). So a drawing reads only
+the fonts it is set in and looks the same whichever came first, and a list of families reads none. Text
+whose fonts are to come is laid out once they are here. Native builds have their fonts compiled in.
+
+The fonts installed where the host runs are the host's to lend (E9b): the kit names the families a
+drawing's text uses (`fontFamilies()`), and those a command sets text in before it runs
+(`commandFonts()`). A lent face comes before one of the same name the kit has, and draws only text that
+names its family. `text.fontList` offers what the host can lend beside the kit's own.
+
+Reading an SVG, a PDF or an EPS file places its text by its width. A drawing opened before a font of its
+text came is therefore read again from the same file and KDM state once that font is here
+(`bindings/wasm/src/fonts.rs`), as long as nothing was changed or shared since; after that its text is
+laid out again where it stands.
+
 ## Files
 
 A `.kvector` file is kition-sdk's Kition document file (`KitModel` M25 to M27), read and written by
