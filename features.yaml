@@ -26,7 +26,7 @@ features:
     priority: P0
     status: has
     requirements: [AX13]
-    cases: [vector.agent.observe/wider-shape, regressions/issue-3, regressions/issue-summary-canvas-size]
+    cases: [vector.agent.observe/wider-shape, regressions/issue-3, regressions/issue-summary-canvas-size, regressions/issue-summary-is-a-size]
     since: "2026-11-17"
   - id: vector.agent.act
     title: An agent adds artboards
@@ -34,7 +34,7 @@ features:
     priority: P0
     status: has
     requirements: [AX13]
-    cases: [vector.agent.act/back-artboard, regressions/issue-deterministic-save, regressions/issue-tree-deletion, regressions/issue-agent-pictures, regressions/issue-host-pictures, regressions/issue-headless-cjk-text]
+    cases: [vector.agent.act/back-artboard, regressions/issue-deterministic-save, regressions/issue-tree-deletion, regressions/issue-agent-pictures, regressions/issue-host-pictures, regressions/issue-headless-cjk-text, regressions/issue-host-steps-refused]
     since: "2026-11-17"
   - id: vector.agent.recover
     title: An agent fixes what the check reports

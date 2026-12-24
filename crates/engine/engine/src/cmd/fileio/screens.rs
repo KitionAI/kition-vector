@@ -80,7 +80,7 @@ impl ScreenSize {
 
     /// Image pixels per drawing pixel for `region`.
     fn scale_for(self, region: Rect) -> Result<f64> {
-        let per = |px: f64, pt: f64| (pt > 0.0).then(|| px / pt).ok_or_else(|| bad(C, "an empty artboard has no width or height to scale to"));
+        let per = |px: f64, pt: f64| (pt > 0.0).then_some(px / pt).ok_or_else(|| bad(C, "an empty artboard has no width or height to scale to"));
         match self {
             Self::Width(w) => per(w, region.width()),
             Self::Height(h) => per(h, region.height()),

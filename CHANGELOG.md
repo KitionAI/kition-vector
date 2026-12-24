@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A host's steps through the tools (`origin: "system"`) take the parameters and ids `vector_commands` lists, on a file that is open too, and answer the same ids. The kit read them as its editor's own calls and refused what the guide shows, such as `shape.rectangle`.
+- The summary of a drawing says what is in it (`2 artboards, 1200 × 800 px, 14 objects`, or `empty`). It named the artboards and their size alone.
+
 ## 0.2.8
 
 - A picture an agent placed in a `.kvector` is there the next time the drawing is opened: the headless

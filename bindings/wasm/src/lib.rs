@@ -393,16 +393,17 @@ impl VectorDocument {
             }
         }
         self.pass.reset();
-        // The agent's face (the headless kit, and an agent's step through the person's editor,
-        // which comes with an agent origin): an offered command runs as one engine call in its
-        // one form; a person's command is not run for an agent.
+        // The agent's face (the headless kit, and in the person's editor an agent's step, which
+        // comes with an agent origin, and a host's through the tools): an offered command runs as
+        // one engine call in its one form; a person's command is not run for an agent.
         let for_agent = origin.is_some_and(|o| o.kind == kition_kit::kdm::OriginKind::Agent);
+        let in_face = kition_vector_engine::agent::catalog::is_kept(command) || kition_vector_engine::agent::catalog::PASSTHROUGH.contains(&command);
+        let listed = in_face && origin.is_some_and(|o| kition_kit::dispatch::takes_listed_form(o.kind));
         // An agent's call of a command it is not offered is refused below as unknown.
-        let offered = !for_agent
-            || kition_vector_engine::agent::catalog::is_kept(command)
-            || kition_vector_engine::agent::catalog::PASSTHROUGH.contains(&command);
-        if offered && origin.is_some_and(|o| matches!(o.kind, kition_kit::kdm::OriginKind::Agent | kition_kit::kdm::OriginKind::System)) {
-            self.check_call(command, &params, for_agent)?;
+        if (in_face || !for_agent)
+            && origin.is_some_and(|o| matches!(o.kind, kition_kit::kdm::OriginKind::Agent | kition_kit::kdm::OriginKind::System))
+        {
+            self.check_call(command, &params, listed)?;
         }
         if command == "image.place" && hosting::packages_every_file() {
             let (elsewhere, _) = kdm_model::file::elsewhere_and_here(&self.active()?.doc);
@@ -410,7 +411,7 @@ impl VectorDocument {
                 return Err(images_elsewhere("not-allowed: no image is placed in this drawing", elsewhere.len()));
             }
         }
-        if (hosting::agent_face() || for_agent) && !matches!(command, "edit.undo" | "edit.redo") {
+        if (hosting::agent_face() || for_agent || listed) && !matches!(command, "edit.undo" | "edit.redo") {
             if kition_vector_engine::agent::catalog::is_kept(command) {
                 let call = kition_vector_engine::agent::wrap(command, params);
                 let answer = match origin {
@@ -885,7 +886,9 @@ impl KitDocument for VectorDocument {
         self.bounds().height().round().max(1.0) as u32
     }
 
-    /// The drawing, not the canvas: `width` and `height` add the pasteboard around the artboards.
+    /// What is in the drawing: its artboards, their size and its objects, groups and what is in them
+    /// each counted (`empty` with none). Not the canvas: `width` and `height` add the pasteboard
+    /// around the artboards.
     fn summary(&self) -> String {
         let Ok(state) = self.active() else { return "no document is open".to_owned() };
         let mut sizes: Vec<(f64, f64)> = Vec::new();
@@ -897,12 +900,19 @@ impl KitDocument for VectorDocument {
         }
         let count = state.doc.artboards.len();
         let boards = format!("{count} artboard{}", if count == 1 { "" } else { "s" });
-        match sizes.as_slice() {
+        let boards = match sizes.as_slice() {
             [] => "no artboard".to_owned(),
             [(width, height)] => format!("{boards}, {width} × {height} px"),
             [(width, height), others @ ..] => {
                 format!("{boards}, {width} × {height} px and {} more size{}", others.len(), if others.len() == 1 { "" } else { "s" })
             }
+        };
+        let mut objects = 0_usize;
+        state.doc.walk(|node| objects += usize::from(!node.is_layer()));
+        match objects {
+            0 => format!("{boards}, empty"),
+            1 => format!("{boards}, 1 object"),
+            objects => format!("{boards}, {objects} objects"),
         }
     }
 
@@ -1715,12 +1725,15 @@ pub mod web {
             self.0.can_redo()
         }
 
-        /// `origin` is the KDM's commit form, the JSON array `[kind, principal, label]`.
+        /// `origin` is the KDM's commit form, the JSON array `[kind, principal, label]`; `published`
+        /// says the parameters are in the form the kit's tools list (a host's step from the tools).
         #[wasm_bindgen(js_name = executeAs)]
-        pub fn execute_as(&mut self, command: &str, params: &str, origin: &str) -> Result<String, JsError> {
+        pub fn execute_as(&mut self, command: &str, params: &str, origin: &str, published: Option<bool>) -> Result<String, JsError> {
             let params = kition_kit::parse_params(params).map_err(error)?;
             let origin = origin_of(origin)?;
-            self.0.execute_as(command, params, &origin).map(|value| value.to_string()).map_err(error)
+            kition_kit::dispatch::in_page(origin.kind, published.unwrap_or(false), || self.0.execute_as(command, params, &origin))
+                .map(|value| value.to_string())
+                .map_err(error)
         }
 
         /// Every blob the KDM state references or can still bring back, for a peer's `addBlobs`.

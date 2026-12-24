@@ -1230,9 +1230,10 @@ impl Session {
         Ok(r)
     }
 
-    /// Whether the running command acts for an agent (its origin, [`Session::execute_as`]).
+    /// Whether the running command acts for an agent (its origin, [`Session::execute_as`]) or for a
+    /// host through the tools, which name what they act on as an agent does.
     pub fn for_agent(&self) -> bool {
-        self.origin.as_ref().is_some_and(|o| o.kind == kdm_model::kition_kit::kdm::OriginKind::Agent)
+        self.origin.as_ref().is_some_and(|o| kdm_model::kition_kit::dispatch::takes_listed_form(o.kind))
     }
 
     /// Where the running command's new art goes ([`DocState::target_parent`]). A person's art goes
