@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
-import { Button, toast, useEngineQuery, useHostPick, useKitEditor, useKitStore } from '@kition/sdk/editor'
+import { Button, resourceAddress, toast, useEngineQuery, useHostPick, useKitEditor, useKitStore } from '@kition/sdk/editor'
 import { ComboInput } from '@kition/tessera/ui'
+import { engineManifest } from '../engine'
 import { toWorkspace } from '../panels/fields'
 import { fontList, recentOf, withRecent, type FontState } from './catalog'
 import { loadFontFile, showFamily, useFontsAdded } from './fonts'
@@ -23,7 +24,7 @@ export function useStyles(family: string | null): string[] {
 /**
  * The font menu, Tessera's `ComboInput`: a box showing the family, in
  * which a family can be typed (Enter sets the one it names, or the first that starts with it), and
- * an arrow that opens a searchable list of every family the engine offers (its package's, those the
+ * an arrow that opens a searchable list of every family the engine offers (the kit's, those the
  * host lends, those the person loaded), each drawn in its own face where the page has it, the
  * recently used ones first. The engine reads a font once type is set in it; "Load Font File…" under
  * the list gives it one from the workspace through the host. Once a family is set the keyboard goes
@@ -40,7 +41,7 @@ export function FontPicker({ value, onPick, disabled, label, testId }: { value: 
   const recentRows = recent.map((family) => known.get(family.toLowerCase())).filter((row): row is { family: string; state: FontState } => !!row)
 
   useEffect(() => {
-    if (value) showFamily(value)
+    if (value) showFamily(value, (path) => resourceAddress(engineManifest(), path))
   }, [value])
 
   const choose = (family: string) => {

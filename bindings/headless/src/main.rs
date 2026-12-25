@@ -7,13 +7,10 @@
 //! file carries no identity of its own and a fork is the same bytes.
 //! The host owns every file (KHP A29): the kit reaches none by path.
 //!
-//! It draws type with the engine's own fonts and those the build compiles in here (`build.rs`: the
-//! editor's Chinese and Korean fonts), never the machine's.
+//! It draws type with the fonts the kit brings (`resources.lock.json`), each asked of the host once a
+//! drawing's text needs it, never the machine's.
 
 use kition_headless::{FileIdentity, Headless, KitInfo};
-
-// `FONTS`: the font files the build compiled in, in the order the editor gives them to its engine.
-include!(concat!(env!("OUT_DIR"), "/fonts.rs"));
 
 /// Commands whose file parameter is safe here: `file.export` answers the file's bytes when it is
 /// given no path (the agent's export, `agent.export`), and the engine refuses every path while the
@@ -30,10 +27,9 @@ fn main() -> std::process::ExitCode {
     kition_vector_kit::hosting::serve_agents();
     // No host keeps attachments for this process: the files it saves carry their images' bytes.
     kition_vector_kit::hosting::package_every_file();
-    for font in FONTS {
-        kition_vector_kit::add_font(font);
-    }
-    let kit = match KitInfo::from_manifest(include_str!("../../../kit.json"), SANDBOXED, VOLATILE) {
+    let kit = KitInfo::from_manifest(include_str!("../../../kit.json"), SANDBOXED, VOLATILE)
+        .and_then(|kit| kit.with_resources(include_str!("../../../resources.lock.json")));
+    let kit = match kit {
         Ok(kit) => kit,
         Err(error) => {
             eprintln!("kit: {error}");

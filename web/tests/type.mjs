@@ -4,18 +4,19 @@
 // Shift selection, a double-click selecting a word and a quick triple-click its paragraph, Cmd+A
 // selecting the text only, copy and paste of characters, area type by a drag and type on a path by
 // a click; a Selection-tool double-click putting the caret where it was clicked; size and colour of
-// a few characters only, one step each; the Character panel, the font menu (a family of the package
+// a few characters only, one step each; the Character panel, the font menu (a family of the kit
 // read when chosen, recently used first, a font file loaded through the host) and the Paragraph panel;
 // what new type is set in; an input method's composition shown at the caret and committed once
 // (Chinese, drawn with the Chinese face, read for it); the typing session one undo step.
 // SHOTS=<folder> saves screenshots.
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { chromium, webkit } from 'playwright'
 import { createServer } from 'vite'
 
 const which = process.argv[2] ?? 'chromium'
 const locale = process.env.LOCALE ?? 'en-US'
+const lock = JSON.parse(readFileSync(new URL('../../resources.lock.json', import.meta.url), 'utf8'))
 const shots = process.env.SHOTS ? fileURLToPath(new URL(process.env.SHOTS, `file://${process.cwd()}/`)) : null
 if (shots) mkdirSync(shots, { recursive: true })
 const server = await createServer({ configFile: fileURLToPath(new URL('../vite.config.ts', import.meta.url)), server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' })
@@ -254,7 +255,7 @@ try {
     const bytes = await (await fetch(url)).arrayBuffer()
     window.devHost.files.set('Cousine-Bold.ttf', { bytes, version: 1 })
     window.devHost.scriptHostPick('Cousine-Bold.ttf')
-  }, `${origin}/resources/fonts/Cousine-Bold.ttf`)
+  }, `${origin}/resources/${lock.files.find((file) => file.path === 'fonts/cousine/Cousine-Bold.ttf').sha256}.ttf`)
   await kit.getByTestId('vector-control-font-arrow').click()
   await until(async () => (await kit.getByTestId('vector-control-font-load').count()) === 1)
   await kit.getByTestId('vector-control-font-load').click()

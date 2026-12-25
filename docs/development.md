@@ -193,7 +193,7 @@ reading-owl-mascot, saltmarsh-bay-trail-map, retro-diner-lettering). Every pictu
 ## Publish
 
 The kit is published on npm as `@kition/vector` (the editor package: the `vector-ui/` folder
-with the editor, the engine and the fonts) and `@kition/vector-<platform>` (`kit.json` and the
+with the editor, the engine and the list of the kit's fonts) and `@kition/vector-<platform>` (`kit.json` and the
 headless `kition-vector` executable, for darwin-arm64, darwin-x64, linux-arm64, linux-x64 and
 win32-x64). They are built on GitHub, never on a developer machine: the Package workflow
 (`.github/workflows/package.yml`, which calls Kition's reusable `kit-package.yml`) builds the
@@ -201,42 +201,27 @@ commit it is started on, with `gh workflow run package.yml -R KitionAI/kition-ve
 the packages npm lacks for the `version` in `kit.json`. A version is published once: bump `version`
 in `kit.json` to publish a change.
 
-## Fonts: kition-fonts (optional build input)
+## Fonts
 
-Font files are never committed to this repository. Fonts live in
-[KitionAI/kition-fonts](https://github.com/KitionAI/kition-fonts). To add
-a font, add it there. (The Latin fonts in `assets/fonts/` predate the rule and stay.)
+Neither package of the kit holds a font. `kit.json` names the groups the kit draws with (`resources`:
+`kit` come with the kit, `use` once a drawing needs them), and `resources.lock.json` lists their files
+with their SHA-256, licence and npm package. The kit's own are in `assets/fonts/`, a folder for each
+group; the others live in [kition-fonts](https://github.com/KitionAI/kition-fonts), where any new font
+goes. kition-sdk's `tools/resources.mjs lock --kit .` writes the lock from this repository and a
+kition-fonts checkout beside it (or the one `KITION_FONTS_DIR` names). The packages have the list and
+not the fonts, which the host lends.
 
-Kition Vector builds and runs without kition-fonts (for the tests, see below). To embed its fonts, point the `KITION_FONTS_DIR`
-build option at a checkout:
+`pnpm engine` copies the files into `web/public/resources`, and `bindings/headless/build.rs` puts them
+beside the executable it builds. The crates' tests read them there too (feature `test-fonts` of
+`kition-vector-text`); without a kition-fonts checkout, the text crate's tests on its glyphs skip, and
+those of the engine and the executable fail.
 
-```sh
-git clone https://github.com/KitionAI/kition-fonts ../kition-fonts
-KITION_FONTS_DIR="$PWD/../kition-fonts" cargo xtask ci
-```
-
-- `crates/support/text/build.rs` reads the checkout's `fonts/manifest.txt` and embeds every font it lists as
-  `kition_vector_text::KITION_FONTS` (empty without `KITION_FONTS_DIR`). Give it an absolute path:
-  build scripts run in the crate's directory. Nothing is downloaded, and kition-fonts is never a
-  `Cargo.toml` dependency. A bad path is a build warning, or an error with `KITION_FONTS_REQUIRED=1`.
-- A `wasm32` build embeds none of them: they are files of its package.
-- `pnpm engine` copies the fonts of `assets/fonts/` and some of the kition-fonts checkout into the
-  `resources/fonts/` folder of the editor's package. The web engine has only Source Sans 3 Regular compiled in
-  and asks for the files a drawing's text needs ([architecture](architecture.md#fonts)). What it knows
-  of each file is written by kition-sdk's
-  `cargo run -p kition-fontbook --example catalogue -- <kit>/assets/fonts/*.ttf`
-  (`crates/support/text/src/own_fonts.rs`; `kition_fontbook::kition_fonts` for the others), and every
-  name its styles answer to by the text crate's test
-  `the_styles_of_the_package_are_described_as_its_files_say` run with `WRITE_PACKAGE_STYLES=1`
-  (`package_styles.rs`). A file that changed, or one more, needs both, and the tests hold them together.
-- `bindings/headless/build.rs` compiles the package's Chinese and Korean fonts (Droid Sans Fallback
-  and NanumGothic, 6 MB) into the headless executable, from the checkout `KITION_FONTS_DIR` names or else
-  the one beside this repository. Without a checkout the
-  executable builds with a warning and draws those characters as boxes
-  (`bindings/headless/tests/cjk_text.rs` then fails).
-- The text crate's tests that need the kition-fonts glyphs skip when built without it.
-  `bindings/wasm/tests/kit_fonts.rs` is the exception: at run time it reads a font from the checkout
-  (`KITION_FONTS_DIR`, else `../kition-fonts` beside this repository) and fails without one.
+The engine has only Source Sans 3 Regular compiled in and asks for the files a drawing's text needs
+([architecture](architecture.md#fonts)). What it knows of each file is written by kition-sdk's
+`cargo run -p kition-fontbook --example catalogue` (`crates/support/text/src/own_fonts.rs`;
+`kition_fontbook::kition_fonts` for the others), and every name its styles answer to by the text crate's
+test `the_styles_of_the_package_are_described_as_its_files_say` run with `WRITE_PACKAGE_STYLES=1`
+(`package_styles.rs`). A file that changed, or one more, needs both, and the tests hold them together.
 
 ## Localisation
 
@@ -365,7 +350,7 @@ import pins the direction SVG implies (left to right unless `direction: rtl`).
 
 Vertical type keeps its logical order down the column. SVG export outlines text with right-to-left
 lines (with a warning) until it is written with `direction`/`unicode-bidi`; PDF and raster exports
-use the laid-out glyphs. No bundled font covers these scripts, and the kit never draws with the
-machine's installed fonts, only with its bundled fonts and those its host adds
-(`bindings/wasm/tests/kit_fonts.rs`): until the host adds a font with these glyphs, `text.fonts` counts
-them as missing and the check reports `vector.missing-glyphs`.
+use the laid-out glyphs. Arabic is drawn in Noto Sans Arabic and Hebrew in Arimo, Tinos or Cousine, which
+the kit brings. It never draws with the machine's installed fonts, only with its own and those its host
+lends (`bindings/wasm/tests/kit_fonts.rs`): a character none of them has is counted by `text.fonts` as
+missing and reported by the check as `vector.missing-glyphs`.

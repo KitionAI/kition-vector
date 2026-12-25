@@ -2,7 +2,7 @@
 // (`WRITE_PACKAGE_STYLES=1`); not edited by hand.
 
 pub(super) static STYLES: &[(&str, &[Style])] = &[
-    ("SourceSans3-Semibold.ttf", &[
+    ("source-sans-3/SourceSans3-Semibold.ttf", &[
         Style {
             style: "Semibold", weight: 600.0, italic: false, version: "Version 3.052;hotconv 1.1.0;makeotfexe 2.6.0", native_family: None,
             traits: FontTraits { japanese: false, class: FontClass::Sans },
@@ -12,7 +12,7 @@ pub(super) static STYLES: &[(&str, &[Style])] = &[
             postscript: &["sourcesans3semibold"],
         },
     ]),
-    ("SourceSans3-Bold.ttf", &[
+    ("source-sans-3/SourceSans3-Bold.ttf", &[
         Style {
             style: "Bold", weight: 700.0, italic: false, version: "Version 3.052;hotconv 1.1.0;makeotfexe 2.6.0", native_family: None,
             traits: FontTraits { japanese: false, class: FontClass::Sans },
@@ -22,7 +22,7 @@ pub(super) static STYLES: &[(&str, &[Style])] = &[
             postscript: &["sourcesans3bold"],
         },
     ]),
-    ("SourceSans3-It.ttf", &[
+    ("source-sans-3/SourceSans3-It.ttf", &[
         Style {
             style: "Italic", weight: 400.0, italic: true, version: "Version 3.052;hotconv 1.1.0;makeotfexe 2.6.0", native_family: None,
             traits: FontTraits { japanese: false, class: FontClass::Sans },
@@ -32,7 +32,7 @@ pub(super) static STYLES: &[(&str, &[Style])] = &[
             postscript: &["sourcesans3it"],
         },
     ]),
-    ("SourceSerif4-Regular.ttf", &[
+    ("source-serif-4/SourceSerif4-Regular.ttf", &[
         Style {
             style: "Regular", weight: 400.0, italic: false, version: "Version 4.005;hotconv 1.1.0;makeotfexe 2.6.0", native_family: None,
             traits: FontTraits { japanese: false, class: FontClass::Serif },
@@ -42,7 +42,7 @@ pub(super) static STYLES: &[(&str, &[Style])] = &[
             postscript: &["sourceserif4regular"],
         },
     ]),
-    ("Inter-Regular.ttf", &[
+    ("inter-static/Inter-Regular.ttf", &[
         Style {
             style: "Regular", weight: 400.0, italic: false, version: "Version 4.001;git-9221beed3", native_family: None,
             traits: FontTraits { japanese: false, class: FontClass::Sans },
@@ -52,7 +52,7 @@ pub(super) static STYLES: &[(&str, &[Style])] = &[
             postscript: &["interregular"],
         },
     ]),
-    ("Inter-Medium.ttf", &[
+    ("inter-static/Inter-Medium.ttf", &[
         Style {
             style: "Medium", weight: 500.0, italic: false, version: "Version 4.001;git-9221beed3", native_family: None,
             traits: FontTraits { japanese: false, class: FontClass::Sans },
@@ -62,7 +62,7 @@ pub(super) static STYLES: &[(&str, &[Style])] = &[
             postscript: &["intermedium"],
         },
     ]),
-    ("Inter-SemiBold.ttf", &[
+    ("inter-static/Inter-SemiBold.ttf", &[
         Style {
             style: "SemiBold", weight: 600.0, italic: false, version: "Version 4.001;git-9221beed3", native_family: None,
             traits: FontTraits { japanese: false, class: FontClass::Sans },
@@ -72,7 +72,7 @@ pub(super) static STYLES: &[(&str, &[Style])] = &[
             postscript: &["intersemibold"],
         },
     ]),
-    ("JetBrainsMono-Regular.ttf", &[
+    ("jetbrains-mono-static/JetBrainsMono-Regular.ttf", &[
         Style {
             style: "Regular", weight: 400.0, italic: false, version: "Version 2.305; ttfautohint (v1.8.4.7-5d5b)", native_family: None,
             traits: FontTraits { japanese: false, class: FontClass::Monospaced },
@@ -82,7 +82,7 @@ pub(super) static STYLES: &[(&str, &[Style])] = &[
             postscript: &["jetbrainsmonoregular"],
         },
     ]),
-    ("DroidSansFallbackFull.ttf", &[
+    ("droid-sans-fallback/DroidSansFallbackFull.ttf", &[
         Style {
             style: "Regular", weight: 400.0, italic: false, version: "Version 1.00c", native_family: None,
             traits: FontTraits { japanese: true, class: FontClass::Sans },
@@ -92,7 +92,7 @@ pub(super) static STYLES: &[(&str, &[Style])] = &[
             postscript: &["droidsansfallback"],
         },
     ]),
-    ("NanumGothic-Regular.ttf", &[
+    ("nanum-gothic/NanumGothic-Regular.ttf", &[
         Style {
             style: "Regular", weight: 400.0, italic: false, version: "Version 3.020;PS 1;hotconv 1.0.57;makeotf.lib2.0.21895", native_family: Some("나눔고딕"),
             traits: FontTraits { japanese: false, class: FontClass::Sans },
@@ -102,7 +102,7 @@ pub(super) static STYLES: &[(&str, &[Style])] = &[
             postscript: &["nanumgothic"],
         },
     ]),
-    ("Lora-Variable.ttf", &[
+    ("lora/Lora-Variable.ttf", &[
         Style {
             style: "Regular", weight: 400.0, italic: false, version: "Version 3.008", native_family: None,
             traits: FontTraits { japanese: false, class: FontClass::Other },
@@ -136,7 +136,7 @@ pub(super) static STYLES: &[(&str, &[Style])] = &[
             postscript: &["lorabold"],
         },
     ]),
-    ("BricolageGrotesque-Variable.ttf", &[
+    ("bricolage-grotesque/BricolageGrotesque-Variable.ttf", &[
         Style {
             style: "96pt ExtraBold", weight: 800.0, italic: false, version: "Version 1.001;gftools[0.9.33.dev8+g029e19f]", native_family: None,
             traits: FontTraits { japanese: false, class: FontClass::Sans },
@@ -202,7 +202,7 @@ pub(super) static STYLES: &[(&str, &[Style])] = &[
             postscript: &["bricolagegrotesqueextrabold"],
         },
     ]),
-    ("Tinos-Regular.ttf", &[
+    ("tinos/Tinos-Regular.ttf", &[
         Style {
             style: "Regular", weight: 400.0, italic: false, version: "Version 1.340; ttfautohint (v1.8.4.16-eb64)", native_family: None,
             traits: FontTraits { japanese: false, class: FontClass::Other },
@@ -212,7 +212,7 @@ pub(super) static STYLES: &[(&str, &[Style])] = &[
             postscript: &["tinosregular"],
         },
     ]),
-    ("Tinos-Bold.ttf", &[
+    ("tinos/Tinos-Bold.ttf", &[
         Style {
             style: "Bold", weight: 700.0, italic: false, version: "Version 1.340; ttfautohint (v1.8.4.16-eb64)", native_family: None,
             traits: FontTraits { japanese: false, class: FontClass::Serif },
@@ -222,7 +222,7 @@ pub(super) static STYLES: &[(&str, &[Style])] = &[
             postscript: &["tinosbold"],
         },
     ]),
-    ("Tinos-Italic.ttf", &[
+    ("tinos/Tinos-Italic.ttf", &[
         Style {
             style: "Italic", weight: 400.0, italic: true, version: "Version 1.340; ttfautohint (v1.8.4.16-eb64)", native_family: None,
             traits: FontTraits { japanese: false, class: FontClass::Serif },
@@ -232,7 +232,7 @@ pub(super) static STYLES: &[(&str, &[Style])] = &[
             postscript: &["tinositalic"],
         },
     ]),
-    ("Tinos-BoldItalic.ttf", &[
+    ("tinos/Tinos-BoldItalic.ttf", &[
         Style {
             style: "Bold Italic", weight: 700.0, italic: true, version: "Version 1.340; ttfautohint (v1.8.4.16-eb64)", native_family: None,
             traits: FontTraits { japanese: false, class: FontClass::Serif },
@@ -242,7 +242,7 @@ pub(super) static STYLES: &[(&str, &[Style])] = &[
             postscript: &["tinosbolditalic"],
         },
     ]),
-    ("Cousine-Regular.ttf", &[
+    ("cousine/Cousine-Regular.ttf", &[
         Style {
             style: "Regular", weight: 400.0, italic: false, version: "Version 1.241; ttfautohint (v1.8.4.16-eb64)", native_family: None,
             traits: FontTraits { japanese: false, class: FontClass::Monospaced },
@@ -252,7 +252,7 @@ pub(super) static STYLES: &[(&str, &[Style])] = &[
             postscript: &["cousineregular"],
         },
     ]),
-    ("Cousine-Bold.ttf", &[
+    ("cousine/Cousine-Bold.ttf", &[
         Style {
             style: "Bold", weight: 700.0, italic: false, version: "Version 1.241; ttfautohint (v1.8.4.16-eb64)", native_family: None,
             traits: FontTraits { japanese: false, class: FontClass::Monospaced },
@@ -262,7 +262,7 @@ pub(super) static STYLES: &[(&str, &[Style])] = &[
             postscript: &["cousinebold"],
         },
     ]),
-    ("Cousine-Italic.ttf", &[
+    ("cousine/Cousine-Italic.ttf", &[
         Style {
             style: "Italic", weight: 400.0, italic: true, version: "Version 1.241; ttfautohint (v1.8.4.16-eb64)", native_family: None,
             traits: FontTraits { japanese: false, class: FontClass::Monospaced },
@@ -272,7 +272,7 @@ pub(super) static STYLES: &[(&str, &[Style])] = &[
             postscript: &["cousineitalic"],
         },
     ]),
-    ("Cousine-BoldItalic.ttf", &[
+    ("cousine/Cousine-BoldItalic.ttf", &[
         Style {
             style: "Bold Italic", weight: 700.0, italic: true, version: "Version 1.241; ttfautohint (v1.8.4.16-eb64)", native_family: None,
             traits: FontTraits { japanese: false, class: FontClass::Monospaced },
@@ -282,7 +282,7 @@ pub(super) static STYLES: &[(&str, &[Style])] = &[
             postscript: &["cousinebolditalic"],
         },
     ]),
-    ("Arimo-Variable.ttf", &[
+    ("arimo/Arimo-Variable.ttf", &[
         Style {
             style: "Regular", weight: 400.0, italic: false, version: "Version 1.341", native_family: None,
             traits: FontTraits { japanese: false, class: FontClass::Sans },
@@ -316,7 +316,7 @@ pub(super) static STYLES: &[(&str, &[Style])] = &[
             postscript: &["arimobold"],
         },
     ]),
-    ("Arimo-Italic-Variable.ttf", &[
+    ("arimo/Arimo-Italic-Variable.ttf", &[
         Style {
             style: "Italic", weight: 400.0, italic: true, version: "Version 1.341", native_family: None,
             traits: FontTraits { japanese: false, class: FontClass::Sans },
@@ -350,7 +350,7 @@ pub(super) static STYLES: &[(&str, &[Style])] = &[
             postscript: &["arimobolditalic", "arimoitalicbolditalic"],
         },
     ]),
-    ("MaShanZheng-Regular.ttf", &[
+    ("ma-shan-zheng/MaShanZheng-Regular.ttf", &[
         Style {
             style: "Regular", weight: 400.0, italic: false, version: "Version 2.003", native_family: None,
             traits: FontTraits { japanese: false, class: FontClass::Other },
@@ -358,6 +358,110 @@ pub(super) static STYLES: &[(&str, &[Style])] = &[
             styles: &["regular"],
             legacy: &[],
             postscript: &["mashanzhengregular"],
+        },
+    ]),
+    ("biz-udmincho/BIZUDMincho-Regular.ttf", &[
+        Style {
+            style: "Regular", weight: 400.0, italic: false, version: "Version 1.06", native_family: Some("BIZ UD明朝"),
+            traits: FontTraits { japanese: true, class: FontClass::Serif },
+            families: &["bizudmincho", "bizud明朝"],
+            styles: &["regular"],
+            legacy: &[],
+            postscript: &["bizudminchoregular"],
+        },
+    ]),
+    ("shippori-mincho/ShipporiMincho-Regular.ttf", &[
+        Style {
+            style: "Regular", weight: 400.0, italic: false, version: "Version 3.110; ttfautohint (v1.8.3)", native_family: Some("しっぽり明朝"),
+            traits: FontTraits { japanese: true, class: FontClass::Serif },
+            families: &["shipporimincho", "しっぽり明朝"],
+            styles: &["regular"],
+            legacy: &[],
+            postscript: &["shipporiminchoregular"],
+        },
+    ]),
+    ("biz-udpgothic/BIZUDPGothic-Regular.ttf", &[
+        Style {
+            style: "Regular", weight: 400.0, italic: false, version: "Version 1.051", native_family: Some("BIZ UDPゴシック"),
+            traits: FontTraits { japanese: true, class: FontClass::Sans },
+            families: &["bizudpgothic", "bizudpゴシック"],
+            styles: &["regular"],
+            legacy: &[],
+            postscript: &["bizudpgothicregular"],
+        },
+    ]),
+    ("noto-sans-arabic/NotoSansArabic-Variable.ttf", &[
+        Style {
+            style: "Regular", weight: 400.0, italic: false, version: "Version 2.012", native_family: None,
+            traits: FontTraits { japanese: false, class: FontClass::Sans },
+            families: &["notosansarabic"],
+            styles: &["regular"],
+            legacy: &[],
+            postscript: &["notosansarabicregular"],
+        },
+        Style {
+            style: "Thin", weight: 100.0, italic: false, version: "Version 2.012", native_family: None,
+            traits: FontTraits { japanese: false, class: FontClass::Sans },
+            families: &["notosansarabic"],
+            styles: &["thin"],
+            legacy: &[],
+            postscript: &["notosansarabicthin"],
+        },
+        Style {
+            style: "ExtraLight", weight: 200.0, italic: false, version: "Version 2.012", native_family: None,
+            traits: FontTraits { japanese: false, class: FontClass::Sans },
+            families: &["notosansarabic"],
+            styles: &["extralight"],
+            legacy: &[],
+            postscript: &["notosansarabicextralight"],
+        },
+        Style {
+            style: "Light", weight: 300.0, italic: false, version: "Version 2.012", native_family: None,
+            traits: FontTraits { japanese: false, class: FontClass::Sans },
+            families: &["notosansarabic"],
+            styles: &["light"],
+            legacy: &[],
+            postscript: &["notosansarabiclight"],
+        },
+        Style {
+            style: "Medium", weight: 500.0, italic: false, version: "Version 2.012", native_family: None,
+            traits: FontTraits { japanese: false, class: FontClass::Sans },
+            families: &["notosansarabic"],
+            styles: &["medium"],
+            legacy: &[],
+            postscript: &["notosansarabicmedium"],
+        },
+        Style {
+            style: "SemiBold", weight: 600.0, italic: false, version: "Version 2.012", native_family: None,
+            traits: FontTraits { japanese: false, class: FontClass::Sans },
+            families: &["notosansarabic"],
+            styles: &["semibold"],
+            legacy: &[],
+            postscript: &["notosansarabicsemibold"],
+        },
+        Style {
+            style: "Bold", weight: 700.0, italic: false, version: "Version 2.012", native_family: None,
+            traits: FontTraits { japanese: false, class: FontClass::Sans },
+            families: &["notosansarabic"],
+            styles: &["bold"],
+            legacy: &[],
+            postscript: &["notosansarabicbold"],
+        },
+        Style {
+            style: "ExtraBold", weight: 800.0, italic: false, version: "Version 2.012", native_family: None,
+            traits: FontTraits { japanese: false, class: FontClass::Sans },
+            families: &["notosansarabic"],
+            styles: &["extrabold"],
+            legacy: &[],
+            postscript: &["notosansarabicextrabold"],
+        },
+        Style {
+            style: "Black", weight: 900.0, italic: false, version: "Version 2.012", native_family: None,
+            traits: FontTraits { japanese: false, class: FontClass::Sans },
+            families: &["notosansarabic"],
+            styles: &["black"],
+            legacy: &[],
+            postscript: &["notosansarabicblack"],
         },
     ]),
 ];

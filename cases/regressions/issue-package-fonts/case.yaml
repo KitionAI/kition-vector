@@ -2,7 +2,7 @@ format: 1
 id: regressions/issue-package-fonts
 feature: vector.editor.type
 intent: >-
-  The editor's engine reads the files of its package a drawing's text is set in and no others (engine
+  The engine asks for the fonts the kit brings a drawing's text is set in and no others (engine
   contract E9c), and draws the drawing as with every font in memory, whichever files came first. Text
   whose fonts are to come is laid out once they are here, and an SVG whose text is placed by its width
   is read again then. A file that cannot be read leaves its text to the next font that would do.

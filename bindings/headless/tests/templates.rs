@@ -12,6 +12,8 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
 
+mod given_fonts;
+
 use kition_headless::template_ready::{self, Object, Page, Template, TemplateProbe};
 use kition_headless::{FileIdentity, Headless, KitInfo};
 use kition_kit::KitDocument;
@@ -65,6 +67,7 @@ fn letterhead() -> Vec<u8> {
 
 #[test]
 fn drawings_instantiate_as_templates_by_the_rules() {
+    given_fonts::give();
     let hash = sha256_hex(LOGO);
     let letterhead = letterhead();
     assert!(kdm_model::file::content_text(&letterhead).contains(&hash), "the letterhead names the logo");

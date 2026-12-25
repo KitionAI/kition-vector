@@ -59,8 +59,8 @@ fn font_dir(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("vc-sysfonts-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("Sub")).unwrap();
-    std::fs::write(dir.join("Sysfont-Regular.ttf"), renamed("SourceSans3-Regular.ttf")).unwrap();
-    std::fs::write(dir.join("Sub/Sysfont-Bold.TTF"), renamed("SourceSans3-Bold.ttf")).unwrap();
+    std::fs::write(dir.join("Sysfont-Regular.ttf"), renamed("source-sans-3/SourceSans3-Regular.ttf")).unwrap();
+    std::fs::write(dir.join("Sub/Sysfont-Bold.TTF"), renamed("source-sans-3/SourceSans3-Bold.ttf")).unwrap();
     std::fs::write(dir.join("damaged.ttf"), b"ttcf\0\x01\0\0\xff\xff\xff\xff").unwrap();
     std::fs::write(dir.join("readme.txt"), FAMILY).unwrap();
     dir
@@ -94,7 +94,11 @@ fn the_scan_reads_collections_and_loads_fonts_only_when_used() {
     let dir = font_dir("collection");
     std::fs::remove_file(dir.join("Sysfont-Regular.ttf")).unwrap();
     std::fs::remove_file(dir.join("Sub/Sysfont-Bold.TTF")).unwrap();
-    std::fs::write(dir.join("Sysfont.ttc"), collection(&[renamed("SourceSans3-Regular.ttf"), renamed("SourceSans3-Bold.ttf")])).unwrap();
+    std::fs::write(
+        dir.join("Sysfont.ttc"),
+        collection(&[renamed("source-sans-3/SourceSans3-Regular.ttf"), renamed("source-sans-3/SourceSans3-Bold.ttf")]),
+    )
+    .unwrap();
     let db = FontDb::with_font_dirs(vec![dir.clone()]);
     assert_eq!(db.styles(FAMILY), ["Regular", "Bold"]);
     // Cataloged, not loaded.
@@ -150,7 +154,7 @@ fn the_family_list_is_shared_until_fonts_change() {
     let db = FontDb::with_font_dirs(vec![]);
     let a = db.family_list();
     assert!(Arc::ptr_eq(&a, &db.family_list()));
-    assert!(db.add_font(renamed("SourceSans3-Regular.ttf")) > 0);
+    assert!(db.add_font(renamed("source-sans-3/SourceSans3-Regular.ttf")) > 0);
     let b = db.family_list();
     assert!(!Arc::ptr_eq(&a, &b) && has(&b, FAMILY) && !has(&a, FAMILY));
 }
@@ -161,8 +165,8 @@ fn font_lists_leave_out_hidden_system_families_which_still_resolve() {
     const HIDDEN: &str = ".Sysfont Sans";
     const DOTTED: &str = "Sysfont.Sans3";
     let dir = font_dir("hidden");
-    std::fs::write(dir.join("Hidden.ttf"), renamed_to("SourceSans3-Regular.ttf", HIDDEN)).unwrap();
-    std::fs::write(dir.join("Dotted.ttf"), renamed_to("SourceSans3-Regular.ttf", DOTTED)).unwrap();
+    std::fs::write(dir.join("Hidden.ttf"), renamed_to("source-sans-3/SourceSans3-Regular.ttf", HIDDEN)).unwrap();
+    std::fs::write(dir.join("Dotted.ttf"), renamed_to("source-sans-3/SourceSans3-Regular.ttf", DOTTED)).unwrap();
     let db = FontDb::with_font_dirs(vec![dir]);
     let listed = db.menu_family_list();
     assert!(has(&listed, FAMILY) && has(&listed, FALLBACK_FAMILY));
@@ -184,7 +188,7 @@ fn installed_styles_of_a_loaded_family_load_when_asked_for() {
     let dir = font_dir("styles");
     let db = FontDb::with_font_dirs(vec![dir]);
     // The family is loaded with only its Regular face (as when a bundled family is also installed).
-    assert_eq!(db.add_font(renamed("SourceSans3-Regular.ttf")), 1);
+    assert_eq!(db.add_font(renamed("source-sans-3/SourceSans3-Regular.ttf")), 1);
     assert_eq!(db.face(FAMILY, "Bold").unwrap().style, "Bold");
     // A style nobody has still gets the closest one.
     assert_eq!(db.face(FAMILY, "Black").unwrap().style, "Bold");
@@ -239,7 +243,7 @@ fn the_database_tells_when_fonts_were_installed_or_removed_since_its_scan() {
     // Past the file system's clock tick, so the folders' times differ from the scan's.
     let tick = || std::thread::sleep(std::time::Duration::from_millis(50));
     tick();
-    std::fs::write(dir.join("Sub/Other.ttf"), renamed_to("SourceSans3-Regular.ttf", "Other Sans 33")).unwrap();
+    std::fs::write(dir.join("Sub/Other.ttf"), renamed_to("source-sans-3/SourceSans3-Regular.ttf", "Other Sans 33")).unwrap();
     assert!(db.installed_fonts_changed(), "a font installed into a subfolder");
     assert_eq!(db.load_system_fonts(), 3);
     assert!(db.has_family("Other Sans 33") && !db.installed_fonts_changed());
@@ -265,7 +269,7 @@ fn service_font() -> PathBuf {
 fn fonts_the_platform_lists_outside_the_font_folders_are_cataloged() {
     let file = service_font();
     std::fs::create_dir_all(file.parent().unwrap()).unwrap();
-    std::fs::write(&file, renamed_to("SourceSans3-Regular.ttf", "Service Sans3")).unwrap();
+    std::fs::write(&file, renamed_to("source-sans-3/SourceSans3-Regular.ttf", "Service Sans3")).unwrap();
     // The lister's files outside the font folders are scanned with them, each once (a collection
     // lists its file once per face).
     fn lister() -> Vec<String> {
@@ -282,7 +286,7 @@ fn fonts_the_platform_lists_outside_the_font_folders_are_cataloged() {
 
 #[test]
 fn a_resource_fork_gives_up_its_font_files() {
-    let (regular, bold) = (renamed("SourceSans3-Regular.ttf"), renamed("SourceSans3-Bold.ttf"));
+    let (regular, bold) = (renamed("source-sans-3/SourceSans3-Regular.ttf"), renamed("source-sans-3/SourceSans3-Bold.ttf"));
     let fork = crate::suitcase::fork_of(&[regular.clone(), bold.clone()]);
     assert_eq!(crate::suitcase::sfnt_resources(&fork), [regular.as_slice(), bold.as_slice()]);
     // Damage keeps what was read before it, and never panics.
@@ -306,7 +310,7 @@ fn the_scan_reads_suitcase_fonts() {
     std::fs::write(&suitcase, b"").unwrap();
     std::fs::write(
         suitcase.join("..namedfork/rsrc"),
-        crate::suitcase::fork_of(&[renamed("SourceSans3-Regular.ttf"), renamed("SourceSans3-Bold.ttf")]),
+        crate::suitcase::fork_of(&[renamed("source-sans-3/SourceSans3-Regular.ttf"), renamed("source-sans-3/SourceSans3-Bold.ttf")]),
     )
     .unwrap();
     // A file with nothing in either fork is no font.
@@ -338,7 +342,7 @@ fn named(records: &[(u16, u16, u16, &str)]) -> Vec<u8> {
         strings.extend(bytes);
     }
     name.extend(strings);
-    let base = std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../assets/fonts/SourceSans3-Regular.ttf")).unwrap();
+    let base = std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../assets/fonts/source-sans-3/SourceSans3-Regular.ttf")).unwrap();
     let font = skrifa::FontRef::new(&base).unwrap();
     let mut builder = write_fonts::FontBuilder::new();
     builder.add_raw(write_fonts::types::Tag::new(b"name"), name);
@@ -501,7 +505,7 @@ fn wanted_fonts_match_as_resolve_finds_them() {
 #[test]
 fn a_search_reads_at_most_its_share_of_a_font_file() {
     use crate::fontdb::file_face_names_within;
-    let face = renamed("SourceSans3-Regular.ttf");
+    let face = renamed("source-sans-3/SourceSans3-Regular.ttf");
     let tables = u16::from_be_bytes([face[4], face[5]]) as usize;
     let len = |tag: &[u8]| {
         let r = (0..tables).map(|i| 12 + 16 * i).find(|&r| &face[r..r + 4] == tag).unwrap();
@@ -548,7 +552,7 @@ fn a_search_reads_a_suitcase_font_only_within_its_share() {
     std::fs::create_dir_all(&dir).unwrap();
     let suitcase = dir.join("Sysfont Sans3");
     std::fs::write(&suitcase, b"").unwrap();
-    let fork = crate::suitcase::fork_of(&[renamed("SourceSans3-Regular.ttf")]);
+    let fork = crate::suitcase::fork_of(&[renamed("source-sans-3/SourceSans3-Regular.ttf")]);
     let len = fork.len() as u64;
     std::fs::write(suitcase.join("..namedfork/rsrc"), &fork).unwrap();
     assert_eq!(file_face_names_within(&suitcase, 64, len).len(), 1);

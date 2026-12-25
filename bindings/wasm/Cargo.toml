@@ -26,6 +26,8 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 
 [dev-dependencies]
+# The kit's fonts, which its tests draw with; only ever here (its `test-fonts`).
+kition-vector-text = { workspace = true, features = ["test-fonts"] }
 # Counted ids for the tests and the showcase sample builder that build the same document twice
 # (KITION_REPRODUCIBLE_IDS); never in [dependencies]: a shipped engine draws its ids at random.
 kition-kit = { workspace = true, features = ["session", "reproducible-ids"] }
@@ -34,4 +36,6 @@ kition-vector-svg = { workspace = true }
 kition-convergence = { workspace = true }
 # Fonts made in code, as a host lends them (tests/lent_fonts.rs).
 kition-fontbook = { workspace = true, features = ["testing"] }
+# The files the kit brings, given to the engine as its editor gives them (tests/package_fonts.rs).
+kition-resources = { workspace = true }
 image = { workspace = true }

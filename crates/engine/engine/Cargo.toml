@@ -38,6 +38,8 @@ thiserror = { workspace = true }
 log = { workspace = true }
 
 [dev-dependencies]
+# The kit's fonts, which its tests draw with; only ever here (its `test-fonts`).
+kition-vector-text = { workspace = true, features = ["test-fonts"] }
 kition-affinity = { workspace = true, features = ["synth"] }
 crc32fast = { workspace = true }
 kition-vector-testkit = { workspace = true }

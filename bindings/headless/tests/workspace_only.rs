@@ -15,6 +15,8 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
+mod given_fonts;
+
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -135,8 +137,9 @@ struct Agent {
 
 impl Agent {
     fn new(workspace: &Path) -> Self {
-        // What the headless kit's `main` does before it serves.
+        // What the headless kit's `main` does before it serves, and the fonts its host brings.
         kition_vector_kit::hosting::set_files_only();
+        given_fonts::give();
         let mut kit = Headless::<VectorDocument>::with_kdm_state_port(
             KitInfo::from_manifest(include_str!("../../../kit.json"), &[], kition_vector_kit::EDITOR_STATE).unwrap(),
         );

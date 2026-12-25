@@ -1,5 +1,5 @@
 //! The fonts a drawing is set in that the engine has not got: those installed where the host runs,
-//! which it lends (engine contract E9b), and the files of the kit's own package (E9c).
+//! which it lends (engine contract E9b), and the files the kit brings (E9c).
 //!
 //! Reading an SVG, a PDF or an EPS file places its text by its width, so a drawing opened before a
 //! font of its text came is read again once it is here ([`VectorDocument::follow_fonts`]).
@@ -123,7 +123,7 @@ fn named(doc: &Document) -> Vec<FontUse> {
 const NOT_SET: &[&str] = &["edit.find", "edit.replace", "object.slice.options"];
 
 /// The fonts of the text `command` sets, whose size its answer and the drawing keep: the families
-/// it names, for the host, and what the kit's own package has for the text, which
+/// it names, for the host, and the files the kit brings for the text, which
 /// [`VectorDocument::package_fonts_needed`] names then.
 pub(crate) fn command_fonts(command: &str, params: &Value) -> Vec<FontUse> {
     let mut uses = Vec::new();
@@ -202,7 +202,7 @@ impl VectorDocument {
         self.session.active().map(|state| named(&state.doc)).unwrap_or_default()
     }
 
-    /// The files of the package's `resources/fonts/` folder the drawing needs and the engine has not got.
+    /// The fonts the kit brings that the drawing needs and the engine has not got.
     pub(crate) fn package_fonts_needed(&self) -> Vec<String> {
         self.follow_fonts();
         self.seek_fonts();

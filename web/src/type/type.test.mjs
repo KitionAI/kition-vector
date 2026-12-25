@@ -58,8 +58,8 @@ test('paint labels read as paints; byte offsets as the engine counts them', () =
   assert.equal(byteSlice('Hello world', 6, 11), 'world')
 })
 
-test('the font menu: the families of the package, recently used first, a missing family kept', () => {
-  assert.deepEqual(['Lora', 'Ma Shan Zheng', 'Bad', 'constructor'].map(previewFile), ['Lora-Variable.ttf', 'MaShanZheng-Regular.ttf', undefined, undefined])
+test('the font menu: the families of the kit, recently used first, a missing family kept', () => {
+  assert.deepEqual(['Lora', 'Ma Shan Zheng', 'Bad', 'constructor'].map(previewFile), ['fonts/lora/Lora-Variable.ttf', 'fonts/ma-shan-zheng/MaShanZheng-Regular.ttf', undefined, undefined])
   const list = fontList(['Source Sans 3', 'Ma Shan Zheng', 'Inter', 'Lora', 'Inter'], 'Gone')
   assert.deepEqual(list.map((row) => `${row.family}:${row.state}`), ['Gone:missing', 'Inter:here', 'Lora:here', 'Ma Shan Zheng:here', 'Source Sans 3:here'])
   assert.deepEqual(fontList(['Lora'], 'Lora'), [{ family: 'Lora', state: 'here' }])

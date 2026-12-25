@@ -1,5 +1,5 @@
 //! Vertical type (bundled fonts: `§` and `×` stand upright like CJK, letters lie on their side;
-//! Japanese text only with kition-fonts' faces, skipped without them).
+//! Japanese text only with a kition-fonts checkout, skipped without one).
 use super::*;
 use kition_vector_doc::{CharStyle, Justify, TextKind};
 use kition_vector_geom::PathData;
@@ -277,14 +277,10 @@ fn tracking_spaces_upright_marks_without_moving_them_off_the_centre_line() {
 /// Numbers in vertical type, with a Japanese face of kition-fonts (whose own digits are proportional).
 #[test]
 fn japanese_numbers_keep_their_own_cells_down_the_column() {
-    let Some(face) = crate::kition_fonts::japanese_ui_fonts(false).into_iter().next() else {
-        eprintln!("skipped: built without kition-fonts (set KITION_FONTS_DIR to a kition-fonts checkout to run it)");
-        return;
-    };
-    let db = FontDb::with_font_dirs(vec![]);
+    let Some(db) = crate::repository::kit_db() else { return };
     let text = "はただ商店 秋のセール 10月22日まで";
-    let t = vertical_styled(text, CharStyle { size: 28.0, font_family: face.family.into(), font_style: face.style.into(), ..CharStyle::default() });
-    let l = layout(&db, &t);
+    let t = vertical_styled(text, CharStyle { size: 28.0, font_family: "BIZ UDPGothic".into(), ..CharStyle::default() });
+    let l = layout(db, &t);
     assert!(l.glyphs.iter().filter(|g| !text[g.byte..].starts_with(' ')).all(|g| g.gid != 0), "real glyphs, no tofu");
     assert_own_cells(&l, text, 0.5);
     for block in ["10月", "22日"] {

@@ -3,6 +3,8 @@
 //! Protocol, on the fixtures in `conformance/`.
 #![allow(clippy::unwrap_used, clippy::panic)]
 
+mod given_fonts;
+
 use std::path::Path;
 
 use kition_headless::{FileIdentity, Headless, KitInfo};
@@ -17,6 +19,7 @@ fn kit() -> Headless<VectorDocument> {
 
 #[test]
 fn passes_the_shared_agent_ready_check() {
+    given_fonts::give();
     kition_vector_kit::hosting::set_files_only();
     kition_vector_kit::hosting::serve_agents();
     let repo = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."));

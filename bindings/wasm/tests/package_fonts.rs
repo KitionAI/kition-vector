@@ -4,7 +4,7 @@
 //! process's.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use kition_kit::KitDocument;
 use kition_kit::tools::KitTools;
@@ -34,13 +34,10 @@ fn give_font(file: &str, bytes: Vec<u8>) -> bool {
     VectorDocument::add_package_resource(&format!("{}/{file}", kition_kit::resources::FONTS), bytes)
 }
 
-/// The bytes of a file of the package, which `web/scripts/build-engine.sh` copies from the
-/// repository and from its kition-fonts checkout.
+/// The bytes of a file the kit brings, from the repository or its kition-fonts checkout.
 fn read(file: &str) -> Option<Vec<u8>> {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let fonts = std::env::var_os("KITION_FONTS_DIR").map_or_else(|| root.join("../kition-fonts"), PathBuf::from).join("fonts");
-    let folders = std::fs::read_dir(fonts).into_iter().flatten().flatten().map(|entry| entry.path());
-    std::iter::once(root.join("assets/fonts")).chain(folders).find_map(|folder| std::fs::read(folder.join(file)).ok())
+    let files = kition_resources::RepositoryFiles::of(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")).unwrap();
+    files.read(&format!("{}/{file}", kition_kit::resources::FONTS)).ok()
 }
 
 /// Gives the engine what it asks for until it needs nothing new, as the editor does before it shows
@@ -101,7 +98,7 @@ fn frames(doc: &VectorDocument) -> Vec<Value> {
 
 #[test]
 fn a_drawing_reads_the_fonts_its_text_is_set_in_and_looks_as_with_all_of_them() {
-    if read("Lora-Variable.ttf").is_none() {
+    if read("lora/Lora-Variable.ttf").is_none() {
         eprintln!("skipped: no kition-fonts checkout next to the repository");
         return;
     }
@@ -122,6 +119,8 @@ fn a_drawing_reads_the_fonts_its_text_is_set_in_and_looks_as_with_all_of_them() 
     let families = run(&mut lists, "text.fontList", json!({}))["families"].clone();
     let all = [
         "Arimo",
+        "BIZ UDMincho",
+        "BIZ UDPGothic",
         "Bricolage Grotesque",
         "Cousine",
         "Droid Sans Fallback",
@@ -130,6 +129,8 @@ fn a_drawing_reads_the_fonts_its_text_is_set_in_and_looks_as_with_all_of_them() 
         "Lora",
         "Ma Shan Zheng",
         "NanumGothic",
+        "Noto Sans Arabic",
+        "Shippori Mincho",
         "Source Sans 3",
         "Source Serif 4",
         "Tinos",
@@ -140,7 +141,10 @@ fn a_drawing_reads_the_fonts_its_text_is_set_in_and_looks_as_with_all_of_them() 
 
     // The files of the text, named when the drawing opened.
     let report_doc = open("Fonts.kvector", &report);
-    assert_eq!(report_doc.fonts_wanted(), ["Inter-SemiBold.ttf", "DroidSansFallbackFull.ttf", "Lora-Variable.ttf"]);
+    assert_eq!(
+        report_doc.fonts_wanted(),
+        ["inter-static/Inter-SemiBold.ttf", "droid-sans-fallback/DroidSansFallbackFull.ttf", "lora/Lora-Variable.ttf"]
+    );
     assert_eq!(settle(&report_doc).len(), 3);
     let (picture, places) = (drawn(&report_doc), frames(&report_doc));
     assert!(report_doc.fonts_wanted().is_empty() && !report_doc.dirty());
@@ -148,7 +152,7 @@ fn a_drawing_reads_the_fonts_its_text_is_set_in_and_looks_as_with_all_of_them() 
     // Korean text asks for its font, and an open drawing is drawn again with it.
     let korean_doc = open("Korean.kvector", &korean);
     let waiting = drawn(&korean_doc);
-    assert_eq!(settle(&korean_doc), ["NanumGothic-Regular.ttf"]);
+    assert_eq!(settle(&korean_doc), ["nanum-gothic/NanumGothic-Regular.ttf"]);
     assert!(drawn(&korean_doc) != waiting);
 
     // An SVG is read again with the fonts it is placed by; what the person chose meanwhile stays.
@@ -156,7 +160,7 @@ fn a_drawing_reads_the_fonts_its_text_is_set_in_and_looks_as_with_all_of_them() 
     let first = run(&mut label_doc, "edit.selectAll", json!({}));
     let _ = label_doc.select_tool("pen", 1.0).unwrap();
     let (state, revision) = (label_doc.editor_state(), label_doc.revision());
-    assert_eq!(settle(&label_doc), ["JetBrainsMono-Regular.ttf", "Tinos-Bold.ttf"], "{first}");
+    assert_eq!(settle(&label_doc), ["jetbrains-mono-static/JetBrainsMono-Regular.ttf", "tinos/Tinos-Bold.ttf"], "{first}");
     assert!(label_doc.revision() > revision, "views draw it again");
     assert_eq!(label_doc.editor_state(), state);
     assert!(!label_doc.dirty() && !label_doc.can_undo());
@@ -171,12 +175,12 @@ fn a_drawing_reads_the_fonts_its_text_is_set_in_and_looks_as_with_all_of_them() 
     let add = json!({ "x": 40, "y": 60, "text": "Total", "fontFamily": "Cousine", "fontStyle": "Bold" });
     let uses = doc.command_fonts("text.add", &add);
     assert_eq!((uses.len(), uses[0].font_family.as_str(), uses[0].weight), (1, "Cousine", Some(700)));
-    assert_eq!(settle(&doc), ["Cousine-Bold.ttf"]);
+    assert_eq!(settle(&doc), ["cousine/Cousine-Bold.ttf"]);
     run(&mut doc, "text.add", add);
     assert!(
         doc.command_fonts("clipboard.importSvg", &json!({ "svg": String::from_utf8_lossy(label).replace("Tinos", "Source Serif 4") })).len() == 2
     );
-    assert_eq!(settle(&doc), ["SourceSerif4-Regular.ttf"]);
+    assert_eq!(settle(&doc), ["source-serif-4/SourceSerif4-Regular.ttf"]);
     doc.command_fonts("edit.find", &json!({ "text": "Ω", "fontFamily": "Source Sans 3" }));
     assert!(settle(&doc).is_empty());
 
@@ -184,7 +188,7 @@ fn a_drawing_reads_the_fonts_its_text_is_set_in_and_looks_as_with_all_of_them() 
     let steps = |doc: &VectorDocument| doc.inspect().unwrap()["history"].as_array().unwrap().len();
     run(&mut doc, "text.add", json!({ "x": 40, "y": 160, "text": "Late", "fontFamily": "Arimo", "fontStyle": "Bold", "fontSize": 40 }));
     let (estimated, before) = (frames(&doc), steps(&doc));
-    assert_eq!(settle(&doc), ["Arimo-Variable.ttf"]);
+    assert_eq!(settle(&doc), ["arimo/Arimo-Variable.ttf"]);
     assert!(doc.refresh_type());
     assert!(frames(&doc) != estimated && steps(&doc) == before);
     run(&mut doc, "edit.deselectAll", json!({}));
@@ -192,8 +196,8 @@ fn a_drawing_reads_the_fonts_its_text_is_set_in_and_looks_as_with_all_of_them() 
 
     // One that cannot be read leaves its text to the font everything falls back to.
     let grotesque_doc = open("Grotesque.kvector", &grotesque);
-    assert_eq!(grotesque_doc.fonts_wanted(), ["BricolageGrotesque-Variable.ttf"]);
-    assert!(!give_font("BricolageGrotesque-Variable.ttf", Vec::new()));
+    assert_eq!(grotesque_doc.fonts_wanted(), ["bricolage-grotesque/BricolageGrotesque-Variable.ttf"]);
+    assert!(!give_font("bricolage-grotesque/BricolageGrotesque-Variable.ttf", Vec::new()));
     assert!(grotesque_doc.fonts_wanted().is_empty());
     assert!(drawn(&grotesque_doc) == drawn(&open("Sans.kvector", &sans)));
 

@@ -810,7 +810,7 @@ fn key_in(key: &str) -> Option<ToolKey> {
     })
 }
 
-/// A session for a kit document: it draws with the bundled fonts and those the host adds, never the
+/// A session for a kit document: it draws with the kit's fonts and those the host lends, never the
 /// machine's, so a drawing renders the same everywhere, and it reaches
 /// no file by path (KHP A29, section 10.6): the host opens, saves and exports the document and
 /// lends the files it links to, in the page and headless. The engine's host-only mode is on for

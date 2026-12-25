@@ -61,14 +61,13 @@ fn korean_text_draws_in_the_korean_face_and_chinese_text_stays_in_the_chinese_on
     assert_eq!(missing(&mut all), 0);
 }
 
-/// The fonts of the package, in the order a character is looked for in them, which the build copies.
+/// The fonts of the package, in the order a character is looked for in them, which the kit brings.
 #[test]
 fn the_editor_serves_the_korean_face_after_the_chinese_one() {
     let files: Vec<&str> = kition_vector_text::PACKAGE.iter().map(|font| font.file).collect();
     let at = |file: &str| files.iter().position(|name| *name == file);
-    let (droid, nanum) = (at("DroidSansFallbackFull.ttf"), at("NanumGothic-Regular.ttf"));
+    let (droid, nanum) = (at("droid-sans-fallback/DroidSansFallbackFull.ttf"), at("nanum-gothic/NanumGothic-Regular.ttf"));
     assert!(droid.is_some() && nanum > droid, "{files:?}");
-    let script = include_str!("../../../web/scripts/build-engine.sh");
-    let copied: Vec<&str> = script.lines().filter_map(|line| line.strip_prefix("copy ")?.split(' ').next()).collect();
-    assert!(copied.contains(&"nanum-gothic/NanumGothic-Regular.ttf"), "{copied:?}");
+    let lock = include_str!("../../../resources.lock.json");
+    assert!(lock.contains("fonts/nanum-gothic/NanumGothic-Regular.ttf"));
 }

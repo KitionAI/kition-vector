@@ -159,7 +159,7 @@ fn a_search_finds_a_missing_fonts_file_by_its_names() {
     let root = folder("find");
     std::fs::create_dir_all(root.join("x/y")).unwrap();
     std::fs::write(root.join("x/y/Findme.otf"), kition_vector_testkit::fonts::renamed("Findme Sans 3")).unwrap();
-    std::fs::write(root.join("other.ttf"), bundled("SourceSerif4-Regular.ttf")).unwrap();
+    std::fs::write(root.join("other.ttf"), bundled("source-serif-4/SourceSerif4-Regular.ttf")).unwrap();
     std::fs::write(root.join("readme.txt"), "Findme Sans 3").unwrap();
     let mut s = session_for(&root);
     s.execute("file.new", &json!({"width": 300, "height": 300})).unwrap();

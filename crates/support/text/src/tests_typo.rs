@@ -632,27 +632,29 @@ fn vertical_align_on_vertical_type_moves_columns_along_the_block_axis() {
 #[test]
 fn vertical_align_with_top_to_top_leading() {
     use kition_vector_doc::LeadingModel;
-    let st = |size: f64| CharStyle { size, leading: Some(size * 1.5), ..style(size) };
+    let cjk = crate::repository::kit_db();
+    let db = cjk.unwrap_or(db());
+    let st = |size: f64| CharStyle { font_family: "BIZ UDMincho".into(), leading: Some(size * 1.5), ..style(size) };
     let mut t = area("", st(40.0), Rect::new(0.0, 0.0, 200.0, 300.0), Justify::Left);
     t.runs = vec![TextRun { text: "大\n".into(), style: st(40.0), inline: None }, TextRun { text: "小\n中".into(), style: st(20.0), inline: None }];
     t.para.leading_model = LeadingModel::EmBoxTop;
-    let top = layout(db(), &t);
+    let top = layout(db, &t);
     assert_eq!(top.lines.len(), 3);
-    // The em box top sits 0.88 em above the baseline in the kition-fonts CJK faces; a system
-    // fallback (no kition-fonts) has its own metrics, which the relative checks below don't need.
-    if !crate::KITION_FONTS.is_empty() {
+    // The em box top sits 0.88 em above the baseline in BIZ UDMincho; a system fallback (no
+    // kition-fonts checkout) has its own metrics, which the relative checks below don't need.
+    if cjk.is_some() {
         assert!((top.lines[0].baseline - 0.88 * 40.0).abs() < 0.01, "first em box at the top: {}", top.lines[0].baseline);
     }
     let gaps = |l: &TextLayout| l.lines.windows(2).map(|w| w[1].baseline - w[0].baseline).collect::<Vec<_>>();
-    let bottom = layout_with(db(), &t, &valign(VerticalAlign::Bottom));
+    let bottom = layout_with(db, &t, &valign(VerticalAlign::Bottom));
     assert!(block_space(&bottom, 300.0).1.abs() < 1e-6, "{:?}", block_space(&bottom, 300.0));
     for (a, b) in gaps(&bottom).iter().zip(gaps(&top)) {
         assert!((a - b).abs() < 1e-6, "spacing kept: {a} {b}");
     }
-    let center = layout_with(db(), &t, &valign(VerticalAlign::Center));
+    let center = layout_with(db, &t, &valign(VerticalAlign::Center));
     let d = center.lines[0].baseline - top.lines[0].baseline;
     assert!((d - block_space(&top, 300.0).1 * 0.5).abs() < 1e-6, "{d}");
-    let just = layout_with(db(), &t, &valign(VerticalAlign::Justify));
+    let just = layout_with(db, &t, &valign(VerticalAlign::Justify));
     assert!((just.lines[0].baseline - top.lines[0].baseline).abs() < 1e-9, "the first line stays");
     assert!(block_space(&just, 300.0).1.abs() < 1e-6);
     let extra: Vec<f64> = gaps(&just).iter().zip(gaps(&top)).map(|(a, b)| a - b).collect();
@@ -662,9 +664,9 @@ fn vertical_align_with_top_to_top_leading() {
     let mut round = area_path("", st(20.0), &circle, Justify::Left);
     round.runs = t.runs.clone();
     round.para.leading_model = LeadingModel::EmBoxTop;
-    let rtop = layout(db(), &round);
+    let rtop = layout(db, &round);
     for a in [VerticalAlign::Center, VerticalAlign::Bottom, VerticalAlign::Justify] {
-        let l = layout_with(db(), &round, &valign(a));
+        let l = layout_with(db, &round, &valign(a));
         assert!(!l.overflow, "{a:?}");
         assert_eq!(l.lines.last().unwrap().end, rtop.lines.last().unwrap().end);
         // The 40 pt line starts low in the circle already, so centring moves it a little.

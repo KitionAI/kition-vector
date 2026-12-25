@@ -1,0 +1,21 @@
+format: 1
+id: regressions/issue-headless-package-fonts
+feature: vector.agent.act
+intent: >-
+  `kition-vector` draws type with the fonts the kit brings (KHP A39), as the editor does: files the kit's
+  lock lists, which it reads beside itself or in the machine's folder for all kits, with no environment
+  variable. It has the one face every engine has compiled in and no other; before, it held eleven, and
+  a release build also the Japanese and Arabic ones, and it had none of the font menu's other families.
+layer: gate
+source:
+  kind: synthetic
+  from: the move of the fonts out of the executable
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-vector, test: fonts }
+expected:
+  - actual: out:exit
+    compare: exit
+    value: 0
+since: "2026-12-24"

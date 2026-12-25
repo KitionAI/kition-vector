@@ -27,8 +27,7 @@ pub const VARIABLE_WIDEN: f32 = 0.25;
 /// a name and one named like another (`BOLD`), which style lists leave out. `None` when it can't
 /// be built.
 pub fn variable_font() -> Option<Vec<u8>> {
-    const BASE: &[u8] = include_bytes!("../../../../assets/fonts/SourceSans3-Regular.ttf");
-    let font = skrifa::FontRef::new(BASE).ok()?;
+    let font = skrifa::FontRef::new(crate::fontdb::COMPILED_IN).ok()?;
     let (glyf, loca) = (font.glyf().ok()?, font.loca(None).ok()?);
     let metrics = font.glyph_metrics(Size::unscaled(), LocationRef::default());
     let charmap = font.charmap();
@@ -124,8 +123,7 @@ pub const VERTICAL_TALL: char = '§';
 /// comes from each glyph's top and top side bearing, as in TrueType fonts. `None` when it can't be
 /// built.
 pub fn vertical_font(vorg: bool) -> Option<Vec<u8>> {
-    const BASE: &[u8] = include_bytes!("../../../../assets/fonts/SourceSans3-Regular.ttf");
-    let font = skrifa::FontRef::new(BASE).ok()?;
+    let font = skrifa::FontRef::new(crate::fontdb::COMPILED_IN).ok()?;
     let n = font.maxp().ok()?.num_glyphs();
     let metrics = font.glyph_metrics(Size::unscaled(), LocationRef::default());
     let tall = font.charmap().map(VERTICAL_TALL)?;
@@ -182,13 +180,12 @@ pub const TWIN_FAMILY: &str = "Twintest Sans";
 pub const TWIN_VERSIONS: [&str; 2] = ["Version 1.000", "Version 2.000"];
 
 /// A face of family [`TWIN_FAMILY`], style Regular, in version [`TWIN_VERSIONS`]`[0]` (the bundled
-/// Source Sans 3 Regular) or, `newer`, `[1]` (the bundled Inter Regular): one name, two sets of
+/// Source Sans 3 Regular) or, `newer`, `[1]` (the kit's Inter Regular): one name, two sets of
 /// glyphs, as a font library that keeps an old version beside a new one has. `None` when it can't
 /// be built.
 pub fn twin_font(newer: bool) -> Option<Vec<u8>> {
-    const OLDER: &[u8] = include_bytes!("../../../../assets/fonts/SourceSans3-Regular.ttf");
-    const NEWER: &[u8] = include_bytes!("../../../../assets/fonts/Inter-Regular.ttf");
-    let font = skrifa::FontRef::new(if newer { NEWER } else { OLDER }).ok()?;
+    let inter = || crate::repository::latin_fonts().iter().find(|(file, _)| *file == "inter-static/Inter-Regular.ttf").map(|(_, data)| *data);
+    let font = skrifa::FontRef::new(if newer { inter()? } else { crate::fontdb::COMPILED_IN }).ok()?;
     let version = TWIN_VERSIONS[usize::from(newer)];
     let name = name_table(&[(1, TWIN_FAMILY), (2, "Regular"), (4, "Twintest Sans Regular"), (5, version), (6, "TwintestSans-Regular")])?;
     let mut builder = FontBuilder::new();

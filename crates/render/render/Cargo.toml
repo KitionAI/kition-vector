@@ -31,6 +31,8 @@ log = { workspace = true }
 vello_cpu = { workspace = true, features = ["multithreading"] }
 
 [dev-dependencies]
+# The kit's fonts, which its tests draw with; only ever here (its `test-fonts`).
+kition-vector-text = { workspace = true, features = ["test-fonts"] }
 kition-vector-testkit = { workspace = true }
 # Decoders the export tests read their files back with.
 image = { workspace = true, features = ["tga"] }

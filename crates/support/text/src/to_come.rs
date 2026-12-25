@@ -1,5 +1,5 @@
-//! The fonts of the kit's own package that are not here until a text needs them (engine contract
-//! E9c): files of its `resources/fonts/` folder, known by their descriptions.
+//! The fonts the kit brings that are not here until a text needs them (engine contract E9c), known by
+//! their descriptions.
 //!
 //! A face to come answers a lookup by what its description says: its names, its style and the
 //! characters it has. So a text gets the face it would get with every file here, and a drawing in
@@ -32,18 +32,18 @@ mod described {
     include!("package_styles.rs");
 }
 
-/// The files of the package's `resources/fonts/` folder, in the order a character is looked for in them: the
-/// kit's own fonts, Chinese, Korean, then the other families of the font menu.
-/// `web/scripts/build-engine.sh` copies them there.
+/// The font files the kit brings (`kit.json` `resources`), each by its name under `fonts/` there, in the
+/// order a character is looked for in them: the kit's own fonts, Chinese, Korean, the other families
+/// of the font menu, then Japanese and Arabic.
 pub static PACKAGE: &[&PackagedFont] = &[
     &own::SOURCE_SANS3_SEMIBOLD,
     &own::SOURCE_SANS3_BOLD,
     &own::SOURCE_SANS3_IT,
     &own::SOURCE_SERIF4_REGULAR,
-    &own::INTER_REGULAR,
-    &own::INTER_MEDIUM,
-    &own::INTER_SEMI_BOLD,
-    &own::JET_BRAINS_MONO_REGULAR,
+    &kition_fonts::INTER_REGULAR,
+    &kition_fonts::INTER_MEDIUM,
+    &kition_fonts::INTER_SEMI_BOLD,
+    &kition_fonts::JET_BRAINS_MONO_REGULAR,
     &kition_fonts::DROID_SANS_FALLBACK_FULL,
     &kition_fonts::NANUM_GOTHIC_REGULAR,
     &kition_fonts::LORA_VARIABLE,
@@ -59,6 +59,10 @@ pub static PACKAGE: &[&PackagedFont] = &[
     &kition_fonts::ARIMO_VARIABLE,
     &kition_fonts::ARIMO_ITALIC_VARIABLE,
     &kition_fonts::MA_SHAN_ZHENG_REGULAR,
+    &kition_fonts::BIZUD_MINCHO_REGULAR,
+    &kition_fonts::SHIPPORI_MINCHO_REGULAR,
+    &kition_fonts::BIZUDP_GOTHIC_REGULAR,
+    &kition_fonts::NOTO_SANS_ARABIC_VARIABLE,
 ];
 
 /// A style of a file of the package: its face, or a named instance of a variable one.

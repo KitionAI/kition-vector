@@ -1,9 +1,10 @@
 use super::*;
+use crate::repository::kit_db;
 use kition_vector_doc::{CharStyle, Justify, TextKind, TextRun};
 use kition_vector_geom::PathData;
 use kurbo::{Affine, Shape};
 
-/// The bundled fonts only: what these tests measure doesn't change with the fonts installed.
+/// The Latin fonts of the kit only: what these tests measure doesn't change with the fonts installed.
 fn db() -> &'static FontDb {
     static DB: std::sync::OnceLock<FontDb> = std::sync::OnceLock::new();
     DB.get_or_init(|| FontDb::with_font_dirs(vec![]))
@@ -63,8 +64,9 @@ fn style_lookup_and_fallback() {
 #[test]
 fn add_font_rejects_garbage_and_duplicates() {
     assert_eq!(db().add_font(vec![1, 2, 3]), 0);
-    let bytes = include_bytes!("../../../../assets/fonts/Inter-Regular.ttf").to_vec();
-    assert_eq!(db().add_font(bytes), 0, "already bundled");
+    for (file, data) in crate::repository::latin_fonts() {
+        assert_eq!(db().add_font(data.to_vec()), 0, "{file}: already here");
+    }
 }
 
 #[test]
@@ -467,50 +469,36 @@ fn tab_stops_position_text() {
     assert!((x_of(&p, 4) - 72.0).abs() < 1e-6);
 }
 
-/// Are the Japanese kition-fonts faces built in? Tests of Japanese glyphs skip (and say so) when
-/// they aren't: the bundled fonts have none, and [`db`] reads no system fonts.
-fn japanese_fonts() -> bool {
-    let built_in = KITION_FONTS.iter().any(|f| f.is_japanese());
-    if !built_in {
-        eprintln!("skipped: built without kition-fonts (set KITION_FONTS_DIR to a kition-fonts checkout to run it)");
-    }
-    built_in
-}
-
 #[test]
-fn japanese_text_uses_the_kition_fonts_mincho_after_the_bundled_fonts() {
-    if !japanese_fonts() {
-        return;
-    }
-    let l = layout(db(), &point("日本語の文字", style(20.0)));
+fn japanese_text_uses_the_kits_fonts_after_the_latin_ones() {
+    let Some(db) = kit_db() else { return };
+    let l = layout(db, &point("日本語の文字", style(20.0)));
     assert_eq!(l.glyphs.len(), 6);
     assert!(l.glyphs.iter().all(|g| g.gid != 0 && !g.outline.elements().is_empty()), "real glyphs, no tofu");
-    let face = db().face_covering('日').unwrap();
-    assert!(face.family.contains("Mincho"), "document text falls back to a Mincho face: {}", face.family);
-    assert!(KITION_FONTS.iter().any(|f| f.family == face.family));
-    // Latin keeps the bundled fallback family.
-    assert_eq!(db().face_covering('a').unwrap().family, FALLBACK_FAMILY);
+    // One face for the whole text, the one Chinese text takes: nothing here says a text's language.
+    assert!("日本語の文字中文".chars().all(|c| db.face_covering(c).unwrap().family == "Droid Sans Fallback"));
+    // A Mincho face draws the text that names it.
+    let named = layout(db, &point("日本語の文字", CharStyle { font_family: "BIZ UDMincho".into(), ..style(20.0) }));
+    assert!(named.glyphs.iter().all(|g| g.gid != 0 && db.face_by_id(g.font_id).unwrap().family == "BIZ UDMincho"));
+    // Latin keeps the fallback family.
+    assert_eq!(db.face_covering('a').unwrap().family, FALLBACK_FAMILY);
 }
 
 #[test]
-fn japanese_text_lays_out_without_the_kition_fonts() {
-    // Built either way, Japanese text lays out (as missing glyphs when no font has them).
+fn japanese_text_lays_out_without_a_japanese_font() {
+    // It lays out as missing glyphs when no font has them.
     let l = layout(db(), &point("日本語の文字 abc", style(20.0)));
     assert_eq!(l.lines.len(), 1);
     assert!(l.glyphs.iter().all(|g| g.advance.is_finite()));
-    if KITION_FONTS.is_empty() {
-        assert!(db().families().iter().all(|f| !f.contains("Mincho") && !f.contains("Gothic")), "no Japanese font is bundled");
-    }
+    assert!(db().families().iter().all(|f| !f.contains("Mincho") && !f.contains("Gothic")), "no Japanese font here");
 }
 
 #[test]
 fn vertical_japanese_columns_have_upright_ink_and_edit_geometry() {
-    if !japanese_fonts() {
-        return;
-    }
+    let Some(db) = kit_db() else { return };
     let mut t = point("日本語\n縦書き", style(30.0));
     t.vertical = true;
-    let l = layout(db(), &t);
+    let l = layout(db, &t);
     assert!(l.vertical);
     assert_eq!(l.lines.len(), 2);
     assert!(l.glyphs.iter().all(|g| g.gid != 0 && !g.outline.elements().is_empty()));
@@ -674,10 +662,11 @@ fn character_alignment_lines_small_characters_up_with_the_largest_em_box() {
 /// Character Alignment on the ICF: a 20 pt character next to a 40 pt one lines its ideographic
 /// character face's top (right, vertical) or bottom (left) up with the big one's, which lies inside
 /// the em box by the face's ICF margins. A face without ideographs has none (the ICF is the em
-/// box). The Japanese faces need kition-fonts (skipped without them).
+/// box). The Japanese faces need a kition-fonts checkout (skipped without one).
 #[test]
 fn character_alignment_on_the_icf_lines_small_characters_up_with_the_largest_face() {
     use kition_vector_doc::{CharAlign, TextRun};
+    let fonts = kit_db().unwrap_or(db());
     let place = |family: &str, a: CharAlign, vertical_type: bool| {
         let st = |size: f64| CharStyle { font_family: family.into(), ..style(size) };
         let mut t = point("", st(40.0));
@@ -686,14 +675,14 @@ fn character_alignment_on_the_icf_lines_small_characters_up_with_the_largest_fac
             TextRun { text: "大".into(), style: st(40.0), inline: None },
             TextRun { text: "小".into(), style: CharStyle { char_align: a, ..st(20.0) }, inline: None },
         ];
-        let l = layout(db(), &t);
+        let l = layout(fonts, &t);
         let (big, small) = (l.glyphs[0].origin, l.glyphs[1].origin);
         if vertical_type { small.x - big.x } else { big.y - small.y }
     };
     let near = |a: f64, b: f64| (a - b).abs() < 0.01;
     // No ideographs: the ICF is the em box.
-    assert_eq!(db().face("Source Sans 3", "Regular").unwrap().icf_margins(), crate::IcfMargins::default());
-    let Some(face) = db().face("Shippori Mincho", "Regular").filter(|f| f.family == "Shippori Mincho") else {
+    assert_eq!(fonts.face("Source Sans 3", "Regular").unwrap().icf_margins(), crate::IcfMargins::default());
+    let Some(face) = fonts.face("Shippori Mincho", "Regular").filter(|f| f.family == "Shippori Mincho") else {
         return; // no Japanese font here
     };
     let m = face.icf_margins();

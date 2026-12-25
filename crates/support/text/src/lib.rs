@@ -1,8 +1,8 @@
 //! Kition Vector text: font database, shaping, layout, glyph outlines.
 //!
 //! API contract used by `kition-vector-render`, `kition-vector-tools` and the UI:
-//! - [`FontDb::global`]: process-wide database preloaded with the bundled OFL fonts (in the page, with
-//!   what the files of the kit's package hold, each read once a text needs it).
+//! - [`FontDb::global`]: process-wide database of the kit's OFL fonts: one compiled in, the others files
+//!   it brings, each asked for once a text needs it.
 //! - [`layout`]: lays out a [`TextObject`] into glyph outlines in *text space* (apply `t.xf` to
 //!   get document coordinates), plus line and caret information.
 //! - [`caret_position`] / [`hit_byte`]: caret geometry and hit testing for the Type tool.
@@ -16,8 +16,9 @@ pub mod embed;
 mod features;
 mod fontdb;
 pub mod hyphen;
-pub mod kition_fonts;
 mod layout;
+#[cfg(any(test, feature = "test-fonts"))]
+mod repository;
 mod shape;
 #[cfg(not(target_arch = "wasm32"))]
 mod suitcase;
@@ -33,7 +34,6 @@ pub use fontdb::{
     style_weight, system_font_dirs, user_font_dirs,
 };
 pub use hyphen::{hyphenation_exceptions, set_hyphenation_exceptions};
-pub use kition_fonts::{KITION_FONTS, KitionFont};
 pub use kition_vector_doc::TextObject;
 use kurbo::{Affine, BezPath, Point, Rect, Vec2};
 pub use layout::{decorations, layout, layout_with};
@@ -43,6 +43,15 @@ pub use kition_vector_doc::{AreaFit, FirstBaseline, VerticalAlign};
 
 /// Paragraph composer; stored per text object in [`kition_vector_doc::ParaStyle::composer`].
 pub use kition_vector_doc::Composer;
+
+/// The kit's fonts but the one compiled in, which a process without a host has in memory: in tests
+/// those of its default styles, and none in what is shipped.
+fn repository_fonts() -> Vec<&'static [u8]> {
+    #[cfg(any(test, feature = "test-fonts"))]
+    return repository::latin_fonts().iter().map(|(_, data)| *data).collect();
+    #[cfg(not(any(test, feature = "test-fonts")))]
+    Vec::new()
+}
 
 /// Layout parameters that the document model doesn't store per object (Area Type Options,
 /// composer, OpenType features). [`layout`] takes rows/columns/inset/first baseline from the object.

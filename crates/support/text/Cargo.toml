@@ -13,6 +13,7 @@ workspace = true
 kition-vector-geom = { workspace = true }
 kition-vector-doc = { workspace = true }
 kition-fontbook = { workspace = true }
+kition-resources = { workspace = true, optional = true }
 kurbo = { workspace = true }
 skrifa = { workspace = true }
 harfrust = { workspace = true }
@@ -28,11 +29,14 @@ unicode-script = "0.5"
 write-fonts = { version = "0.48", optional = true }
 
 [features]
-# `kition_vector_text::test_fonts` for other crates' tests (dev-dependencies only).
-test-fonts = ["dep:write-fonts"]
+# For the tests of other crates: fonts made in code (`kition_vector_text::test_fonts`), and the kit's
+# Latin fonts in memory from the start, read from its repository, where no host brings them. Only
+# ever in [dev-dependencies].
+test-fonts = ["dep:write-fonts", "dep:kition-resources"]
 
 [dev-dependencies]
 kition-fontbook = { workspace = true, features = ["testing"] }
+kition-resources = { workspace = true }
 write-fonts = "0.48"
 
 # Fonts registered with Windows outside its font folders ("install as shortcut", installers);

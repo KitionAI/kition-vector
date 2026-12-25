@@ -2,7 +2,7 @@
 //! one here, and only what it is shaped, measured or drawn with is asked for.
 
 use std::fmt::Write as _;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use kition_fontbook::packaged::describe;
 use kition_fontbook::testing::TestFont;
@@ -24,6 +24,10 @@ const FAMILIES: &[&str] = &[
     "Cousine",
     "Ma Shan Zheng",
     "Droid Sans Fallback",
+    "BIZ UDMincho",
+    "BIZ UDPゴシック",
+    "Shippori Mincho",
+    "Noto Sans Arabic",
     "NanumGothic",
     "나눔고딕",
     "SourceSans3-Semibold",
@@ -33,24 +37,18 @@ const FAMILIES: &[&str] = &[
     "No Such Font",
 ];
 const STYLES: &[&str] = &["Regular", "Bold", "Italic", "Bold Italic", "Semibold", "SemiBold", "Medium", "Light", "Black", ""];
-/// Latin, Greek, Cyrillic, Hebrew, Chinese, Japanese, Korean, a sign, an arrow, Thai, a picture.
-const CHARACTERS: &str = "Aé…αЖשﬁ中文の한안→■☑ก😀";
+/// Latin, Greek, Cyrillic, Hebrew, Arabic, Chinese, Japanese, Korean, a sign, an arrow, Thai, a picture.
+const CHARACTERS: &str = "Aé…αЖשبﬁ中文の한안→■☑ก😀";
 
-/// The files of the package: Kition Vector's own fonts, and those of the kition-fonts checkout
-/// next to the repository. `None` (and a note) without one.
+/// The files of the kit: Kition Vector's own fonts, and those of the kition-fonts checkout next to the
+/// repository. `None` (and a note) without one.
 fn files() -> Option<Vec<(&'static str, Vec<u8>)>> {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
-    let fonts = std::env::var_os("KITION_FONTS_DIR").map_or_else(|| root.join("../kition-fonts"), PathBuf::from).join("fonts");
-    let folders: Vec<PathBuf> = std::fs::read_dir(&fonts).into_iter().flatten().flatten().map(|entry| entry.path()).collect();
-    let read = |file: &str| {
-        let own = root.join("assets/fonts").join(file);
-        std::iter::once(own).chain(folders.iter().map(|folder| folder.join(file))).find_map(|path| std::fs::read(path).ok())
-    };
-    let found: Option<Vec<_>> = PACKAGE.iter().map(|font| Some((font.file, read(font.file)?))).collect();
-    if found.is_none() {
+    let found = crate::repository::every_font();
+    if found.len() < PACKAGE.len() {
         eprintln!("skipped: no kition-fonts checkout next to the repository");
+        return None;
     }
-    found
+    Some(found.iter().map(|(file, data)| (*file, data.to_vec())).collect())
 }
 
 /// What a face is, whether its file is here or not.
@@ -158,15 +156,16 @@ fn the_styles_of_the_package_are_described_as_its_files_say() {
     assert!(table == include_str!("package_styles.rs"), "the package's fonts changed: write src/package_styles.rs again");
 }
 
-/// The page is built with every file the engine may ask for.
+/// The page is built with every file the engine may ask for: those the kit's lock lists.
 #[test]
 fn the_page_is_built_with_the_whole_package() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
-    let script = std::fs::read_to_string(root.join("web/scripts/build-engine.sh")).unwrap();
+    let listed = kition_resources::Lock::beside(&root).unwrap().unwrap();
     for font in PACKAGE {
-        let own = root.join("assets/fonts").join(font.file).exists();
-        assert!(own || script.contains(&format!("/{}", font.file)), "{}", font.file);
+        assert!(listed.file(&format!("fonts/{}", font.file)).is_some(), "{}", font.file);
     }
+    let script = std::fs::read_to_string(root.join("web/scripts/build-engine.sh")).unwrap();
+    assert!(script.contains("tools/resources.mjs\" folder"));
     assert!(PACKAGE.iter().all(|font| font.file != own::SOURCE_SANS3_REGULAR.file), "the font compiled in");
 }
 
@@ -185,7 +184,7 @@ fn a_lookup_answers_as_with_every_file_here() {
     }
     assert_eq!(first_difference(&answers(&db), &expected), None, "with every file here");
 
-    // The same fonts added one after another, as the page gave them before.
+    // The same fonts added one after another.
     let before = FontDb::from_package();
     for font in PACKAGE {
         before.add_package_font(font.file, Vec::new());
@@ -225,18 +224,25 @@ fn only_what_a_text_is_set_with_is_asked_for() {
     let none: [&str; 0] = [];
     assert_eq!(asked(&text("Source Sans 3", "Regular", "Report")), none, "the face everything falls back to is always here");
     assert_eq!(asked(&text("No Such Font", "Regular", "Report")), none);
-    assert_eq!(asked(&text("Inter", "Medium", "Report")), ["Inter-Medium.ttf"]);
-    assert_eq!(asked(&text("Inter", "Bold", "Report")), ["Inter-SemiBold.ttf"], "the nearest style");
-    assert_eq!(asked(&text("Inter", "Regular", "中文")), ["DroidSansFallbackFull.ttf"], "none of it is in Inter");
-    assert_eq!(asked(&text("Inter", "Regular", "A 中文 한")), ["Inter-Regular.ttf", "DroidSansFallbackFull.ttf", "NanumGothic-Regular.ttf"]);
-    assert_eq!(asked(&text("Lora", "Bold", "Report\n\n中文")), ["DroidSansFallbackFull.ttf", "Lora-Variable.ttf"]);
-    assert_eq!(asked(&text("Tinos", "Regular", "")), ["Tinos-Regular.ttf"], "an empty line is as high as its font says");
+    assert_eq!(asked(&text("Inter", "Medium", "Report")), ["inter-static/Inter-Medium.ttf"]);
+    assert_eq!(asked(&text("Inter", "Bold", "Report")), ["inter-static/Inter-SemiBold.ttf"], "the nearest style");
+    assert_eq!(asked(&text("Inter", "Regular", "中文")), ["droid-sans-fallback/DroidSansFallbackFull.ttf"], "none of it is in Inter");
+    assert_eq!(
+        asked(&text("Inter", "Regular", "A 中文 한")),
+        ["inter-static/Inter-Regular.ttf", "droid-sans-fallback/DroidSansFallbackFull.ttf", "nanum-gothic/NanumGothic-Regular.ttf"]
+    );
+    assert_eq!(asked(&text("Lora", "Bold", "Report\n\n中文")), ["droid-sans-fallback/DroidSansFallbackFull.ttf", "lora/Lora-Variable.ttf"]);
+    assert_eq!(asked(&text("Tinos", "Regular", "")), ["tinos/Tinos-Regular.ttf"], "an empty line is as high as its font says");
     let mut column = text("JetBrains Mono", "Regular", "中文");
     column.vertical = true;
-    assert_eq!(asked(&column), ["JetBrainsMono-Regular.ttf", "DroidSansFallbackFull.ttf"], "the first column's centre is its font's");
+    assert_eq!(
+        asked(&column),
+        ["jetbrains-mono-static/JetBrainsMono-Regular.ttf", "droid-sans-fallback/DroidSansFallbackFull.ttf"],
+        "the first column's centre is its font's"
+    );
 }
 
-/// What a text is laid out as once its files are here is what it is with every font compiled in.
+/// What a text is laid out as once its files are here is what it is with every font in memory.
 #[test]
 fn a_text_is_laid_out_as_with_every_file_here() {
     let Some(files) = files() else { return };
@@ -265,15 +271,15 @@ fn a_file_brings_its_faces_and_is_asked_for_no_more() {
     let db = FontDb::from_package();
     let t = text("Lora", "Bold", "Report");
     assert!(need_fonts(&db, &t));
-    assert_eq!(db.package_wants(), ["Lora-Variable.ttf"]);
-    assert_eq!(db.package_wants(), ["Lora-Variable.ttf"], "until it comes");
+    assert_eq!(db.package_wants(), ["lora/Lora-Variable.ttf"]);
+    assert_eq!(db.package_wants(), ["lora/Lora-Variable.ttf"], "until it comes");
     let before = db.generation();
-    let (_, data) = files.iter().find(|(file, _)| *file == "Lora-Variable.ttf").unwrap();
-    assert_eq!(db.add_package_font("Lora-Variable.ttf", data.clone()), 4, "its styles");
+    let (_, data) = files.iter().find(|(file, _)| *file == "lora/Lora-Variable.ttf").unwrap();
+    assert_eq!(db.add_package_font("lora/Lora-Variable.ttf", data.clone()), 4, "its styles");
     assert!(db.generation() > before, "what was laid out before may look otherwise now");
     assert!(!need_fonts(&db, &t) && db.package_wants().is_empty());
     assert_eq!(drawn_in(&db, &t), ["Lora Bold"]);
-    assert_eq!(db.add_package_font("Lora-Variable.ttf", data.clone()), 0, "given again");
+    assert_eq!(db.add_package_font("lora/Lora-Variable.ttf", data.clone()), 0, "given again");
     assert_eq!(db.add_package_font("Other.ttf", data.clone()), 0, "a file that is not in the package");
 }
 
@@ -283,10 +289,10 @@ fn a_file_that_cannot_be_read_is_done_without() {
     let db = FontDb::from_package();
     let t = text("Tinos", "Bold", "Report ש");
     assert!(need_fonts(&db, &t));
-    assert_eq!(db.package_wants(), ["Tinos-Bold.ttf"]);
-    assert_eq!(db.add_package_font("Tinos-Bold.ttf", Vec::new()), 0);
+    assert_eq!(db.package_wants(), ["tinos/Tinos-Bold.ttf"]);
+    assert_eq!(db.add_package_font("tinos/Tinos-Bold.ttf", Vec::new()), 0);
     assert!(need_fonts(&db, &t), "the family's other faces do as well");
-    assert_eq!(db.package_wants(), ["Tinos-Regular.ttf"]);
+    assert_eq!(db.package_wants(), ["tinos/Tinos-Regular.ttf"]);
     settled(&db, &t, &files);
     assert_eq!(drawn_in(&db, &t), ["Tinos Regular"]);
 }
@@ -296,7 +302,7 @@ fn a_file_that_cannot_be_read_is_done_without() {
 fn a_font_a_person_loads_is_added_beside_the_packages() {
     let Some(files) = files() else { return };
     let db = FontDb::from_package();
-    let (_, data) = files.iter().find(|(file, _)| *file == "Cousine-Bold.ttf").unwrap();
+    let (_, data) = files.iter().find(|(file, _)| *file == "cousine/Cousine-Bold.ttf").unwrap();
     assert_eq!(db.add_font(data.clone()), 1);
     assert_eq!(db.add_font(data.clone()), 0, "the same file again");
 }
@@ -308,7 +314,7 @@ fn a_lent_face_draws_the_text_that_names_it_and_no_other() {
     let inter = TestFont::new("Inter").chars("AB").style("Bold", 700, false).build();
     let bold = text("Inter", "Bold", "AB");
     assert!(need_fonts(&db, &bold));
-    assert_eq!(db.package_wants(), ["Inter-SemiBold.ttf"]);
+    assert_eq!(db.package_wants(), ["inter-static/Inter-SemiBold.ttf"]);
     let before = db.generation();
     assert_eq!(db.add_lent_fonts(vec![(marks.clone(), Vec::new()), (inter, vec![0])]), 2);
     assert!(db.generation() > before && db.package_wants().is_empty(), "what texts need is found out again");

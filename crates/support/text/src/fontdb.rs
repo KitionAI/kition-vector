@@ -1,6 +1,6 @@
-//! Font database: bundled OFL fonts, user fonts, the fonts the host lends, the installed system fonts
-//! (cataloged once, loaded on demand), outline cache. In the page the bundled fonts are files of the
-//! kit's package, read once a text needs them ([`crate::to_come`]).
+//! Font database: the kit's fonts, user fonts, the fonts the host lends, the installed system fonts
+//! (cataloged once, loaded on demand), outline cache. One of the kit's fonts is compiled in; the
+//! others are files it brings, asked for once a text needs them ([`crate::to_come`]).
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -21,23 +21,9 @@ use crate::to_come::{self, ToCome, lock};
 /// The family used when a requested family is unknown.
 pub const FALLBACK_FAMILY: &str = "Source Sans 3";
 
-/// The fonts compiled in: in the page only the face everything falls back to, the others being files
-/// of its package ([`crate::PACKAGE`]).
-#[cfg(target_arch = "wasm32")]
-static BUNDLED: &[&[u8]] = &[include_bytes!("../../../../assets/fonts/SourceSans3-Regular.ttf")];
-
-#[cfg(not(target_arch = "wasm32"))]
-static BUNDLED: &[&[u8]] = &[
-    include_bytes!("../../../../assets/fonts/SourceSans3-Regular.ttf"),
-    include_bytes!("../../../../assets/fonts/SourceSans3-Semibold.ttf"),
-    include_bytes!("../../../../assets/fonts/SourceSans3-Bold.ttf"),
-    include_bytes!("../../../../assets/fonts/SourceSans3-It.ttf"),
-    include_bytes!("../../../../assets/fonts/SourceSerif4-Regular.ttf"),
-    include_bytes!("../../../../assets/fonts/Inter-Regular.ttf"),
-    include_bytes!("../../../../assets/fonts/Inter-Medium.ttf"),
-    include_bytes!("../../../../assets/fonts/Inter-SemiBold.ttf"),
-    include_bytes!("../../../../assets/fonts/JetBrainsMono-Regular.ttf"),
-];
+/// The one font compiled into the engine: the face everything falls back to. The others are files the
+/// kit brings ([`crate::PACKAGE`]).
+pub(crate) static COMPILED_IN: &[u8] = include_bytes!("../../../../assets/fonts/source-sans-3/SourceSans3-Regular.ttf");
 
 /// An axis setting of a variable font: the axis tag (`wght`) and its value in user units (700).
 pub type Variation = ([u8; 4], f32);
@@ -74,7 +60,7 @@ pub struct FontFace {
     pub italic: bool,
     bytes: FontBytes,
     index: u32,
-    /// The file the face was read from (cataloged system fonts); `None` for the bundled fonts and
+    /// The file the face was read from (cataloged system fonts); `None` for the kit's fonts and
     /// fonts added as bytes.
     path: Option<std::path::PathBuf>,
     pub(crate) upem: f64,
@@ -398,23 +384,24 @@ pub struct FontDb {
     /// What the last scan read, to tell when fonts were installed or removed since.
     #[cfg(not(target_arch = "wasm32"))]
     stamp: Mutex<Option<ScanStamp>>,
-    /// The installed fonts are not used (a kit draws only its bundled fonts and those its host
-    /// adds, so a render is the same on every machine): no scan, no system fallback.
+    /// The installed fonts are not used (a kit draws only with its own fonts and those its host
+    /// lends, so a render is the same on every machine): no scan, no system fallback.
     no_system: AtomicBool,
     /// The files of the package texts need that are not here ([`crate::to_come`]).
     wants: Arc<Mutex<Package>>,
-    /// Whether the fonts shipped are files of the package ([`FontDb::from_package`]).
+    /// Whether the kit's fonts are files its host brings ([`FontDb::from_package`]).
     from_package: bool,
     /// The families the host can lend, each with its name in the person's language.
     lendable: RwLock<Vec<(String, Option<String>)>>,
 }
 
-/// Whether this process has its fonts as files of its package ([`fonts_from_package`]).
+/// Whether this process draws with the files the kit brings ([`fonts_from_package`]).
 static FROM_PACKAGE: AtomicBool = AtomicBool::new(cfg!(target_arch = "wasm32"));
 
-/// From now on, before the first font is looked up, this process has its fonts as the page does:
-/// only the face everything falls back to, the others being files of the package, each asked for
-/// once a text needs it ([`FontDb::package_wants`], engine contract E9c).
+/// From now on, before the first font is looked up, this process draws with the kit's fonts and those
+/// a host lends, each asked for once a text needs it ([`FontDb::package_wants`], engine contract E9c):
+/// what a page does from the start, and `kition-vector` before it serves. Without it a process has the
+/// face compiled in, the installed fonts, and those added ([`FontDb::add_font`]).
 pub fn fonts_from_package() {
     FROM_PACKAGE.store(true, Ordering::Relaxed);
 }
@@ -1347,7 +1334,7 @@ pub(crate) fn fonts_outside(registered: impl IntoIterator<Item = String>, font_d
     files
 }
 
-/// The faces of a font compiled in.
+/// The faces of a font file that is in memory for the process's life.
 fn embedded_faces(data: &'static [u8]) -> Vec<Arc<FontFace>> {
     enumerate_faces(data).into_iter().filter_map(|(i, spec)| make_face(FontBytes::Static(data), i, spec, None)).map(Arc::new).collect()
 }
@@ -1406,7 +1393,7 @@ fn make_face(bytes: FontBytes, index: u32, spec: FaceStyle, path: Option<std::pa
     })
 }
 
-/// A face of the package whose file is not here.
+/// A face of a file the kit brings that is not here.
 fn face_to_come(to_come: ToCome) -> Option<FontFace> {
     let described = to_come.style;
     let spec = FaceStyle {
@@ -1419,7 +1406,7 @@ fn face_to_come(to_come: ToCome) -> Option<FontFace> {
         italic: described.italic,
         traits: described.traits,
     };
-    let face = make_face(FontBytes::Static(BUNDLED.first()?), 0, spec, None)?;
+    let face = make_face(FontBytes::Static(COMPILED_IN), 0, spec, None)?;
     Some(FontFace { version: described.version.to_owned(), to_come: Some(to_come), ..face })
 }
 
@@ -1489,29 +1476,24 @@ pub fn style_italic(style: &str) -> bool {
 type MenuFamilies = (Arc<[String]>, Arc<[String]>);
 
 impl FontDb {
-    /// A database holding the bundled fonts, whose system font scan reads `font_dirs` (folders,
-    /// read with their subfolders, and font files).
+    /// A database holding the face compiled in, whose system font scan reads `font_dirs` (folders, read
+    /// with their subfolders, and font files); in tests also the kit's other Latin fonts, out of its
+    /// repository (feature `test-fonts`).
     pub fn with_font_dirs(font_dirs: Vec<PathBuf>) -> Self {
         Self::new(FontPaths::Fixed(font_dirs))
     }
 
     fn new(font_paths: FontPaths) -> Self {
-        let mut faces = Vec::new();
-        // The bundled fonts, then the kition-fonts faces (when built with them): Japanese, Mincho
-        // first, then Arabic with Noto Sans Arabic first. They are fallbacks for those scripts
-        // after the requested and bundled fonts, and families users can pick by name.
-        let kition_fonts = crate::kition_fonts::document_fonts().into_iter().map(|f| f.bytes);
-        for data in BUNDLED.iter().copied().chain(kition_fonts) {
-            faces.extend(embedded_faces(data));
-        }
+        let mut faces = embedded_faces(COMPILED_IN);
+        faces.extend(crate::repository_fonts().into_iter().flat_map(embedded_faces));
         Self::holding(faces, font_paths)
     }
 
-    /// A database with only the face everything falls back to, and the files of the package
+    /// A database with only the face everything falls back to, and the files the kit brings
     /// ([`crate::PACKAGE`]) to come: a lookup answers as if they were all here, and those a text
     /// needs are named ([`FontDb::package_wants`]).
     pub fn from_package() -> Self {
-        let mut faces: Vec<Arc<FontFace>> = BUNDLED.first().into_iter().flat_map(|data| embedded_faces(data)).collect();
+        let mut faces = embedded_faces(COMPILED_IN);
         let wants = Arc::new(Mutex::new(Package::new(to_come::PACKAGE)));
         faces.extend(to_come::package_faces(&wants).into_iter().filter_map(face_to_come).map(Arc::new));
         Self { wants, from_package: true, ..Self::holding(faces, FontPaths::Fixed(Vec::new())) }
@@ -1543,7 +1525,7 @@ impl FontDb {
         }
     }
 
-    /// Whether the fonts shipped are files of the package, given one by one
+    /// Whether the kit's fonts are files its host brings, given one by one
     /// ([`FontDb::from_package`]).
     pub fn is_from_package(&self) -> bool {
         self.from_package
@@ -1622,7 +1604,7 @@ impl FontDb {
         self.read_lendable().iter().any(|(name, local_name)| named(name) || local_name.as_ref().is_some_and(named))
     }
 
-    /// Use the installed system fonts, or not (`false`: only the bundled fonts and the fonts added
+    /// Use the installed system fonts, or not (`false`: only the kit's fonts and the fonts added
     /// with [`FontDb::add_font`], so drawings render the same on every machine). Turning them off
     /// forgets what a scan found and any installed face already loaded. Native only (wasm has no
     /// installed fonts).
@@ -1667,10 +1649,10 @@ impl FontDb {
         let _ = on;
     }
 
-    /// Process-wide database: the bundled fonts, then the installed system fonts, cataloged the
-    /// first time a lookup by family name needs them (or ahead of time by
-    /// [`FontDb::scan_in_background`]). In the page, the files of the package
-    /// ([`fonts_from_package`]).
+    /// Process-wide database: the kit's fonts, their files to come ([`fonts_from_package`]). In a
+    /// process that did not say so (a test, a tool), [`FontDb::with_font_dirs`] over the installed
+    /// system fonts, cataloged the first time a lookup by family name needs them (or ahead of time by
+    /// [`FontDb::scan_in_background`]).
     pub fn global() -> &'static FontDb {
         static DB: std::sync::OnceLock<FontDb> = std::sync::OnceLock::new();
         DB.get_or_init(|| if FROM_PACKAGE.load(Ordering::Relaxed) { FontDb::from_package() } else { FontDb::new(FontPaths::System) })
@@ -2048,7 +2030,7 @@ impl FontDb {
 
     /// Resolve a family + style to a face, falling back to the closest style of the family, then to
     /// Source Sans 3 Regular. Installed system fonts are found by name whatever ran before. `None`
-    /// only if no font at all is loaded (the bundled fonts failed to parse), in which case text has
+    /// only if no font at all is loaded (the one compiled in failed to parse), in which case text has
     /// no glyphs.
     pub fn face(&self, family: &str, style: &str) -> Option<Arc<FontFace>> {
         let (family, style) = self.canonical(family, style);
@@ -2404,11 +2386,11 @@ mod race_tests {
         // fallback (the second one's load finds every face already added).
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../assets/fonts");
         let db: &'static FontDb = Box::leak(Box::new(FontDb::with_font_dirs(vec![dir])));
-        // Only the catalog knows Inter (the bundled faces are dropped).
-        db.faces.write().unwrap().retain(|f| f.family != "Inter");
-        let threads: Vec<_> = (0..8).map(|_| std::thread::spawn(move || db.face("Inter", "Regular").map(|f| f.family.clone()))).collect();
+        // Only the catalog knows Source Serif 4 (the faces here from the start are dropped).
+        db.faces.write().unwrap().retain(|f| f.family != "Source Serif 4");
+        let threads: Vec<_> = (0..8).map(|_| std::thread::spawn(move || db.face("Source Serif 4", "Regular").map(|f| f.family.clone()))).collect();
         for t in threads {
-            assert_eq!(t.join().unwrap().as_deref(), Some("Inter"));
+            assert_eq!(t.join().unwrap().as_deref(), Some("Source Serif 4"));
         }
     }
 }

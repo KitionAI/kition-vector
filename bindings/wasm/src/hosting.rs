@@ -18,9 +18,11 @@ static FILES_ONLY: AtomicBool = AtomicBool::new(false);
 
 /// Says a host serves this process's documents to an agent, owning every file: what
 /// kition-headless's `set_hosting` will say. It also turns on the engine's host-only mode for the
-/// whole process.
+/// whole process, which draws with the files the kit brings from then on
+/// ([`kition_vector_text::fonts_from_package`]).
 pub fn set_files_only() {
     FILES_ONLY.store(true, Ordering::SeqCst);
+    kition_vector_text::fonts_from_package();
     kition_vector_engine::file_access::host_files_only_process();
 }
 

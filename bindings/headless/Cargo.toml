@@ -13,7 +13,11 @@ workspace = true
 kition-vector-kit = { path = "../wasm" }
 kition-headless = { workspace = true }
 
+[build-dependencies]
+kition-resources = { workspace = true }
+
 [dev-dependencies]
+kition-resources = { workspace = true }
 kition-kit = { workspace = true, features = ["session"] }
 kition-kit-server = { workspace = true }
 serde_json = { workspace = true }
@@ -25,6 +29,8 @@ image = { workspace = true }
 kdm-model = { workspace = true }
 # templates.rs: the logo a letterhead template places, given as base64.
 kition-vector-format = { workspace = true }
+# The in-process tests draw with the fonts the kit brings, as the executable does (tests/given_fonts).
+kition-vector-text = { workspace = true }
 # outside.rs: the agent drives the kit through the kits' MCP tools while another program rewrites the file.
 kition-kits = { workspace = true }
 # file.identity and file.fork through the real process (tests/identity.rs).

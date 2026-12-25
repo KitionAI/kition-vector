@@ -105,13 +105,25 @@ offscreen per object and cached while panning. See [hardware-parity.md](parity/h
 
 ### Fonts
 
-The kit never draws with the machine's fonts itself. The page's engine has one font compiled in, Source
-Sans 3 Regular, which everything falls back to. The others are files of the package's `resources/fonts/` folder
-(kition-sdk's engine contract, E9c), of which the engine knows the names, the styles and the characters
-(`crates/support/text/src/to_come.rs`): it picks the face of a text as if every file were here, and asks
+The kit never draws with the machine's fonts itself. The engine has one font compiled in, Source
+Sans 3 Regular, which everything falls back to: in a page and in the `kition-vector` executable alike.
+The others are files the kit brings (`kit.json` `resources`), which `resources.lock.json` lists with
+their SHA-256, licence and package. No package of the kit holds one; the host lends each when a text
+needs it (kition-sdk's engine contract, E9c). Of each the engine knows the names, the styles and the
+characters (`crates/support/text/src/to_come.rs`): it picks the face of a text as if every file were here, and asks
 for the file of a face text is shaped, measured or drawn with (`packageResources()`). So a drawing reads only
 the fonts it is set in and looks the same whichever came first, and a list of families reads none. Text
-whose fonts are to come is laid out once they are here. Native builds have their fonts compiled in.
+whose fonts are to come is laid out once they are here.
+
+A character the font of a text lacks is drawn in the first of the kit's fonts that has it, in one order
+for every host: the kit's own, Droid Sans Fallback (Chinese and Japanese), Nanum Gothic (Korean), the
+other families of the font menu, then the Japanese and Arabic ones. Nothing in a drawing says the
+language of a text, so Japanese is drawn in the Chinese font unless it names one of the Japanese fonts.
+
+A process with no host to lend them (a test, a tool) has the font compiled in and the installed ones.
+The crates' tests turn on the feature `test-fonts` of `kition-vector-text`, in `[dev-dependencies]`
+only: with it the database also has the Latin fonts of the kit's default styles, out of this repository
+and its kition-fonts checkout. They are read, not compiled in, so no build of the executable holds them.
 
 The fonts installed where the host runs are the host's to lend (E9b): the kit names the families a
 drawing's text uses (`fontFamilies()`), and those a command sets text in before it runs

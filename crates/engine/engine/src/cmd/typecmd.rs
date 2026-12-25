@@ -838,7 +838,7 @@ mod area_tests {
         use kition_vector_doc::LeadingModel;
         let mut s = Session::new();
         s.execute("file.new", &json!({"width": 400, "height": 400})).unwrap();
-        // Exercise ink bounds with bundled glyphs; Japanese outlines require optional kition-fonts.
+        // Ink bounds need glyphs: Latin ones, which every test has.
         let id =
             s.execute("text.add", &json!({"x": 10, "y": 10, "text": "A\nB", "area": {"width": 200, "height": 100}})).unwrap()["id"].as_u64().unwrap();
         let text = |s: &Session| match &s.doc().unwrap().doc.node(NodeId(id)).unwrap().kind {
@@ -852,10 +852,7 @@ mod area_tests {
         s.execute("text.setFormat", &json!({"leadingModel": "emBoxTop"})).unwrap();
         let t = text(&s);
         assert_eq!(t.para.leading_model, LeadingModel::EmBoxTop);
-        // The fallback used without kition-fonts has no glyph metrics to move the first line.
-        if !kition_vector_text::KITION_FONTS.is_empty() {
-            assert_ne!(t.cached_bounds, before, "the first line moves up to the frame's top");
-        }
+        assert_ne!(t.cached_bounds, before, "the first line moves up to the frame's top");
         assert_eq!(serde_json::to_value(&t.para).unwrap()["leadingModel"], "emBoxTop");
         s.execute("edit.undo", &json!({})).unwrap();
         assert!(serde_json::to_value(&text(&s).para).unwrap().get("leadingModel").is_none());
