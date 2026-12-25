@@ -11,7 +11,7 @@ cargo-fuzz = true
 [dependencies]
 libfuzzer-sys = "0.4"
 kition-vector-affinity = { path = ".." }
-kition-affinity = { git = "https://github.com/KitionAI/kition-sdk", rev = "f3dc504d4378b342100db0bffa99a5fab1244fea", features = ["synth"] }
+kition-affinity = { git = "https://github.com/KitionAI/kition-sdk", rev = "e5b08682cf61e09ef7b3d8e5e6088821fea2241e", features = ["synth"] }
 
 [[bin]]
 name = "container"
