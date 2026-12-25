@@ -170,7 +170,7 @@ The agent read the landscape's five layers and their objects, then added a squar
 
 ## Maturity
 
-Version 0.2.8 · KHP 202612, conformance level `agent-ready`.
+Version 0.2.2026122601 · KHP 202612, conformance level `agent-ready`.
 
 | Works today | Partly there | Not yet |
 | --- | --- | --- |

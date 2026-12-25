@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.2026122601
+
 - The editor reads only the fonts a drawing is set in, when it opens it, and offers and uses the fonts installed on the computer where the host lends them. Its engine held 8 more (3.0 MB) for every drawing, and text of a file set in a font that came later kept the place another font had given it.
 - A host's steps through the tools (`origin: "system"`) take the parameters and ids `vector_commands` lists, on a file that is open too, and answer the same ids. The kit read them as its editor's own calls and refused what the guide shows, such as `shape.rectangle`.
 - The summary of a drawing says what is in it (`2 artboards, 1200 × 800 px, 14 objects`, or `empty`). It named the artboards and their size alone.
