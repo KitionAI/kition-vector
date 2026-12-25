@@ -34,7 +34,7 @@ fn give_font(file: &str, bytes: Vec<u8>) -> bool {
     VectorDocument::add_package_resource(&format!("{}/{file}", kition_kit::resources::FONTS), bytes)
 }
 
-/// The bytes of a file the kit brings, from the repository or its kition-fonts checkout.
+/// The bytes of a file the kit brings, from the repository or its kition-resources checkout.
 fn read(file: &str) -> Option<Vec<u8>> {
     let files = kition_resources::RepositoryFiles::of(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")).unwrap();
     files.read(&format!("{}/{file}", kition_kit::resources::FONTS)).ok()
@@ -99,7 +99,7 @@ fn frames(doc: &VectorDocument) -> Vec<Value> {
 #[test]
 fn a_drawing_reads_the_fonts_its_text_is_set_in_and_looks_as_with_all_of_them() {
     if read("lora/Lora-Variable.ttf").is_none() {
-        eprintln!("skipped: no kition-fonts checkout next to the repository");
+        eprintln!("skipped: no kition-resources checkout next to the repository");
         return;
     }
     let report = drawing(&[

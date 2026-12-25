@@ -123,7 +123,7 @@ language of a text, so Japanese is drawn in the Chinese font unless it names one
 A process with no host to lend them (a test, a tool) has the font compiled in and the installed ones.
 The crates' tests turn on the feature `test-fonts` of `kition-vector-text`, in `[dev-dependencies]`
 only: with it the database also has the Latin fonts of the kit's default styles, out of this repository
-and its kition-fonts checkout. They are read, not compiled in, so no build of the executable holds them.
+and its kition-resources checkout. They are read, not compiled in, so no build of the executable holds them.
 
 The fonts installed where the host runs are the host's to lend (E9b): the kit names the families a
 drawing's text uses (`fontFamilies()`), and those a command sets text in before it runs

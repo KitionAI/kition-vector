@@ -23,7 +23,7 @@ pub const FALLBACK_FAMILY: &str = "Source Sans 3";
 
 /// The one font compiled into the engine: the face everything falls back to. The others are files the
 /// kit brings ([`crate::PACKAGE`]).
-pub(crate) static COMPILED_IN: &[u8] = include_bytes!("../../../../assets/fonts/source-sans-3/SourceSans3-Regular.ttf");
+pub(crate) static COMPILED_IN: &[u8] = include_bytes!(concat!(env!("KITION_RESOURCES_DIR"), "/fonts/source-sans-3/SourceSans3-Regular.ttf"));
 
 /// An axis setting of a variable font: the axis tag (`wght`) and its value in user units (700).
 pub type Variation = ([u8; 4], f32);
@@ -2384,7 +2384,7 @@ mod race_tests {
     fn a_family_loaded_by_another_thread_meanwhile_is_still_found() {
         // Two threads ask for the same installed family at once: each must get it, not the
         // fallback (the second one's load finds every face already added).
-        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../assets/fonts");
+        let dir = std::path::Path::new(env!("KITION_RESOURCES_DIR")).join("fonts");
         let db: &'static FontDb = Box::leak(Box::new(FontDb::with_font_dirs(vec![dir])));
         // Only the catalog knows Source Serif 4 (the faces here from the start are dropped).
         db.faces.write().unwrap().retain(|f| f.family != "Source Serif 4");

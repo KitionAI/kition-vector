@@ -16,7 +16,7 @@ fn renamed(file: &str) -> Vec<u8> {
 /// A bundled Source Sans 3 file renamed `family`, which is as long as the original name.
 fn renamed_to(file: &str, family: &str) -> Vec<u8> {
     assert_eq!(family.len(), "Source Sans 3".len());
-    let mut data = std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../assets/fonts").join(file)).unwrap();
+    let mut data = std::fs::read(Path::new(env!("KITION_RESOURCES_DIR")).join("fonts").join(file)).unwrap();
     let utf16 = |s: &str| s.encode_utf16().flat_map(u16::to_be_bytes).collect::<Vec<u8>>();
     for (from, to) in [(utf16("Source Sans 3"), utf16(family)), (b"Source Sans 3".to_vec(), family.as_bytes().to_vec())] {
         let mut i = 0;
@@ -342,7 +342,7 @@ fn named(records: &[(u16, u16, u16, &str)]) -> Vec<u8> {
         strings.extend(bytes);
     }
     name.extend(strings);
-    let base = std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../assets/fonts/source-sans-3/SourceSans3-Regular.ttf")).unwrap();
+    let base = std::fs::read(Path::new(env!("KITION_RESOURCES_DIR")).join("fonts/source-sans-3/SourceSans3-Regular.ttf")).unwrap();
     let font = skrifa::FontRef::new(&base).unwrap();
     let mut builder = write_fonts::FontBuilder::new();
     builder.add_raw(write_fonts::types::Tag::new(b"name"), name);

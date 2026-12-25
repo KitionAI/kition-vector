@@ -8,7 +8,7 @@ use std::sync::OnceLock;
 use kition_resources::RepositoryFiles;
 
 /// The fonts of [`crate::to_come::PACKAGE`] `of` names, in its order, each by its name there. Without a
-/// kition-fonts checkout (`KITION_FONTS_DIR`, or the one beside the repository) only the kit's own.
+/// kition-resources checkout (`KITION_RESOURCES_DIR`, or the one beside the repository) only the kit's own.
 fn read(of: impl Fn(&str) -> bool) -> Vec<(&'static str, &'static [u8])> {
     let files = RepositoryFiles::of(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")).ok();
     let read = |file: &str| files.as_ref()?.read(&format!("fonts/{file}")).ok();
@@ -33,7 +33,7 @@ pub(crate) fn every_font() -> &'static [(&'static str, &'static [u8])] {
 }
 
 /// A database with every font of the kit here, as a drawing has them once their files came; `None` (and
-/// a note) without a kition-fonts checkout.
+/// a note) without a kition-resources checkout.
 #[cfg(test)]
 pub(crate) fn kit_db() -> Option<&'static crate::FontDb> {
     static DB: OnceLock<Option<crate::FontDb>> = OnceLock::new();
@@ -45,7 +45,7 @@ pub(crate) fn kit_db() -> Option<&'static crate::FontDb> {
         (every_font().len() == crate::PACKAGE.len()).then_some(db)
     });
     if db.is_none() {
-        eprintln!("skipped: no kition-fonts checkout next to the repository");
+        eprintln!("skipped: no kition-resources checkout next to the repository");
     }
     db.as_ref()
 }

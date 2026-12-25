@@ -13,16 +13,6 @@ use kition_vector_doc::{CharStyle, TextKind, TextObject};
 
 use crate::fontdb::{FaceKeys, FontClass, FontDb, FontFace, FontTraits};
 
-/// Kition Vector's own fonts, described (`cargo run -p kition-fontbook --example catalogue` of
-/// kition-sdk writes this over `assets/fonts`). The one compiled in is described with them and is
-/// no file to ask for; the tests hold the descriptions against the files.
-#[cfg_attr(not(test), allow(dead_code))]
-pub(crate) mod own {
-    use kition_fontbook::PackagedFont;
-
-    include!("own_fonts.rs");
-}
-
 /// The styles of each file of [`PACKAGE`] and every name they answer to, which documents name fonts
 /// by (`SourceSans3-Semibold`, as PDF files do). The test
 /// `the_styles_of_the_package_are_described_as_its_files_say` writes this from the files.
@@ -36,10 +26,10 @@ mod described {
 /// order a character is looked for in them: the kit's own fonts, Chinese, Korean, the other families
 /// of the font menu, then Japanese and Arabic.
 pub static PACKAGE: &[&PackagedFont] = &[
-    &own::SOURCE_SANS3_SEMIBOLD,
-    &own::SOURCE_SANS3_BOLD,
-    &own::SOURCE_SANS3_IT,
-    &own::SOURCE_SERIF4_REGULAR,
+    &kition_fonts::SOURCE_SANS3_SEMIBOLD,
+    &kition_fonts::SOURCE_SANS3_BOLD,
+    &kition_fonts::SOURCE_SANS3_IT,
+    &kition_fonts::SOURCE_SERIF4_REGULAR,
     &kition_fonts::INTER_REGULAR,
     &kition_fonts::INTER_MEDIUM,
     &kition_fonts::INTER_SEMI_BOLD,

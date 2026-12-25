@@ -662,7 +662,7 @@ fn character_alignment_lines_small_characters_up_with_the_largest_em_box() {
 /// Character Alignment on the ICF: a 20 pt character next to a 40 pt one lines its ideographic
 /// character face's top (right, vertical) or bottom (left) up with the big one's, which lies inside
 /// the em box by the face's ICF margins. A face without ideographs has none (the ICF is the em
-/// box). The Japanese faces need a kition-fonts checkout (skipped without one).
+/// box). The Japanese faces need a kition-resources checkout (skipped without one).
 #[test]
 fn character_alignment_on_the_icf_lines_small_characters_up_with_the_largest_face() {
     use kition_vector_doc::{CharAlign, TextRun};

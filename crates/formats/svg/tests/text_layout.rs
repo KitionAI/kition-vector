@@ -132,7 +132,7 @@ fn justified_lines_place_each_word() {
 /// user space.
 fn viewer_outlines(svg: &str) -> Vec<BezPath> {
     let mut db = usvg::fontdb::Database::new();
-    db.load_font_data(std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../assets/fonts/source-sans-3/SourceSans3-Regular.ttf")).unwrap());
+    db.load_font_data(std::fs::read(concat!(env!("KITION_RESOURCES_DIR"), "/fonts/source-sans-3/SourceSans3-Regular.ttf")).unwrap());
     let opt = usvg::Options { fontdb: Arc::new(db), ..Default::default() };
     let tree = usvg::Tree::from_str(svg, &opt).unwrap();
     fn walk(g: &usvg::Group, out: &mut Vec<BezPath>) {

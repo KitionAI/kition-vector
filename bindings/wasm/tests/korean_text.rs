@@ -10,10 +10,10 @@ use kition_vector_kit::VectorDocument;
 use serde_json::json;
 
 fn give(file: &str) {
-    let dir = std::env::var_os("KITION_FONTS_DIR")
+    let dir = std::env::var_os("KITION_RESOURCES_DIR")
         .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../kition-fonts")));
-    let font = std::fs::read(dir.join("fonts").join(file)).expect("needs the kition-fonts checkout");
+        .unwrap_or_else(|| PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../kition-resources")));
+    let font = std::fs::read(dir.join("fonts").join(file)).expect("needs the kition-resources checkout");
     assert!(kition_vector_kit::add_font(&font) > 0, "{file}");
 }
 

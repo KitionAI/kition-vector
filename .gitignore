@@ -12,5 +12,5 @@ web/public/engine/
 .claude/worktrees/
 # kition-kit:end
 
-# A kition-fonts checkout for the optional KITION_FONTS_DIR build input
-/kition-fonts
+# A kition-resources checkout for the optional KITION_RESOURCES_DIR build input
+/kition-resources

@@ -1,5 +1,5 @@
 //! Vertical type (bundled fonts: `§` and `×` stand upright like CJK, letters lie on their side;
-//! Japanese text only with a kition-fonts checkout, skipped without one).
+//! Japanese text only with a kition-resources checkout, skipped without one).
 use super::*;
 use kition_vector_doc::{CharStyle, Justify, TextKind};
 use kition_vector_geom::PathData;
@@ -274,7 +274,7 @@ fn tracking_spaces_upright_marks_without_moving_them_off_the_centre_line() {
     assert!((step - 24.0).abs() < 1e-6, "one em plus 200/1000 em of tracking: {step}");
 }
 
-/// Numbers in vertical type, with a Japanese face of kition-fonts (whose own digits are proportional).
+/// Numbers in vertical type, with a Japanese face of kition-resources (whose own digits are proportional).
 #[test]
 fn japanese_numbers_keep_their_own_cells_down_the_column() {
     let Some(db) = crate::repository::kit_db() else { return };

@@ -36,10 +36,10 @@ fn only_bundled_and_added_fonts_draw() {
     assert!(codes(&doc).contains(&"vector.missing-glyphs".to_owned()), "{:?}", codes(&doc));
 
     // The host adds a font that has them: drawn, nothing to report.
-    let dir = std::env::var_os("KITION_FONTS_DIR")
+    let dir = std::env::var_os("KITION_RESOURCES_DIR")
         .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../kition-fonts")));
-    let droid = std::fs::read(dir.join("fonts/droid-sans-fallback/DroidSansFallbackFull.ttf")).expect("needs the kition-fonts checkout");
+        .unwrap_or_else(|| PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../kition-resources")));
+    let droid = std::fs::read(dir.join("fonts/droid-sans-fallback/DroidSansFallbackFull.ttf")).expect("needs the kition-resources checkout");
     assert!(kition_vector_text::FontDb::global().add_font(droid) > 0);
     let fonts = run(&mut doc, "text.fonts", json!({}));
     let inter = fonts.as_array().unwrap().iter().find(|row| row["fontFamily"] == "Inter").cloned().unwrap();

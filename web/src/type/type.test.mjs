@@ -141,7 +141,7 @@ test('an input method\'s marked text and new type\'s size are Type requests', { 
 })
 
 test('a family given to the engine is among its families', { skip }, () => {
-  const lora = new URL('../../../../kition-fonts/fonts/lora/Lora-Variable.ttf', import.meta.url)
+  const lora = new URL('../../../../kition-resources/fonts/lora/Lora-Variable.ttf', import.meta.url)
   if (!existsSync(lora)) return
   const { doc, execute } = typed()
   const answer = JSON.parse(doc.addFace(readFileSync(lora)))

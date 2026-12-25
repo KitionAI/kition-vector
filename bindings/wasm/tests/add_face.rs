@@ -16,9 +16,9 @@ fn run(doc: &mut VectorDocument, command: &str, params: Value) -> Value {
 }
 
 fn kition_fonts() -> PathBuf {
-    std::env::var_os("KITION_FONTS_DIR")
+    std::env::var_os("KITION_RESOURCES_DIR")
         .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../kition-fonts")))
+        .unwrap_or_else(|| PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../kition-resources")))
 }
 
 #[test]
@@ -34,7 +34,7 @@ fn a_font_given_joins_the_families_and_the_type_is_laid_out_in_it() {
         fonts.as_array().unwrap().iter().map(|row| (row["fontFamily"].as_str().unwrap(), row["noGlyph"].as_i64().unwrap())).collect();
     assert_eq!(undrawn, [("Lora", 2)], "Chinese without a Chinese face");
 
-    let lora = std::fs::read(kition_fonts().join("fonts/lora/Lora-Variable.ttf")).expect("needs the kition-fonts checkout");
+    let lora = std::fs::read(kition_fonts().join("fonts/lora/Lora-Variable.ttf")).expect("needs the kition-resources checkout");
     let answer = doc.add_face(&lora);
     assert_eq!((&answer["families"], &answer["fontFamilies"]), (&json!(["Lora"]), &json!(["Lora"])), "{answer}");
     assert!(run(&mut doc, "text.fontList", json!({}))["families"].as_array().unwrap().contains(&json!("Lora")));

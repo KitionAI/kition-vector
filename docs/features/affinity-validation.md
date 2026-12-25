@@ -93,7 +93,7 @@ artistic/frame text and precision spacing. The discovered real-file set does not
 
 Acquire these as original contributor documents with explicit redistribution
 rights, or add independently published originals with complete provenance.
-Fonts belong in [KitionAI/kition-fonts](https://github.com/KitionAI/kition-fonts),
+Fonts belong in [KitionAI/kition-resources](https://github.com/KitionAI/kition-resources),
 not this repository; a fixture's font names do not grant redistribution rights
 to font binaries. Synthetic containers remain useful for parser limits and
 precise regression tests, but cannot establish real Affinity saves or rendering

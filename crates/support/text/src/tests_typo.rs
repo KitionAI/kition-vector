@@ -641,7 +641,7 @@ fn vertical_align_with_top_to_top_leading() {
     let top = layout(db, &t);
     assert_eq!(top.lines.len(), 3);
     // The em box top sits 0.88 em above the baseline in BIZ UDMincho; a system fallback (no
-    // kition-fonts checkout) has its own metrics, which the relative checks below don't need.
+    // kition-resources checkout) has its own metrics, which the relative checks below don't need.
     if cjk.is_some() {
         assert!((top.lines[0].baseline - 0.88 * 40.0).abs() < 0.01, "first em box at the top: {}", top.lines[0].baseline);
     }

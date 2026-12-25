@@ -1,7 +1,7 @@
 //! Chinese, Japanese and Korean type an agent draws comes out as itself (regressions/
 //! issue-headless-cjk-text): the `kition-vector` executable carries the fonts the editor gives its
 //! engine for them (`bindings/headless/build.rs`). Through the kits' MCP server's tools on the
-//! executable, as an agent calls them. Needs the kition-fonts checkout the executable was built with.
+//! executable, as an agent calls them. Needs the kition-resources checkout the executable was built with.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
 
 use std::path::PathBuf;
