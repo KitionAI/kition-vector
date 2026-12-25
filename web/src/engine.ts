@@ -5,8 +5,8 @@ import kit from '../../kit.json'
 export const COMMENT_COMMANDS = ['comment.add', 'comment.reply', 'comment.edit', 'comment.resolve', 'comment.move', 'comment.delete'] as const
 
 /**
- * The engine, from this package's own folder. Its fonts are files the kit brings (`locked`:
- * `resources.lock.json`), which the host keeps, or the page finds beside it: it has one compiled in and asks
+ * The engine, from this package's own folder. Its fonts are files the kit brings
+ * (`resources.lock.json`), which the host keeps, or the page finds beside it: it has one compiled in and asks
  * for the files the drawing's type is set in, so a drawing without Chinese text never loads a Chinese
  * font. What the host lends of the fonts it names comes first.
  *
@@ -20,7 +20,6 @@ export function engineManifest(readOnly = false): KitModuleManifest {
     base: new URL('./engine/', document.baseURI).href,
     module: 'kition_vector_kit',
     documentClass: 'VectorDocument',
-    locked: true,
     // A person who may only comment runs these on a read-only drawing; they are kition-sdk's shared
     // comment commands (kit.json `collaboration.comments`), naming a comment by its `comment:…` id.
     commentCommands: COMMENT_COMMANDS,
