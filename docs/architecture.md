@@ -106,10 +106,10 @@ offscreen per object and cached while panning. See [hardware-parity.md](parity/h
 ### Fonts
 
 The kit never draws with the machine's fonts itself. The page's engine has one font compiled in, Source
-Sans 3 Regular, which everything falls back to. The others are files of the package's `fonts/` folder
+Sans 3 Regular, which everything falls back to. The others are files of the package's `resources/fonts/` folder
 (kition-sdk's engine contract, E9c), of which the engine knows the names, the styles and the characters
 (`crates/support/text/src/to_come.rs`): it picks the face of a text as if every file were here, and asks
-for the file of a face text is shaped, measured or drawn with (`packageFonts()`). So a drawing reads only
+for the file of a face text is shaped, measured or drawn with (`packageResources()`). So a drawing reads only
 the fonts it is set in and looks the same whichever came first, and a list of families reads none. Text
 whose fonts are to come is laid out once they are here. Native builds have their fonts compiled in.
 

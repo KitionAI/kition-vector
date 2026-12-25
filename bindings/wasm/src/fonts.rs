@@ -202,7 +202,7 @@ impl VectorDocument {
         self.session.active().map(|state| named(&state.doc)).unwrap_or_default()
     }
 
-    /// The files of the package's `fonts/` folder the drawing needs and the engine has not got.
+    /// The files of the package's `resources/fonts/` folder the drawing needs and the engine has not got.
     pub(crate) fn package_fonts_needed(&self) -> Vec<String> {
         self.follow_fonts();
         self.seek_fonts();

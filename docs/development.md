@@ -221,7 +221,7 @@ KITION_FONTS_DIR="$PWD/../kition-fonts" cargo xtask ci
   `Cargo.toml` dependency. A bad path is a build warning, or an error with `KITION_FONTS_REQUIRED=1`.
 - A `wasm32` build embeds none of them: they are files of its package.
 - `pnpm engine` copies the fonts of `assets/fonts/` and some of the kition-fonts checkout into the
-  `fonts/` folder of the editor's package. The web engine has only Source Sans 3 Regular compiled in
+  `resources/fonts/` folder of the editor's package. The web engine has only Source Sans 3 Regular compiled in
   and asks for the files a drawing's text needs ([architecture](architecture.md#fonts)). What it knows
   of each file is written by kition-sdk's
   `cargo run -p kition-fontbook --example catalogue -- <kit>/assets/fonts/*.ttf`

@@ -254,7 +254,7 @@ try {
     const bytes = await (await fetch(url)).arrayBuffer()
     window.devHost.files.set('Cousine-Bold.ttf', { bytes, version: 1 })
     window.devHost.scriptHostPick('Cousine-Bold.ttf')
-  }, `${origin}/fonts/Cousine-Bold.ttf`)
+  }, `${origin}/resources/fonts/Cousine-Bold.ttf`)
   await kit.getByTestId('vector-control-font-arrow').click()
   await until(async () => (await kit.getByTestId('vector-control-font-load').count()) === 1)
   await kit.getByTestId('vector-control-font-load').click()

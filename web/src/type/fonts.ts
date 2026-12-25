@@ -70,7 +70,7 @@ function addToPage(family: string, key: string, source: string | ArrayBuffer, de
 /** Shows `family` in its own face in the font menu, when the package has it (once chosen: the menu alone reads no font). */
 export function showFamily(family: string) {
   const file = previewFile(family)
-  if (file) addToPage(family, file, `url(${JSON.stringify(new URL(`./fonts/${file}`, document.baseURI).href)})`, { weight: PREVIEWS[family][1] })
+  if (file) addToPage(family, file, `url(${JSON.stringify(new URL(`./resources/fonts/${file}`, document.baseURI).href)})`, { weight: PREVIEWS[family][1] })
 }
 
 /**

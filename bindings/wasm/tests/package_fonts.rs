@@ -14,6 +14,26 @@ use kition_vector_kit::VectorDocument;
 use kition_vector_text::PACKAGE;
 use serde_json::{Value, json};
 
+/// The font files a document needs of the kit's package, by name.
+trait FontsWanted {
+    fn fonts_wanted(&self) -> Vec<String>;
+}
+
+impl FontsWanted for VectorDocument {
+    fn fonts_wanted(&self) -> Vec<String> {
+        font_files(self.package_resources())
+    }
+}
+
+fn font_files(paths: Vec<String>) -> Vec<String> {
+    paths.iter().map(|path| kition_kit::resources::file_of(kition_kit::resources::FONTS, path).expect("a font of the package").to_owned()).collect()
+}
+
+/// Gives the engine a font file of the kit's package: whether it has something new.
+fn give_font(file: &str, bytes: Vec<u8>) -> bool {
+    VectorDocument::add_package_resource(&format!("{}/{file}", kition_kit::resources::FONTS), bytes)
+}
+
 /// The bytes of a file of the package, which `web/scripts/build-engine.sh` copies from the
 /// repository and from its kition-fonts checkout.
 fn read(file: &str) -> Option<Vec<u8>> {
@@ -28,12 +48,12 @@ fn read(file: &str) -> Option<Vec<u8>> {
 fn settle(doc: &VectorDocument) -> Vec<String> {
     let mut given = Vec::new();
     loop {
-        let files = doc.package_fonts();
+        let files = doc.fonts_wanted();
         if files.is_empty() {
             return given;
         }
         for file in files {
-            assert!(VectorDocument::add_package_font(&file, read(&file).unwrap()) > 0, "{file}");
+            assert!(give_font(&file, read(&file).unwrap()), "{file}");
             given.push(file);
         }
     }
@@ -116,14 +136,14 @@ fn a_drawing_reads_the_fonts_its_text_is_set_in_and_looks_as_with_all_of_them() 
     ];
     assert_eq!(families, json!(all));
     assert_eq!(run(&mut lists, "text.fontList", json!({ "fontFamily": "Lora" }))["styles"], json!(["Regular", "Medium", "SemiBold", "Bold"]));
-    assert!(lists.package_fonts().is_empty());
+    assert!(lists.fonts_wanted().is_empty());
 
     // The files of the text, named when the drawing opened.
     let report_doc = open("Fonts.kvector", &report);
-    assert_eq!(report_doc.package_fonts(), ["Inter-SemiBold.ttf", "DroidSansFallbackFull.ttf", "Lora-Variable.ttf"]);
+    assert_eq!(report_doc.fonts_wanted(), ["Inter-SemiBold.ttf", "DroidSansFallbackFull.ttf", "Lora-Variable.ttf"]);
     assert_eq!(settle(&report_doc).len(), 3);
     let (picture, places) = (drawn(&report_doc), frames(&report_doc));
-    assert!(report_doc.package_fonts().is_empty() && !report_doc.dirty());
+    assert!(report_doc.fonts_wanted().is_empty() && !report_doc.dirty());
 
     // Korean text asks for its font, and an open drawing is drawn again with it.
     let korean_doc = open("Korean.kvector", &korean);
@@ -172,14 +192,14 @@ fn a_drawing_reads_the_fonts_its_text_is_set_in_and_looks_as_with_all_of_them() 
 
     // One that cannot be read leaves its text to the font everything falls back to.
     let grotesque_doc = open("Grotesque.kvector", &grotesque);
-    assert_eq!(grotesque_doc.package_fonts(), ["BricolageGrotesque-Variable.ttf"]);
-    assert_eq!(VectorDocument::add_package_font("BricolageGrotesque-Variable.ttf", Vec::new()), 0);
-    assert!(grotesque_doc.package_fonts().is_empty());
+    assert_eq!(grotesque_doc.fonts_wanted(), ["BricolageGrotesque-Variable.ttf"]);
+    assert!(!give_font("BricolageGrotesque-Variable.ttf", Vec::new()));
+    assert!(grotesque_doc.fonts_wanted().is_empty());
     assert!(drawn(&grotesque_doc) == drawn(&open("Sans.kvector", &sans)));
 
     // The files that are left change nothing: a drawing is the same whichever came first.
     for font in PACKAGE {
-        VectorDocument::add_package_font(font.file, read(font.file).unwrap());
+        give_font(font.file, read(font.file).unwrap());
     }
     for (name, bytes, picture, places) in [
         ("Fonts.kvector", &report[..], &picture, &places),
@@ -187,7 +207,7 @@ fn a_drawing_reads_the_fonts_its_text_is_set_in_and_looks_as_with_all_of_them() 
         ("Commands.kvector", &commands.2, &commands.0, &commands.1),
     ] {
         let again = open(name, bytes);
-        assert!(again.package_fonts().is_empty(), "{name}");
+        assert!(again.fonts_wanted().is_empty(), "{name}");
         assert_eq!(&frames(&again), places, "{name}");
         assert!(drawn(&again) == *picture, "{name}");
     }

@@ -988,12 +988,12 @@ impl KitDocument for VectorDocument {
         fonts::set_font_families(families);
     }
 
-    fn package_fonts(&self) -> Vec<String> {
-        self.package_fonts_needed()
+    fn package_resources(&self) -> Vec<String> {
+        kition_kit::resources::paths(kition_kit::resources::FONTS, self.package_fonts_needed())
     }
 
-    fn add_package_font(file: &str, bytes: Vec<u8>) -> usize {
-        fonts::add_package_font(file, bytes)
+    fn add_package_resource(path: &str, bytes: Vec<u8>) -> bool {
+        kition_kit::resources::file_of(kition_kit::resources::FONTS, path).is_some_and(|file| fonts::add_package_font(file, bytes) > 0)
     }
 
     /// The drawing as JSON: artboards, layer tree with bounds, selection, history.

@@ -6,7 +6,7 @@ import { fontsAdded } from './fonts'
 export function useDrawingFonts(doc: KitEngine | null) {
   useEffect(
     () =>
-      doc?.onFonts(() => {
+      doc?.onResources(() => {
         fontsAdded()
         void doc
           .invoke<boolean>('refreshType')
