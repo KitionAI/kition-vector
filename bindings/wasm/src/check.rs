@@ -11,6 +11,7 @@
 //! code is found more often than [`PER_CODE`].
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::rc::Rc;
 
 use kition_kit::diagnostics::{Diagnostic, Severity, Target};
 use kition_vector_doc::{Document, ImageBlob, ImageObject, Node, NodeKind};
@@ -171,13 +172,13 @@ pub fn check_as(
         }
     });
     for (place, target, art) in art_elsewhere(doc, &instances) {
-        let mut lost: Option<&str> = None;
+        let mut lost = BTreeSet::new();
         art.walk_all(&mut |node| {
             if let NodeKind::Image(image) = &node.kind {
-                lost = lost.or_else(|| missing_image(doc, image, package));
+                lost.extend(missing_image(doc, image, package));
             }
         });
-        if let Some(what) = lost {
+        for what in lost {
             let one = Diagnostic::new("vector.missing-image", Severity::Error, format!("{place} shows {what}."));
             found.push(if let Some(id) = target { one.on(on(id, agent)) } else { one });
         }
@@ -284,17 +285,18 @@ fn missing_image(doc: &Document, image: &ImageObject, package: bool) -> Option<&
 
 /// The art that is no object of a layer: of each symbol (with an instance of it, to go to), of each
 /// pattern swatch, and the opacity masks'. How a finding names it, and the object it is on.
-fn art_elsewhere<'a>(doc: &'a Document, instances: &BTreeMap<&str, u64>) -> Vec<(String, Option<u64>, &'a Node)> {
+fn art_elsewhere<'a>(doc: &'a Document, instances: &BTreeMap<&str, u64>) -> Vec<(Rc<str>, Option<u64>, &'a Node)> {
     let mut out = Vec::new();
     for symbol in &doc.symbols {
-        out.push((format!("The symbol \"{}\"", symbol.name), instances.get(symbol.name.as_str()).copied(), &*symbol.art));
+        out.push((format!("The symbol \"{}\"", symbol.name).into(), instances.get(symbol.name.as_str()).copied(), &*symbol.art));
     }
     for pattern in &doc.patterns {
-        out.extend(pattern.art.iter().map(|art| (format!("The pattern swatch \"{}\"", pattern.name), None, &**art)));
+        let name: Rc<str> = format!("The pattern swatch \"{}\"", pattern.name).into();
+        out.extend(pattern.art.iter().map(|art| (name.clone(), None, &**art)));
     }
     doc.walk(|node| {
         if let Some(mask) = &node.mask {
-            out.push((format!("The opacity mask of {}", label(node)), Some(node.id.0), &*mask.art));
+            out.push((format!("The opacity mask of {}", label(node)).into(), Some(node.id.0), &*mask.art));
         }
     });
     out
@@ -547,7 +549,10 @@ mod tests {
             "photo".into(),
             ImageBlob { proxy: Some(std::sync::Arc::new(b"preview".to_vec())), ..ImageBlob::new("image/png", small.clone()) },
         );
-        doc.symbols.push(kition_vector_doc::Symbol { uid: Default::default(), name: "Logo".into(), art: picture(2001, "logo") });
+        // The one with a preview first: it hides nothing of the other.
+        let both = NodeKind::Group { children: vec![picture(2004, "photo"), picture(2001, "logo")], clip: false };
+        let art = std::sync::Arc::new(Node::new(kition_vector_doc::NodeId(2005), both));
+        doc.symbols.push(kition_vector_doc::Symbol { uid: Default::default(), name: "Logo".into(), art });
         let instance = NodeKind::SymbolInstance { symbol: "Logo".into(), xf: kition_vector_geom::Affine::translate((40.0, 40.0)) };
         let NodeKind::Layer { children, .. } = &mut std::sync::Arc::make_mut(&mut doc.layers[0]).kind else { panic!("a layer") };
         children.push(std::sync::Arc::new(Node::new(kition_vector_doc::NodeId(2002), instance)));
@@ -569,10 +574,22 @@ mod tests {
         let mut parts = kition_vector_format::read(&whole).expect("reads");
         let lost = [&in_symbol, &small].map(|bytes| kition_kit::kdm::asset::sha256_hex(bytes));
         parts.extra.retain(|(name, _)| !lost.iter().any(|hash| name.ends_with(hash)));
-        let found = missing(&kition_vector_format::write(&parts).expect("writes"));
+        let without = kition_vector_format::write(&parts).expect("writes");
+        let found = missing(&without);
         assert_eq!(found.iter().map(|(kind, _)| *kind).collect::<BTreeSet<_>>(), BTreeSet::from(["image", "symbolInstance"]), "{found:?}");
         assert!(found.iter().any(|(_, message)| message.starts_with("The symbol \"Logo\" shows an image")), "{found:?}");
-        assert!(found.iter().any(|(_, message)| message.contains("the small preview of an image")), "{found:?}");
+        for place in ["The symbol \"Logo\"", "Object 2003"] {
+            let preview = format!("{place} shows the small preview of an image");
+            assert!(found.iter().any(|(_, message)| message.starts_with(&preview)), "{place}: {found:?}");
+        }
+
+        // The images are in the file again: a reread takes them, and the next save holds them.
+        let mut open = VectorDocument::open("Drawing.kvector", &without).expect("opens");
+        assert_eq!(open.reconcile_reread(&VectorDocument::open("Drawing.kvector", &whole).expect("opens")), Ok(true));
+        let saved = open.save_package().expect("a package");
+        assert_eq!(missing(&saved), Vec::new());
+        let held = kition_vector_format::read(&saved).expect("reads").extra;
+        assert!(lost.iter().all(|hash| held.iter().any(|(name, _)| name.ends_with(hash))));
     }
 
     #[test]

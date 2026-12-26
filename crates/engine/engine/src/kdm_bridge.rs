@@ -767,11 +767,10 @@ impl Session {
         let kdm = st.ensure_kdm(&origin).ok_or_else(no_kdm_state)?;
         let before = kdm.version();
         kdm.record(&Origin::new(OriginKind::Import, "file reread"), &after).map_err(kdm_error)?;
-        if kdm.version() == before {
-            // The file holds the document: it stays the very same one (its shared nodes, its
-            // caches), as the KDM state's view.
-            kdm.adopt_equal(&current);
-        } else {
+        // The file holds the document: it stays the very same one (its shared nodes, its caches), as
+        // the KDM state's view. The state tells no change either when an image whose bytes were
+        // missing is there again, and then the document is the file's.
+        if kdm.version() != before || !kdm.adopt_equal(&current) {
             st.follow_kdm();
         }
         st.mark_saved();

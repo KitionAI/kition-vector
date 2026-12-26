@@ -10,6 +10,7 @@ steps:
   - cargo-test: {package: kdm-model, test: file, filter: a_package_that_lacks_an_image_opens_and_keeps_naming_it}
   - cargo-test: {package: kdm-model, test: file, filter: a_preview_that_stands_in_does_not_take_the_images_place_in_the_file}
   - cargo-test: {package: kition-vector-render, filter: a_missing_image_is_marked_on_the_canvas_only}
+  - cargo-test: {package: kition-vector-render, filter: the_mark_of_a_missing_image_changes_nothing_around_it}
   - cargo-test: {package: kition-vector-kit, filter: a_missing_image_of_a_symbol_and_one_that_shows_its_preview_are_named}
   - cargo-test: {package: kition-vector-kit, filter: a_package_names_the_object_of_the_image_it_lacks_and_no_other}
 expected:

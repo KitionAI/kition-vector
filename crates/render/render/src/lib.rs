@@ -862,7 +862,9 @@ impl Renderer {
         // and its luminance is that of its screen colours.
         let outer =
             (std::mem::take(&mut self.knockout), std::mem::take(&mut self.nested), self.backdrop.take(), std::mem::take(&mut self.clip_paths));
-        self.draw_node(&mut mctx, &Frame { mt: false, ink: Ink::Display, ..*f }, &m.art, true);
+        // What is missing in the art covers nothing: a mark there would change the object.
+        let opts = RenderOptions { mark_missing_images: false, ..f.opts.clone() };
+        self.draw_node(&mut mctx, &Frame { mt: false, ink: Ink::Display, opts: &opts, ..*f }, &m.art, true);
         (self.knockout, self.nested, self.backdrop, self.clip_paths) = outer;
         mctx.flush();
         let mut pm = Pixmap::new(w, h);
@@ -1574,7 +1576,15 @@ impl Renderer {
                 mark.line_to(to);
             }
             mark.apply_affine(im.xf);
+            if let Some((path, rule)) = area {
+                ctx.set_transform(f.view);
+                ctx.set_fill_rule(fill_rule(*rule));
+                ctx.push_clip_path(path);
+            }
             self.hairline(ctx, f, &mark, MISSING_IMAGE);
+            if area.is_some() {
+                ctx.pop_clip_path();
+            }
         }
         if let Some(pm) = pixels {
             let pm = if outline { pm } else { self.ink_image(&cache_key, &pm, f.ink, f.doc.images.get(&im.key)) };

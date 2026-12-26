@@ -417,6 +417,53 @@ fn a_missing_image_is_marked_on_the_canvas_only() {
     assert!(!inked(false).2, "nothing is exported");
 }
 
+/// The mark of a missing image stays inside what clips the image, shows in a pattern's tiles, and is
+/// no part of an opacity mask, whose object looks the same with it.
+#[test]
+fn the_mark_of_a_missing_image_changes_nothing_around_it() {
+    use kition_vector_doc::pattern::{PatternDef, pattern_paint};
+    use kition_vector_doc::{ImageBlob, ImageObject, NodeKind, OpacityMask};
+    let drawing = |build: &dyn Fn(&mut Document, Arc<Node>) -> Node| {
+        let mut d = Document::new(40.0, 40.0);
+        d.images.insert("lost".into(), ImageBlob::new("image/png", vec![]));
+        let image =
+            ImageObject { key: "lost".into(), width: 20, height: 20, xf: Affine::translate((10.0, 10.0)), link: None, placement: Default::default() };
+        let missing = Arc::new(Node::new(d.alloc_id(), NodeKind::Image(image)));
+        let node = build(&mut d, missing);
+        let layer = d.layers[0].id;
+        d.insert(Some(layer), 0, node).unwrap();
+        d
+    };
+    let inked = |d: &Document, mark_missing_images| -> Vec<(u32, u32)> {
+        let opts = RenderOptions { background: Some([255; 4]), mark_missing_images, ..Default::default() };
+        let r = Renderer::new().render(d, 40, 40, Affine::IDENTITY, &opts);
+        (0..40).flat_map(|x| (0..40).map(move |y| (x, y))).filter(|&(x, y)| r.pixel(x, y)[..3] != [255, 255, 255]).collect()
+    };
+
+    let clipped = drawing(&|d, missing| {
+        let clip = rect_node(d, Rect::new(10.0, 10.0, 20.0, 30.0), Paint::None, Paint::None, 0.0);
+        Node::new(d.alloc_id(), NodeKind::Group { children: vec![Arc::new(clip), missing], clip: true })
+    });
+    let marked = inked(&clipped, true);
+    assert!(!marked.is_empty() && marked.iter().all(|(x, _)| *x <= 20), "{marked:?}");
+
+    let masked = drawing(&|d, missing| {
+        let mut n = rect_node(d, Rect::new(0.0, 0.0, 40.0, 40.0), Paint::solid(Color::BLACK), Paint::None, 0.0);
+        n.mask = Some(Box::new(OpacityMask::new(Arc::unwrap_or_clone(missing), true)));
+        n
+    });
+    assert_eq!(inked(&masked, true), inked(&masked, false));
+
+    let tiled = drawing(&|d, missing| {
+        let mut tiles = PatternDef::new("Lost", vec![missing]);
+        tiles.tile = Rect::new(10.0, 10.0, 30.0, 30.0);
+        d.patterns.push(tiles);
+        rect_node(d, Rect::new(0.0, 0.0, 40.0, 40.0), pattern_paint("Lost"), Paint::None, 0.0)
+    });
+    assert!(!inked(&tiled, true).is_empty());
+    assert!(inked(&tiled, false).is_empty(), "a tile drawn with marks is not kept for what has none");
+}
+
 /// Art Optimized exports are supersampled: two red shapes meeting along a diagonal leave no
 /// seam of the white background between them, where shape-by-shape smoothing shows one; the outer
 /// edges stay smooth.

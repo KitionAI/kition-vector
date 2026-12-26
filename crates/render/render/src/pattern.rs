@@ -16,7 +16,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use kition_vector_doc::pattern::{Overlap, PatternDef, TileType};
-use kition_vector_doc::{Document, Node};
+use kition_vector_doc::{Document, ImageBlob, Node, NodeKind};
 use kition_vector_geom::{Affine, Rect, Shape};
 use vello_cpu::peniko::{Extend, ImageQuality, ImageSampler};
 use vello_cpu::{Pixmap, RenderContext};
@@ -61,14 +61,28 @@ pub(crate) fn raster_scale(s: f64, period: (f64, f64)) -> f64 {
     p2.min(cap).max(1e-3)
 }
 
+/// Whether the art of `def` has an image whose pixels are not here.
+fn lacks_an_image(doc: &Document, def: &PatternDef) -> bool {
+    let mut lacks = false;
+    for art in &def.art {
+        art.walk_all(&mut |node| {
+            if let NodeKind::Image(image) = &node.kind {
+                let here = |blob: &ImageBlob| !blob.bytes.is_empty() || blob.proxy.as_ref().is_some_and(|proxy| !proxy.is_empty());
+                lacks |= !doc.images.get(&image.key).is_some_and(here);
+            }
+        });
+    }
+    lacks
+}
+
 /// Rasterize `region` (pattern space) of the infinite tiling into a `w`×`h` pixmap, colours as
-/// `ink` paints them.
-fn rasterize(r: &mut Renderer, doc: &Document, def: &PatternDef, region: Rect, w: u16, h: u16, ink: Ink) -> Pixmap {
+/// `ink` paints them; `mark` draws what stands for a missing image, as the canvas does.
+fn rasterize(r: &mut Renderer, doc: &Document, def: &PatternDef, region: Rect, (w, h): (u16, u16), ink: Ink, mark: bool) -> Pixmap {
     let (w, h) = (w.max(1), h.max(1));
     let mut ctx = crate::single_threaded_context(w, h);
     let view = Affine::scale_non_uniform(w as f64 / region.width().max(1e-9), h as f64 / region.height().max(1e-9))
         * Affine::translate(-region.origin().to_vec2());
-    let opts = RenderOptions::default();
+    let opts = RenderOptions { mark_missing_images: mark, ..Default::default() };
     r.stamp += 1;
     let px_rect = Rect::new(0.0, 0.0, w as f64, h as f64);
     for o in def.offsets_covering(region) {
@@ -147,20 +161,24 @@ pub(crate) fn set_pattern_paint(ctx: &mut RenderContext, name: &str, xf: Affine,
         None => {
             let w = (pw * scale).ceil().clamp(1.0, 4096.0) as u16;
             let h = (ph * scale).ceil().clamp(1.0, 4096.0) as u16;
-            let Some(pm) = with_tile_renderer(|r| rasterize(r, doc, def, Rect::new(0.0, 0.0, pw, ph), w, h, ink)) else {
+            let Some(pm) = with_tile_renderer(|r| rasterize(r, doc, def, Rect::new(0.0, 0.0, pw, ph), (w, h), ink, f.opts.mark_missing_images))
+            else {
                 ctx.set_paint(missing());
                 return true;
             };
             let pm = Arc::new(pm);
             let (sx, sy) = (w as f64 / pw, h as f64 / ph);
-            CACHE.with(|c| {
-                let mut c = c.borrow_mut();
-                let tiles = &mut c.tiles[ink as usize];
-                if tiles.len() > 64 {
-                    tiles.clear();
-                }
-                tiles.insert(name.to_string(), TileEntry { art: def.art.clone(), params, scale, sx, sy, pixmap: pm.clone() });
-            });
+            // A tile without all its images is drawn again: they may come, and its art stays the same.
+            if !lacks_an_image(doc, def) {
+                CACHE.with(|c| {
+                    let mut c = c.borrow_mut();
+                    let tiles = &mut c.tiles[ink as usize];
+                    if tiles.len() > 64 {
+                        tiles.clear();
+                    }
+                    tiles.insert(name.to_string(), TileEntry { art: def.art.clone(), params, scale, sx, sy, pixmap: pm.clone() });
+                });
+            }
             (pm, sx, sy)
         }
     };
@@ -177,7 +195,7 @@ pub fn render_pattern_swatch(doc: &Document, name: &str, size: u32) -> Option<Re
     let side = w.max(h);
     let region = Rect::from_center_size((w / 2.0, h / 2.0), (side, side));
     let px = size.clamp(1, 1024) as u16;
-    let pm = with_tile_renderer(|r| rasterize(r, doc, def, region, px, px, Ink::Display))?;
+    let pm = with_tile_renderer(|r| rasterize(r, doc, def, region, (px, px), Ink::Display, false))?;
     Some(Rendered { width: px as u32, height: px as u32, pixels: pm.data_as_u8_slice().to_vec() })
 }
 
