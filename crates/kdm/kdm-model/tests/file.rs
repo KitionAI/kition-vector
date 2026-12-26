@@ -494,6 +494,33 @@ fn a_package_that_lacks_an_image_opens_and_keeps_naming_it() {
     assert_eq!(carried(&again), BTreeSet::from([sha256_hex(&kept)]));
 }
 
+/// A package that lacks an image it has a preview of shows the preview, and a save goes on naming the
+/// image itself beside the preview: the drawing finds it again when the bytes are back.
+#[test]
+fn a_preview_that_stands_in_does_not_take_the_images_place_in_the_file() {
+    let (full, preview) = (vec![0xffu8, 0xd8, 5, 6, 7], vec![0x89u8, b'P', b'N', b'G', 8]);
+    let mut d = Document::new(10.0, 10.0);
+    d.images.insert("both".into(), ImageBlob { proxy: Some(Arc::new(preview.clone())), ..ImageBlob::new("image/jpeg", full.clone()) });
+    for link in [Some(LinkInfo::new("/work/b.jpg")), None] {
+        let n = image(&mut d, "both", link);
+        place(&mut d, n);
+    }
+    let whole = save(&d);
+    drop(d);
+    let parts = read(&whole).unwrap();
+    let extra = parts.extra.iter().filter(|(name, _)| !name.ends_with(&sha256_hex(&full))).cloned().collect();
+    let opened = decode(&write(&Container { extra, ..parts.clone() }).unwrap()).unwrap();
+    let shown = &opened.document.images["both"];
+    assert_eq!((shown.bytes.as_slice(), shown.is_proxy()), (preview.as_slice(), true), "the preview shows meanwhile");
+    let again = encode(&opened.document, Carry::Everything).unwrap();
+    assert_eq!(content(&again), content(&whole), "the image and its preview are still named");
+    assert_eq!(carried(&again), BTreeSet::from([sha256_hex(&preview)]));
+    let mut back = read(&again).unwrap();
+    back.extra.extend(parts.extra.iter().filter(|(name, _)| name.ends_with(&sha256_hex(&full))).cloned());
+    let found = load(&write(&back).unwrap()).unwrap();
+    assert_eq!((found.images["both"].bytes.as_slice(), found.images["both"].is_proxy()), (full.as_slice(), false));
+}
+
 /// Linked images: one only linked images show travels as its preview (of its own type), one an
 /// embedded image shows too or that has no preview as its full bytes; saved again without the
 /// linked file read, the preview stays the preview; Include Linked Files with only the preview

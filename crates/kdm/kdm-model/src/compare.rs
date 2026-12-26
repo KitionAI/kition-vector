@@ -169,7 +169,9 @@ fn image_digests(d: &Document) -> Value {
         };
         let mut entry = Map::new();
         entry.insert("mime".into(), Value::String(img.mime.clone()));
-        entry.insert("bytes".into(), digest(&img.bytes, &img.stored.bytes));
+        // A preview that stands in for an image the drawing names is not that image.
+        let held: &[u8] = if img.is_proxy() && img.stored.bytes.is_some() { &[] } else { &img.bytes };
+        entry.insert("bytes".into(), digest(held, &img.stored.bytes));
         if let Some(p) = &img.proxy {
             entry.insert("proxy".into(), digest(p, &img.stored.proxy));
         }

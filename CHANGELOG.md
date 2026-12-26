@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- A `.kvector` that carries some of its pictures and has lost others opens with the ones it has; it was refused as damaged. `vector_check` names each picture that is missing, and a save keeps its place in the file.
+- A `.kvector` that carries some of its pictures and has lost others opens with the ones it has; it was refused as damaged. `vector_check` names each picture that is missing, one of a symbol or a pattern too, the canvas crosses out its frame, and a save keeps its place in the file.
 
 ## 0.2.2026122601
 

@@ -353,14 +353,6 @@ pub fn decode(bytes: &[u8]) -> Result<Opened> {
         }
     }
     let (mut document, _) = read_document(&kdm_state, &blobs).map_err(|error| KitError::new(format!("damaged: {error}")))?;
-    // Until a linked file is read, its preview stands in for it.
-    for image in document.images.values_mut() {
-        if image.bytes.is_empty()
-            && let Some(preview) = image.proxy.clone().filter(|p| !p.is_empty())
-        {
-            image.bytes = preview;
-        }
-    }
     document.fix_next_id();
     // Untrusted: a name twice in a table would make a write by that name pick one.
     document.unique_names();

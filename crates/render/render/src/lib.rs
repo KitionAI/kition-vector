@@ -96,6 +96,9 @@ pub struct RenderOptions {
     pub mask_view: Option<NodeId>,
     /// Screen view: highlight substituted fonts and glyphs as Document Setup asks.
     pub highlight_substitutions: bool,
+    /// Screen view: an image whose pixels are not here shows its frame, crossed out. Off (exports and
+    /// print), it draws nothing.
+    pub mark_missing_images: bool,
     /// Edge smoothing (raster export option).
     pub anti_alias: AntiAlias,
     /// Screen view: placed documents draw from cached bitmaps made in the background (see
@@ -120,6 +123,9 @@ pub struct RenderOptions {
     /// shape (the canvas).
     pub supersample: bool,
 }
+
+/// The colour of the frame and cross of an image that is not here ([`RenderOptions::mark_missing_images`]).
+const MISSING_IMAGE: [u8; 4] = [200, 60, 60, 255];
 
 /// The opacity of the art around an isolated group or layer.
 pub const ISOLATION_DIM: f32 = 0.5;
@@ -185,6 +191,7 @@ impl Default for RenderOptions {
             tile_edge: kition_vector_doc::LAYER_COLORS[0].1,
             mask_view: None,
             highlight_substitutions: false,
+            mark_missing_images: false,
             anti_alias: AntiAlias::Art,
             progressive_placed: false,
             trace_views: false,
@@ -1560,6 +1567,15 @@ impl Renderer {
             _ => std::borrow::Cow::Borrowed(im.key.as_str()),
         };
         let pixels = if outline && !f.doc.setup.outline_images { None } else { self.image_pixmap(f.doc, &im.key, &cache_key, outline) };
+        if pixels.is_none() && !outline && f.opts.mark_missing_images {
+            let mut mark = rect.to_path(0.1);
+            for (from, to) in [((rect.x0, rect.y0), (rect.x1, rect.y1)), ((rect.x1, rect.y0), (rect.x0, rect.y1))] {
+                mark.move_to(from);
+                mark.line_to(to);
+            }
+            mark.apply_affine(im.xf);
+            self.hairline(ctx, f, &mark, MISSING_IMAGE);
+        }
         if let Some(pm) = pixels {
             let pm = if outline { pm } else { self.ink_image(&cache_key, &pm, f.ink, f.doc.images.get(&im.key)) };
             let sx = im.width as f64 / pm.width().max(1) as f64;

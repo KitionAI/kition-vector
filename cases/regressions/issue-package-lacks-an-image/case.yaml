@@ -1,13 +1,16 @@
 format: 1
 id: regressions/issue-package-lacks-an-image
 feature: vector.file.documents
-intent: A package that carries some of its images and lacks others was refused as damaged, so nothing of the drawing could be read. It opens with the images it has; vector.missing-image names each one it lacks, and a save goes on naming it beside the ones it carries. A package with an asset whose bytes are not the ones its name hashes is still refused.
+intent: A package that carries some of its images and lacks others was refused as damaged, so nothing of the drawing could be read. It opens with the images it has; vector.missing-image names each one it lacks, and a save goes on naming it beside the ones it carries. A preview the package does have shows meanwhile and does not take the image's place in the file. The canvas crosses out the frame of an image that is not here; an export draws nothing. A package with an asset whose bytes are not the ones its name hashes is still refused.
 layer: gate
 dimension: data-safety
 source: {kind: synthetic, from: a review of what a damaged package shows, license: Apache-2.0}
 input: []
 steps:
   - cargo-test: {package: kdm-model, test: file, filter: a_package_that_lacks_an_image_opens_and_keeps_naming_it}
+  - cargo-test: {package: kdm-model, test: file, filter: a_preview_that_stands_in_does_not_take_the_images_place_in_the_file}
+  - cargo-test: {package: kition-vector-render, filter: a_missing_image_is_marked_on_the_canvas_only}
+  - cargo-test: {package: kition-vector-kit, filter: a_missing_image_of_a_symbol_and_one_that_shows_its_preview_are_named}
   - cargo-test: {package: kition-vector-kit, filter: a_package_names_the_object_of_the_image_it_lacks_and_no_other}
 expected:
   - {actual: exit, compare: exit, value: 0}

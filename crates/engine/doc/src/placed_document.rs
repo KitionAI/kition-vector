@@ -118,17 +118,6 @@ fn prefix(key: &str) -> String {
     format!("{RESOURCE_PREFIX}{key}/")
 }
 
-/// `n` and every descendant, opacity-mask art included.
-fn walk_all<'a>(n: &'a Node, f: &mut impl FnMut(&'a Node)) {
-    f(n);
-    if let Some(m) = &n.mask {
-        walk_all(&m.art, f);
-    }
-    for c in n.children().into_iter().flatten() {
-        walk_all(c, f);
-    }
-}
-
 /// The roots of `d`'s art: layers, symbol definitions and pattern swatches.
 fn roots(d: &Document) -> impl Iterator<Item = &Arc<Node>> {
     d.layers.iter().chain(d.symbols.iter().map(|s| &s.art)).chain(d.patterns.iter().flat_map(|p| &p.art))
@@ -143,7 +132,7 @@ impl Document {
     /// swatches, opacity-mask art included.
     pub fn visit_placed<'a>(&'a self, mut f: impl FnMut(&'a Node, &'a PlacedDocument)) {
         for root in roots(self) {
-            walk_all(root, &mut |n| {
+            root.walk_all(&mut |n| {
                 if let NodeKind::PlacedDocument(p) = &n.kind {
                     f(n, p);
                 }
@@ -164,7 +153,7 @@ impl Document {
     pub fn placed_as_groups(&mut self) {
         fn holds(n: &Node) -> bool {
             let mut hit = false;
-            walk_all(n, &mut |c| hit |= matches!(c.kind, NodeKind::PlacedDocument(_)));
+            n.walk_all(&mut |c| hit |= matches!(c.kind, NodeKind::PlacedDocument(_)));
             hit
         }
         fn update(n: &mut Arc<Node>) {
@@ -195,7 +184,7 @@ impl Document {
     pub fn placed_as_previews(&mut self, keys: &BTreeSet<String>) {
         fn update(n: &mut Arc<Node>, keys: &BTreeSet<String>, images: &std::collections::BTreeMap<String, ImageBlob>) {
             let mut hit = false;
-            walk_all(n, &mut |c| hit |= matches!(&c.kind, NodeKind::PlacedDocument(p) if keys.contains(&p.key)));
+            n.walk_all(&mut |c| hit |= matches!(&c.kind, NodeKind::PlacedDocument(p) if keys.contains(&p.key)));
             if !hit {
                 return;
             }
@@ -499,7 +488,7 @@ impl Document {
             // The placed documents in that art, under their names here.
             let inner = std::iter::once(&e.art).chain(e.doc.symbols.iter().map(|s| &s.art)).chain(e.doc.patterns.iter().flat_map(|p| &p.art));
             for root in inner {
-                walk_all(root, &mut |n| {
+                root.walk_all(&mut |n| {
                     if let NodeKind::PlacedDocument(q) = &n.kind {
                         let key = format!("{prefix}{}", q.key);
                         if seen.insert(key.clone()) {

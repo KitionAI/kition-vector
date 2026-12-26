@@ -999,6 +999,16 @@ impl Node {
             }
         }
     }
+    /// [`Node::walk`] with the art of opacity masks, each after the object it masks.
+    pub fn walk_all<'a>(&'a self, f: &mut impl FnMut(&'a Node)) {
+        f(self);
+        if let Some(mask) = &self.mask {
+            mask.art.walk_all(f);
+        }
+        for child in self.children().into_iter().flatten() {
+            child.walk_all(f);
+        }
+    }
     /// Count of nodes in this subtree.
     pub fn count(&self) -> usize {
         let mut n = 0;

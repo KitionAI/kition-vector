@@ -28,7 +28,8 @@ names under `assets/<sha256>`, is what the engine writes itself (a save to a pat
 in SVG, PDF, `.ai` and EPS, library graphics) and what the committed drawings are. Any other entry
 with a safe name is kept byte for byte and written back after these; a `blobs/` entry is refused. An
 image whose bytes a reader does not have, a package's too, stays named when it saves the drawing
-again and draws nothing (`vector.missing-image`); a package with an asset whose bytes are not the
+again; its preview shows when that is here, else its frame crossed out on the canvas and nothing in
+an export (`vector.missing-image`); a package with an asset whose bytes are not the
 ones its name hashes is refused (`damaged`).
 
 A reader refuses a file, opening nothing, with one of three codes: `not-a-vector` (no stored

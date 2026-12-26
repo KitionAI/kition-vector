@@ -391,9 +391,12 @@ fn image_fields(key: &str, img: &ImageBlob, blobs: &mut dyn BlobSink) -> KdmResu
     // preview's, of the preview's own type.
     let mime = if img.is_proxy() { preview_mime(&img.bytes) } else { img.mime.as_str() };
     let named = |stored: &Option<AssetRef>| stored.as_ref().map_or(Ok(Value::Null), value);
-    let blob = if img.bytes.is_empty() { named(&img.stored.bytes)? } else { put(&img.bytes, mime)? };
+    // A preview that stands in for an image the drawing names is no image of its own: the reference
+    // stays, for the image to be found by.
+    let stands_in = img.is_proxy() && img.stored.bytes.is_some();
+    let blob = if img.bytes.is_empty() || stands_in { named(&img.stored.bytes)? } else { put(&img.bytes, mime)? };
     let proxy = match &img.proxy {
-        Some(p) if !p.is_empty() && Arc::ptr_eq(p, &img.bytes) => blob.clone(),
+        Some(p) if !p.is_empty() && !stands_in && Arc::ptr_eq(p, &img.bytes) => blob.clone(),
         Some(p) if !p.is_empty() => put(p, preview_mime(p))?,
         _ => named(&img.stored.proxy)?,
     };

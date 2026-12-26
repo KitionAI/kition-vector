@@ -13,7 +13,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use kition_kit::diagnostics::{Diagnostic, Severity, Target};
-use kition_vector_doc::{Document, Node, NodeKind};
+use kition_vector_doc::{Document, ImageBlob, ImageObject, Node, NodeKind};
 use kition_vector_geom::Rect;
 use serde_json::{Value, json};
 
@@ -106,22 +106,18 @@ pub fn check_as(
     let mut fonts: BTreeMap<String, u64> = BTreeMap::new();
     // The characters of each text object, for the glyphs no font here has.
     let mut texts: Vec<(u64, String, String)> = Vec::new();
+    // An instance of each symbol.
+    let mut instances: BTreeMap<&str, u64> = BTreeMap::new();
     doc.walk(|node| {
         let id = node.id.0;
         let name = label(node);
+        if let NodeKind::SymbolInstance { symbol, .. } = &node.kind {
+            instances.entry(symbol.as_str()).or_insert(id);
+        }
         match &node.kind {
             NodeKind::Image(image) => {
-                let blob = doc.images.get(&image.key);
-                let held = blob.is_some_and(|blob| !blob.bytes.is_empty() || blob.proxy.as_ref().is_some_and(|proxy| !proxy.is_empty()));
-                if !held {
-                    let why = if blob.is_some_and(|blob| blob.is_elsewhere()) && package {
-                        "whose pixels the drawing's file lacks, so it draws nothing"
-                    } else if blob.is_some_and(|blob| blob.is_elsewhere()) {
-                        "whose pixels are not here (the person's editor keeps them), so it draws nothing here"
-                    } else {
-                        "the drawing does not hold, so it draws nothing"
-                    };
-                    found.push(Diagnostic::new("vector.missing-image", Severity::Error, format!("{name} shows an image {why}.")).on(on(id, agent)));
+                if let Some(what) = missing_image(doc, image, package) {
+                    found.push(Diagnostic::new("vector.missing-image", Severity::Error, format!("{name} shows {what}.")).on(on(id, agent)));
                 }
             }
             NodeKind::SymbolInstance { symbol, .. } if !symbols.contains(symbol.as_str()) => found.push(
@@ -174,6 +170,18 @@ pub fn check_as(
             );
         }
     });
+    for (place, target, art) in art_elsewhere(doc, &instances) {
+        let mut lost: Option<&str> = None;
+        art.walk_all(&mut |node| {
+            if let NodeKind::Image(image) = &node.kind {
+                lost = lost.or_else(|| missing_image(doc, image, package));
+            }
+        });
+        if let Some(what) = lost {
+            let one = Diagnostic::new("vector.missing-image", Severity::Error, format!("{place} shows {what}."));
+            found.push(if let Some(id) = target { one.on(on(id, agent)) } else { one });
+        }
+    }
     // Links the host did not lend (KHP A42): the link stays as data, its file unread.
     for link in kition_vector_engine::cmd::links::report(doc) {
         if link["exists"] == json!(false) {
@@ -255,6 +263,41 @@ impl Found {
         self.list.sort_by_key(|diagnostic| diagnostic.severity);
         self.list
     }
+}
+
+/// What an image object shows in place of its image, when that is not here.
+fn missing_image(doc: &Document, image: &ImageObject, package: bool) -> Option<&'static str> {
+    let blob = doc.images.get(&image.key);
+    let held = blob.is_some_and(|blob| !blob.bytes.is_empty() || blob.proxy.as_ref().is_some_and(|proxy| !proxy.is_empty()));
+    let named = blob.is_some_and(|blob| blob.stored.bytes.is_some());
+    match (held, named, package) {
+        (false, true, true) => Some("an image whose pixels the drawing's file lacks, so it draws nothing"),
+        (false, true, false) => Some("an image whose pixels are not here (the person's editor keeps them), so it draws nothing here"),
+        (false, false, _) => Some("an image the drawing does not hold, so it draws nothing"),
+        // A linked image shows its preview until the linked file is read.
+        (true, true, true) if image.link.is_none() && blob.is_some_and(ImageBlob::is_proxy) => {
+            Some("the small preview of an image whose pixels the drawing's file lacks")
+        }
+        _ => None,
+    }
+}
+
+/// The art that is no object of a layer: of each symbol (with an instance of it, to go to), of each
+/// pattern swatch, and the opacity masks'. How a finding names it, and the object it is on.
+fn art_elsewhere<'a>(doc: &'a Document, instances: &BTreeMap<&str, u64>) -> Vec<(String, Option<u64>, &'a Node)> {
+    let mut out = Vec::new();
+    for symbol in &doc.symbols {
+        out.push((format!("The symbol \"{}\"", symbol.name), instances.get(symbol.name.as_str()).copied(), &*symbol.art));
+    }
+    for pattern in &doc.patterns {
+        out.extend(pattern.art.iter().map(|art| (format!("The pattern swatch \"{}\"", pattern.name), None, &**art)));
+    }
+    doc.walk(|node| {
+        if let Some(mask) = &node.mask {
+            out.push((format!("The opacity mask of {}", label(node)), Some(node.id.0), &*mask.art));
+        }
+    });
+    out
 }
 
 /// The object a finding is about: its id as the drawing's objects are known (`file.inspect`'s `id`,
@@ -478,6 +521,58 @@ mod tests {
         let found = missing(&kition_vector_format::write(&parts).expect("writes"));
         assert_eq!(found.iter().map(|(key, _)| key.as_str()).collect::<Vec<_>>(), ["lost"]);
         assert!(found[0].1.contains("the drawing's file lacks"), "{}", found[0].1);
+    }
+
+    /// An image only a symbol shows is no object of a layer: the check names the symbol, on an
+    /// instance of it. A preview in place of the image is told as one.
+    #[test]
+    fn a_missing_image_of_a_symbol_and_one_that_shows_its_preview_are_named() {
+        let mut drawing = drawing();
+        rect(&mut drawing, 20.0, 10.0);
+        let doc = doc_mut(&mut drawing);
+        let picture = |id: u64, key: &str| {
+            let image = ImageObject {
+                key: key.into(),
+                width: 10,
+                height: 10,
+                xf: kition_vector_geom::Affine::IDENTITY,
+                link: None,
+                placement: Default::default(),
+            };
+            std::sync::Arc::new(Node::new(kition_vector_doc::NodeId(id), NodeKind::Image(image)))
+        };
+        let (in_symbol, small) = (b"an image of a symbol".to_vec(), b"an image with a preview".to_vec());
+        doc.images.insert("logo".into(), ImageBlob::new("image/png", in_symbol.clone()));
+        doc.images.insert(
+            "photo".into(),
+            ImageBlob { proxy: Some(std::sync::Arc::new(b"preview".to_vec())), ..ImageBlob::new("image/png", small.clone()) },
+        );
+        doc.symbols.push(kition_vector_doc::Symbol { uid: Default::default(), name: "Logo".into(), art: picture(2001, "logo") });
+        let instance = NodeKind::SymbolInstance { symbol: "Logo".into(), xf: kition_vector_geom::Affine::translate((40.0, 40.0)) };
+        let NodeKind::Layer { children, .. } = &mut std::sync::Arc::make_mut(&mut doc.layers[0]).kind else { panic!("a layer") };
+        children.push(std::sync::Arc::new(Node::new(kition_vector_doc::NodeId(2002), instance)));
+        children.push(picture(2003, "photo"));
+        let whole = drawing.save_package().expect("a package");
+        let missing = |file: &[u8]| {
+            let opened = VectorDocument::open("Drawing.kvector", file).expect("opens");
+            let mut kinds = BTreeMap::new();
+            doc_of(&opened).walk(|node| _ = kinds.insert(node.id.0.to_string(), node.kind_word()));
+            let found = opened.check().into_iter().filter(|found| found.code == "vector.missing-image");
+            found
+                .map(|found| {
+                    let object = found.target.object_id.expect("an object");
+                    (kinds[object.as_str().expect("an id")], found.message)
+                })
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(missing(&whole), Vec::new());
+        let mut parts = kition_vector_format::read(&whole).expect("reads");
+        let lost = [&in_symbol, &small].map(|bytes| kition_kit::kdm::asset::sha256_hex(bytes));
+        parts.extra.retain(|(name, _)| !lost.iter().any(|hash| name.ends_with(hash)));
+        let found = missing(&kition_vector_format::write(&parts).expect("writes"));
+        assert_eq!(found.iter().map(|(kind, _)| *kind).collect::<BTreeSet<_>>(), BTreeSet::from(["image", "symbolInstance"]), "{found:?}");
+        assert!(found.iter().any(|(_, message)| message.starts_with("The symbol \"Logo\" shows an image")), "{found:?}");
+        assert!(found.iter().any(|(_, message)| message.contains("the small preview of an image")), "{found:?}");
     }
 
     #[test]

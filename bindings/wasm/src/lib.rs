@@ -520,6 +520,7 @@ impl VectorDocument {
             isolated: state.isolation,
             proof: kition_vector_render::proof::active_proof(),
             overprint_preview: kition_vector_render::proof::overprint_preview_on(),
+            mark_missing_images: true,
             ..Default::default()
         };
         let rendered =

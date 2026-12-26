@@ -373,8 +373,13 @@ pub(crate) fn read_with(
         let mime = string(kdm_state.get(&object, "mime")?);
         let mut stored = StoredImage::default();
         let mut read = |field: &str, stored: &mut Option<AssetRef>| blob(kdm_state.get(&object, field)?, blobs, cache, &mut out_cache, stored);
-        let bytes = read("blob", &mut stored.bytes)?.unwrap_or_default();
+        let mut bytes = read("blob", &mut stored.bytes)?.unwrap_or_default();
         let proxy = read("proxy", &mut stored.proxy)?.map(|p| if p == bytes { bytes.clone() } else { p });
+        // Until the image is here (a linked file read, a missing asset found), its preview stands in
+        // for it; `stored` goes on naming the image.
+        if let Some(preview) = proxy.as_ref().filter(|p| bytes.is_empty() && !p.is_empty()) {
+            bytes = preview.clone();
+        }
         taken.insert(key.clone(), ImageBlob { mime, bytes, proxy, stored });
         r.ids.images.insert(key, object);
     }

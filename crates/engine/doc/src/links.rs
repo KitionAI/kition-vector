@@ -111,24 +111,13 @@ fn proxy_png(bytes: &[u8]) -> Option<Vec<u8>> {
     Some(png)
 }
 
-/// `n` and every descendant, opacity-mask art included.
-fn walk_all<'a>(n: &'a Node, f: &mut impl FnMut(&'a Node)) {
-    f(n);
-    if let Some(m) = &n.mask {
-        walk_all(&m.art, f);
-    }
-    for c in n.children().into_iter().flatten() {
-        walk_all(c, f);
-    }
-}
-
 impl Document {
     /// Visit every image object: in the layers, then in symbol definitions and pattern swatches,
     /// opacity-mask art included.
     pub fn visit_images<'a>(&'a self, mut f: impl FnMut(&'a Node, &'a ImageObject)) {
         let roots = self.layers.iter().chain(self.symbols.iter().map(|s| &s.art)).chain(self.patterns.iter().flat_map(|p| &p.art));
         for root in roots {
-            walk_all(root, &mut |n| {
+            root.walk_all(&mut |n| {
                 if let NodeKind::Image(im) = &n.kind {
                     f(n, im);
                 }
@@ -288,7 +277,7 @@ impl Document {
     pub fn update_images(&mut self, pick: impl Fn(&ImageObject) -> bool, mut f: impl FnMut(&mut ImageObject)) {
         fn holds(n: &Node, pick: &dyn Fn(&ImageObject) -> bool) -> bool {
             let mut hit = false;
-            walk_all(n, &mut |c| hit |= matches!(&c.kind, NodeKind::Image(im) if pick(im)));
+            n.walk_all(&mut |c| hit |= matches!(&c.kind, NodeKind::Image(im) if pick(im)));
             hit
         }
         fn update(n: &mut Arc<Node>, pick: &dyn Fn(&ImageObject) -> bool, f: &mut dyn FnMut(&mut ImageObject)) {

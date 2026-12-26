@@ -391,6 +391,32 @@ fn images_take_their_nearest_pixel_without_smoothing() {
     assert_eq!(greys(false), 0, "nearest: black, then white");
 }
 
+/// An image whose pixels are not here shows its frame, crossed out, on the canvas, and nothing in
+/// what is exported or printed.
+#[test]
+fn a_missing_image_is_marked_on_the_canvas_only() {
+    use kition_vector_doc::{ImageBlob, ImageObject, NodeKind};
+    let mut d = Document::new(40.0, 40.0);
+    d.images.insert("lost".into(), ImageBlob::new("image/png", vec![]));
+    let id = d.alloc_id();
+    let im =
+        ImageObject { key: "lost".into(), width: 20, height: 20, xf: Affine::translate((10.0, 10.0)), link: None, placement: Default::default() };
+    d.insert(Some(d.layers[0].id), 0, Node::new(id, NodeKind::Image(im))).unwrap();
+    let white = Some([255; 4]);
+    let inked = |mark_missing_images| {
+        let r = Renderer::new().render(&d, 40, 40, Affine::IDENTITY, &RenderOptions { background: white, mark_missing_images, ..Default::default() });
+        let marked = |x: u32, y: u32| r.pixel(x, y)[..3] != [255, 255, 255];
+        (
+            marked(20, 20) || marked(19, 19),
+            marked(25, 14) || marked(24, 14),
+            (0..40).flat_map(|x| (0..40).map(move |y| (x, y))).any(|(x, y)| marked(x, y)),
+        )
+    };
+    assert!(inked(true).0, "the cross meets in the middle");
+    assert!(inked(true).1, "and runs to the corners");
+    assert!(!inked(false).2, "nothing is exported");
+}
+
 /// Art Optimized exports are supersampled: two red shapes meeting along a diagonal leave no
 /// seam of the white background between them, where shape-by-shape smoothing shows one; the outer
 /// edges stay smooth.
