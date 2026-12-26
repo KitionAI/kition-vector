@@ -365,6 +365,9 @@ try {
   await kit.getByTestId('vector-dialog-ok').click()
   await until(async () => (await details()).artboards[1]?.frame.width === 400)
   step('Artboard Options sets the width', (await details()).artboards[1]?.frame.width === 400, JSON.stringify((await details()).artboards[1]))
+  // The drawing saves itself a second after an edit, and the canvas waits for that: what is measured
+  // from here on is the view alone.
+  await until(async () => (await page.evaluate(async () => window.devHost.connection().ai.inspect({ origin: 'system' }))).dirty === false)
   // The status bar: next, previous and the list move the view to the artboard.
   const zoomOf = async () => Number(((await kit.getByTestId('vector-zoom-value').inputValue().catch(() => '')) ?? '').replace(/[^0-9.]/g, ''))
   const pick = kit.getByTestId('vector-artboard-pick')
