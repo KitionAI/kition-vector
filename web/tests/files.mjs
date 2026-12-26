@@ -65,6 +65,8 @@ try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } })
   if (which === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   const page = await context.newPage()
+  // The editor's autosave off: this test says when it saves.
+  await page.addInitScript(() => window.localStorage.setItem('kit.vector.autosave', 'off'))
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto(`${origin}/dev.html?locale=${locale}`)
   const openIn = (name) => page.waitForFunction((file) => document.getElementById('status')?.textContent?.includes(`${file} open in `), name, { timeout: 60000 })
@@ -376,6 +378,9 @@ try {
   const native = await until(async () => ((await file('Badge.kvector'))?.bytes.length ?? 0) > 0, 100)
   await shot('files-saved-native')
   step('Save on a drawing read from SVG writes Badge.kvector beside it and leaves the SVG as it was', native && saveLabel.includes('.kvector') && (await text('Badge.svg')) === svgMarkup && (await text('Badge.kvector')).includes('application/vnd.kition.vector+zip'), JSON.stringify({ saveLabel, toast: await toast() }))
+
+  // The person goes on in the file written.
+  await openIn('Badge.kvector')
 
   // Open a drawing under a different file name from its embedded title.
   await page.evaluate(() => window.devHost.open('brand/Logo.kvector', window.devHost.files.get('Sample.kvector').bytes.slice(0)))

@@ -19,7 +19,7 @@ if (host) {
     const count = record(...requests)
     for (const request of requests) {
       const link = request.method === 'host/open' ? request.params.link : undefined
-      const path = link?.path ?? [...host.files.keys()].find((file) => file.split('/').pop() === link?.name)
+      const path = link?.path?.replace(/^\/+/, '') ?? [...host.files.keys()].find((file) => file.split('/').pop() === link?.name)
       const file = path ? host.files.get(path) : undefined
       // After the host's answer has gone back to the editor that asked.
       if (path && file && file.bytes.byteLength > 0) window.setTimeout(() => void host.open(path, file.bytes.slice(0)), 50)

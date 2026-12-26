@@ -65,6 +65,8 @@ const browser = await (which === 'webkit' ? webkit.launch() : chromium.launch({ 
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
 context.setDefaultTimeout(15000)
 const page = await context.newPage()
+// The editor's autosave off: this test saves with Cmd+S when the drawing is ready for the next person.
+await page.addInitScript(() => window.localStorage.setItem('kit.vector.autosave', 'off'))
 const errors = []
 page.on('pageerror', (error) => errors.push(error.message))
 await page.route('**/sample/Sample.kvector', (route) => route.fulfill({ body: drawing }))

@@ -23,6 +23,8 @@ const context = await browser.newContext({ viewport: { width: 1440, height: 900 
 // Every click, wait and host call has a time limit.
 context.setDefaultTimeout(10000)
 const page = await context.newPage()
+// The editor's autosave off: this test saves with the Save button, which shows only while an edit waits.
+await page.addInitScript(() => window.localStorage.setItem('kit.vector.autosave', 'off'))
 const kit = page.frameLocator('#kit')
 const errors = []
 page.on('pageerror', (error) => errors.push(error.message))

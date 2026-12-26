@@ -29,6 +29,7 @@
     "test:viewer": "node tests/hand/viewer.mjs chromium && node tests/hand/viewer.mjs webkit",
     "test:view": "node tests/view.mjs chromium && node tests/view.mjs webkit",
     "test:files": "node tests/files.mjs chromium && node tests/files.mjs webkit",
+    "test:autosave": "node tests/autosave.mjs chromium && node tests/autosave.mjs webkit",
     "test:rail-and-fields": "node tests/rail-and-fields.mjs chromium && node tests/rail-and-fields.mjs webkit",
     "test:drafts": "node tests/drafts.mjs chromium && node tests/drafts.mjs webkit",
     "test:comments-by-hand": "node tests/comments-by-hand.mjs chromium && node tests/comments-by-hand.mjs webkit",

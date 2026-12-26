@@ -194,7 +194,6 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
   const bounds = state?.selectionBounds
   const commands = useMemo(() => readOnly ? editor.commands.filter(({ id }) => VIEWER_COMMANDS.has(id)) : editor.commands, [editor.commands, readOnly])
   const viewerById = useMemo(() => readOnly ? new Map(commands.map(command => [command.id, command])) : editor.byId, [commands, editor.byId, readOnly])
-  const frameEditor = readOnly ? { ...editor, commands, byId: viewerById } : editor
   // Files in and out: open, save, place, the system clipboard, drops; slow jobs' progress.
   const fileIo = useRef<FileIo | null>(null)
   const busy = useMemo(() => new Busy(), [])
@@ -232,6 +231,13 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
     }
   }, [doc])
   const native = savesInPlace(session.path, ownFormat)
+  // The frame's Save and Cmd+S on a drawing read from another SVG, a PDF or an EPS are File › Save's:
+  // a .kvector beside it, never over the file.
+  const frameEditor = readOnly
+    ? { ...editor, commands, byId: viewerById }
+    : native
+      ? editor
+      : { ...editor, save: async () => fileIo.current?.save() }
 
   // The dialog host (`VectorDialogs`, inside the editor's provider) answers through `dialogApi`;
   // the menus, built out here, reach it through `dialogs`. A "…" row opens its dialog instead of running.
@@ -654,6 +660,10 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
       <DialogsProvider value={dialogs}>
         <ColorPickerProvider>
         <EditorFrame
+          // An edit saves itself a moment later (KitCommon CM-S11): the top bar says Saved, and Save
+          // shows only while an edit waits. A drawing read from another format has no file of its own
+          // to save over: its Save makes one.
+          autosave={native && !readOnly}
           tabs={tabs}
           defaultTab="home"
           canvas={canvas}
@@ -735,11 +745,6 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
               if (command && dialogs.open(command)) return true
             }
             if (plain) return false
-            // Cmd+S on a drawing read from another SVG, a PDF or an EPS saves a .kvector beside it, never over the file.
-            if (!native && shortcutMatches('Cmd+S', event)) {
-              fileIo.current?.save()
-              return true
-            }
             if (shortcutMatches(PLACE_KEY, event) && abilities.pick && abilities.edit) {
               fileIo.current?.place()
               return true

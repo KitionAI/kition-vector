@@ -1,0 +1,20 @@
+format: 1
+id: regressions/issue-foreign-svg-save
+feature: vector.editor.files
+intent: >-
+  Save on a drawing read from another format writes a .kvector beside it and the person goes on in
+  that file, at the name the host gave it; an edit made meanwhile keeps the drawing open, and
+  nothing is written over. Each Save wrote one more file, and the drawing stayed unsaved.
+layer: gate
+dimension: function
+source:
+  kind: issue
+  from: a downloaded SVG saved twice (2026-12-25)
+  license: owned
+input: []
+steps:
+  - exec:
+      cmd: [node, --test, --test-name-pattern, issue-foreign-svg-save, web/src/io/io.test.mjs]
+expected:
+  - { actual: "out:exec", compare: exit, value: 0 }
+since: "2026-12-25"

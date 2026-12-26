@@ -64,6 +64,44 @@ export function nativeName(path: string): string {
   return `${folder}${stem}.kvector`
 }
 
+/**
+ * The link that opens the workspace file at `path` (`host/open`): a leading `/` is the workspace's
+ * root; without one a link starts at the open drawing's folder.
+ */
+export function workspaceLink(path: string): { path: string } {
+  return { path: `/${path.replace(/^\/+/, '')}` }
+}
+
+/** What Save needs of the host for a drawing read from another format. */
+export type NativeHost = {
+  /** The open drawing's workspace path. */
+  path: string
+  /** The open drawing's revision: a new one after each edit. */
+  revision: () => unknown
+  /** The drawing as a `.kvector` file's bytes; null once the person cancelled. */
+  bytes: () => Promise<Uint8Array | null>
+  /** Writes `bytes` at `path`, or at a free name beside it; answers the path written. */
+  write: (path: string, bytes: Uint8Array) => Promise<string>
+  /** Shows the workspace file `path` in this drawing's place; null where the host opens no files. */
+  goOn: ((path: string) => Promise<unknown>) | null
+}
+
+/**
+ * Save on a drawing read from another format: a `.kvector` beside its file, which the person then
+ * goes on in, so the next edits have a file of their own; the file it was read from stays as it is.
+ * A drawing edited while it was written stays open, since the new file lacks that edit. Answers the
+ * path written and whether the person goes on there; null when they cancelled.
+ */
+export async function saveNative(host: NativeHost): Promise<{ path: string; moved: boolean } | null> {
+  const before = host.revision()
+  const bytes = await host.bytes()
+  if (!bytes) return null
+  const path = await host.write(nativeName(host.path), bytes)
+  if (!host.goOn || host.revision() !== before) return { path, moved: false }
+  const moved = await host.goOn(path).then(() => true, () => false)
+  return { path, moved }
+}
+
 /** Standard base64 of `bytes`, in chunks (a large image overflows one `String.fromCharCode` call). */
 export function toBase64(bytes: Uint8Array): string {
   let binary = ''

@@ -16,8 +16,9 @@ import {
   importOf,
   isPlaceable,
   isSvgText,
-  nativeName,
+  saveNative,
   toBase64,
+  workspaceLink,
   type Copied,
   type Pasted,
 } from './files'
@@ -26,7 +27,7 @@ import {
  * Files in and out, every one through the host or the browser's own
  * clipboard and drag (Kit UI protocol UI-K2): File › Open… (the host's picker, then `host/open`),
  * Save (a drawing read from an SVG without its editing data, a PDF or an EPS is saved as a
- * `.kvector` beside it, never over it),
+ * `.kvector` beside it, never over it, and the person goes on in that file),
  * Place… (the host's picker, placed in the middle of the view);
  * the system clipboard (Copy and Cut put the copy there as SVG, text and PNG as well as in the
  * engine's clipboard; Paste takes in SVG markup, pictures, PDF and text other applications put
@@ -36,8 +37,11 @@ import {
 
 export type FileIo = {
   open: () => void
-  /** File › Save: the host's save for a drawing whose own file it writes, a `.kvector` beside the file for one read from another format. */
-  save: () => void
+  /**
+   * File › Save, the frame's Save and Cmd+S: the host's save for a drawing whose own file it
+   * writes, a `.kvector` beside the file for one read from another format.
+   */
+  save: () => Promise<void>
   place: () => void
   /** Whether the editor runs `command` itself (Copy, Cut and Paste from a menu, with the system clipboard). */
   handles: (command: string) => boolean
@@ -56,7 +60,7 @@ export function fileAbilities(host: HostConnection) {
 
 /** Asks the host to open the workspace file at `path` (from a person's gesture: a menu row, a notice's button). */
 export async function openInHost(host: HostConnection, path: string): Promise<void> {
-  await host.peer.request('host/open', { link: { path } })
+  await host.peer.request('host/open', { link: workspaceLink(path) })
 }
 
 /**
@@ -372,14 +376,23 @@ export function VectorFileIo({
     const save = async () => {
       const { editor: e, native: inPlace } = now.current
       if (host.readOnly) return
-      if (inPlace) return void e.save()
-      const name = nativeName(e.session.path)
+      if (inPlace) return e.save()
       const started = busy.begin(t('busy.save'))
       try {
-        const bytes = await nativeBytes()
-        if (busy.end(started)) return
-        const path = await host.exportFile(name, bytes)
-        announceWritten(host, t, t('file.savedNative', { path }), path)
+        const saved = await saveNative({
+          path: e.session.path,
+          revision: () => now.current.editor.session.change?.revision,
+          bytes: async () => {
+            const bytes = await nativeBytes()
+            return busy.end(started) ? null : bytes
+          },
+          write: (path, bytes) => host.exportFile(path, bytes),
+          goOn: fileAbilities(host).open ? (path) => host.peer.request('host/open', { link: workspaceLink(path), placement: 'tab' }) : null,
+        })
+        if (!saved) return
+        const said = t('file.savedNative', { path: saved.path })
+        if (saved.moved) toast.success(said)
+        else announceWritten(host, t, said, saved.path)
       } catch (error) {
         if (!busy.end(started)) report(t('file.saveFailed'), error)
       }

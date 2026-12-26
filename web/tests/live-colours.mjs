@@ -17,6 +17,8 @@ try {
       return post.call(this, message, ...rest)
     }
   })
+  // The editor's autosave off: this test says when it saves.
+  await page.addInitScript(() => window.localStorage.setItem('kit.vector.autosave', 'off'))
   await page.goto('http://127.0.0.1:' + server.httpServer.address().port + '/dev.html?live=1&presence=1&checkpoints=1')
   await page.waitForFunction(() => document.querySelector('#status').textContent.includes(' open in '), null, { timeout: 60000 })
   assert(await page.evaluate(() => window.devHost.connection().capabilities.includes('live-editing')), 'Vector announces ordered live editing to the host')
