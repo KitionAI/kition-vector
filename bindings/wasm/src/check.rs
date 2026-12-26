@@ -77,14 +77,22 @@ pub fn catalogue_json() -> serde_json::Value {
 /// drawn here and `can_draw` whether some font here has a character (the engine's font database).
 /// Objects are named as the process reads them: the agent's `shape:<n>` where the headless kit
 /// serves agents ([`crate::hosting::agent_face`]), else the engine's number.
+#[cfg(test)]
 pub fn check(doc: &Document, has_font: &mut dyn FnMut(&str) -> bool, can_draw: &mut dyn FnMut(char) -> bool) -> Vec<Diagnostic> {
-    check_as(doc, has_font, can_draw, crate::hosting::agent_face())
+    check_as(doc, has_font, can_draw, crate::hosting::agent_face(), false)
 }
 
 /// [`check`], each object named as an agent reads it (`shape:<n>`, in its target and its fix) when
 /// `agent`: what an agent reads in the headless kit and through the person's editor
 /// (`KitDocument::agent_check`) alike; else by the engine's number, as the person's editor reads it.
-pub fn check_as(doc: &Document, has_font: &mut dyn FnMut(&str) -> bool, can_draw: &mut dyn FnMut(char) -> bool, agent: bool) -> Vec<Diagnostic> {
+/// `package`: the drawing's file carries its images, so one that is not here is lost.
+pub fn check_as(
+    doc: &Document,
+    has_font: &mut dyn FnMut(&str) -> bool,
+    can_draw: &mut dyn FnMut(char) -> bool,
+    agent: bool,
+    package: bool,
+) -> Vec<Diagnostic> {
     let mut found = Found { agent, ..Found::default() };
     if doc.artboards.is_empty() {
         found.push(Diagnostic::new(
@@ -106,7 +114,9 @@ pub fn check_as(doc: &Document, has_font: &mut dyn FnMut(&str) -> bool, can_draw
                 let blob = doc.images.get(&image.key);
                 let held = blob.is_some_and(|blob| !blob.bytes.is_empty() || blob.proxy.as_ref().is_some_and(|proxy| !proxy.is_empty()));
                 if !held {
-                    let why = if blob.is_some_and(|blob| blob.is_elsewhere()) {
+                    let why = if blob.is_some_and(|blob| blob.is_elsewhere()) && package {
+                        "whose pixels the drawing's file lacks, so it draws nothing"
+                    } else if blob.is_some_and(|blob| blob.is_elsewhere()) {
                         "whose pixels are not here (the person's editor keeps them), so it draws nothing here"
                     } else {
                         "the drawing does not hold, so it draws nothing"

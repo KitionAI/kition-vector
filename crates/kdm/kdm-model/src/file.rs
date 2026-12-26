@@ -23,7 +23,7 @@ use kition_kit::kdm::asset::{asset_hash_of, asset_ref, is_asset_hash, sha256_hex
 use kition_kit::kdm::comment::CommentThread;
 use kition_kit::kdm::{ActorId, DocId, KdmError, KdmState, Origin};
 use kition_kit::session::{BlobSource, KitError, KitModel, MemoryBlobs};
-use kition_vector_doc::{AssetRef, Document, ImageBlob, StoredImage};
+use kition_vector_doc::{AssetRef, Document, ImageBlob};
 use kition_vector_format::{Container, ContainerError, Meta};
 use serde_json::Value;
 
@@ -229,14 +229,8 @@ pub fn encode_with(doc: &Document, carry: Carry<'_>, extras: Extras<'_>) -> Resu
 /// [`encode_with`] with the drawing's comment threads ([`crate::comments`]), which the content
 /// keeps beside the drawing, each under its own ids.
 pub fn encode_with_threads(doc: &Document, carry: Carry<'_>, extras: Extras<'_>, threads: &[CommentThread]) -> Result<Vec<u8>> {
-    let mut d = file_part(doc, extras.profiles);
-    // A package carries the images it names ([`check_package`] refuses one that lacks some): an
-    // image whose bytes are not here is not named beside others the package carries.
-    if !matches!(carry, Carry::Nothing) && d.images.values().any(|image| !image.bytes.is_empty()) {
-        for image in d.images.values_mut().filter(|image| image.is_elsewhere()) {
-            image.stored = StoredImage::default();
-        }
-    }
+    // An image whose bytes are not here stays named, in a package too.
+    let d = file_part(doc, extras.profiles);
     let (content, doc_id, mut blobs) = content_of(&d, threads)?;
     let meta = Meta { kdm: KDM, schema_version: VectorModel::schema().schema_version, doc_id, ..Meta::default() };
     let entries = extras.entries.iter().filter(|(name, _)| !name.starts_with(kition_vector_format::PACKED)).cloned().collect();
@@ -259,7 +253,7 @@ pub fn encode_with_threads(doc: &Document, carry: Carry<'_>, extras: Extras<'_>,
 }
 
 /// The images `doc` shows whose bytes are not here, only named ([`ImageBlob::is_elsewhere`]), by
-/// key, and the hashes of those that are here: a package cannot hold both ([`check_package`]).
+/// key, and the hashes of those that are here.
 pub fn elsewhere_and_here(doc: &Document) -> (BTreeSet<String>, BTreeSet<String>) {
     if !doc.images.values().any(ImageBlob::is_elsewhere) {
         return Default::default();
@@ -324,8 +318,10 @@ pub struct Opened {
 /// Reads a `.kvector` file: the drawing its content holds, with the bytes of the assets it
 /// carries and those a drawing of this process still holds ([`recall`]). Refuses (`damaged`) a
 /// file whose `meta.json` names another document than its content, a host's snapshot (the content
-/// with its `version`) in the content's place and a package whose assets are damaged or missing
-/// ([`check_package`]), and (`too-new`) content of a newer schema.
+/// with its `version`) in the content's place and a package with a damaged asset
+/// ([`check_package`]), and (`too-new`) content of a newer schema. An image whose bytes a package
+/// lacks opens as one that is only named ([`ImageBlob::is_elsewhere`]): the drawing opens without
+/// it, `vector.missing-image` says which it is, and a save names it again.
 pub fn decode(bytes: &[u8]) -> Result<Opened> {
     let container = kition_vector_format::read(bytes).map_err(kit_err)?;
     let package = kition_vector_format::is_package(&container.extra);
@@ -345,7 +341,7 @@ pub fn decode(bytes: &[u8]) -> Result<Opened> {
         ))));
     }
     if package {
-        check_package(&container, &blobs)?;
+        check_package(&container)?;
     }
     // A package carries what it means to (a linked image's own bytes may be left out on purpose);
     // a plain file's assets are the host's, or this process's.
@@ -379,31 +375,14 @@ pub fn decode(bytes: &[u8]) -> Result<Opened> {
     Ok(Opened { document, entries, package, profiles })
 }
 
-/// Refuses (`damaged`) what a package's assets lack that the container cannot see: an asset whose
-/// bytes are not the ones its name hashes, and an image whose bytes the package does not carry
-/// with no preview carried in their place (a linked image's own bytes are left out on purpose, its
-/// preview travelling instead: [`Carry::Except`]). `carried` holds the assets that hash right.
-fn check_package(container: &Container, carried: &MemoryBlobs) -> Result<()> {
-    let damaged = |what: String| kit_err(ContainerError::Damaged(what));
+/// Refuses (`damaged`) a package with an asset whose bytes are not the ones its name hashes, which
+/// the container cannot see.
+fn check_package(container: &Container) -> Result<()> {
     for (name, bytes) in &container.extra {
         if let Some(hash) = name.strip_prefix(kition_vector_format::PACKED).filter(|hash| is_asset_hash(hash))
             && sha256_hex(bytes) != hash
         {
-            return Err(damaged(format!("the package's asset {hash} is not the bytes its name hashes")));
-        }
-    }
-    let Ok(content) = serde_json::from_slice::<Value>(&container.content) else { return Ok(()) };
-    let Some(objects) = content.get("objects") else { return Ok(()) };
-    let listed = objects.get("drawing").and_then(|d| d.get("images")).and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str);
-    let carries = |image: &Value, field: &str| -> Option<bool> {
-        let hash = asset_hash_of(image.get(field)?.get("asset")?.as_str()?)?;
-        Some(carried.0.contains_key(hash))
-    };
-    for id in listed {
-        let Some(image) = objects.get(id) else { continue };
-        if carries(image, "blob") == Some(false) && carries(image, "proxy") != Some(true) {
-            let key = image.get("key").and_then(Value::as_str).unwrap_or_default();
-            return Err(damaged(format!("the package lacks the bytes of the image `{key}`")));
+            return Err(kit_err(ContainerError::Damaged(format!("the package's asset {hash} is not the bytes its name hashes"))));
         }
     }
     Ok(())

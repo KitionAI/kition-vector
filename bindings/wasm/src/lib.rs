@@ -337,20 +337,29 @@ impl VectorDocument {
     /// Which assets the `.kvector` file a save writes carries: none where a host keeps them, every
     /// one in a package. The headless kit writes a package, but for a drawing with images the
     /// person's host keeps and this process lacks: that file goes on naming its images and carries
-    /// none, since a file that carries some and lacks others does not open.
+    /// none, since a host gives a drawing all of its images or none. A package that lacks an image
+    /// stays a package: it carries what it has and names the other.
     fn carry(&self, drawing: &kition_vector_doc::Document) -> Result<kdm_model::file::Carry<'static>, String> {
         use kdm_model::file::Carry;
         if !hosting::packages_every_file() {
             return Ok(if self.file.package { Carry::Everything } else { Carry::Nothing });
         }
         let (elsewhere, here) = kdm_model::file::elsewhere_and_here(drawing);
-        if elsewhere.is_empty() {
+        if elsewhere.is_empty() || self.file.package {
             return Ok(Carry::Everything);
         }
         if here.is_subset(&self.file.named) {
             return Ok(Carry::Nothing);
         }
         Err(images_elsewhere("the drawing cannot be saved with a new image", elsewhere.len()))
+    }
+
+    /// The drawing's check, for an agent or the person ([`check::check_as`]).
+    fn check_as(&self, agent: bool) -> Vec<kition_kit::diagnostics::Diagnostic> {
+        let fonts = kition_vector_text::FontDb::global();
+        self.active()
+            .map(|state| check::check_as(&state.doc, &mut |family| fonts.has_family(family), &mut |c| fonts.can_draw(c), agent, self.file.package))
+            .unwrap_or_default()
     }
 
     /// The drawing, in the fonts there are now.
@@ -428,7 +437,7 @@ impl VectorDocument {
         {
             self.check_call(command, &params, listed)?;
         }
-        if command == "image.place" && hosting::packages_every_file() {
+        if command == "image.place" && hosting::packages_every_file() && !self.file.package {
             let (elsewhere, _) = kdm_model::file::elsewhere_and_here(&self.active()?.doc);
             if !elsewhere.is_empty() {
                 return Err(images_elsewhere("not-allowed: no image is placed in this drawing", elsewhere.len()));
@@ -862,17 +871,13 @@ impl KitDocument for VectorDocument {
 
     /// What is wrong with the drawing (KHP A21): see [`check`].
     fn check(&self) -> Vec<kition_kit::diagnostics::Diagnostic> {
-        let fonts = kition_vector_text::FontDb::global();
-        self.active().map(|state| check::check(&state.doc, &mut |family| fonts.has_family(family), &mut |c| fonts.can_draw(c))).unwrap_or_default()
+        self.check_as(hosting::agent_face())
     }
 
     /// The check as an agent reads it, in the headless kit and through the person's editor alike:
     /// each object by its typed id (`shape:<n>`) in its target and its fix ([`check::check_as`]).
     fn agent_check(&self) -> Vec<kition_kit::diagnostics::Diagnostic> {
-        let fonts = kition_vector_text::FontDb::global();
-        self.active()
-            .map(|state| check::check_as(&state.doc, &mut |family| fonts.has_family(family), &mut |c| fonts.can_draw(c), true))
-            .unwrap_or_default()
+        self.check_as(true)
     }
 
     /// Opens a `.kvector` drawing, or SVG, PDF, AI, or EPS: `name`'s extension picks the format.

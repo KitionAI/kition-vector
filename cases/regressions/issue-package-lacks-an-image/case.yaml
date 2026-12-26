@@ -1,0 +1,13 @@
+format: 1
+id: regressions/issue-package-lacks-an-image
+feature: vector.file.documents
+intent: A package that carries some of its images and lacks others was refused as damaged, so nothing of the drawing could be read. It opens with the images it has; vector.missing-image names each one it lacks, and a save goes on naming it beside the ones it carries. A package with an asset whose bytes are not the ones its name hashes is still refused.
+layer: gate
+dimension: data-safety
+source: {kind: synthetic, from: a review of what a damaged package shows, license: Apache-2.0}
+input: []
+steps:
+  - cargo-test: {package: kdm-model, test: file, filter: a_package_that_lacks_an_image_opens_and_keeps_naming_it}
+expected:
+  - {actual: exit, compare: exit, value: 0}
+since: "2026-12-26"

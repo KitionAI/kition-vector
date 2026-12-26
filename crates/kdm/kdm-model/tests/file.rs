@@ -471,6 +471,30 @@ fn damaged_image_data_is_refused() {
     assert!(code(Vec::new()).is_ok(), "a plain file");
 }
 
+/// A package that lacks the bytes of one image opens with the others: that image is only named, and
+/// a save names it again beside the ones it carries.
+#[test]
+fn a_package_that_lacks_an_image_opens_and_keeps_naming_it() {
+    let mut d = Document::new(10.0, 10.0);
+    let (lost, kept) = (b"the bytes a package lost".to_vec(), b"the bytes it has".to_vec());
+    for (key, bytes) in [("lost", &lost), ("kept", &kept)] {
+        d.images.insert(key.into(), ImageBlob::new("image/png", bytes.clone()));
+        let n = image(&mut d, key, None);
+        place(&mut d, n);
+    }
+    let whole = save(&d);
+    drop(d);
+    let parts = read(&whole).unwrap();
+    let extra = parts.extra.iter().filter(|(name, _)| !name.ends_with(&sha256_hex(&lost))).cloned().collect();
+    let opened = decode(&write(&Container { extra, ..parts.clone() }).unwrap()).unwrap();
+    assert!(opened.package);
+    assert!(opened.document.images["lost"].is_elsewhere(), "named, its bytes not here");
+    assert_eq!(*opened.document.images["kept"].bytes, kept);
+    let again = encode(&opened.document, Carry::Everything).unwrap();
+    assert_eq!(content(&again), content(&whole), "both images are still named");
+    assert_eq!(carried(&again), BTreeSet::from([sha256_hex(&kept)]));
+}
+
 /// Linked images: one only linked images show travels as its preview (of its own type), one an
 /// embedded image shows too or that has no preview as its full bytes; saved again without the
 /// linked file read, the preview stays the preview; Include Linked Files with only the preview

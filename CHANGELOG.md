@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A `.kvector` that carries some of its pictures and has lost others opens with the ones it has; it was refused as damaged. `vector_check` names each picture that is missing, and a save keeps its place in the file.
+
 ## 0.2.2026122601
 
 - The editor reads only the fonts a drawing is set in, when it opens it, and offers and uses the fonts installed on the computer where the host lends them. Its engine held 8 more (3.0 MB) for every drawing, and text of a file set in a font that came later kept the place another font had given it.
