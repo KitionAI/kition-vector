@@ -76,7 +76,7 @@ Every sample is built with Vector's own commands. [See all of them](https://gith
 
 | Opens | Creates | Exports |
 | --- | --- | --- |
-| `.svg` (an SVG Vector wrote saves as itself), `.kvector`; in the editor, `.ai` and `.eps` for viewing | `.svg`, `.kvector` | `.svg`, `.pdf`, `.png` |
+| `.svg` (an SVG Vector wrote saves as itself), `.kvector`; in the editor, `.ai` and `.eps` for viewing | `.svg`, `.kvector` | Drawings: `.svg`, `.svgz`, `.pdf`, `.ai`, `.eps`, `.dxf`, `.emf`, `.wmf`<br />Pictures: `.png`, `.jpg`, `.webp`, `.gif`, `.tiff`, `.bmp`, `.tga`, `.psd`<br />Text: `.txt` |
 
 ## Quick start
 
