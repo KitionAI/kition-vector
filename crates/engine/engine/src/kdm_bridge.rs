@@ -236,7 +236,7 @@ impl DocState {
     }
 
     /// The document as committed: the base of an interaction in progress, else the document.
-    fn committed(&self) -> Arc<Document> {
+    pub(crate) fn committed(&self) -> Arc<Document> {
         self.interaction.as_ref().map_or_else(|| self.doc.clone(), |it| it.doc.clone())
     }
 

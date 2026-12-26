@@ -284,9 +284,11 @@ impl DocState {
     pub fn is_dirty(&self) -> bool {
         !Arc::ptr_eq(&self.doc, &self.saved_doc)
     }
-    /// Record the current document as saved.
+    /// Record what a save wrote as saved: the current document, and in a live session the committed
+    /// one (its file holds no unfinished drag or typing, which stays unsaved).
     pub fn mark_saved(&mut self) {
-        self.saved_doc = self.doc.clone();
+        let live = self.kdm().is_some_and(kdm_model::VectorSession::live);
+        self.saved_doc = if live { self.committed() } else { self.doc.clone() };
     }
     /// Record `snapshot` (the document as a background save took it) as saved: edits made since
     /// keep the document modified.

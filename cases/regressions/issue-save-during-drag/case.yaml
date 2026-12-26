@@ -1,0 +1,19 @@
+format: 1
+id: regressions/issue-save-during-drag
+feature: vector.file.documents
+intent: >-
+  A drawing saved while an object is dragged is not marked saved as it shows: the file holds the
+  drawing as last committed, so the rest of the drag stays unsaved until it is written. In a
+  shared drawing it was marked saved, and closing it lost the drag.
+layer: gate
+dimension: data-safety
+source:
+  kind: issue
+  from: a save in the middle of a drag (2026-12-25)
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-vector-kit, test: save_during_edit }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-25"
