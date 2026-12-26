@@ -745,12 +745,7 @@ pub fn run(s: &mut Session, cmd: &str, p: &Value) -> Result<Value> {
                 ));
             }
             for id in &list {
-                let now = &s.doc()?.doc;
-                let index = match before {
-                    Some(b) => now.position(b).map(|(_, i, _)| i).unwrap_or(0),
-                    None => usize::MAX,
-                };
-                let index = if index == usize::MAX { now.children(Some(parent)).map_or(0, Vec::len) } else { index };
+                let index = super::index_below(&s.doc()?.doc, *id, Some(parent), before);
                 step(s, "node.move", json!({ "id": id.0, "parent": parent.0, "index": index }))?;
             }
             Ok(json!({}))
@@ -765,11 +760,7 @@ pub fn run(s: &mut Session, cmd: &str, p: &Value) -> Result<Value> {
                 return Err(bad(cmd, format!("`before` is {}, which is not in the place `parent` names", ids::layer(b))));
             }
             for id in &list {
-                let now = &s.doc()?.doc;
-                let index = match before {
-                    Some(b) => now.position(b).map(|(_, i, _)| i).unwrap_or(0),
-                    None => now.children(parent).map_or(0, Vec::len),
-                };
+                let index = super::index_below(&s.doc()?.doc, *id, parent, before);
                 step(s, "node.move", json!({ "id": id.0, "parent": parent.map(|p| p.0), "index": index }))?;
             }
             Ok(json!({}))

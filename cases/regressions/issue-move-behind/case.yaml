@@ -1,0 +1,19 @@
+format: 1
+id: regressions/issue-move-behind
+feature: vector.agent.one-way
+intent: >-
+  `before` puts what an agent moves right below the object or layer it names, from above and from
+  below, one or several, and the moves checked against other writers are the ones made: from
+  below, it landed above the named one.
+layer: gate
+dimension: ai
+source:
+  kind: issue
+  from: an agent ordering layers (2026-12-25)
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-vector-kit, test: agent_stacking }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-25"
