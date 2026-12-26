@@ -3,6 +3,16 @@
 ## Unreleased
 
 - A `.kvector` that carries some of its pictures and has lost others opens with the ones it has; it was refused as damaged. `vector_check` names each picture that is missing, one of a symbol or a pattern too, the canvas crosses out its frame, and a save keeps its place in the file.
+- A drawing saves itself a moment after an edit, as the other editors do. A drawing whose tab was closed before Save lost its edits. Only its own file is written so: never one of another format, whatever its name, nor while a pattern is being edited.
+- A drawing whose pattern is being edited stays unsaved until Done, after Save too. It counted as saved although no file held the pattern as it was being drawn, and closing the drawing lost that.
+- After Save on an SVG that another program made, Open in the notice opens the `.kvector` written beside it. It looked for the file in the wrong folder when the drawing was in one.
+- An SVG that another program changed opens as every viewer shows it, and the editor says so, as `vector_inspect` does to an agent. It opened from the editing data stored in it, so the change was dropped.
+- An agent's step that would change an SVG another program made is refused before it runs, with what to do instead, in the editor as in the tools, Undo and Redo among them. All the steps ran, and only the save at the end was refused.
+- A drag still held while a save runs stays unsaved until the next one, and so does what is drawn or commented before the host has written the file. It was lost when the drawing was closed.
+- When another program saves the `.kvector` of an open drawing, the drawing takes its comments and other parts too. The next save wrote the old ones back.
+- A copy, an export that can be edited again (`.ai`, EPS, SVG and PDF with Preserve Editing) and a print that would lack a picture, or hold only its small preview, are refused with the number missing; a PNG or a plain SVG says it in its warnings, and the editor says it after a save. They were written without a word.
+- A copy saved under another name holds the comments. A colour profile kept in a `.kvector` stays in it.
+- An agent's `before` puts an object right below the one it names, and several in their order.
 
 ## 0.2.2026122601
 
