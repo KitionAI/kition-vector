@@ -1,10 +1,12 @@
 // The editor saves an edit by itself, and only into a file of the drawing's own, through the
-// development host: node tests/autosave.mjs [chromium|webkit] [own|foreign|unused]
+// development host: node tests/autosave.mjs [chromium|webkit] [own|foreign|misnamed|unused]
 // own (cases regressions/issue-autosave): in a .kvector an edit is in the file a moment later, with
 //   no Save; not in another format's file named .kvector, nor while a pattern is edited, until Done;
 // foreign (regressions/issue-foreign-svg-save): an edit to an SVG another program made stays in the
 //   editor and the SVG as it was; Save writes a .kvector beside it, says its name and offers to open
 //   it, and the person stays where they are, with their undo steps;
+// misnamed (regressions/issue-wrong-name-save): Save on another format's file named .kvector writes a
+//   new one beside it;
 // unused (regressions/issue-editing-data-unused-told): an SVG Kition Vector saved and another program
 //   changed since opens as the art it shows, and says so.
 import assert from 'node:assert/strict'
@@ -96,6 +98,19 @@ try {
     await until(async () => (await version('Badge.kvector')) > written, 'an edit there saves itself')
     assert.equal(await text('Badge.svg'), SVG, 'the SVG is still as it was')
   }, 'Save on an SVG another program made writes a .kvector beside it and the person stays')
+
+  await part('misnamed', async () => {
+    await open('Misnamed.kvector', SVG)
+    await newLayer()
+    await page.keyboard.press(`${primary}+s`)
+    await until(async () => (await version('Misnamed 2.kvector')) > 0, 'Save writes a new .kvector')
+    await notice('Saved as Misnamed 2.kvector').waitFor()
+    assert.equal(await text('Misnamed.kvector'), SVG, 'the SVG somebody named .kvector is as it was')
+    await notice('Saved as Misnamed 2.kvector').getByRole('button', { name: 'Open' }).click()
+    await openIn('Misnamed 2.kvector')
+    assert.equal((await names()).length, 2, 'the new file holds the edit')
+    assert.equal(await text('Misnamed.kvector'), SVG)
+  }, 'Save on a file of another format named .kvector writes a new one beside it')
 
   await part('unused', async () => {
     await open('Changed.svg', CHANGED)

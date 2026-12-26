@@ -216,21 +216,9 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
     }
   }, [doc])
 
-  // The format the drawing's own Save writes, read once it is open: an SVG made as one or carrying
-  // the drawing's editing data saves over itself; a drawing read from another SVG, a PDF or an EPS
-  // saves as a .kvector beside it.
-  const [ownFormat, setOwnFormat] = useState<string | null>(null)
-  useEffect(() => {
-    if (!doc) return
-    let live = true
-    void queryNow.current<{ id?: string }>('file.formatOptions', {}).then((answer) => {
-      if (live) setOwnFormat(answer?.id ?? null)
-    })
-    return () => {
-      live = false
-    }
-  }, [doc])
-  const native = savesInPlace(session.path, ownFormat)
+  // Whether Save writes over the drawing's file: only one that is its own by its content. A drawing
+  // read from another SVG, a PDF or an EPS, whatever its name, saves as a .kvector beside it.
+  const native = savesInPlace(session.path, state?.ownFormat ?? null)
   // An SVG whose editing data was not used (another program changed it since, or it does not read)
   // opened as the art it shows: said once, when it is open or when the file changes while it is.
   const unused = state?.editingDataUnused ?? null
@@ -248,8 +236,8 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
     saves.current.told = true
     toast('warning', t('file.imagesMissing', { count: missing }), t('file.imagesMissingWhy'))
   }, [doc, session.saving, session.dirty, missing, t])
-  // The frame's Save and Cmd+S on a drawing read from another SVG, a PDF or an EPS are File › Save's:
-  // a .kvector beside it, never over the file.
+  // The frame's Save and Cmd+S on a drawing whose file is not its own are File › Save's: a .kvector
+  // beside it, never over the file.
   const frameEditor = readOnly
     ? { ...editor, commands, byId: viewerById }
     : native

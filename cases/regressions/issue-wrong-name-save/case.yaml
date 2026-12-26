@@ -1,0 +1,28 @@
+format: 1
+id: regressions/issue-wrong-name-save
+feature: vector.file.documents
+intent: >-
+  Save never replaces a file of another format that somebody named .kvector: the editor writes a new
+  .kvector beside it, a host's save of it is refused with what to do, and an agent's step on it is
+  refused before it runs. Only saving by itself stopped at such a file; Save wrote a .kvector over
+  the PDF, the picture or the other program's SVG it held.
+layer: gate
+dimension: data-safety
+source:
+  kind: issue
+  from: a review of what a save writes over (2026-12-26)
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-vector-kit, test: saves_itself }
+  - cargo-test: { package: kition-vector-kit, test: agent_foreign_svg }
+  - exec:
+      cmd: [node, --test, --test-name-pattern, issue-wrong-name-save, web/src/io/io.test.mjs]
+  - exec:
+      cmd: [pnpm, --dir, web, exec, node, tests/autosave.mjs, chromium, misnamed]
+expected:
+  - { actual: exit, compare: exit, value: 0 }
+tags: [browser]
+requires: [chromium]
+timeout_s: 200
+since: "2026-12-26"

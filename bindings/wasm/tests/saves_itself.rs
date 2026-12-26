@@ -2,7 +2,8 @@
 //! the page's autosave goes by): a new drawing, and one whose file was read as what the save
 //! writes, a `.kvector` or an SVG whose editing data gave the drawing. The name of a file decides
 //! nothing (regressions/issue-autosave-own-files). A drawing whose pattern is being edited waits, and
-//! stays unsaved (regressions/issue-pattern-stays-unsaved). What reading the file could not use is
+//! stays unsaved (regressions/issue-pattern-stays-unsaved). A save a person asks for goes by the same
+//! rule (`ownFormat`): a new `.kvector`, never over the file (regressions/issue-wrong-name-save). What reading the file could not use is
 //! said to the person and to an agent (regressions/issue-editing-data-unused-told).
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
 
@@ -62,6 +63,38 @@ fn a_file_of_another_format_waits_for_a_person_whatever_its_name() {
     }
     // A `.kvector` file under an SVG's name saves as `.kvector`, which is not that file either.
     assert!(!saves_itself(&VectorDocument::open("Wrong.svg", &native).unwrap()));
+}
+
+/// A save under the file's own name, asked for by the editor or by a host, is refused with what to do
+/// instead; under another name the drawing is a `.kvector` of its own.
+#[test]
+fn a_save_by_hand_is_not_written_over_a_file_of_another_format() {
+    let (mut doc, native) = made("Poster.kvector");
+    let pdf = exported(&mut doc, json!({ "format": "pdf" }));
+    let png = exported(&mut doc, json!({ "format": "png" }));
+    for (what, bytes) in [("a PDF", pdf.as_slice()), ("a PNG", png.as_slice()), ("another program's SVG", PLAIN)] {
+        let mut doc = VectorDocument::open("Wrong.kvector", bytes).unwrap();
+        run(&mut doc, "layer.new", json!({ "name": "Notes" }));
+        assert_eq!(doc.inspect().unwrap()["ownFormat"], Value::Null, "{what}");
+        for name in [None, Some("Wrong.kvector")] {
+            let refused = doc.save(name).expect_err(what);
+            assert!(refused.contains("another format") && refused.contains("new .kvector"), "{what}: {refused}");
+        }
+        assert!(doc.dirty(), "{what}: the edit is still to be saved");
+        let beside = doc.save(Some("Wrong 2.kvector")).unwrap();
+        let mut again = VectorDocument::open("Wrong 2.kvector", &beside).unwrap();
+        assert_eq!(again.inspect().unwrap()["layers"].as_array().unwrap().len(), 2, "{what}: the new file holds the edit");
+        assert_eq!(again.inspect().unwrap()["ownFormat"], "kvector");
+        run(&mut again, "layer.new", json!({}));
+        again.save(None).unwrap();
+    }
+    // The controls: a drawing's own files, a new one's among them.
+    let (svg, file) = made("Badge.svg");
+    assert_eq!(svg.inspect().unwrap()["ownFormat"], "svg");
+    assert_eq!(doc.inspect().unwrap()["ownFormat"], "kvector");
+    for (name, bytes) in [("Badge.svg", &file), ("Poster.kvector", &native)] {
+        VectorDocument::open(name, bytes).unwrap().save(None).unwrap();
+    }
 }
 
 /// An SVG whose editing data a newer Kition Vector wrote opens as the art it shows, also when the

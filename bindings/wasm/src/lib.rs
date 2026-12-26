@@ -191,6 +191,7 @@ pub const EDITOR_STATE: &[&str] = &[
     "/typing",
     "/view",
     "/canAutosave",
+    "/ownFormat",
     "/editingDataUnused",
     "/imagesMissing",
 ];
@@ -459,37 +460,58 @@ impl VectorDocument {
         self.ask_claims(self.zoom);
     }
 
-    /// Whether the drawing may be written over its own file with nobody asking for it (the page's
-    /// autosave): a new drawing, and one whose file was read, by its content whatever its name says,
-    /// as what a save of it writes: a `.kvector`, or an SVG whose editing data gave the drawing. Not
-    /// while a pattern is edited: the file would leave its tile out.
-    fn may_save_itself(&self, state: &kition_vector_engine::DocState) -> bool {
+    /// The format of the file the drawing was read from, where a save of the drawing may write over
+    /// that file: what the file is, by its content, is what the save writes. A `.kvector`, an SVG
+    /// whose editing data gave the drawing, and the kind a new drawing's name says. `None` for a
+    /// file of another format, whatever its name: only an export or a new file holds the drawing.
+    fn own_format(&self, state: &kition_vector_engine::DocState) -> Option<&'static str> {
         let extension = extension(&self.name);
         let native = extension.is_empty() || kition_vector_format::is_native_ext(&extension);
-        state.doc.pattern_edit.is_none()
-            && match &state.read_from {
-                None => native || self.own_svg,
-                Some(from) if from.format == "kvector" => native,
-                Some(from) => self.own_svg && from.format == "svg" && from.restored,
-            }
+        let (as_native, as_svg) = match &state.read_from {
+            None => (native, self.own_svg),
+            Some(from) if from.format == "kvector" => (native, false),
+            Some(from) => (false, self.own_svg && from.format == "svg" && from.restored),
+        };
+        if as_svg { Some("svg") } else { as_native.then_some("kvector") }
     }
 
-    /// Refuses an agent's step that changes an SVG another program made, before it runs: the kit
-    /// does not write over that file, so the save would fail after the steps. One rule for every
-    /// call an agent makes, in the headless kit and through the person's editor, Undo and Redo
-    /// among them. A person's own steps run: the person saves the drawing as a `.kvector`.
-    fn refuse_foreign_svg(&self, command: &str, params: &Value) -> Result<(), String> {
+    /// Whether the drawing may be written over its own file with nobody asking for it (the page's
+    /// autosave): a new drawing, and one whose file is its own ([`Self::own_format`]). Not while a
+    /// pattern is edited: the file would leave its tile out.
+    fn may_save_itself(&self, state: &kition_vector_engine::DocState) -> bool {
+        state.doc.pattern_edit.is_none() && self.own_format(state).is_some()
+    }
+
+    /// Refuses an agent's step that changes a file Vector does not write over, before it runs: an
+    /// SVG another program made, and a file of another format somebody named `.kvector`. The save
+    /// would fail after the steps. One rule for every call an agent makes, in the headless kit and
+    /// through the person's editor, Undo and Redo among them. A person's own steps run: the person
+    /// saves the drawing as a new `.kvector`.
+    fn refuse_foreign_file(&self, command: &str, params: &Value) -> Result<(), String> {
         let writes = match command {
             "file.properties" => params.get("set").is_some(),
             _ => kition_vector_engine::agent::catalog::is_kept(command),
         };
-        if !writes || self.own_svg || extension(&self.name) != "svg" {
-            return Ok(());
+        if writes { self.refuse_foreign_write() } else { Ok(()) }
+    }
+
+    /// The refusal of [`Self::refuse_foreign_file`], for a change that has no command.
+    pub(crate) fn refuse_foreign_write(&self) -> Result<(), String> {
+        let extension = extension(&self.name);
+        let how = "To draw, make a new drawing with vector_create (an .svg or a .kvector); to change this one, ask the person to open it in Vector and save it as a";
+        if extension == "svg" && !self.own_svg {
+            return Err(format!(
+                "not-allowed: `{}` was made or changed by another program, and Vector does not write over it. {how} .kvector",
+                self.name
+            ));
         }
-        Err(format!(
-            "not-allowed: `{}` was made or changed by another program, and Vector does not write over it. To draw, make a new drawing with vector_create (an .svg or a .kvector); to change this one, ask the person to open it in Vector and save it as a .kvector",
-            self.name
-        ))
+        if kition_vector_format::is_native_ext(&extension) && self.session.active().is_some_and(|state| self.own_format(state).is_none()) {
+            return Err(format!(
+                "not-allowed: `{}` is a file of another format in spite of its name, and Vector does not write over it. {how} new .kvector",
+                self.name
+            ));
+        }
+        Ok(())
     }
 
     /// Both command entry points return a working copy under the open file's name.
@@ -533,7 +555,7 @@ impl VectorDocument {
             }
         }
         if for_agent {
-            self.refuse_foreign_svg(command, &params)?;
+            self.refuse_foreign_file(command, &params)?;
         }
         if (hosting::agent_face() || for_agent || listed) && !matches!(command, "edit.undo" | "edit.redo") {
             if kition_vector_engine::agent::catalog::is_kept(command) {
@@ -1140,6 +1162,8 @@ impl KitDocument for VectorDocument {
             // The View menu's toggles and how the page draws the grid and the guides.
             object.insert("view".into(), viewing::report(&self.toggles, &self.session, state));
             object.insert("canAutosave".into(), Value::Bool(self.may_save_itself(state)));
+            // The format a Save writes over the drawing's file, or null: it writes a new `.kvector`.
+            object.insert("ownFormat".into(), json!(self.own_format(state)));
             if let Some(why) = editing_data_unused(state) {
                 let changed = why == kition_vector_engine::cmd::fileio::EDITING_STALE;
                 object.insert("editingDataUnused".into(), json!(if changed { "changed" } else { "unreadable" }));
@@ -1197,7 +1221,8 @@ impl KitDocument for VectorDocument {
     /// that `.kvector` file in `<metadata>`, a package carrying every asset it names, so the SVG
     /// opens as the same drawing anywhere; both are of the drawing in the form a read of the file
     /// gives it, so opening it and saving unchanged writes the same bytes. Every other format is
-    /// an export.
+    /// an export. Under its own name a drawing saves only over a file that is its own
+    /// ([`VectorDocument::own_format`]): a PDF somebody named `.kvector` is not written over.
     fn save(&self, name: Option<&str>) -> Result<Vec<u8>, String> {
         let extension = extension(name.unwrap_or(&self.name));
         let svg = extension == "svg" && self.own_svg;
@@ -1205,6 +1230,12 @@ impl KitDocument for VectorDocument {
             return Err(format!("saving as .{extension} is an export; save the drawing as .kvector"));
         }
         let state = self.active()?;
+        if name.is_none_or(|name| name == self.name) && self.own_format(state).is_none() {
+            return Err(format!(
+                "`{}` is a file of another format in spite of its name, and saving would replace it; save the drawing as a new .kvector",
+                self.name
+            ));
+        }
         let taken = Taken { uid: state.uid, drawing: state.to_save(), comments_written: self.comments_written };
         let file = self.encode(state, svg)?;
         self.taken.replace(Some(taken));

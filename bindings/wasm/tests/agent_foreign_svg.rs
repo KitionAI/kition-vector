@@ -43,6 +43,19 @@ fn an_agents_step_on_another_programs_svg_is_refused_in_the_persons_editor_too()
     agent(&mut doc, "shape.rectangle", square(5.0)).unwrap();
 }
 
+/// Another program's SVG that somebody named `.kvector` is not written over either: the agent is told
+/// before its step runs, as for the same file under its own name (regressions/issue-wrong-name-save).
+#[test]
+fn an_agents_step_on_a_file_of_another_format_named_kvector_is_refused() {
+    let mut doc = VectorDocument::open("Logo.kvector", FOREIGN).unwrap();
+    let error = agent(&mut doc, "shape.rectangle", square(5.0)).expect_err("Vector does not write over it");
+    assert!(error.contains("another format") && error.contains("new .kvector"), "{error}");
+    assert!(!doc.dirty(), "nothing ran");
+    assert!(agent(&mut doc, "file.properties", json!({})).is_ok(), "what only reads goes on");
+    doc.execute("shape.rectangle", json!({ "x": 5, "y": 5, "width": 10, "height": 10 })).unwrap();
+    assert_eq!(objects(&doc), 2, "the person draws");
+}
+
 /// An SVG Vector saved, drawn in by an agent, then changed by another program: from then on it is
 /// that program's file, and the agent's Undo would change the drawing with nowhere to write it.
 #[test]

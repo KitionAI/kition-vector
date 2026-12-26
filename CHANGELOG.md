@@ -13,6 +13,7 @@
 - A copy, an export that can be edited again (`.ai`, EPS, SVG and PDF with Preserve Editing) and a print that would lack a picture, or hold only its small preview, are refused with the number missing; a PNG or a plain SVG says it in its warnings, and the editor says it after a save. They were written without a word.
 - A copy saved under another name holds the comments. A colour profile kept in a `.kvector` stays in it.
 - An agent's `before` puts an object right below the one it names, and several in their order.
+- Save on a file of another format that somebody named `.kvector` (a PDF, a picture, another program's SVG) writes a new `.kvector` beside it, and an agent's step on it is refused before it runs. Save replaced the file.
 
 ## 0.2.2026122601
 

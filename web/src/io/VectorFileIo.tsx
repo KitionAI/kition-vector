@@ -98,7 +98,7 @@ export function VectorFileIo({
   selection,
 }: {
   api: RefObject<FileIo | null>
-  /** The drawing saves over its own file (`savesInPlace`): a `.kvector`, or an SVG carrying its editing data. */
+  /** The drawing saves over its own file (`savesInPlace`). */
   native: boolean
   /** The canvas area: where files drop and the drop mark shows. */
   area: RefObject<HTMLDivElement | null>

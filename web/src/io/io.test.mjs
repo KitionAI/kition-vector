@@ -39,6 +39,13 @@ test('a drawing whose own file is an SVG with its editing data saves over it; on
   assert.ok(!savesInPlace('Scan.pdf', 'svg') && !savesInPlace('Scan.pdf', 'kvector'))
 })
 
+test('a file of another format named .kvector saves as a new .kvector, not over itself (regressions/issue-wrong-name-save)', () => {
+  assert.ok(!savesInPlace('brand/Logo.kvector', null), 'the engine read an SVG or a PDF in it')
+  assert.ok(!savesInPlace('brand/Logo.kvector', 'svg') && !savesInPlace('Logo.svg', 'kvector'))
+  const refused = 'saving would replace it; save the drawing as a new .kvector'
+  assert.equal(explainError(new Error(`\`Logo.kvector\` is a file of another format in spite of its name, and ${refused}`)).key, 'error.saveAsExport')
+})
+
 test('the notice of the .kvector written beside another program\'s file offers to open it (regressions/issue-foreign-svg-save)', () => {
   assert.equal(nativeName('brand/Badge.svg'), 'brand/Badge.kvector')
   // By its place in the workspace: without the leading slash a link starts at the open drawing's folder.

@@ -32,12 +32,13 @@ export function isNative(name: string): boolean {
 }
 
 /**
- * Whether the drawing at `path` saves over its own file: a `.kvector`, or an SVG whose own format
- * (`file.formatOptions`' `id`, `ownFormat`) is SVG, one made as an SVG or carrying the drawing's
- * editing data. A drawing read from any other SVG, a PDF or an EPS saves as a `.kvector` beside it.
+ * Whether the drawing at `path` saves over its own file: `ownFormat` is what the engine says that
+ * file is by its content (`file.inspect`), a `.kvector` or an SVG made here or carrying the drawing's
+ * editing data. A drawing read from any other SVG, a PDF or an EPS (`null`), whatever the file's
+ * name, saves as a new `.kvector` beside it.
  */
 export function savesInPlace(path: string, ownFormat: string | null): boolean {
-  return isNative(path) || (extensionOf(path) === 'svg' && ownFormat === 'svg')
+  return ownFormat !== null && extensionOf(path) === ownFormat
 }
 
 /** Whether a file (its name and MIME type) is one to place: an image type, or a known extension. */
