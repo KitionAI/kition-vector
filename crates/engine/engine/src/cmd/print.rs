@@ -2,7 +2,10 @@
 //! (`print.preview`) and the print settings saved with the document (`print.setup`,
 //! [`kition_vector_doc::Document::print_setup`]).
 
-use kition_vector_doc::Document;
+use std::collections::BTreeSet;
+use std::sync::Arc;
+
+use kition_vector_doc::{Document, Node};
 use kition_vector_eps::{Level, PrintJob, PrintPage};
 use kition_vector_pdf::{PrintOptions, PrintSettings};
 use serde::Deserialize;
@@ -82,8 +85,8 @@ pub(crate) fn settings_over(cmd: &str, mut v: Value, p: &Value) -> Result<PrintS
     Ok(set)
 }
 
-pub(crate) fn to_json(set: &PrintSettings) -> Result<Value> {
-    serde_json::to_value(set).map_err(|e| EngineError::Other(e.to_string()))
+pub(crate) fn to_json(value: &impl serde::Serialize) -> Result<Value> {
+    serde_json::to_value(value).map_err(|e| EngineError::Other(e.to_string()))
 }
 
 fn setup(s: &mut Session, p: &Value) -> Result<Value> {
@@ -124,6 +127,60 @@ fn to_postscript(p: &Value) -> Result<bool> {
     }
 }
 
+/// Every string in `v`, at any depth.
+fn strings(v: &Value, out: &mut BTreeSet<String>) {
+    match v {
+        Value::String(text) => _ = out.insert(text.clone()),
+        Value::Array(items) => items.iter().for_each(|item| strings(item, out)),
+        Value::Object(map) => map.values().for_each(|item| strings(item, out)),
+        _ => {}
+    }
+}
+
+/// Leaves the hidden objects out of `nodes`, at any depth.
+fn drop_hidden(nodes: &mut Vec<Arc<Node>>) {
+    nodes.retain_mut(|node| {
+        if node.visible
+            && node.children().is_some()
+            && let Some(children) = Arc::make_mut(node).children_mut()
+        {
+            drop_hidden(children);
+        }
+        node.visible
+    });
+}
+
+/// How many images that printing `doc` as `set` says shows have their pixels nowhere here: those of
+/// the layers and areas that print, and of the symbols and patterns used there.
+fn missing_in_print(doc: &Document, set: &PrintSettings) -> Result<usize> {
+    let missing = kdm_model::file::missing_images(doc);
+    if missing.is_empty() {
+        return Ok(0);
+    }
+    let sheets = kition_vector_pdf::preview(doc, set).map_err(|e| pdf_error(PRINT, e))?.sheets;
+    let mut printed = doc.clone();
+    kition_vector_pdf::keep_layers(&mut printed.layers, set.print_layers);
+    drop_hidden(&mut printed.layers);
+    // What the art names: the keys of its images, its symbols and patterns, and what these name.
+    let mut named = BTreeSet::new();
+    for sheet in &sheets {
+        let [x0, y0, x1, y1] = sheet.area;
+        let art = super::fileio::art_over(&printed, kition_vector_geom::Rect::new(x0, y0, x1, y1));
+        strings(&to_json(&art.layers)?, &mut named);
+    }
+    let mut defined = vec![];
+    for symbol in &doc.symbols {
+        defined.push((symbol.name.as_str(), to_json(symbol)?));
+    }
+    for pattern in &doc.patterns {
+        defined.push((pattern.name.as_str(), to_json(pattern)?));
+    }
+    while let Some(at) = defined.iter().position(|(name, _)| named.contains(*name)) {
+        strings(&defined.swap_remove(at).1, &mut named);
+    }
+    Ok(missing.intersection(&named).count())
+}
+
 fn print(s: &mut Session, p: &Value) -> Result<Value> {
     if let Some(path) = str_param(p, "path") {
         super::fileio::check_not_lossy_overwrite(s.doc()?, path, p, PRINT)?;
@@ -140,6 +197,8 @@ fn print(s: &mut Session, p: &Value) -> Result<Value> {
     // Placed documents print their files' art.
     let (full, _) = super::place::document::full_documents(doc);
     let doc = &*full;
+    // A print can not be made whole later: it is refused while an image it shows is not here.
+    super::fileio::refuse_missing(missing_in_print(doc, &set)?)?;
     // Raster effects print as images at the document's raster effects resolution.
     let flat = super::rasterfx::flatten_raster_effects(doc);
     let doc = flat.as_ref().unwrap_or(doc);

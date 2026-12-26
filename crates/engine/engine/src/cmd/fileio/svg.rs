@@ -147,6 +147,11 @@ fn plan(doc: &Document, p: &Value) -> Result<(ExportOptions, Vec<Option<usize>>,
     Ok((opts, named.unwrap_or_else(|| vec![0]).into_iter().map(Some).collect(), chosen))
 }
 
+/// Does an SVG of `doc` with the options in `p` carry the drawing to edit again?
+pub(super) fn keeps_editing(doc: &Document, p: &Value) -> bool {
+    plan(doc, p).is_ok_and(|(opts, ..)| opts.preserve_editing)
+}
+
 /// Encode `doc` as SVG (or gzipped, SVGZ): one file per chosen artboard, with the images they
 /// link to and the writer's warnings.
 pub(super) fn encode(doc: &Document, p: &Value, compressed: bool) -> Result<Encoded, String> {

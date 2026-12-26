@@ -5,7 +5,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use kdm_model::file::{Carry, Extras};
+use kdm_model::file::{Carry, Extras, missing_images};
 use kdm_model::kition_kit::kdm::comment::CommentThread;
 use kition_vector_color::cms;
 use kition_vector_doc::Document;
@@ -122,27 +122,97 @@ pub(super) fn encode_whole(cmd: &str, f: &Format, doc: &Document, p: &Value, thr
     Ok(Encoded::one(write(cmd, &doc.without_edit_modes(), &so, threads)?))
 }
 
-/// Refuses a file that carries its pictures while the bytes of some of `doc`'s are still with the
-/// host: it would lack them.
-pub(super) fn pictures_here(doc: &Document) -> Result<()> {
-    let missing = match kdm_model::file::elsewhere_and_here(doc).0.len() {
-        0 => return Ok(()),
-        1 => "1 of its pictures, which has not loaded".to_owned(),
-        count => format!("{count} of its pictures, which have not loaded"),
+/// "1 image whose pixels are not here", "2 images whose pixels are not here".
+pub(crate) fn not_here(count: usize) -> String {
+    format!("{count} {} whose pixels are not here", if count == 1 { "image" } else { "images" })
+}
+
+/// Refuses what is written of a drawing that shows `missing` images whose pixels are not here: it
+/// would lack them.
+pub(crate) fn refuse_missing(missing: usize) -> Result<()> {
+    refuse_missing_or(missing, "")
+}
+
+/// [`refuse_missing`], naming the other way to go on (`way_out`, a whole sentence or nothing).
+fn refuse_missing_or(missing: usize, way_out: &str) -> Result<()> {
+    if missing == 0 {
+        return Ok(());
+    }
+    let (them, they_load) = if missing == 1 { ("it", "it loads") } else { ("them", "they load") };
+    Err(EngineError::Other(format!(
+        "The drawing shows {}, so no file was written: it would lack {them}. Wait until {they_load}, or replace or delete {them}.{way_out}",
+        not_here(missing),
+    )))
+}
+
+/// Refuses a copy of `doc` with the options in `p` (`file.saveCopy`, `file.serialize`) that would
+/// lack an image, or an ICC profile it is to embed: what it holds has to open where no host keeps
+/// them. The document's own file is never held back: it goes on naming what it lacks.
+pub(super) fn copy_here(f: &Format, doc: &Document, p: &Value) -> Result<()> {
+    refuse_missing(missing_images(doc).len())?;
+    profiles_here(&save_options(f, doc, p)?)
+}
+
+/// Refuses an export of `doc` that carries the drawing itself to edit again (`.ai`, EPS, and SVG and
+/// PDF with Preserve Editing) while it would lack one of its images (and, in a `.ai`, a profile
+/// it is to embed). Every other export is the drawing as it shows, which says what it lacks
+/// ([`lacks_note`]).
+pub(super) fn editable_here(f: &Format, doc: &Document, p: &Value) -> Result<()> {
+    if f.id == "ai" {
+        profiles_here(&ai_options(f, doc, p)?)?;
+    }
+    let missing = missing_images(doc).len();
+    if missing == 0 {
+        return Ok(());
+    }
+    let keeps = match f.id {
+        "ai" | "eps" => return refuse_missing(missing),
+        "svg" | "svgz" => super::svg::keeps_editing(doc, p),
+        "pdf" => super::pdf::keeps_editing(doc, p),
+        _ => false,
     };
-    Err(crate::EngineError::Other(format!(
-        "This drawing is missing {missing}, so no file was written: it would lack them. Try again once they show in the editor."
+    if !keeps {
+        return Ok(());
+    }
+    refuse_missing_or(missing, " Without Preserve Editing (preserveEditing: false) the file is written as the drawing shows now.")
+}
+
+/// What an export that shows `doc`'s images says when the pixels of some are not here.
+pub(super) fn lacks_note(f: &Format, doc: &Document) -> Option<String> {
+    let missing = missing_images(doc).len();
+    (missing > 0 && f.id != "txt").then(|| format!("The drawing shows {}: the file shows the preview there is, or nothing", not_here(missing)))
+}
+
+/// Refuses a file that embeds the ICC profiles while the bytes of one are not here.
+fn profiles_here(so: &SaveOptions) -> Result<()> {
+    let missing: Vec<String> = so.profiles.iter().filter(|(_, icc)| icc.is_empty()).map(|(name, _)| format!("“{name}”")).collect();
+    if missing.is_empty() {
+        return Ok(());
+    }
+    Err(EngineError::Other(format!(
+        "The ICC file of this drawing's colour profile {} is not here, so no file was written: it would lack it. Assign another profile, or turn Embed ICC Profiles off (embedProfiles: false).",
+        missing.join(" and ")
     )))
 }
 
 /// The ICC files of the profiles `doc` is tagged with that were loaded from files (the built-in
-/// ones are there wherever Kition Vector runs).
+/// ones are there wherever Kition Vector runs). One the drawing names whose ICC file is not here
+/// has no bytes: the file goes on naming it ([`Extras::profiles`]).
 fn embedded_profiles(doc: &Document) -> BTreeMap<String, Vec<u8>> {
-    [&doc.color_profiles.rgb, &doc.color_profiles.cmyk]
+    let tagged = [&doc.color_profiles.rgb, &doc.color_profiles.cmyk];
+    tagged
         .into_iter()
         .flatten()
-        .filter_map(|name| cms::profile(name).filter(|p| !p.builtin))
-        .filter_map(|p| Some((p.name.clone(), cms::icc_bytes(&p.name).ok()?.to_vec())))
+        .filter_map(|name| {
+            let Some(profile) = cms::profile(name) else {
+                return doc.embedded_profiles.contains_key(name).then(|| (name.clone(), Vec::new()));
+            };
+            if profile.builtin {
+                return None;
+            }
+            let icc = cms::icc_bytes(&profile.name).ok()?.to_vec();
+            Some((profile.name, icc))
+        })
         .collect()
 }
 
@@ -163,13 +233,17 @@ pub(super) fn install_profiles(profiles: BTreeMap<String, Vec<u8>>) -> Vec<Strin
         .collect()
 }
 
-/// The native document a `.ai` file carries, with the options in `p` that apply to it
-/// (`includeLinked`, `embedProfiles`).
-pub(super) fn ai_native(cmd: &str, f: &Format, doc: &Document, p: &Value) -> Result<Vec<u8>> {
+/// The options in `p` that apply to the native document a `.ai` file carries (`includeLinked`,
+/// `embedProfiles`).
+fn ai_options(f: &Format, doc: &Document, p: &Value) -> Result<SaveOptions> {
     let mut q = p.clone();
     if let Some(o) = q.as_object_mut() {
         o.retain(|k, _| !matches!(k.as_str(), "compress" | "pdfCompatible"));
     }
-    let so = save_options(f, doc, &q)?;
-    write(cmd, doc, &so, &[])
+    save_options(f, doc, &q)
+}
+
+/// The native document a `.ai` file carries, with the options in `p` that apply to it.
+pub(super) fn ai_native(cmd: &str, f: &Format, doc: &Document, p: &Value) -> Result<Vec<u8>> {
+    write(cmd, doc, &ai_options(f, doc, p)?, &[])
 }

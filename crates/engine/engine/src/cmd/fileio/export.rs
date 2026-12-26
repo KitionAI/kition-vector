@@ -22,7 +22,7 @@ pub(super) fn serialize(s: &mut Session, p: &Value) -> Result<Value> {
     let f = writable(C, Some(given), None)?;
     let st = s.doc()?;
     let doc = &*export_source(st, p)?;
-    super::native::pictures_here(doc)?;
+    super::native::copy_here(f, doc, p)?;
     // The comments are the whole drawing's, not a part's.
     let threads = if bool_or(p, "selectedOnly", false)? { vec![] } else { st.comment_threads() };
     let enc = super::native::encode_whole(C, f, doc, p, &threads)?;
@@ -428,7 +428,7 @@ fn selected_part(n: &Node, keep: &HashSet<NodeId>) -> Option<Node> {
 /// out, at any depth of layers and sublayers, and objects that reach it stay whole (the file's
 /// bounds clip them), as DXF's crop leaves them. A clipping layer keeps every object, its clipping
 /// path among them. An artboard's file then holds its own art, not a whole document of artboards.
-pub(super) fn art_over(doc: &Document, rect: kition_vector_geom::Rect) -> Document {
+pub(crate) fn art_over(doc: &Document, rect: kition_vector_geom::Rect) -> Document {
     fn kept(n: &Arc<Node>, rect: kition_vector_geom::Rect) -> Option<Arc<Node>> {
         if matches!(n.kind, NodeKind::Layer { clip: false, .. }) {
             let mut layer = Node::clone(n);

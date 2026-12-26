@@ -554,14 +554,17 @@ pub struct RecoveryJob {
 }
 
 impl RecoveryJob {
-    /// Encode the snapshot and store it with its details → `{file, title, bytes}`.
+    /// Encode the snapshot and store it with its details → `{file, title, bytes, warnings}`. An
+    /// image whose pixels are not here never holds the copy back: what is here goes into it, and
+    /// the warnings say what it lacks (its restore says it again).
     pub fn write(&self, store: &dyn RecoveryStore) -> std::result::Result<Value, String> {
         let enc = self.save.encode().map_err(|e| e.to_string())?;
         let bytes = enc.files.first().map(|f| f.1.as_slice()).ok_or("nothing encoded")?;
         let meta = serde_json::to_vec_pretty(&self.meta).map_err(|e| e.to_string())?;
         store.write(&format!("{}{DOC_EXT}", self.file), bytes)?;
         store.write(&format!("{}{META_EXT}", self.file), &meta)?;
-        Ok(json!({ "file": self.file, "title": self.title, "bytes": bytes.len() }))
+        let warnings: Vec<String> = lacks(self.save.snapshot()).into_iter().collect();
+        Ok(json!({ "file": self.file, "title": self.title, "bytes": bytes.len(), "warnings": warnings }))
     }
 
     /// Once stored: the document (if still open) remembers the copy, so it isn't written again
@@ -575,6 +578,12 @@ impl RecoveryJob {
             None => remove_copy(s, &self.file),
         }
     }
+}
+
+/// What a recovery copy of `doc` says it lacks.
+fn lacks(doc: &Document) -> Option<String> {
+    let missing = kdm_model::file::missing_images(doc).len();
+    (missing > 0).then(|| format!("the recovery copy lacks {}", fileio::not_here(missing)))
 }
 
 /// How many objects `doc` has (its complexity).
@@ -835,7 +844,8 @@ fn restore_one(s: &mut Session, store: &Arc<dyn RecoveryStore>, file: &str) -> R
     let bytes = store.read(&format!("{file}{DOC_EXT}")).map_err(EngineError::Other)?;
     let meta_bytes = store.read(&format!("{file}{META_EXT}")).unwrap_or_default();
     let meta: Meta = serde_json::from_slice(&meta_bytes).unwrap_or_default();
-    let (mut doc, warnings) = fileio::native_file(&bytes).map_err(|e| EngineError::Other(format!("recovery copy `{file}`: {e}")))?;
+    let (mut doc, mut warnings) = fileio::native_file(&bytes).map_err(|e| EngineError::Other(format!("recovery copy `{file}`: {e}")))?;
+    warnings.extend(lacks(&doc));
     let area = claim(s, store)?;
     let mut taken: Vec<String> = copies_in(&store.list().map_err(EngineError::Other)?).into_iter().map(|(_, f)| f).collect();
     taken.extend(open_copies(s));
@@ -907,7 +917,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Save Recovery Data",
             [],
             None,
-            "{} write a recovery copy of every modified document changed since its last copy, in this app's own area of the store (the app does this every autosaveInterval minutes while autosaveRecovery is on; documents of more than 20000 objects are skipped while recoveryOffForComplex is on). A copy goes when its document is saved, reverted or closed → {saved: [{file, title, bytes}], skipped: [{title, reason}], location} (location: the recovery folder, or browser storage on the web)",
+            "{} write a recovery copy of every modified document changed since its last copy, in this app's own area of the store (the app does this every autosaveInterval minutes while autosaveRecovery is on; documents of more than 20000 objects are skipped while recoveryOffForComplex is on). A copy goes when its document is saved, reverted or closed → {saved: [{file, title, bytes, warnings: [text] (how many images the copy lacks, whose pixels are not here)}], skipped: [{title, reason}], location} (location: the recovery folder, or browser storage on the web)",
             has_store,
             save
         ),

@@ -1740,6 +1740,8 @@ mod tests_menucmds;
 #[cfg(test)]
 mod tests_menuready;
 #[cfg(test)]
+mod tests_missing_pictures;
+#[cfg(test)]
 mod tests_nativefile;
 #[cfg(test)]
 mod tests_newart;

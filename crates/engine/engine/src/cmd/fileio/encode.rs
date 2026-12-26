@@ -397,20 +397,33 @@ pub fn encode_with_warnings(doc: &Document, format: &str, p: &Value) -> Result<(
     encode_all(doc, f.id, p)?.single(f)
 }
 
-/// [`encode`], with every file the export writes.
+/// [`encode`], with every file the export writes. An export carrying the drawing to edit again is
+/// refused while it would lack one of its images (`native::editable_here`).
 pub fn encode_all(doc: &Document, format: &str, p: &Value) -> Result<Encoded> {
+    encode_given(doc, format, p, false)
+}
+
+/// [`encode_all`] for the document's own file, which an image nobody has any more never holds
+/// back: what is here goes into it, and it goes on naming the rest.
+pub(super) fn encode_own(doc: &Document, format: &str, p: &Value) -> Result<Encoded> {
+    encode_given(doc, format, p, true)
+}
+
+fn encode_given(doc: &Document, format: &str, p: &Value, own: bool) -> Result<Encoded> {
     // Placed documents output their files' art (a native file keeps what it keeps: see
     // `native::encode`).
-    if format != "kvector" {
-        let (full, warnings) = crate::cmd::place::document::full_documents(doc);
-        if !warnings.is_empty() {
-            let mut enc = encode_all_of(&full, format, p)?;
-            enc.warnings.extend(warnings);
-            return Ok(enc);
-        }
-        return encode_all_of(&full, format, p);
+    if format == "kvector" {
+        return encode_all_of(doc, format, p);
     }
-    encode_all_of(doc, format, p)
+    let (full, warnings) = crate::cmd::place::document::full_documents(doc);
+    let f = super::writable(C, Some(format), None)?;
+    if !own {
+        super::native::editable_here(f, &full, p)?;
+    }
+    let mut enc = encode_all_of(&full, format, p)?;
+    enc.warnings.extend(warnings);
+    enc.warnings.extend(super::native::lacks_note(f, &full));
+    Ok(enc)
 }
 
 /// [`encode_all`] of `doc` as it is.

@@ -58,7 +58,8 @@ pub struct Extras<'a> {
     /// has not their bytes itself (an embedded profile's ICC file).
     pub entries: &'a [(String, Vec<u8>)],
     /// Embed ICC Profiles: the profiles' ICC files by name (named in the content, carried by a
-    /// package); `None` keeps what the drawing names.
+    /// package; one without bytes stays named as the drawing names it); `None` keeps what the
+    /// drawing names.
     pub profiles: Option<&'a BTreeMap<String, Vec<u8>>>,
 }
 
@@ -183,8 +184,14 @@ fn file_part(doc: &Document, profiles: Option<&BTreeMap<String, Vec<u8>>>) -> Do
         d.images = images.into_iter().filter(|(key, _)| used.contains(key)).collect();
     }
     if let Some(profiles) = profiles {
-        d.embedded_profiles =
-            profiles.iter().filter(|(_, icc)| !icc.is_empty()).map(|(name, icc)| (name.clone(), asset_ref(&sha256_hex(icc)))).collect();
+        let named = std::mem::take(&mut d.embedded_profiles);
+        d.embedded_profiles = profiles
+            .iter()
+            .filter_map(|(name, icc)| {
+                let reference = if icc.is_empty() { named.get(name)?.clone() } else { asset_ref(&sha256_hex(icc)) };
+                Some((name.clone(), reference))
+            })
+            .collect();
     }
     d
 }
@@ -276,6 +283,20 @@ pub fn elsewhere_and_here(doc: &Document) -> (BTreeSet<String>, BTreeSet<String>
     let shown = file_part(doc, None).images;
     let elsewhere = shown.iter().filter(|(_, image)| image.is_elsewhere()).map(|(key, _)| key.clone()).collect();
     (elsewhere, shown.values().filter(|image| !image.bytes.is_empty()).map(|image| sha256_hex(&image.bytes)).collect())
+}
+
+/// The images `doc` shows whose own bytes are not here, by key: those it only names, and those a
+/// preview stands in for. One that only linked images show lacks nothing while its preview is here,
+/// which a file carries in its place ([`linked_bytes`]).
+pub fn missing_images(doc: &Document) -> BTreeSet<String> {
+    let lacks = |image: &ImageBlob| image.is_elsewhere() || (image.is_proxy() && image.stored.bytes.is_some());
+    if !doc.images.values().any(lacks) {
+        return BTreeSet::new();
+    }
+    let linked = doc.linked_only_images();
+    let preview = |image: &ImageBlob| image.proxy.as_ref().is_some_and(|preview| !preview.is_empty());
+    let shown = file_part(doc, None).images.into_iter();
+    shown.filter(|(key, image)| lacks(image) && !(linked.contains(key) && preview(image))).map(|(key, _)| key).collect()
 }
 
 /// Gives `doc` the bytes `blobs` has of the images it only names (read where they were not at hand).

@@ -47,8 +47,8 @@ pub use dxf::{UNSUPPORTED, Unsupported, unsupported};
 pub use encode::{ARTBOARD_PARAMS, ArtboardPick, Encoded, encode, encode_all, encode_with_warnings};
 pub(crate) use encode::{anti_alias, background, matte, with_single_artboard};
 pub use export::export_source;
-pub(crate) use export::isolated;
 pub use export::{EXPORTS, parameter_formats as export_parameter_formats};
+pub(crate) use export::{art_over, isolated};
 /// Atomic file writes (a temporary file renamed over the target: a failed write never damages the
 /// file it replaces), for the apps' own writers too.
 #[cfg(not(target_arch = "wasm32"))]
@@ -58,9 +58,10 @@ use load::err;
 pub(crate) use load::import_svg;
 pub(crate) use load::native_file;
 pub(crate) use load::source;
+pub use load::{EDITING_DAMAGED, EDITING_STALE};
 pub use load::{Loaded, RasterImage, detect, file_name, load, load_with, open_bytes, open_bytes_with, raster_image};
 pub use load::{losses_summary, overwrite_losses};
-pub(crate) use native::{linked_bytes as linked_previews_only, package as native_package};
+pub(crate) use native::{linked_bytes as linked_previews_only, not_here, package as native_package, refuse_missing};
 pub use pdfimport::{LoadOptions, page_document};
 pub(crate) use save::job_for;
 pub use save::{

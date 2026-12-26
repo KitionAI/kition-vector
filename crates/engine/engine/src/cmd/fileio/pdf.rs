@@ -232,6 +232,18 @@ pub fn options(cmd: &str, doc: &Document, p: &Value) -> Result<PdfOptions> {
 pub const EDITING_NEEDS_EVERY_ARTBOARD: &str =
     "Preserve editing was left out: it needs a PDF of every artboard, in order (reopened, this one would show the others too)";
 
+/// Is this a PDF of every artboard of `doc`, in order: one that can carry the drawing to edit again?
+fn every_artboard(doc: &Document, opts: &PdfOptions) -> bool {
+    opts.artboards.as_ref().is_none_or(|v| v.iter().copied().eq(0..doc.artboards.len()))
+}
+
+/// Does a PDF of `doc` with the options in `p` carry the drawing to edit again?
+pub(super) fn keeps_editing(doc: &Document, p: &Value) -> bool {
+    // The bounds of the art alone are one artboard of its own.
+    let art_only = p.get("useArtboards") == Some(&Value::Bool(false));
+    options("file.export", doc, p).is_ok_and(|opts| opts.settings.preserve_editing && (art_only || every_artboard(doc, &opts)))
+}
+
 /// Encode `doc` as PDF with the options in `p` → (bytes, warnings). Raster effects are rendered
 /// to images at the document's raster effects resolution. Preserve Editing embeds `doc` itself
 /// when the PDF has every artboard (a PDF of some reopens as just those).
@@ -248,7 +260,7 @@ pub(super) fn encode_carrying(cmd: &str, doc: &Document, p: &Value, native: impl
     }
     let mut warnings = vec![];
     if opts.settings.preserve_editing {
-        if opts.artboards.as_ref().is_none_or(|v| v.iter().copied().eq(0..doc.artboards.len())) {
+        if every_artboard(doc, &opts) {
             opts.native = Some(native()?);
         } else {
             opts.settings.preserve_editing = false;

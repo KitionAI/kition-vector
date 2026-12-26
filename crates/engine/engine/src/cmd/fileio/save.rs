@@ -11,6 +11,7 @@ use kition_vector_doc::Document;
 use serde_json::{Map, Value, json};
 
 use super::super::*;
+use super::encode::encode_own;
 use super::{ArtboardPick, Encoded, Format, Loaded, encode_all, file_stem, format, format_for_name, load, read_file, write_encoded, write_file};
 use crate::DocState;
 
@@ -315,8 +316,10 @@ pub(super) fn encode_ai(cmd: &str, f: &Format, doc: &Document, params: &Value) -
 /// Snapshot the active document for `plan` (stamping File Info's dates when the file becomes the
 /// document's own). Bad options fail here, before anything is encoded.
 pub fn save_job(s: &mut Session, plan: SavePlan) -> Result<SaveJob> {
-    if is_native(plan.format) {
-        super::native::pictures_here(&s.doc()?.doc)?;
+    // A copy has to open where no host keeps the drawing's assets; the document's own file is
+    // never held back by an image nobody has any more.
+    if plan.mode == SaveMode::Copy && is_native(plan.format) {
+        super::native::copy_here(plan.format, &s.doc()?.doc, &Value::Object(plan.options.clone()))?;
     }
     // The web build, without a clock, leaves the dates unless given one.
     if plan.path.is_some()
@@ -385,7 +388,17 @@ impl SaveJob {
     /// Encode one file of `doc` in the job's format.
     fn encode_one(&self, doc: &Document) -> Result<Encoded> {
         let (cmd, f) = (self.plan.mode.command(), self.plan.format);
-        let enc = if f.id == "ai" { encode_ai(cmd, f, doc, &self.params)? } else { encode_all(doc, f.id, &self.params)? };
+        let own = self.plan.mode != SaveMode::Copy;
+        let enc = if f.id == "ai" {
+            if !own {
+                super::native::editable_here(f, doc, &self.params)?;
+            }
+            encode_ai(cmd, f, doc, &self.params)?
+        } else if own {
+            encode_own(doc, f.id, &self.params)?
+        } else {
+            encode_all(doc, f.id, &self.params)?
+        };
         if enc.files.len() != 1 {
             return Err(bad(cmd, "Save writes one artboard: name one, or export several with file.export"));
         }
