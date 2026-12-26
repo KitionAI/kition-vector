@@ -318,6 +318,16 @@ fn objects_named(
     }
 }
 
+/// Whether an agent made one of the changes an engine exported as `bytes` (each names its origin).
+fn changed_by_agent(bytes: &[u8]) -> bool {
+    let changes = serde_json::from_slice::<Value>(bytes).unwrap_or_default();
+    let origin = |change: &Value| Origin::decode(&change.get("origin")?.to_string());
+    changes
+        .get("changes")
+        .and_then(Value::as_array)
+        .is_some_and(|changes| changes.iter().filter_map(origin).any(|origin| origin.kind == kition_kit::kdm::OriginKind::Agent))
+}
+
 /// Encodes blobs for one wasm call's worth of blob transfer
 /// ([`VectorDocument::blobs`]/[`VectorDocument::add_blobs`]): `(64-byte ASCII-hex hash, u64 LE
 /// length, bytes) * N`. Every hash the KDM model produces is a 64-char hex SHA-256, so the hash
@@ -365,7 +375,15 @@ impl kition_kit::session::model::KdmStatePort for VectorDocument {
         self.export_changes(since)
     }
 
+    /// The changes of a batch's model operations, among others. An agent's are refused in a file
+    /// Vector does not write over, as its commands are ([`VectorDocument::refuse_foreign_write`]):
+    /// nothing has changed yet, and the batch answers the refusal.
     fn model_import(&mut self, bytes: &[u8]) -> Result<(), String> {
+        if let Err(refusal) = self.refuse_foreign_write()
+            && changed_by_agent(bytes)
+        {
+            return Err(refusal);
+        }
         self.import_changes(bytes).map(|_| ())
     }
 

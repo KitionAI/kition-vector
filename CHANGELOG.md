@@ -7,7 +7,7 @@
 - A drawing whose pattern is being edited stays unsaved until Done, after Save too. It counted as saved although no file held the pattern as it was being drawn, and closing the drawing lost that.
 - After Save on an SVG that another program made, Open in the notice opens the `.kvector` written beside it. It looked for the file in the wrong folder when the drawing was in one.
 - An SVG that another program changed opens as every viewer shows it, and the editor says so, as `vector_inspect` does to an agent. It opened from the editing data stored in it, so the change was dropped.
-- An agent's step that would change an SVG another program made is refused before it runs, with what to do instead, in the editor as in the tools, Undo and Redo among them. All the steps ran, and only the save at the end was refused.
+- An agent's step that would change an SVG another program made is refused before it runs, with what to do instead, in the editor as in the tools, Undo and Redo and a batch of the object model among them. All the steps ran, and only the save at the end was refused.
 - A drag still held while a save runs stays unsaved until the next one, and so does what is drawn or commented before the host has written the file. It was lost when the drawing was closed.
 - When another program saves the `.kvector` of an open drawing, the drawing takes its comments and other parts too. The next save wrote the old ones back.
 - A copy, an export that can be edited again (`.ai`, EPS, SVG and PDF with Preserve Editing) and a print that would lack a picture, or hold only its small preview, are refused with the number missing; a PNG or a plain SVG says it in its warnings, and the editor says it after a save. They were written without a word.

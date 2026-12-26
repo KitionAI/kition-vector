@@ -1,0 +1,20 @@
+format: 1
+id: regressions/issue-foreign-svg-agent-batch
+feature: vector.agent.one-way
+intent: >-
+  An agent's batch of the object model that would change an SVG another program made, or a file of
+  another format named .kvector, is refused whole, whether its operations run commands or write
+  fields and objects themselves; nothing has changed, and a person's batch runs. Only the commands
+  in it were refused: a field it wrote changed the drawing, which then had nowhere to be saved.
+layer: gate
+dimension: ai
+source:
+  kind: issue
+  from: a review of what an agent may change (2026-12-26)
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-vector-kit, test: agent_foreign_svg }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-26"
