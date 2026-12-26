@@ -405,6 +405,23 @@ impl VectorDocument {
 
     /// Both command entry points return a working copy under the open file's name.
     fn run_command(&mut self, command: &str, params: Value, origin: Option<&kition_vector_engine::Origin>) -> Result<Value, String> {
+    /// Refuses a step that changes an SVG another program made, before it runs: the kit does not
+    /// write over that file, so the run's save would fail after its steps. In the person's editor
+    /// the steps run: the person saves the drawing as a `.kvector`.
+    fn refuse_foreign_svg(&self, command: &str, params: &Value) -> Result<(), String> {
+        let writes = match command {
+            "file.properties" => params.get("set").is_some(),
+            _ => kition_vector_engine::agent::catalog::is_kept(command),
+        };
+        if !writes || self.own_svg || extension(&self.name) != "svg" {
+            return Ok(());
+        }
+        Err(format!(
+            "not-allowed: `{}` was made or changed by another program, and Vector does not write over it. To draw, make a new drawing with vector_create (an .svg or a .kvector); to change this one, ask the person to open it in Vector and save it as a .kvector",
+            self.name
+        ))
+    }
+
         self.settle_type();
         // Comments are beside the drawing: no undo step, and a person who may only comment writes
         // them. They are the person's editor's (an agent is not offered them yet).
@@ -446,6 +463,9 @@ impl VectorDocument {
         if (hosting::agent_face() || for_agent || listed) && !matches!(command, "edit.undo" | "edit.redo") {
             if kition_vector_engine::agent::catalog::is_kept(command) {
                 let call = kition_vector_engine::agent::wrap(command, params);
+            if hosting::agent_face() {
+                self.refuse_foreign_svg(command, &params)?;
+            }
                 let answer = match origin {
                     Some(origin) => self.session.execute_as(kition_vector_engine::agent::CALL, &call, origin),
                     None => self.session.execute(kition_vector_engine::agent::CALL, &call),

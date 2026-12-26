@@ -565,3 +565,19 @@ fn editing_data_notices_edits_made_elsewhere() {
     let unique = export_full(&d, &ExportOptions { object_ids: kition_vector_svg::ObjectIds::Unique, ..opts }, Some(b"native bytes")).svg;
     assert!(editing(&unique).unwrap().intact);
 }
+
+/// The hash is what says the drawing around the editing data is still the one written with it. A
+/// file whose hash is gone cannot say so, and the drawing every viewer shows is the one that counts
+/// (regressions/issue-svg-editing-no-hash).
+#[test]
+fn editing_data_without_its_hash_is_not_taken_for_the_drawing() {
+    let d = symbol_doc(2.0, &[Affine::translate((50.0, 50.0))]);
+    let opts = ExportOptions { preserve_editing: true, metadata: true, ..Default::default() };
+    let svg = export_full(&d, &opts, Some(b"native bytes")).svg;
+    let at = svg.find(" hash=\"").unwrap();
+    let end = at + " hash=\"".len() + svg[at + " hash=\"".len()..].find('"').unwrap() + 1;
+    let stripped = format!("{}{}", &svg[..at], &svg[end..]);
+    let e = editing(&stripped).unwrap();
+    assert_eq!(e.data, kition_vector_svg::base64_encode(b"native bytes"));
+    assert!(!e.intact);
+}

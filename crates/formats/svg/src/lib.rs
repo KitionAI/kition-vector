@@ -346,7 +346,7 @@ pub struct Editing {
     pub data: String,
     /// The SVG around it is still the one written with it: the hash it keeps of the markup
     /// outside its `<metadata>` matches (whitespace between tags and line endings aside). False
-    /// once another app edited the SVG; true for editing data written without a hash.
+    /// once another app edited the SVG, and for editing data that comes without its hash.
     pub intact: bool,
 }
 
@@ -364,13 +364,13 @@ pub fn editing(svg: &str) -> Option<Editing> {
     }
     // The hash covers everything but the `<metadata>` element holding the data.
     let intact = match (el.attribute("hash"), el.parent_element()) {
-        (None, _) => true,
         (Some(h), Some(meta)) => {
             let r = meta.range();
             let (head, tail) = (svg.get(..r.start).unwrap_or(""), svg.get(r.end..).unwrap_or(""));
             body_hash(&[head, tail]) == h
         }
-        (Some(_), None) => false,
+        // Without its hash nothing says the markup still shows this data.
+        _ => false,
     };
     Some(Editing { data, intact })
 }

@@ -18,7 +18,7 @@ features:
     priority: P0
     status: has
     paths: [crates/engine/engine/src/agent, bindings/wasm/src/lib.rs, bindings/wasm/src/hosting.rs, kit.json, agent/guide.md, bindings/headless/tests/one_way.rs]
-    cases: [vector.agent.one-way/start-example, vector.agent.one-way/start-budget, vector.agent.one-way/written-forms, vector.agent.one-way/closed-commands, vector.agent.one-way/typed-ids, vector.agent.one-way/read-write, vector.agent.one-way/basis-corpus, vector.agent.one-way/save-unchanged, vector.agent.one-way/settings-merge, regressions/issue-refusal-texts, regressions/issue-view-only-files, regressions/issue-frame-rotation-refused]
+    cases: [vector.agent.one-way/start-example, vector.agent.one-way/start-budget, vector.agent.one-way/written-forms, vector.agent.one-way/closed-commands, vector.agent.one-way/typed-ids, vector.agent.one-way/read-write, vector.agent.one-way/basis-corpus, vector.agent.one-way/save-unchanged, vector.agent.one-way/settings-merge, regressions/issue-refusal-texts, regressions/issue-view-only-files, regressions/issue-frame-rotation-refused, regressions/issue-foreign-svg-agent-write]
     since: "2026-12-11"
   - id: vector.agent.observe
     title: An agent reads the drawing and acts on what it finds
@@ -60,7 +60,7 @@ features:
     commands: [file.new, file.close, file.activate, file.open, file.save, file.saveAs, file.saveCopy, file.revert, file.closeAll]
     paths: [bindings/wasm/src/lib.rs, bindings/wasm/src/files.rs, crates/engine/engine/src/cmd/fileio/save.rs, crates/engine/engine/src/cmd/edit.rs, bindings/wasm/src/gate.rs, bindings/wasm/src/hosting.rs, crates/engine/engine/src/file_access.rs]
     target: "Illustrator"
-    cases: [vector.file.documents/save-open-roundtrip, vector.file.documents/svg-default, regressions/issue-writes-outside-workspace, regressions/issue-package-lacks-an-image, regressions/issue-save-during-drag]
+    cases: [vector.file.documents/save-open-roundtrip, vector.file.documents/svg-default, regressions/issue-writes-outside-workspace, regressions/issue-package-lacks-an-image, regressions/issue-save-during-drag, regressions/issue-svg-editing-no-hash]
     since: "2026-11-17"
   - id: vector.file.export
     title: "Export to PDF, DXF, EPS, screens, web and Office; format, PDF and print settings; package"

@@ -1,0 +1,20 @@
+format: 1
+id: regressions/issue-foreign-svg-agent-write
+feature: vector.agent.one-way
+intent: >-
+  An agent's first step that changes an SVG another program made is refused before anything runs,
+  with what to do instead (draw in a new file, or ask the person to save this one as a .kvector);
+  reading, checking and exporting it go on. All its steps ran, and only the save at the end
+  failed.
+layer: gate
+dimension: ai
+source:
+  kind: issue
+  from: an agent asked to change a downloaded SVG (2026-12-25)
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-vector, test: foreign_svg }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-25"

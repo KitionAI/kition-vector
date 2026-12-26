@@ -90,6 +90,22 @@ fn an_svg_edited_elsewhere_opens_as_plain_svg_with_a_warning() {
     assert_eq!(r["warnings"][0], load::EDITING_DAMAGED, "{r}");
 }
 
+/// Without the hash nothing says the editing data is the drawing shown: the SVG opens as every
+/// viewer shows it, with a warning (regressions/issue-svg-editing-no-hash).
+#[test]
+fn an_svg_whose_hash_is_gone_opens_as_it_shows() {
+    let mut s = rich();
+    let text = svg(&mut s, json!({"preserveEditing": true}));
+    let hash = text.find(" hash=\"").unwrap();
+    let end = hash + 7 + text[hash + 7..].find('"').unwrap() + 1;
+    let stripped = format!("{}{}", &text[..hash], &text[end..]).replacen("#ff0000", "#00ff00", 1);
+    let r = open(&mut s, "stripped.svg", &stripped);
+    assert_eq!((&r["warnings"][0], &r["restored"]), (&json!(load::EDITING_STALE), &json!(false)), "{r}");
+    let shown = s.execute("file.export", &json!({"format": "svg"})).unwrap();
+    let shown = String::from_utf8(kition_vector_format::base64_decode(shown["dataBase64"].as_str().unwrap()).unwrap()).unwrap();
+    assert!(shown.contains("#00ff00"), "the pattern as the file shows it: {shown}");
+}
+
 #[test]
 fn save_keeps_hidden_layers_and_export_leaves_them_out() {
     let mut s = Session::new();

@@ -1,0 +1,20 @@
+format: 1
+id: regressions/issue-svg-editing-no-hash
+feature: vector.file.documents
+intent: >-
+  An SVG whose editing data has no hash opens as every viewer shows it, with a warning: nothing
+  says that the data is the drawing shown, and it was trusted, so the edits of a program that
+  dropped the hash were lost.
+layer: gate
+dimension: conversion
+source:
+  kind: issue
+  from: an SVG another program saved without the hash (2026-12-25)
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-vector-engine, filter: an_svg_whose_hash_is_gone_opens_as_it_shows }
+  - cargo-test: { package: kition-vector-svg, test: symbols_layers, filter: editing_data_without_its_hash_is_not_taken_for_the_drawing }
+expected:
+  - { actual: exit, compare: exit, value: 0 }
+since: "2026-12-25"
