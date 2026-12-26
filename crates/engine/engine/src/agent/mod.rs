@@ -80,7 +80,10 @@ pub fn call(s: &mut Session, command: &str, params: &Value) -> Result<Value> {
 }
 
 /// The engine forms of an offered call ([`engine_form`]), one for each engine step that rests on
-/// something of its own: `layer.move` moves each layer as one `node.move`.
+/// something of its own: `layer.move` moves each layer as one `node.move`. Their premises are read
+/// in `doc`, the stack as it is before any of the moves, so every layer's place is the gap right
+/// below the named one there (on top without one), not the place [`index_below`] counts out while
+/// the moves are made.
 pub fn engine_forms(doc: &kition_vector_doc::Document, command: &str, params: &Value) -> Option<Vec<EngineForm>> {
     if command != "layer.move" {
         return engine_form(doc, command, params).map(|form| vec![form]);
@@ -88,20 +91,20 @@ pub fn engine_forms(doc: &kition_vector_doc::Document, command: &str, params: &V
     let list = ids::parse_layers(doc, command, params).ok()?;
     let parent = params.get("parent").map(|v| ids::parse_layer(doc, command, "parent", v)).transpose().ok()?;
     let before = params.get("before").map(|v| ids::parse_layer(doc, command, "before", v)).transpose().ok()?;
-    // Each move is planned on the stack the ones before it leave, as the command makes them.
-    let mut stack = doc.clone();
-    list.into_iter()
-        .map(|id| {
-            let index = index_below(&stack, id, parent, before);
-            stack.move_node(id, parent, index).ok()?;
-            Some(EngineForm {
+    let index = match before {
+        Some(b) => doc.position(b).map(|(_, i, _)| i).unwrap_or(0),
+        None => doc.children(parent).map_or(0, Vec::len),
+    };
+    Some(
+        list.into_iter()
+            .map(|id| EngineForm {
                 command: "node.move",
                 params: json!({ "id": id.0, "parent": parent.map(|p| p.0), "index": index }),
                 selection: vec![],
                 insertion: None,
             })
-        })
-        .collect()
+            .collect(),
+    )
 }
 
 /// Where `node.move` puts `id` in `parent` to have it right below `before`, or on top without one.

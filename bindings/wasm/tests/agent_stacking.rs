@@ -1,9 +1,10 @@
 //! An agent's `before` puts what it moves right below the named one, wherever it came from: from
-//! above, from below, from another layer, several together; and the steps planned for a guarded run
-//! are the ones that run (regressions/issue-move-behind).
+//! above, from below, from another layer, several together (regressions/issue-move-behind); and what
+//! a guarded run holds the move to is the place below that one as it was before the run
+//! (regressions/issue-move-premises).
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
 
-use kition_kit::KitDocument;
+use kition_kit::{KitDocument, PremiseStep};
 use kition_vector_doc::{Document, NodeId};
 use kition_vector_engine::Origin;
 use kition_vector_kit::VectorDocument;
@@ -71,19 +72,28 @@ fn an_object_goes_right_below_the_one_named() {
     assert_eq!(stack(&drawing(&doc), Some(layer)), "ADB");
 }
 
-/// The moves planned (`engine_forms`), made one after another, give the stack the command gives.
+/// What a guarded run holds a move to: the place right below the named layer in the stack as it is
+/// before the run, for every layer of the move. The places counted while the layers move, one after
+/// another, are of a stack nobody has seen; held against them, a colleague's change right below the
+/// named layer went unnoticed.
 #[test]
-fn the_moves_planned_are_the_ones_made() {
-    for (moved, before, expected) in MOVES {
+fn a_layers_move_rests_on_the_place_below_the_one_named() {
+    for (moved, before, _) in MOVES {
         let (doc, layers, _) = made();
-        let mut planned = drawing(&doc);
         let ids: Vec<&String> = moved.iter().map(|at| &layers[*at]).collect();
-        let forms = kition_vector_engine::agent::engine_forms(&planned, "layer.move", &json!({ "ids": ids, "before": layers[before] })).unwrap();
-        assert_eq!(forms.len(), moved.len());
-        for form in forms {
-            let number = |key: &str| form.params[key].as_u64().unwrap();
-            planned.move_node(NodeId(number("id")), None, number("index") as usize).unwrap();
-        }
-        assert_eq!(stack(&planned, None), expected, "{moved:?} below {before}");
+        let params = json!({ "ids": ids, "before": layers[before] });
+        let under = doc.under_step("layer.move", &params, &PremiseStep::default()).unwrap().expect("what the move rests on");
+        let places: Vec<usize> =
+            under.within.iter().filter(|window| window.parent == "drawing" && window.from == window.to).map(|window| window.from).collect();
+        assert!(!places.is_empty() && places.iter().all(|place| *place == before), "{moved:?} below {before}: {places:?}");
     }
+}
+
+/// An object's move names no place in the stack: every object it names, the one it goes below among
+/// them, is held whole, its position with it, so there is no place to count.
+#[test]
+fn an_objects_move_rests_on_the_objects_it_names() {
+    let (doc, layers, shapes) = made();
+    let params = json!({ "ids": [shapes[0], shapes[3]], "parent": layers[0], "before": shapes[2] });
+    assert_eq!(doc.under_step("object.reparent", &params, &PremiseStep::default()), Ok(None));
 }

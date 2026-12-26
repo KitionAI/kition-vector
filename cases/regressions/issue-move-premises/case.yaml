@@ -1,0 +1,19 @@
+format: 1
+id: regressions/issue-move-premises
+feature: vector.agent.premises
+intent: >-
+  A run that moves layers below another one rests, for each of them, on the place right below that
+  layer in the stack as it was before the run. The places were counted while the layers moved, so
+  another writer's change where they really went passed and one elsewhere was refused.
+layer: gate
+dimension: data-safety
+source:
+  kind: issue
+  from: a review of an agent ordering layers (2026-12-26)
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-vector-kit, test: agent_stacking }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-26"

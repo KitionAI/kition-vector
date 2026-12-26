@@ -3,8 +3,7 @@ id: regressions/issue-move-behind
 feature: vector.agent.one-way
 intent: >-
   `before` puts what an agent moves right below the object or layer it names, from above and from
-  below, one or several, and the moves checked against other writers are the ones made: from
-  below, it landed above the named one.
+  below, one or several: from below, it landed above the named one.
 layer: gate
 dimension: ai
 source:
