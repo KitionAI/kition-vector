@@ -368,6 +368,35 @@ fn undo_after_a_new_edit_takes_back_one_edit_at_a_time() {
     assert_holds(&a, "after going back and forth");
 }
 
+/// The KDM state keeps fewer steps than the history's limit allows: Undo is offered for those it
+/// can take back and no longer (regressions/issue-undo-depth).
+#[test]
+fn undo_is_offered_as_long_as_it_changes_something() {
+    const MOVES: u32 = 130;
+    let mut a = new_session();
+    let aid = named(doc(&a), "A");
+    let x = x_of(doc(&a), "A");
+    for _ in 0..MOVES {
+        move_object(&mut a, aid, 1.0, 0.0);
+    }
+    let end = x + f64::from(MOVES);
+    assert_eq!(x_of(doc(&a), "A"), end);
+    let mut undone = 0;
+    while undone < MOVES && a.active().unwrap().can_undo() {
+        undone += 1;
+        a.execute("edit.undo", &json!({})).unwrap();
+        assert_eq!(x_of(doc(&a), "A"), end - f64::from(undone), "undo {undone} takes a move back");
+    }
+    assert!(undone > 50, "undone {undone}");
+    for _ in 0..undone {
+        assert!(a.active().unwrap().can_redo());
+        a.execute("edit.redo", &json!({})).unwrap();
+    }
+    assert_eq!(x_of(doc(&a), "A"), end);
+    assert!(!a.active().unwrap().can_redo());
+    assert_holds(&a, "after going back and forth");
+}
+
 #[test]
 fn a_remote_deletion_of_the_selection_fixes_it() {
     let mut a = new_session();

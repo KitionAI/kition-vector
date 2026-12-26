@@ -103,6 +103,18 @@ impl History {
         let len = self.undo.len();
         len.saturating_sub(new)..len
     }
+
+    /// Lets go of the oldest undo steps that need more than the newest `steps` KDM state steps.
+    pub(crate) fn keep_kdm_steps(&mut self, steps: usize) {
+        let mut left = steps;
+        let mut kept = 0usize;
+        for step in self.undo.iter().rev() {
+            let Some(rest) = left.checked_sub(step.steps as usize) else { break };
+            left = rest;
+            kept += 1;
+        }
+        self.undo.drain(..self.undo.len().saturating_sub(kept));
+    }
 }
 
 /// An in-progress drag: the snapshot the previews are applied to.

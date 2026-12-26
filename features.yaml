@@ -169,7 +169,7 @@ features:
     paths: [crates/engine/engine/src/cmd/edit.rs, crates/support/testkit/src/strategies.rs, bindings/wasm/src/lib.rs, crates/engine/engine/src/cmd/clipboard.rs]
     target: "Illustrator"
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
-    cases: [regressions/issue-undo-after-new-edit]
+    cases: [regressions/issue-undo-after-new-edit, regressions/issue-undo-depth]
     since: "2026-11-17"
   - id: vector.edit.colors
     title: "Edit Colors: blend, invert, adjust and convert artwork colours"

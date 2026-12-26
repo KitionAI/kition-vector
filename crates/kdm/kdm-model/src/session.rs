@@ -267,8 +267,8 @@ impl VectorSession {
     }
 
     /// Keeps only the newest `undo` undo steps and the next `redo` redo steps of `scope` reachable
-    /// (the engine history's own) and drops the blobs only older steps needed: the KDM state has no
-    /// limit of its own, so this is what keeps a long session's images bounded.
+    /// (the engine history's own) and drops the blobs only older steps needed: this is what keeps a
+    /// long session's images bounded.
     pub fn retain_steps(&mut self, scope: UndoScope, undo: usize, redo: usize) {
         self.index.retain(scope, undo, redo);
         self.index.collect_garbage(&mut self.blobs);
@@ -276,9 +276,11 @@ impl VectorSession {
         self.blob_log.retain(|(_, hashes)| hashes.iter().any(|hash| blobs.0.contains_key(hash)));
     }
 
-    /// Undo and redo steps of `scope` reachable, as [`VectorSession::retain_steps`] left them.
+    /// Undo and redo steps of `scope` reachable: those [`VectorSession::retain_steps`] left that
+    /// the KDM state still holds (it keeps the newest of each scope only).
     pub fn steps(&self, scope: UndoScope) -> (usize, usize) {
-        (self.index.undo_steps(scope), self.index.redo_steps(scope))
+        let kdm_state = &self.kdm_state;
+        (self.index.undo_steps(scope).min(kdm_state.undo_depth(scope)), self.index.redo_steps(scope).min(kdm_state.redo_depth(scope)))
     }
 
     /// Imports remote or stored changes (their blobs added first, [`VectorSession::add_blobs`]),

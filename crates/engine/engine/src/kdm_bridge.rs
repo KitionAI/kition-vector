@@ -381,8 +381,15 @@ impl DocState {
         self.mark();
     }
 
-    /// Lets the KDM state forget the steps the history can no longer take, and their blobs.
+    /// Keeps the history and the KDM state at the same steps. The KDM state keeps the newest steps
+    /// of each scope only, fewer than the history's own limit may be: the history lets go of the
+    /// older ones, whose undo would change nothing. Then the KDM state forgets the steps the
+    /// history can no longer take, and their blobs.
     pub(crate) fn trim_kdm(&mut self) {
+        if let Some(kdm) = self.link.kdm.as_ref() {
+            self.history.keep_kdm_steps(kdm.steps(self.history_scope).0);
+            self.other_history.keep_kdm_steps(kdm.steps(other_scope(self.history_scope)).0);
+        }
         let sum = |v: &[crate::HistoryEntry]| v.iter().map(|e| e.steps as usize).sum::<usize>();
         let (undo, redo) = (sum(&self.history.undo), sum(&self.history.redo));
         let (other_undo, other_redo) = (sum(&self.other_history.undo), sum(&self.other_history.redo));

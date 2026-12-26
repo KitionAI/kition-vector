@@ -17,6 +17,7 @@
 - A space that another program added to or took out of the text of an SVG counts as a change of it, so the SVG opens with that text. Vector dropped the change and wrote the old text back.
 - A PDF or an `.ai` whose editing data lost its hash in another program opens as its pages show it, and says so. It opened from the editing data, so what the other program changed was dropped.
 - After an undo and a new edit, each Undo takes back one edit. One of them could take an older edit with it.
+- Undo is off once there is nothing left it can take back. After more than 100 edits it stayed on and did nothing.
 
 ## 0.2.2026122601
 
