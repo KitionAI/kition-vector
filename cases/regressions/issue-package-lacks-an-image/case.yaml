@@ -8,6 +8,7 @@ source: {kind: synthetic, from: a review of what a damaged package shows, licens
 input: []
 steps:
   - cargo-test: {package: kdm-model, test: file, filter: a_package_that_lacks_an_image_opens_and_keeps_naming_it}
+  - cargo-test: {package: kition-vector-kit, filter: a_package_names_the_object_of_the_image_it_lacks_and_no_other}
 expected:
   - {actual: exit, compare: exit, value: 0}
 since: "2026-12-26"

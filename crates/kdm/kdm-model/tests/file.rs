@@ -447,8 +447,8 @@ fn saved_selections_from_a_file_are_tidied() {
 }
 
 /// Damaged image data is refused (`damaged`): a package whose asset is not the bytes its name
-/// hashes, and a package lacking the bytes of an image its content names. A plain file lacks them
-/// by design (the host keeps them).
+/// hashes. Bytes that are not there are no damage: a package lacking an image's opens with the
+/// others, and a plain file lacks them by design (the host keeps them).
 #[test]
 fn damaged_image_data_is_refused() {
     let mut d = Document::new(10.0, 10.0);

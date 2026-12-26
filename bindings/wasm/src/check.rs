@@ -427,6 +427,59 @@ mod tests {
         kition_kit::diagnostics::check_diagnostics(&found).expect("valid diagnostics");
     }
 
+    /// A package that lacks the bytes of one of its two images: the check names the object that shows
+    /// that image, and nothing of the other.
+    #[test]
+    fn a_package_names_the_object_of_the_image_it_lacks_and_no_other() {
+        let mut drawing = drawing();
+        let id = rect(&mut drawing, 20.0, 10.0);
+        let doc = doc_mut(&mut drawing);
+        let node = doc.node(kition_vector_doc::NodeId(id)).expect("rectangle").clone();
+        let bytes = [("kept", b"the bytes it has".to_vec()), ("lost", b"the bytes a package lost".to_vec())];
+        let mut pictures = Vec::new();
+        for (number, (key, bytes)) in (id + 1000..).zip(&bytes) {
+            doc.images.insert((*key).into(), kition_vector_doc::ImageBlob::new("image/png", bytes.clone()));
+            let mut picture = node.clone();
+            picture.id = kition_vector_doc::NodeId(number);
+            picture.kind = NodeKind::Image(kition_vector_doc::ImageObject {
+                key: (*key).into(),
+                width: 10,
+                height: 10,
+                xf: kition_vector_geom::Affine::IDENTITY,
+                link: None,
+                placement: Default::default(),
+            });
+            pictures.push(std::sync::Arc::new(picture));
+        }
+        let NodeKind::Layer { children, .. } = &mut std::sync::Arc::make_mut(&mut doc.layers[0]).kind else { panic!("a layer") };
+        children.extend(pictures);
+        let missing = |file: &[u8]| {
+            let opened = VectorDocument::open("Drawing.kvector", file).expect("opens");
+            let mut shows = BTreeMap::new();
+            doc_of(&opened).walk(|node| {
+                if let NodeKind::Image(image) = &node.kind {
+                    shows.insert(node.id.0.to_string(), image.key.clone());
+                }
+            });
+            assert_eq!(shows.len(), 2);
+            let found = opened.check().into_iter().filter(|found| found.code == "vector.missing-image");
+            found
+                .map(|found| {
+                    let object = found.target.object_id.expect("an object");
+                    (shows[object.as_str().expect("an id")].clone(), found.message)
+                })
+                .collect::<Vec<_>>()
+        };
+        let whole = drawing.save_package().expect("a package");
+        assert_eq!(missing(&whole), Vec::new());
+        let mut parts = kition_vector_format::read(&whole).expect("reads");
+        let lost = kition_kit::kdm::asset::sha256_hex(&bytes[1].1);
+        parts.extra.retain(|(name, _)| !name.ends_with(&lost));
+        let found = missing(&kition_vector_format::write(&parts).expect("writes"));
+        assert_eq!(found.iter().map(|(key, _)| key.as_str()).collect::<Vec<_>>(), ["lost"]);
+        assert!(found[0].1.contains("the drawing's file lacks"), "{}", found[0].1);
+    }
+
     #[test]
     fn reports_empty_groups_stray_points_and_missing_fonts() {
         let mut drawing = drawing();
