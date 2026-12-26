@@ -344,6 +344,30 @@ fn every_edit_replicates_at_the_history_limit() {
     assert_holds(&a, "after undoing to the limit");
 }
 
+/// After an undo and a new edit, each Undo takes back one edit and each Redo gives one again: the
+/// step the new edit cleared is no part of an older one (regressions/issue-undo-after-new-edit).
+#[test]
+fn undo_after_a_new_edit_takes_back_one_edit_at_a_time() {
+    let mut a = new_session();
+    let aid = named(doc(&a), "A");
+    let x = x_of(doc(&a), "A");
+    for dx in [1.0, 2.0, 4.0] {
+        move_object(&mut a, aid, dx, 0.0);
+    }
+    a.execute("edit.undo", &json!({})).unwrap();
+    move_object(&mut a, aid, 8.0, 0.0);
+    for moved in [3.0, 1.0, 0.0] {
+        a.execute("edit.undo", &json!({})).unwrap();
+        assert_eq!(x_of(doc(&a), "A"), x + moved);
+    }
+    for moved in [1.0, 3.0, 11.0] {
+        a.execute("edit.redo", &json!({})).unwrap();
+        assert_eq!(x_of(doc(&a), "A"), x + moved);
+    }
+    assert!(!a.active().unwrap().can_redo());
+    assert_holds(&a, "after going back and forth");
+}
+
 #[test]
 fn a_remote_deletion_of_the_selection_fixes_it() {
     let mut a = new_session();
