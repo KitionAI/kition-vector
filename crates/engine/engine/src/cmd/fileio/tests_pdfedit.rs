@@ -69,6 +69,20 @@ fn pages_changed_elsewhere_open_as_artwork_with_a_warning() {
     assert_eq!(r["warnings"][0], load::EDITING_DAMAGED, "{r}");
 }
 
+/// A program that rewrote the attachment's description and changed the pages: the pages are what the
+/// file shows, and the drawing in the attachment is not opened in their place
+/// (regressions/issue-pdf-editing-no-hash).
+#[test]
+fn a_pdf_whose_hash_is_gone_opens_as_its_pages() {
+    let mut s = rich();
+    let pdf = b64(&s.execute("file.export", &json!({"format": "pdf", "compression": {"compressText": false}})).unwrap());
+    let edited = patched(&pdf, b"/MediaBox[0 0 225 150]", b"/MediaBox[0 0 225 151]");
+    let edited = patched(&edited, b"editing data; page hash ", b"editing data; page name ");
+    let r = open(&mut s, "edited.pdf", &edited);
+    assert_eq!((&r["warnings"][0], &r["restored"]), (&json!(load::EDITING_STALE), &json!(false)), "{r}");
+    assert!(s.doc().unwrap().doc.symbols.is_empty(), "plain import: no symbols");
+}
+
 #[test]
 fn ai_files_are_pdfs_that_save_and_reopen_editable() {
     let mut s = rich();

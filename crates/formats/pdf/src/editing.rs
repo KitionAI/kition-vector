@@ -29,7 +29,8 @@ pub struct Editing {
     /// The native document's bytes (empty when they can't be decoded).
     pub data: Vec<u8>,
     /// The pages are still the ones written with it: the hash of their size and content matches.
-    /// False once another app changed them; true for editing data written without a hash.
+    /// False once another app changed them, and for editing data without the hash: nothing says
+    /// that it is what the pages show.
     pub intact: bool,
 }
 
@@ -79,12 +80,9 @@ pub(crate) fn editing_in(pdf: &Pdf) -> Option<Editing> {
     let files = spec.get::<Dict<'_>>(b"EF")?;
     let stream = files.get::<Stream<'_>>(b"F").or_else(|| files.get::<Stream<'_>>(b"UF"))?;
     let data = stream.decoded().map(|d| d.into_owned()).unwrap_or_default();
-    // The hash ends the description; editing data described otherwise is trusted.
+    // The hash ends the description; without it nothing ties the data to the pages.
     let desc = spec.get::<PdfString<'_>>(b"Desc").map(|d| String::from_utf8_lossy(d.as_bytes()).into_owned()).unwrap_or_default();
-    let intact = match desc.rsplit_once("hash ") {
-        Some((_, hash)) => hash.trim() == page_hash(pdf),
-        None => true,
-    };
+    let intact = desc.rsplit_once("hash ").is_some_and(|(_, hash)| hash.trim() == page_hash(pdf));
     Some(Editing { data, intact })
 }
 

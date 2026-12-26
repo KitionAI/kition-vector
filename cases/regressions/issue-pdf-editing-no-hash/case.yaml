@@ -1,0 +1,20 @@
+format: 1
+id: regressions/issue-pdf-editing-no-hash
+feature: vector.file.documents
+intent: >-
+  A PDF whose editing data has no hash opens as its pages show it, with a warning, as an SVG does:
+  nothing says that the data is the drawing on the pages, and it was trusted, so what another
+  program changed after it dropped the hash was lost.
+layer: gate
+dimension: conversion
+source:
+  kind: issue
+  from: a PDF another program saved without the hash (2026-12-26)
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-vector-engine, filter: a_pdf_whose_hash_is_gone_opens_as_its_pages }
+  - cargo-test: { package: kition-vector-pdf, filter: editing_data_without_its_hash_is_not_taken_for_the_pages }
+expected:
+  - { actual: exit, compare: exit, value: 0 }
+since: "2026-12-26"

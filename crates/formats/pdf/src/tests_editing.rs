@@ -61,6 +61,20 @@ fn changed_pages_are_noticed() {
     assert!(editing(&r.bytes).unwrap().intact);
 }
 
+/// Another program that rewrites the attachment's description, or leaves it out, says nothing of
+/// whether it changed the pages (regressions/issue-pdf-editing-no-hash).
+#[test]
+fn editing_data_without_its_hash_is_not_taken_for_the_pages() {
+    let r = pdf_with(Some(b"native"), false);
+    let described_otherwise = patched(&r.bytes, b"editing data; page hash ", b"editing data; page name ");
+    let without = patched(&r.bytes, b"/Desc(Kition Vector", b"/Dosc(Kition Vector");
+    for bytes in [described_otherwise, without] {
+        let e = editing(&bytes).unwrap();
+        assert_eq!((e.data.as_slice(), e.intact), (&b"native"[..], false));
+    }
+    assert!(editing(&r.bytes).unwrap().intact, "the control: with its hash");
+}
+
 #[test]
 fn plain_pdfs_have_no_editing_data() {
     // Off, or with no native document given: nothing embedded (the latter warns).
