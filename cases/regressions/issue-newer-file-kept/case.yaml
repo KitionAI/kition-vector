@@ -1,0 +1,19 @@
+format: 1
+id: regressions/issue-newer-file-kept
+feature: vector.file.documents
+intent: >-
+  A file a newer Kition Vector saved, or a damaged one, is refused with its own reason also when
+  the host stored a KDM state of the drawing: that state never opens in its place, to be saved
+  over the file.
+layer: gate
+dimension: data-safety
+source:
+  kind: issue
+  from: a drawing saved by a newer Kition Vector (2026-12-25)
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-vector-kit, test: file_parts, filter: a_stored_state_never_stands_in_for_a_file_that_does_not_open }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-25"

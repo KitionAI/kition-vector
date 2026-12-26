@@ -6,13 +6,14 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use kdm_model::file::{Carry, Extras};
+use kdm_model::kition_kit::kdm::comment::CommentThread;
 use kition_vector_color::cms;
 use kition_vector_doc::Document;
 use serde::Deserialize;
 use serde_json::Value;
 
 use super::super::*;
-use super::{Format, FormatOption};
+use super::{Encoded, Format, FormatOption};
 
 /// The options `file.save` and the native encoder read.
 pub const OPTIONS: &[FormatOption] = &[SEPARATE_ARTBOARDS, SEPARATE_RANGE, INCLUDE_LINKED, EMBED_PROFILES];
@@ -91,14 +92,15 @@ pub(crate) fn linked_bytes(doc: &Document) -> BTreeSet<String> {
     kdm_model::file::linked_bytes(doc)
 }
 
-/// The `.kvector` package of `doc` as `so` says.
-fn write(cmd: &str, doc: &Document, so: &SaveOptions) -> Result<Vec<u8>> {
+/// The `.kvector` package of `doc` as `so` says, with the comment `threads` beside the drawing.
+fn write(cmd: &str, doc: &Document, so: &SaveOptions, threads: &[CommentThread]) -> Result<Vec<u8>> {
     // Include Linked Files keeps placed documents' files.
     let full = if so.include_linked { crate::cmd::place::document::full_documents(doc).0 } else { std::borrow::Cow::Borrowed(doc) };
     let doc = &*full;
     let left = if so.include_linked { BTreeSet::new() } else { linked_bytes(doc) };
     let carry = if left.is_empty() { Carry::Everything } else { Carry::Except(&left) };
-    kdm_model::file::encode_with(doc, carry, Extras { entries: &[], profiles: Some(&so.profiles) }).map_err(|e| bad(cmd, e.to_string()))
+    let extras = Extras { entries: &[], profiles: Some(&so.profiles) };
+    kdm_model::file::encode_with_threads(doc, carry, extras, threads).map_err(|e| bad(cmd, e.to_string()))
 }
 
 /// The `.kvector` package of `doc` with no options: linked images travel as their previews and no
@@ -110,7 +112,27 @@ pub(crate) fn package(doc: &Document) -> Vec<u8> {
 /// The `.kvector` file of `doc` with the options in `p`.
 pub(super) fn encode(cmd: &str, f: &Format, doc: &Document, p: &Value) -> Result<Vec<u8>> {
     let so = save_options(f, doc, p)?;
-    write(cmd, doc, &so)
+    write(cmd, doc, &so, &[])
+}
+
+/// [`encode`] of the whole drawing (a save, a copy, `file.serialize`): its comment `threads` go
+/// with it, as they do in the file the editor hands its host.
+pub(super) fn encode_whole(cmd: &str, f: &Format, doc: &Document, p: &Value, threads: &[CommentThread]) -> Result<Encoded> {
+    let so = save_options(f, doc, p)?;
+    Ok(Encoded::one(write(cmd, &doc.without_edit_modes(), &so, threads)?))
+}
+
+/// Refuses a file that carries its pictures while the bytes of some of `doc`'s are still with the
+/// host: it would lack them.
+pub(super) fn pictures_here(doc: &Document) -> Result<()> {
+    let missing = match kdm_model::file::elsewhere_and_here(doc).0.len() {
+        0 => return Ok(()),
+        1 => "1 of its pictures, which has not loaded".to_owned(),
+        count => format!("{count} of its pictures, which have not loaded"),
+    };
+    Err(crate::EngineError::Other(format!(
+        "This drawing is missing {missing}, so no file was written: it would lack them. Try again once they show in the editor."
+    )))
 }
 
 /// The ICC files of the profiles `doc` is tagged with that were loaded from files (the built-in
@@ -149,5 +171,5 @@ pub(super) fn ai_native(cmd: &str, f: &Format, doc: &Document, p: &Value) -> Res
         o.retain(|k, _| !matches!(k.as_str(), "compress" | "pdfCompatible"));
     }
     let so = save_options(f, doc, &q)?;
-    write(cmd, doc, &so)
+    write(cmd, doc, &so, &[])
 }

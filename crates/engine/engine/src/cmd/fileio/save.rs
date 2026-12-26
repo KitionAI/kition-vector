@@ -222,6 +222,8 @@ pub struct SaveJob {
     params: Value,
     /// The document when the job was made: what counts as saved once the file is written.
     snapshot: Arc<Document>,
+    /// The drawing's comment threads, which a `.kvector` file of it holds.
+    threads: Vec<kdm_model::kition_kit::kdm::comment::CommentThread>,
     /// The artboards also saved to files of their own (`separateArtboards`).
     boards: Vec<usize>,
 }
@@ -313,6 +315,9 @@ pub(super) fn encode_ai(cmd: &str, f: &Format, doc: &Document, params: &Value) -
 /// Snapshot the active document for `plan` (stamping File Info's dates when the file becomes the
 /// document's own). Bad options fail here, before anything is encoded.
 pub fn save_job(s: &mut Session, plan: SavePlan) -> Result<SaveJob> {
+    if is_native(plan.format) {
+        super::native::pictures_here(&s.doc()?.doc)?;
+    }
     // The web build, without a clock, leaves the dates unless given one.
     if plan.path.is_some()
         && plan.retargets()
@@ -347,7 +352,7 @@ pub(crate) fn job_for(s: &Session, st: &DocState, plan: SavePlan) -> Result<Save
     if plan.format.id == "ai" {
         ai_params(&mut params);
     }
-    Ok(SaveJob { plan, doc, params, snapshot: st.doc.clone(), boards })
+    Ok(SaveJob { plan, doc, params, snapshot: st.doc.clone(), threads: st.comment_threads(), boards })
 }
 
 impl SaveJob {
@@ -364,7 +369,11 @@ impl SaveJob {
     /// the warnings (what the format loses first, then the encoder's own notes: PDF options not
     /// applied yet…).
     pub fn encode(&self) -> Result<Encoded> {
-        let mut enc = self.encode_one(&self.doc)?;
+        let mut enc = if self.plan.format.id == "kvector" {
+            super::native::encode_whole(self.plan.mode.command(), self.plan.format, &self.doc, &self.params, &self.threads)?
+        } else {
+            self.encode_one(&self.doc)?
+        };
         for &b in &self.boards {
             let one = self.encode_one(&artboard_doc(&self.doc, b))?;
             enc.files.extend(one.files.into_iter().map(|(_, bytes)| (Some(b), bytes)));

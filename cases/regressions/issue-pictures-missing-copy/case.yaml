@@ -1,0 +1,18 @@
+format: 1
+id: regressions/issue-pictures-missing-copy
+feature: vector.file.documents
+intent: >-
+  While pictures of the drawing have not loaded, Save a Copy writes nothing and says how many are
+  missing, and every other file of it goes on naming them: the copy dropped them without a word.
+layer: gate
+dimension: data-safety
+source:
+  kind: issue
+  from: a copy made while pictures load (2026-12-25)
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-vector-kit, test: file_parts, filter: a_copy_is_refused_while_pictures_have_not_loaded }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-25"

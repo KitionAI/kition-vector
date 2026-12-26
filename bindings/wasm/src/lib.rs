@@ -101,7 +101,8 @@ pub struct VectorDocument {
 }
 
 /// What a `.kvector` file held beside the drawing, which a save of it writes again: its other
-/// entries (kept byte for byte, `KitModel` M25), and whether it was a package (a copy carrying the
+/// entries (kept byte for byte, `KitModel` M25), the ICC files of the profiles it embeds (carried
+/// while the drawing names them), and whether it was a package (a copy carrying the
 /// bytes of the assets it names, for a process with no host to keep them: a save of it carries them
 /// too).
 #[derive(Clone, Debug, Default)]
@@ -117,15 +118,16 @@ impl FileParts {
     /// The parts of `bytes` when they are a `.kvector` file, else none.
     pub(crate) fn of(bytes: &[u8]) -> Self {
         match kition_vector_format::read(bytes) {
-            Ok(file) => Self {
-                package: kition_vector_format::is_package(&file.extra),
-                named: if hosting::packages_every_file() && !kition_vector_format::is_package(&file.extra) {
-                    kdm_model::file::named_assets(&file.content)
-                } else {
-                    Default::default()
-                },
-                entries: file.extra.into_iter().filter(|(name, _)| !name.starts_with(kition_vector_format::PACKED)).collect(),
-            },
+            Ok(file) => {
+                let package = kition_vector_format::is_package(&file.extra);
+                let profiles = if package { kdm_model::file::named_profiles(&file.content) } else { Default::default() };
+                let kept = |name: &str| name.strip_prefix(kition_vector_format::PACKED).is_none_or(|hash| profiles.contains(hash));
+                Self {
+                    package,
+                    named: if hosting::packages_every_file() && !package { kdm_model::file::named_assets(&file.content) } else { Default::default() },
+                    entries: file.extra.into_iter().filter(|(name, _)| kept(name)).collect(),
+                }
+            }
             Err(_) => Self::default(),
         }
     }
@@ -403,8 +405,6 @@ impl VectorDocument {
         self.ask_claims(self.zoom);
     }
 
-    /// Both command entry points return a working copy under the open file's name.
-    fn run_command(&mut self, command: &str, params: Value, origin: Option<&kition_vector_engine::Origin>) -> Result<Value, String> {
     /// Refuses a step that changes an SVG another program made, before it runs: the kit does not
     /// write over that file, so the run's save would fail after its steps. In the person's editor
     /// the steps run: the person saves the drawing as a `.kvector`.
@@ -422,6 +422,8 @@ impl VectorDocument {
         ))
     }
 
+    /// Both command entry points return a working copy under the open file's name.
+    fn run_command(&mut self, command: &str, params: Value, origin: Option<&kition_vector_engine::Origin>) -> Result<Value, String> {
         self.settle_type();
         // Comments are beside the drawing: no undo step, and a person who may only comment writes
         // them. They are the person's editor's (an agent is not offered them yet).
@@ -461,11 +463,11 @@ impl VectorDocument {
             }
         }
         if (hosting::agent_face() || for_agent || listed) && !matches!(command, "edit.undo" | "edit.redo") {
-            if kition_vector_engine::agent::catalog::is_kept(command) {
-                let call = kition_vector_engine::agent::wrap(command, params);
             if hosting::agent_face() {
                 self.refuse_foreign_svg(command, &params)?;
             }
+            if kition_vector_engine::agent::catalog::is_kept(command) {
+                let call = kition_vector_engine::agent::wrap(command, params);
                 let answer = match origin {
                     Some(origin) => self.session.execute_as(kition_vector_engine::agent::CALL, &call, origin),
                     None => self.session.execute(kition_vector_engine::agent::CALL, &call),
@@ -881,6 +883,15 @@ impl KitDocument for VectorDocument {
         if reread {
             // A run's scratch copy is of the drawing before the file's edits.
             self.pass.reset();
+            // What the file holds beside the drawing is that file's too, its comments among it. A
+            // file with no place for either (an SVG without its editing data) leaves them.
+            if fresh.own_svg || kition_vector_format::is_native_name(&fresh.name) {
+                self.file = fresh.file.clone();
+                if fresh.active()?.comment_threads() != self.active()?.comment_threads() {
+                    let package = fresh.save_package()?;
+                    self.shared().take_file_comments(&package).map_err(engine_error)?;
+                }
+            }
         }
         // An SVG another app changed no longer carries the drawing's editing data as written: its
         // save goes to a .kvector, never over what that app wrote.

@@ -20,8 +20,12 @@ pub(super) fn serialize(s: &mut Session, p: &Value) -> Result<Value> {
         return Err(bad(C, format!("file.serialize writes the kit's own format (kvector); `{given}` is an export: use file.export")));
     }
     let f = writable(C, Some(given), None)?;
-    let doc = &*export_source(s.doc()?, p)?;
-    let enc = encode_all(doc, f.id, p)?;
+    let st = s.doc()?;
+    let doc = &*export_source(st, p)?;
+    super::native::pictures_here(doc)?;
+    // The comments are the whole drawing's, not a part's.
+    let threads = if bool_or(p, "selectedOnly", false)? { vec![] } else { st.comment_threads() };
+    let enc = super::native::encode_whole(C, f, doc, p, &threads)?;
     let files = enc.named(doc, &default_name(doc, f.extensions[0]));
     let bytes = files.first().map_or(&[][..], |(_, bytes)| &bytes[..]);
     let mut out = json!({ "dataBase64": kition_vector_format::base64_encode(bytes), "warnings": enc.warnings });

@@ -53,7 +53,9 @@ pub enum Carry<'a> {
 /// What a save writes beside the drawing.
 #[derive(Clone, Copy, Debug)]
 pub struct Extras<'a> {
-    /// The file's other entries, written back as they came (the container's rule, M25).
+    /// The file's other entries, written back as they came (the container's rule, M25). Of a
+    /// package's assets among them, those the content still names are carried when the drawing
+    /// has not their bytes itself (an embedded profile's ICC file).
     pub entries: &'a [(String, Vec<u8>)],
     /// Embed ICC Profiles: the profiles' ICC files by name (named in the content, carried by a
     /// package); `None` keeps what the drawing names.
@@ -128,6 +130,16 @@ pub fn named_assets(content: &[u8]) -> BTreeSet<String> {
     let mut out = BTreeSet::new();
     if let Ok(v) = serde_json::from_slice::<Value>(content) {
         asset_hashes(&v, &mut out);
+    }
+    out
+}
+
+/// The hashes of the ICC files `content` (a `content.json`) names for its embedded profiles.
+pub fn named_profiles(content: &[u8]) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    let parsed = serde_json::from_slice::<Value>(content).ok();
+    if let Some(profiles) = parsed.as_ref().and_then(|v| v.pointer("/objects/drawing/settings/embeddedProfiles")) {
+        asset_hashes(profiles, &mut out);
     }
     out
 }
@@ -242,6 +254,9 @@ pub fn encode_with_threads(doc: &Document, carry: Carry<'_>, extras: Extras<'_>,
     };
     for icc in extras.profiles.into_iter().flat_map(BTreeMap::values) {
         blobs.0.entry(sha256_hex(icc)).or_insert_with(|| Arc::from(icc.as_slice()));
+    }
+    for (hash, bytes) in kition_vector_format::packed_assets(extras.entries) {
+        blobs.0.entry(hash).or_insert_with(|| Arc::from(bytes));
     }
     let assets: Vec<(String, Vec<u8>)> = named_assets(&container.content)
         .into_iter()
