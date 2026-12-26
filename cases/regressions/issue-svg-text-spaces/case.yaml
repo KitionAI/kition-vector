@@ -1,0 +1,21 @@
+format: 1
+id: regressions/issue-svg-text-spaces
+feature: vector.file.documents
+intent: >-
+  An SVG in which another program changed only the spaces of a text opens as the file shows it, and
+  is not written over: every space of a <text> is drawn. Indentation and line endings around it are
+  no change. Two spaces counted as one and a space at either end of a run as none, so the change was
+  not noticed, the old text opened from the editing data, and the next save wrote it back.
+layer: gate
+dimension: conversion
+source:
+  kind: issue
+  from: a review of what an SVG's hash covers (2026-12-26)
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-vector-svg, test: encoding_profile_fonts, filter: a_space_changed_in_a_text_is_an_edit }
+  - cargo-test: { package: kition-vector-kit, test: saves_itself, filter: a_space_changed_in_a_text_of_the_svg_is_not_saved_over }
+expected:
+  - { actual: exit, compare: exit, value: 0 }
+since: "2026-12-26"

@@ -148,6 +148,23 @@ fn editing_data_that_no_longer_fits_the_markup_is_told() {
     }
 }
 
+/// A space another program changed in a text of the SVG is such a change too: the text opens as the
+/// file has it, and no save puts the old one back (regressions/issue-svg-text-spaces).
+#[test]
+fn a_space_changed_in_a_text_of_the_svg_is_not_saved_over() {
+    let (mut doc, _) = made("Badge.svg");
+    run(&mut doc, "text.add", json!({ "x": 30, "y": 150, "text": "Open daily" }));
+    let file = String::from_utf8(doc.save(None).unwrap()).unwrap();
+    assert!(saves_itself(&VectorDocument::open("Badge.svg", file.as_bytes()).unwrap()), "the control: as it was saved");
+    let changed = file.replacen("Open daily", "Open  daily", 1);
+    assert_ne!(changed, file, "{file}");
+    let doc = VectorDocument::open("Badge.svg", changed.as_bytes()).unwrap();
+    let read = doc.inspect().unwrap();
+    assert_eq!((&read["editingDataUnused"], &read["ownFormat"]), (&json!("changed"), &Value::Null));
+    assert!(read["layers"].to_string().contains("Open  daily"), "the text as the file has it: {}", read["layers"]);
+    assert!(!saves_itself(&doc));
+}
+
 /// While a pattern is edited its tile is in no file: nothing is written without a person asking, and
 /// the drawing stays unsaved after a Save too, until Done and the save after it.
 #[test]

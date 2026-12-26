@@ -14,6 +14,7 @@
 - A copy saved under another name holds the comments. A colour profile kept in a `.kvector` stays in it.
 - An agent's `before` puts an object right below the one it names, and several in their order.
 - Save on a file of another format that somebody named `.kvector` (a PDF, a picture, another program's SVG) writes a new `.kvector` beside it, and an agent's step on it is refused before it runs. Save replaced the file.
+- A space that another program added to or took out of the text of an SVG counts as a change of it, so the SVG opens with that text. Vector dropped the change and wrote the old text back.
 - A PDF or an `.ai` whose editing data lost its hash in another program opens as its pages show it, and says so. It opened from the editing data, so what the other program changed was dropped.
 
 ## 0.2.2026122601

@@ -107,6 +107,33 @@ fn latin1_files_write_other_characters_as_references() {
     }
 }
 
+/// Every space of a `<text>` is drawn, so one that another program adds or takes away is an edit, as
+/// a letter is; indentation and line endings around the text are not
+/// (regressions/issue-svg-text-spaces).
+#[test]
+fn a_space_changed_in_a_text_is_an_edit() {
+    let mut d = Document::new(300.0, 200.0);
+    add(&mut d, text(Point::new(20.0, 60.0), &[("Open  daily ", style("Source Sans 3", "Regular")), ("from nine", style("Source Sans 3", "Bold"))]));
+    for minify in [false, true] {
+        let svg = export_full(&d, &ExportOptions { preserve_editing: true, minify, ..Default::default() }, Some(b"native")).svg;
+        assert!(editing(&svg).unwrap().intact, "as written: {svg}");
+        for (from, to) in [
+            ("Open  daily", "Open daily"),
+            ("Open  daily", "Open   daily"),
+            ("Open", " Open"),
+            ("daily ", "daily"),
+            ("from nine", "from  nine"),
+            ("nine</", "nine </"),
+        ] {
+            let edited = svg.replacen(from, to, 1);
+            assert_ne!(edited, svg, "{from:?} is in the markup: {svg}");
+            assert!(!editing(&edited).unwrap().intact, "{from:?} made {to:?}, minified {minify}");
+        }
+        let reformatted = svg.replace("\n  ", "\r\n\t\t").replace("</text>", "</text>\r\n \r\n");
+        assert!(editing(&reformatted).unwrap().intact, "re-indented, minified {minify}");
+    }
+}
+
 #[test]
 fn style_entities_parse_in_usvg() {
     let o = export_full(&doc(), &ExportOptions { styling: Styling::StyleEntities, ..Default::default() }, None);

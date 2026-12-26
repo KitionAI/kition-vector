@@ -345,7 +345,7 @@ pub struct Editing {
     /// The native document, base64.
     pub data: String,
     /// The SVG around it is still the one written with it: the hash it keeps of the markup
-    /// outside its `<metadata>` matches (whitespace between tags and line endings aside). False
+    /// outside its `<metadata>` matches (indentation and line endings aside). False
     /// once another app edited the SVG, and for editing data that comes without its hash.
     pub intact: bool,
 }
@@ -401,14 +401,24 @@ pub fn with_editing_data(svg: &str, data: &str) -> Option<String> {
 /// The hash [`ExportOptions::preserve_editing`] keeps of an SVG's markup outside its
 /// `<metadata>` (`parts`, in order): FNV-1a of the text with whitespace between tags dropped and
 /// other whitespace runs read as one space, so re-indenting or other line endings don't count as
-/// edits.
+/// edits. In the characters of a `<text>` every space is drawn, and each one counts.
 pub(crate) fn body_hash(parts: &[&str]) -> String {
     let mut h = FNV_SEED;
-    // The last byte hashed and whether whitespace came after it.
-    let (mut last, mut gap) = (None, false);
+    let mut characters = TextCharacters::default();
+    // The last byte hashed, whether whitespace came after it, and the byte before this one.
+    let (mut last, mut gap, mut before) = (None, false, 0);
     for b in parts.iter().flat_map(|p| p.bytes()) {
+        let drawn = characters.read(b);
+        // A line ends in one character, also where the file ends it with two.
+        let line_end = b == b'\n' && before == b'\r';
+        before = b;
         if b.is_ascii_whitespace() {
-            gap = true;
+            if !drawn {
+                gap = true;
+            } else if !line_end {
+                h = fnv1a_from(h, b" ");
+                last = Some(b' ');
+            }
             continue;
         }
         if gap && last.is_some_and(|l| l != b'>') && b != b'<' {
@@ -419,6 +429,49 @@ pub(crate) fn body_hash(parts: &[&str]) -> String {
         h = fnv1a_from(h, &[b]);
     }
     format!("{h:016x}")
+}
+
+/// Follows SVG markup byte by byte to tell the characters of its `<text>` elements from the rest.
+/// A `>` ends a tag: an attribute's is escaped ([`xml_escape`]).
+#[derive(Default)]
+struct TextCharacters {
+    in_tag: bool,
+    /// The start of the tag being read, after its `<`: as much as tells `text` and `/text` from
+    /// `textPath` and `/textPath`.
+    tag: Vec<u8>,
+    /// The last byte was a `/`: before the `>`, the tag is an element with nothing in it.
+    slash: bool,
+    in_text: bool,
+}
+
+impl TextCharacters {
+    /// Reads the next byte `b`: whether it is one of the characters a `<text>` draws.
+    fn read(&mut self, b: u8) -> bool {
+        let slash = std::mem::replace(&mut self.slash, b == b'/');
+        match b {
+            b'<' => {
+                self.in_tag = true;
+                self.tag.clear();
+                false
+            }
+            b'>' if self.in_tag => {
+                self.in_tag = false;
+                match self.tag.split(u8::is_ascii_whitespace).next() {
+                    Some(b"text") => self.in_text = !slash,
+                    Some(b"/text") => self.in_text = false,
+                    _ => {}
+                }
+                false
+            }
+            _ if self.in_tag => {
+                if self.tag.len() < b"/text ".len() {
+                    self.tag.push(b);
+                }
+                false
+            }
+            _ => self.in_text,
+        }
+    }
 }
 
 /// Does `bytes` start like gzip data (an SVGZ file)?
