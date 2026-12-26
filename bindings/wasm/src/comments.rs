@@ -136,7 +136,7 @@ impl VectorDocument {
         let caller = Caller::serving(&origin, self.comment_role, self.comment_name.as_deref());
         let anchors = VectorAnchors { doc: Some(&doc) };
         let written = self.shared().write_comments(&origin, |_, tx| kition_kit::comments::write(tx, command, params, &caller, &anchors))?;
-        self.comments_unsaved = true;
+        self.comments_written = self.comments_written.wrapping_add(1);
         Ok(written)
     }
 }

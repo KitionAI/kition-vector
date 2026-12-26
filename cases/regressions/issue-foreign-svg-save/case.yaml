@@ -2,9 +2,10 @@ format: 1
 id: regressions/issue-foreign-svg-save
 feature: vector.editor.files
 intent: >-
-  Save on a drawing read from another format writes a .kvector beside it and the person goes on in
-  that file, at the name the host gave it; an edit made meanwhile keeps the drawing open, and
-  nothing is written over. Each Save wrote one more file, and the drawing stayed unsaved.
+  Save on a drawing read from another format writes a .kvector beside it, says its name and offers to
+  open it, by its place in the workspace and also where the host opens files without picking them;
+  the person stays in the drawing with their undo steps, and nothing is written over. The notice
+  looked for the file in the open drawing's folder.
 layer: gate
 dimension: function
 source:
@@ -15,6 +16,11 @@ input: []
 steps:
   - exec:
       cmd: [node, --test, --test-name-pattern, issue-foreign-svg-save, web/src/io/io.test.mjs]
+  - exec:
+      cmd: [pnpm, --dir, web, exec, node, tests/autosave.mjs, chromium, foreign]
 expected:
-  - { actual: "out:exec", compare: exit, value: 0 }
+  - { actual: exit, compare: exit, value: 0 }
+tags: [browser]
+requires: [chromium]
+timeout_s: 200
 since: "2026-12-25"

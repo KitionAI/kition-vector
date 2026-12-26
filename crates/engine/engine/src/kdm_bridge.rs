@@ -784,13 +784,16 @@ impl Session {
     /// transaction (not an undo step) under the KDM state's own identity, so collaborators get it as
     /// ordinary changes. The document opens clean either way. `name` gives the file's format.
     pub fn open_with_kdm_state(&mut self, name: &str, file: &[u8], snapshot: &[u8], blobs: MemoryBlobs) -> Result<usize> {
-        let mut loaded = if file.is_empty() { None } else { Some(crate::cmd::fileio::load(name, file)?.doc) };
+        let loaded = if file.is_empty() { None } else { Some(crate::cmd::fileio::load(name, file)?) };
+        let read_from = loaded.as_ref().map(crate::cmd::fileio::Loaded::read_from);
+        let mut loaded = loaded.map(|loaded| loaded.doc);
         // The file only names its images: their bytes are the ones the host kept with the KDM state.
         if let Some(doc) = &mut loaded {
             kdm_model::file::fill_images(doc, &blobs);
         }
         let index = self.open_snapshot(snapshot, blobs)?;
         let st = self.doc_mut()?;
+        st.read_from = read_from;
         if let Some(mut doc) = loaded {
             doc.adopt_guides();
             doc.drop_edit_modes();
@@ -821,8 +824,15 @@ impl Session {
     /// `package` is not a drawing's file. Answers whether the KDM state changed.
     pub fn take_file_comments(&mut self, package: &[u8]) -> Result<bool> {
         let Some(file) = kdm_model::file::kdm_state_of(package) else { return Ok(false) };
+        self.take_comments(&file)
+    }
+
+    /// Makes the comment threads `file` holds (a KDM state: a file's, or threads alone,
+    /// [`kdm_model::comments::state_of`]) those of the active drawing's KDM state, each under its own
+    /// object id. Answers whether the KDM state changed.
+    pub fn take_comments(&mut self, file: &kdm_model::kition_kit::kdm::KdmState) -> Result<bool> {
         let kdm = self.doc_mut()?.link.kdm.as_mut().ok_or_else(no_kdm_state)?;
-        kdm.take_comments(&file).map_err(kdm_error)
+        kdm.take_comments(file).map_err(kdm_error)
     }
 }
 

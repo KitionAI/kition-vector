@@ -23,6 +23,14 @@ pub struct Loaded {
     pub preview_only: bool,
 }
 
+impl Loaded {
+    /// What the file is, by its content ([`crate::DocState::read_from`]).
+    pub(crate) fn read_from(&self) -> crate::ReadFrom {
+        let unused = [EDITING_STALE, EDITING_DAMAGED].into_iter().find(|why| self.warnings.iter().any(|w| w == why));
+        crate::ReadFrom { format: self.format.id, restored: self.restored, editing_data_unused: unused }
+    }
+}
+
 /// An image ready to embed: PNG/JPEG/GIF/WebP keep their bytes, other formats are stored as PNG
 /// (what browsers, PDF and SVG viewers show).
 pub struct RasterImage {
@@ -279,6 +287,7 @@ pub fn open_bytes_with(s: &mut Session, name: &str, bytes: &[u8], path: Option<S
 
 /// Make a loaded file the new active document; `opts` are the options it was read with.
 fn open_loaded(s: &mut Session, loaded: Loaded, path: Option<String>, opts: &LoadOptions) -> Result<Value> {
+    let read_from = loaded.read_from();
     let Loaded { mut doc, format, warnings, restored, .. } = loaded;
     // What reading the file left out of the document, if anything.
     let losses: Vec<String> = warnings.iter().filter(|w| is_loss(w)).cloned().collect();
@@ -303,6 +312,7 @@ fn open_loaded(s: &mut Session, loaded: Loaded, path: Option<String>, opts: &Loa
     }
     st.imported_from = source_path;
     st.import_losses = losses;
+    st.read_from = Some(read_from);
     let title = s.documents()[index].title();
     Ok(super::merge(json!({ "index": index, "title": title, "format": format.id, "warnings": warnings, "restored": restored }), links.to_json()))
 }

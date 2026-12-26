@@ -83,9 +83,12 @@ pub struct VectorDocument {
     /// an SVG whose editing data restored it. Its save writes such an SVG again; a drawing read
     /// from any other SVG saves as `.kvector`, never over that file.
     own_svg: bool,
-    /// A comment was written since the drawing was opened or last saved ([`comments`]): its file
-    /// keeps the threads, so it has something to save.
-    comments_unsaved: bool,
+    /// How many times a comment was written ([`comments`]), and how many of these the file has: its
+    /// file keeps the threads, so one written since has something to save.
+    comments_written: u64,
+    comments_saved: u64,
+    /// What the last save took ([`Taken`]), until [`KitDocument::mark_saved`] says that it was written.
+    taken: RefCell<Option<Taken>>,
     /// What the person the editor serves may do with comments (`setCommentRole`, KitCommon
     /// CM-C12): every comment command runs with it.
     comment_role: kition_kit::comments::Role,
@@ -98,6 +101,15 @@ pub struct VectorDocument {
     fonts: Cell<u64>,
     /// The fonts there were when it last looked for the ones it needs.
     fonts_sought: Cell<Option<u64>>,
+}
+
+/// What a save encoded, so that marking the drawing saved counts that and not what the drawing has
+/// come to be since: a drag cut short, a live session begun, a comment written.
+struct Taken {
+    /// The engine's document it is of ([`kition_vector_engine::DocState::uid`]).
+    uid: u64,
+    drawing: std::sync::Arc<kition_vector_doc::Document>,
+    comments_written: u64,
 }
 
 /// What a `.kvector` file held beside the drawing, which a save of it writes again: its other
@@ -154,6 +166,11 @@ fn images_elsewhere(what: &str, count: usize) -> String {
     )
 }
 
+/// Why the file of `state` opened as plain artwork although it carries the drawing's editing data.
+fn editing_data_unused(state: &kition_vector_engine::DocState) -> Option<&'static str> {
+    state.read_from.as_ref()?.editing_data_unused
+}
+
 /// The extension of the file `name`, lower case, without its dot (empty when it has none).
 fn extension(name: &str) -> String {
     std::path::Path::new(name).extension().map(|extension| extension.to_string_lossy().to_ascii_lowercase()).unwrap_or_default()
@@ -173,6 +190,9 @@ pub const EDITOR_STATE: &[&str] = &[
     "/paint",
     "/typing",
     "/view",
+    "/canAutosave",
+    "/editingDataUnused",
+    "/imagesMissing",
 ];
 
 /// The keys a tool may take ahead of their shortcuts (`Tool::claims_key`), as the page names them.
@@ -268,7 +288,9 @@ impl VectorDocument {
             screen: None,
             file: FileParts::default(),
             own_svg: false,
-            comments_unsaved: false,
+            comments_written: 0,
+            comments_saved: 0,
+            taken: RefCell::new(None),
             comment_role: kition_kit::comments::Role::Edit,
             comment_name: None,
             opening: RefCell::new(None),
@@ -356,12 +378,44 @@ impl VectorDocument {
         Err(images_elsewhere("the drawing cannot be saved with a new image", elsewhere.len()))
     }
 
+    /// Whether the drawing's file carries its images: a package, and an SVG with the drawing's
+    /// editing data.
+    fn carries_images(&self) -> bool {
+        self.file.package || self.own_svg
+    }
+
     /// The drawing's check, for an agent or the person ([`check::check_as`]).
     fn check_as(&self, agent: bool) -> Vec<kition_kit::diagnostics::Diagnostic> {
         let fonts = kition_vector_text::FontDb::global();
         self.active()
-            .map(|state| check::check_as(&state.doc, &mut |family| fonts.has_family(family), &mut |c| fonts.can_draw(c), agent, self.file.package))
+            .map(|state| {
+                check::check_as(&state.doc, &mut |family| fonts.has_family(family), &mut |c| fonts.can_draw(c), agent, self.carries_images())
+            })
             .unwrap_or_default()
+    }
+
+    /// The file of the drawing `state` holds, as [`KitDocument::save`] writes it: an SVG carrying its
+    /// editing data (`svg`), or a `.kvector` ([`Self::carry`]).
+    fn encode(&self, state: &kition_vector_engine::DocState, svg: bool) -> Result<Vec<u8>, String> {
+        let extras = kdm_model::file::Extras { entries: &self.file.entries, profiles: None };
+        let threads = state.comment_threads();
+        let checkpoint = match state.kdm().filter(|kdm_state| kdm_state.live()) {
+            Some(kdm_state) => Some(kdm_state.checkpoint_document().map_err(engine_error)?),
+            None => None,
+        };
+        let drawing = checkpoint.as_ref().unwrap_or(&state.doc);
+        if svg {
+            // The drawing as a read of its file gives it (kdm-model's file form: a symbol's art
+            // numbered by the read, graphic styles by position), so the SVG of a drawing opened
+            // from it and saved unchanged is the same bytes, markup and editing data alike.
+            let package = |drawing: &kition_vector_doc::Document| {
+                kdm_model::file::encode_with_threads(drawing, kdm_model::file::Carry::Everything, extras, &threads).map_err(|error| error.to_string())
+            };
+            let settled = kdm_model::file::load(&package(drawing)?).map_err(|error| error.to_string())?;
+            return kition_vector_engine::cmd::fileio::svg_with_editing_data(&settled, &package(&settled)?);
+        }
+        let carry = self.carry(drawing)?;
+        kdm_model::file::encode_with_threads(drawing, carry, extras, &threads).map_err(|error| error.to_string())
     }
 
     /// The drawing, in the fonts there are now.
@@ -405,9 +459,25 @@ impl VectorDocument {
         self.ask_claims(self.zoom);
     }
 
-    /// Refuses a step that changes an SVG another program made, before it runs: the kit does not
-    /// write over that file, so the run's save would fail after its steps. In the person's editor
-    /// the steps run: the person saves the drawing as a `.kvector`.
+    /// Whether the drawing may be written over its own file with nobody asking for it (the page's
+    /// autosave): a new drawing, and one whose file was read, by its content whatever its name says,
+    /// as what a save of it writes: a `.kvector`, or an SVG whose editing data gave the drawing. Not
+    /// while a pattern is edited: the file would leave its tile out.
+    fn may_save_itself(&self, state: &kition_vector_engine::DocState) -> bool {
+        let extension = extension(&self.name);
+        let native = extension.is_empty() || kition_vector_format::is_native_ext(&extension);
+        state.doc.pattern_edit.is_none()
+            && match &state.read_from {
+                None => native || self.own_svg,
+                Some(from) if from.format == "kvector" => native,
+                Some(from) => self.own_svg && from.format == "svg" && from.restored,
+            }
+    }
+
+    /// Refuses an agent's step that changes an SVG another program made, before it runs: the kit
+    /// does not write over that file, so the save would fail after the steps. One rule for every
+    /// call an agent makes, in the headless kit and through the person's editor, Undo and Redo
+    /// among them. A person's own steps run: the person saves the drawing as a `.kvector`.
     fn refuse_foreign_svg(&self, command: &str, params: &Value) -> Result<(), String> {
         let writes = match command {
             "file.properties" => params.get("set").is_some(),
@@ -456,16 +526,16 @@ impl VectorDocument {
         {
             self.check_call(command, &params, listed)?;
         }
-        if command == "image.place" && hosting::packages_every_file() && !self.file.package {
+        if command == "image.place" && hosting::packages_every_file() && !self.carries_images() {
             let (elsewhere, _) = kdm_model::file::elsewhere_and_here(&self.active()?.doc);
             if !elsewhere.is_empty() {
                 return Err(images_elsewhere("not-allowed: no image is placed in this drawing", elsewhere.len()));
             }
         }
+        if for_agent {
+            self.refuse_foreign_svg(command, &params)?;
+        }
         if (hosting::agent_face() || for_agent || listed) && !matches!(command, "edit.undo" | "edit.redo") {
-            if hosting::agent_face() {
-                self.refuse_foreign_svg(command, &params)?;
-            }
             if kition_vector_engine::agent::catalog::is_kept(command) {
                 let call = kition_vector_engine::agent::wrap(command, params);
                 let answer = match origin {
@@ -879,18 +949,32 @@ impl KitDocument for VectorDocument {
     /// an import outside both undo histories, so the session's own steps stay undoable and keep
     /// the file's edits ([`Session::reread_file`]). The ids, the editor state and the images stay.
     fn reconcile_reread(&mut self, fresh: &Self) -> Result<bool, String> {
-        let reread = self.session.reread_file(&fresh.active()?.doc).map_err(engine_error)?;
+        let read = fresh.active()?;
+        // The comments of a `.kvector` are the file's; an SVG's are in the comments part beside it
+        // (`collaboration.comments.home` in `kit.json`), which the host brings in itself. They are
+        // ready before anything of this drawing changes.
+        let native = kition_vector_format::is_native_name(&fresh.name);
+        let threads = read.comment_threads();
+        let threads = if native && threads != self.active()?.comment_threads() {
+            Some(kdm_model::comments::state_of(&threads).map_err(|error| error.to_string())?)
+        } else {
+            None
+        };
+        let reread = self.session.reread_file(&read.doc).map_err(engine_error)?;
         if reread {
-            // A run's scratch copy is of the drawing before the file's edits.
+            // A run's scratch copy is of the drawing before the file's edits, and so is what a save took.
             self.pass.reset();
-            // What the file holds beside the drawing is that file's too, its comments among it. A
-            // file with no place for either (an SVG without its editing data) leaves them.
-            if fresh.own_svg || kition_vector_format::is_native_name(&fresh.name) {
+            self.taken.replace(None);
+            if let Some(state) = self.session.active_mut() {
+                state.read_from = read.read_from.clone();
+            }
+            // What the file holds beside the drawing is that file's too. A file with no place for it
+            // (an SVG without its editing data) leaves it.
+            if fresh.own_svg || native {
                 self.file = fresh.file.clone();
-                if fresh.active()?.comment_threads() != self.active()?.comment_threads() {
-                    let package = fresh.save_package()?;
-                    self.shared().take_file_comments(&package).map_err(engine_error)?;
-                }
+            }
+            if let Some(threads) = threads {
+                self.shared().take_comments(&threads).map_err(engine_error)?;
             }
         }
         // An SVG another app changed no longer carries the drawing's editing data as written: its
@@ -978,7 +1062,7 @@ impl KitDocument for VectorDocument {
     }
 
     fn dirty(&self) -> bool {
-        self.comments_unsaved || self.active().is_ok_and(kition_vector_engine::DocState::is_dirty)
+        self.comments_written != self.comments_saved || self.active().is_ok_and(kition_vector_engine::DocState::is_dirty)
     }
 
     /// Above 1:1 the art is drawn at the zoom, so it stays sharp; below, it is drawn at 1:1 and
@@ -1055,6 +1139,18 @@ impl KitDocument for VectorDocument {
             object.insert("typing".into(), typing::report(&state.doc, &state.selection, &self.editing, origin));
             // The View menu's toggles and how the page draws the grid and the guides.
             object.insert("view".into(), viewing::report(&self.toggles, &self.session, state));
+            object.insert("canAutosave".into(), Value::Bool(self.may_save_itself(state)));
+            if let Some(why) = editing_data_unused(state) {
+                let changed = why == kition_vector_engine::cmd::fileio::EDITING_STALE;
+                object.insert("editingDataUnused".into(), json!(if changed { "changed" } else { "unreadable" }));
+            }
+            // How many images the drawing's file goes without, where that file carries them.
+            if self.carries_images() {
+                let missing = kdm_model::file::missing_images(&state.doc).len();
+                if missing > 0 {
+                    object.insert("imagesMissing".into(), json!(missing));
+                }
+            }
             if !links.is_empty() {
                 object.insert("links".into(), Value::Array(links));
             }
@@ -1065,7 +1161,13 @@ impl KitDocument for VectorDocument {
     /// The drawing as an agent reads it, in the headless kit and through the person's editor
     /// alike ([`kition_vector_engine::agent::read`]): typed ids, the names the offered commands take.
     fn agent_inspect(&self) -> Result<Value, String> {
-        Ok(kition_vector_engine::agent::read::read(self.active()?))
+        let state = self.active()?;
+        let mut read = kition_vector_engine::agent::read::read(state);
+        // What reading the file could not use of it: the drawing is only the art the file shows.
+        if let (Some(why), Some(object)) = (editing_data_unused(state), read.as_object_mut()) {
+            object.insert("warnings".into(), json!([why]));
+        }
+        Ok(read)
     }
 
     fn commands(&self) -> Vec<KitCommand> {
@@ -1103,25 +1205,10 @@ impl KitDocument for VectorDocument {
             return Err(format!("saving as .{extension} is an export; save the drawing as .kvector"));
         }
         let state = self.active()?;
-        let extras = kdm_model::file::Extras { entries: &self.file.entries, profiles: None };
-        let threads = state.comment_threads();
-        let checkpoint = match state.kdm().filter(|kdm_state| kdm_state.live()) {
-            Some(kdm_state) => Some(kdm_state.checkpoint_document().map_err(engine_error)?),
-            None => None,
-        };
-        let drawing = checkpoint.as_ref().unwrap_or(&state.doc);
-        if svg {
-            // The drawing as a read of its file gives it (kdm-model's file form: a symbol's art
-            // numbered by the read, graphic styles by position), so the SVG of a drawing opened
-            // from it and saved unchanged is the same bytes, markup and editing data alike.
-            let package = |drawing: &kition_vector_doc::Document| {
-                kdm_model::file::encode_with_threads(drawing, kdm_model::file::Carry::Everything, extras, &threads).map_err(|error| error.to_string())
-            };
-            let settled = kdm_model::file::load(&package(drawing)?).map_err(|error| error.to_string())?;
-            return kition_vector_engine::cmd::fileio::svg_with_editing_data(&settled, &package(&settled)?);
-        }
-        let carry = self.carry(drawing)?;
-        kdm_model::file::encode_with_threads(drawing, carry, extras, &threads).map_err(|error| error.to_string())
+        let taken = Taken { uid: state.uid, drawing: state.to_save(), comments_written: self.comments_written };
+        let file = self.encode(state, svg)?;
+        self.taken.replace(Some(taken));
+        Ok(file)
     }
 
     /// `file.text` (KitText 1.0): the drawing's words, a part per artboard in reading order
@@ -1130,10 +1217,20 @@ impl KitDocument for VectorDocument {
         Ok(document_text::document_text(&self.active()?.doc, limit))
     }
 
+    /// The drawing the last save took is the file's now ([`Taken`]); without a save, the one shown.
     fn mark_saved(&mut self) {
-        self.comments_unsaved = false;
-        if let Some(state) = self.session.active_mut() {
-            state.mark_saved();
+        let taken = self.taken.take();
+        let written = self.comments_written;
+        let Some(state) = self.session.active_mut() else { return };
+        match taken.filter(|taken| taken.uid == state.uid) {
+            Some(taken) => {
+                state.mark_saved_as(&taken.drawing);
+                self.comments_saved = taken.comments_written;
+            }
+            None => {
+                state.mark_saved();
+                self.comments_saved = written;
+            }
         }
     }
 

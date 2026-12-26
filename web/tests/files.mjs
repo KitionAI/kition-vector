@@ -379,9 +379,6 @@ try {
   await shot('files-saved-native')
   step('Save on a drawing read from SVG writes Badge.kvector beside it and leaves the SVG as it was', native && saveLabel.includes('.kvector') && (await text('Badge.svg')) === svgMarkup && (await text('Badge.kvector')).includes('application/vnd.kition.vector+zip'), JSON.stringify({ saveLabel, toast: await toast() }))
 
-  // The person goes on in the file written.
-  await openIn('Badge.kvector')
-
   // Open a drawing under a different file name from its embedded title.
   await page.evaluate(() => window.devHost.open('brand/Logo.kvector', window.devHost.files.get('Sample.kvector').bytes.slice(0)))
   await openIn('brand/Logo.kvector')

@@ -1,0 +1,20 @@
+format: 1
+id: regressions/issue-editing-data-unused-told
+feature: vector.file.documents
+intent: >-
+  An SVG whose editing data was not used, because another program changed the file since or because
+  the data does not read, says so: a notice in the person's editor, `warnings` in what an agent's
+  vector_inspect reads. It opened as plain artwork and only the engine knew.
+layer: gate
+dimension: data-safety
+source:
+  kind: issue
+  from: a review of SVGs changed by another program (2026-12-26)
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-vector-kit, test: saves_itself, filter: editing_data_that_no_longer_fits_the_markup_is_told }
+  - cargo-test: { package: kition-vector, test: foreign_svg, filter: a_read_says_that_the_editing_data_was_not_used }
+expected:
+  - { actual: exit, compare: exit, value: 0 }
+since: "2026-12-26"

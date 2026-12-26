@@ -203,11 +203,26 @@ pub struct DocState {
     /// so an export or save to it asks first ([`cmd::fileio::check_not_lossy_overwrite`]). Not saved.
     pub imported_from: Option<String>,
     pub import_losses: Vec<String>,
+    /// What the file the document was read from is, by its content; `None` for a new document.
+    /// Not saved.
+    pub read_from: Option<ReadFrom>,
     /// Transform Again after a perspective move or scale (Perspective Selection tool): the
     /// `perspective.transform` params it repeats. `None` once an ordinary transform follows.
     pub last_perspective: Option<Value>,
     /// The document's KDM state and what it last saw ([`kdm_bridge`]).
     pub(crate) link: kdm_bridge::Link,
+}
+
+/// What a document's file is, by its content and not by its name.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ReadFrom {
+    /// The format its bytes were read as (a [`cmd::fileio`] format id).
+    pub format: &'static str,
+    /// The document is the one its editing data holds (an SVG or a PDF saved with Preserve Editing).
+    pub restored: bool,
+    /// Why the file opened as plain artwork although it carries editing data
+    /// ([`cmd::fileio::EDITING_STALE`], [`cmd::fileio::EDITING_DAMAGED`]).
+    pub editing_data_unused: Option<&'static str>,
 }
 
 static NEXT_DOC_UID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
@@ -277,18 +292,23 @@ impl DocState {
             layers_open,
             imported_from: None,
             import_losses: vec![],
+            read_from: None,
             last_perspective: None,
         }
     }
-    /// Unsaved changes: the document differs from the saved one (selection changes don't count).
+    /// Unsaved changes: the document differs from the saved one (selection changes don't count),
+    /// or a pattern is being edited, whose tile no file holds until Done.
     pub fn is_dirty(&self) -> bool {
-        !Arc::ptr_eq(&self.doc, &self.saved_doc)
+        self.doc.pattern_edit.is_some() || !Arc::ptr_eq(&self.doc, &self.saved_doc)
     }
-    /// Record what a save wrote as saved: the current document, and in a live session the committed
-    /// one (its file holds no unfinished drag or typing, which stays unsaved).
+    /// The document a save writes now: the current one, and in a live session the committed one (its
+    /// file holds no unfinished drag or typing, which stays unsaved).
+    pub fn to_save(&self) -> Arc<Document> {
+        if self.kdm().is_some_and(kdm_model::VectorSession::live) { self.committed() } else { self.doc.clone() }
+    }
+    /// Record the document a save writes now as saved ([`DocState::to_save`]).
     pub fn mark_saved(&mut self) {
-        let live = self.kdm().is_some_and(kdm_model::VectorSession::live);
-        self.saved_doc = if live { self.committed() } else { self.doc.clone() };
+        self.saved_doc = self.to_save();
     }
     /// Record `snapshot` (the document as a background save took it) as saved: edits made since
     /// keep the document modified.
@@ -1135,6 +1155,7 @@ impl Session {
         st.save_options = old.save_options.clone();
         st.imported_from = old.imported_from.clone();
         st.import_losses = old.import_losses.clone();
+        st.read_from = old.read_from.clone();
         st.layers_open = old.layers_open.clone();
         // The same document: its KDM state goes on (the new content is written to it as an edit).
         st.history.pushed = old.history.pushed;

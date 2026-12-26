@@ -1,0 +1,20 @@
+format: 1
+id: regressions/issue-autosave-own-files
+feature: vector.file.documents
+intent: >-
+  A drawing is written with nobody asking only over a file of its own: a new one, one whose bytes
+  were read as .kvector, an SVG whose editing data gave the drawing in this very opening, the host's
+  stored state or not. The name of the file decides nothing. A PDF named .kvector, and an SVG whose
+  editing data a newer version wrote, were written over a moment after an edit.
+layer: gate
+dimension: data-safety
+source:
+  kind: issue
+  from: a review of saving by itself (2026-12-26)
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-vector-kit, test: saves_itself }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-26"

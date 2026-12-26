@@ -2,9 +2,8 @@ format: 1
 id: regressions/issue-autosave
 feature: vector.editor.files
 intent: >-
-  An edit saves itself a moment later into the drawing's own file; one of an SVG another program
-  made waits for Save, which writes a .kvector and goes on there, where the next edit saves
-  itself, the SVG as it was.
+  An edit saves itself a moment later into the drawing's own file; one in a file of another format
+  waits for Save, also when that file is named .kvector.
 layer: gate
 dimension: function
 source:
@@ -14,7 +13,7 @@ source:
 input: []
 steps:
   - exec:
-      cmd: [pnpm, --dir, web, exec, node, tests/autosave.mjs, chromium]
+      cmd: [pnpm, --dir, web, exec, node, tests/autosave.mjs, chromium, own]
 expected:
   - { actual: "out:exec", compare: exit, value: 0 }
 tags: [browser]

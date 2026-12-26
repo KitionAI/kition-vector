@@ -1,0 +1,19 @@
+format: 1
+id: regressions/issue-pattern-stays-unsaved
+feature: vector.file.documents
+intent: >-
+  While a pattern is edited the drawing does not save itself, and it stays unsaved after Save too,
+  until Done and the save after it: the file leaves the tile being edited out. It counted as saved,
+  and closing the drawing lost the tile.
+layer: gate
+dimension: data-safety
+source:
+  kind: issue
+  from: a review of saving by itself (2026-12-26)
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-vector-kit, test: saves_itself, filter: a_drawing_whose_pattern_is_edited_waits_and_stays_unsaved_until_done }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-26"

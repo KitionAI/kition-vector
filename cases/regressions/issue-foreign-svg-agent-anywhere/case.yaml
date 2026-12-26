@@ -1,0 +1,19 @@
+format: 1
+id: regressions/issue-foreign-svg-agent-anywhere
+feature: vector.agent.one-way
+intent: >-
+  An agent's step that changes an SVG another program made is refused whoever carries the call, in
+  the headless kit and through the person's editor, Undo and Redo among them; a person's own steps
+  run. Through the editor the steps ran, and Undo ran in both.
+layer: gate
+dimension: ai
+source:
+  kind: issue
+  from: a review of what an agent may change (2026-12-26)
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-vector-kit, test: agent_foreign_svg }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-26"

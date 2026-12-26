@@ -231,6 +231,23 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
     }
   }, [doc])
   const native = savesInPlace(session.path, ownFormat)
+  // An SVG whose editing data was not used (another program changed it since, or it does not read)
+  // opened as the art it shows: said once, when it is open or when the file changes while it is.
+  const unused = state?.editingDataUnused ?? null
+  useEffect(() => {
+    if (doc && unused) toast('warning', t('file.editingUnused'), t(unused === 'changed' ? 'file.editingChanged' : 'file.editingUnreadable'))
+  }, [doc, unused, t])
+  // A file that carries its images was saved without some whose pixels are not here: said once a drawing.
+  const missing = state?.imagesMissing ?? 0
+  const saves = useRef({ doc, saving: false, told: false })
+  useEffect(() => {
+    if (saves.current.doc !== doc) saves.current = { doc, saving: false, told: false }
+    const saved = saves.current.saving && !session.saving
+    saves.current.saving = session.saving
+    if (!saved || session.dirty || !missing || saves.current.told) return
+    saves.current.told = true
+    toast('warning', t('file.imagesMissing', { count: missing }), t('file.imagesMissingWhy'))
+  }, [doc, session.saving, session.dirty, missing, t])
   // The frame's Save and Cmd+S on a drawing read from another SVG, a PDF or an EPS are File › Save's:
   // a .kvector beside it, never over the file.
   const frameEditor = readOnly
@@ -661,9 +678,10 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
         <ColorPickerProvider>
         <EditorFrame
           // An edit saves itself a moment later (KitCommon CM-S11): the top bar says Saved, and Save
-          // shows only while an edit waits. A drawing read from another format has no file of its own
-          // to save over: its Save makes one.
-          autosave={native && !readOnly}
+          // shows only while an edit waits. Only where the engine says that the file may be written with
+          // nobody asking: not over a file of another format, whatever its name, and not while a
+          // pattern is edited, whose tile the file would leave out.
+          autosave={!readOnly && state?.canAutosave === true}
           tabs={tabs}
           defaultTab="home"
           canvas={canvas}

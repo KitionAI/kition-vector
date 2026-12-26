@@ -1,0 +1,23 @@
+format: 1
+id: regressions/issue-missing-picture-alone
+feature: vector.file.documents
+intent: >-
+  A picture whose bytes nobody has is missing only where a file would hold it: the drawing's own
+  file (a package, an SVG with its editing data) is never held back by it, and holds the others. A
+  copy, an editable export (.ai, EPS, SVG and PDF with Preserve Editing) and a print that would lack
+  one they hold are refused with how many, one whose preview stands in for it too; a recovery copy is
+  written and says what it lacks; and a colour profile without its bytes keeps its reference. Such
+  files were written without a word.
+layer: gate
+dimension: data-safety
+source:
+  kind: issue
+  from: a review of files written while pictures load (2026-12-26)
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-vector-engine, filter: tests_missing_pictures }
+  - cargo-test: { package: kition-vector-kit, test: file_parts }
+expected:
+  - { actual: exit, compare: exit, value: 0 }
+since: "2026-12-26"

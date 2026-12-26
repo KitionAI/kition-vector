@@ -1,6 +1,8 @@
 //! What a save writes and what counts as saved while the person is in the middle of something: a
 //! drag held, a text being typed. What the file does not hold yet stays unsaved, alone and in a
-//! shared session, where a save writes the KDM state (regressions/issue-save-during-drag).
+//! shared session, where a save writes the KDM state (regressions/issue-save-during-drag); and what
+//! comes between a save's bytes and the mark that they were written stays unsaved
+//! (regressions/issue-saved-is-what-was-written).
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
 
 use kition_kit::KitDocument;
@@ -118,4 +120,49 @@ fn text_typed_over_a_save_is_unsaved_until_it_is_written() {
 #[test]
 fn text_typed_over_a_save_of_a_shared_drawing_is_unsaved_until_it_is_written() {
     typed_over_a_save(shared(VectorDocument::create(NAME, 600, 400).unwrap()));
+}
+
+/// How many objects the drawing's first layer holds.
+fn objects(doc: &VectorDocument) -> usize {
+    doc.inspect().unwrap()["layers"][0]["children"].as_array().map_or(0, Vec::len)
+}
+
+/// A rectangle being drawn is in the bytes a save takes; the drawing is shared before the host has
+/// written them, and the rectangle is then given up. What counts as saved is what the file holds,
+/// kept with the save, and not what the drawing was when the host answered
+/// (regressions/issue-saved-is-what-was-written).
+#[test]
+fn a_drag_given_up_after_a_save_took_it_is_unsaved() {
+    let mut doc = VectorDocument::create(NAME, 600, 400).unwrap();
+    save(&mut doc);
+    doc.select_tool("rectangle", 1.0).unwrap();
+    press(&mut doc, PointerAction::Down, 100.0, 100.0);
+    press(&mut doc, PointerAction::Drag, 180.0, 160.0);
+    let bytes = doc.save(None).unwrap();
+    assert_eq!(objects(&VectorDocument::open(NAME, &bytes).unwrap()), 1, "the file holds the rectangle being drawn");
+    let mut doc = shared(doc);
+    doc.mark_saved();
+    doc.key("Escape", ToolMods::default(), 1.0).unwrap();
+    assert_eq!(objects(&doc), 0, "it was given up");
+    assert!(doc.dirty(), "the file still holds it");
+    assert_eq!(objects(&save(&mut doc)), 0);
+    assert!(!doc.dirty());
+}
+
+/// What is drawn or written into the discussion between the bytes and the mark is not in the file.
+#[test]
+fn what_comes_between_a_save_and_its_mark_is_unsaved() {
+    let steps = [
+        ("shape.rectangle", json!({ "x": 100, "y": 100, "width": 80, "height": 60 })),
+        ("comment.add", json!({ "anchor": { "page": "artboard:1", "point": { "x": 30, "y": 25 } }, "body": "Which blue?" })),
+    ];
+    for (command, params) in steps {
+        let mut doc = VectorDocument::create(NAME, 600, 400).unwrap();
+        doc.save(None).unwrap();
+        run(&mut doc, command, params);
+        doc.mark_saved();
+        assert!(doc.dirty(), "{command} came after the bytes");
+        save(&mut doc);
+        assert!(!doc.dirty(), "{command} is saved now");
+    }
 }

@@ -22,8 +22,8 @@
 
 use kition_kit::comments::Anchors;
 use kition_kit::kdm::comment::{self, AnchorPoint, CommentAnchor, CommentThread};
-use kition_kit::kdm::{KdmError, KdmState, Tx};
-use kition_kit::session::KitError;
+use kition_kit::kdm::{ActorId, DocId, KdmError, KdmState, Origin, Tx};
+use kition_kit::session::{KitError, KitModel};
 use kition_vector_doc::{Document, NodeId};
 use serde_json::{Map, Value, json};
 
@@ -195,6 +195,15 @@ pub fn list(doc: &Document, kdm_state: &KdmState, params: &Value) -> kition_kit:
 /// The threads `kdm_state` holds, empty when it has none (or no comment types).
 pub fn threads(kdm_state: &KdmState) -> Vec<CommentThread> {
     comment::threads(kdm_state).unwrap_or_default()
+}
+
+/// `threads` alone in a KDM state of their own: what [`crate::VectorSession::take_comments`] takes
+/// them from when no file is at hand.
+pub fn state_of(threads: &[CommentThread]) -> kition_kit::session::Result<KdmState> {
+    let origin = Origin::system("import");
+    KdmState::create_with(crate::VectorModel::schema(), DocId::new(), ActorId::random(), &origin, |tx| write_threads(tx, threads))
+        .map(|(kdm_state, ())| kdm_state)
+        .map_err(|error| KitError::new(error.to_string()))
 }
 
 /// Writes `threads` into the transaction as they are, each thread and comment under its own object

@@ -1,0 +1,19 @@
+format: 1
+id: regressions/issue-svg-reread-comments
+feature: vector.file.documents
+intent: >-
+  The comments of an SVG are in the comments part beside it (kit.json collaboration.comments.home),
+  so reading the SVG again after another program saved it leaves the discussion as it is; a .kvector
+  brings its own. The threads written since the SVG was saved were dropped.
+layer: gate
+dimension: data-safety
+source:
+  kind: issue
+  from: a review of a file changed by another program (2026-12-26)
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-vector-kit, test: file_parts, filter: a_reread_of_an_svg_keeps_the_comments_beside_it }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-26"

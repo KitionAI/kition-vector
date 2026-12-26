@@ -134,10 +134,7 @@ fn a_copy_and_an_editable_export_are_refused_and_a_picture_of_the_art_says_what_
     ];
     for (command, params) in refused {
         let error = s.execute(command, &params).expect_err("it holds the drawing to edit again").to_string();
-        assert!(
-            error.contains("1 image whose pixels are not here") && error.contains("it would lack it"),
-            "{command} {params}: {error}"
-        );
+        assert!(error.contains("1 image whose pixels are not here") && error.contains("it would lack it"), "{command} {params}: {error}");
         assert_eq!(error.contains("preserveEditing: false"), params["preserveEditing"] == true, "the way out: {error}");
     }
     for params in [json!({"format": "png"}), json!({"format": "svg", "preserveEditing": false})] {

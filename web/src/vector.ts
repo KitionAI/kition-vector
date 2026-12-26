@@ -79,6 +79,12 @@ export type VectorInfo = {
   pasteRemembersLayers: boolean
   /** What the Type tool edits and the type panels act on. */
   typing: Typing
+  /** Whether the drawing may be written over its own file with nobody asking for it, as the engine answers. */
+  canAutosave: boolean
+  /** Why the file opened as the art it shows although it carries the drawing's editing data, or null. */
+  editingDataUnused: 'changed' | 'unreadable' | null
+  /** How many of its pictures the drawing's own file goes without: they have not loaded. */
+  imagesMissing: number
 }
 
 /** A node as `file.inspect` reads it: the stored names (`kind` is the stored word, a live shape's `live.kind`, a group's `clip`). */
@@ -147,6 +153,9 @@ export function describe(info: KitEngineInfo): VectorInfo {
     redo?: unknown[]
     pasteRemembersLayers?: boolean
     typing?: unknown
+    canAutosave?: boolean
+    editingDataUnused?: string
+    imagesMissing?: number
   }
   const layers = (inspected.layers ?? []).map(nodeOf)
   const selection = inspected.selection ?? []
@@ -182,6 +191,9 @@ export function describe(info: KitEngineInfo): VectorInfo {
     redo: Array.isArray(inspected.redo) ? inspected.redo.map(String) : [],
     pasteRemembersLayers: inspected.pasteRemembersLayers === true,
     typing: typingOf(inspected.typing),
+    canAutosave: inspected.canAutosave === true,
+    editingDataUnused: inspected.editingDataUnused === 'changed' || inspected.editingDataUnused === 'unreadable' ? inspected.editingDataUnused : null,
+    imagesMissing: typeof inspected.imagesMissing === 'number' ? inspected.imagesMissing : 0,
   }
 }
 

@@ -82,8 +82,10 @@ impl VectorDocument {
                     // No file yet: the new file is the kind its name says, as a new drawing's.
                     doc.set_own_svg(crate::extension(name) == "svg");
                 } else {
-                    // The drawing is the KDM state's; an SVG with its editing data saves as one again.
-                    doc.adopt_file(name, bytes, true);
+                    // The drawing is the KDM state's; an SVG whose editing data was read saves as one
+                    // again. One whose data did not read opened as the art it shows.
+                    let restored = doc.session.active().and_then(|state| state.read_from.as_ref()).is_some_and(|from| from.restored);
+                    doc.adopt_file(name, bytes, restored);
                 }
                 Ok(doc)
             }

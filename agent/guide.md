@@ -59,7 +59,7 @@ To change an object, read it and write the members you change: `object.setProps 
 
 | Tool | Does |
 |---|---|
-| `vector_inspect` | The drawing as JSON: `artboards`, `layers` (top first) with their objects, `swatches`, `styles`, `symbols`, `patterns`; with `preview: true`, a picture |
+| `vector_inspect` | The drawing as JSON: `artboards`, `layers` (top first) with their objects, `swatches`, `styles`, `symbols`, `patterns`, and `warnings` when the file holds editing data that was not used; with `preview: true`, a picture |
 | `vector_commands` | The commands an agent runs, each with its parameters |
 | `vector_query` | Objects as the file stores them (its own names, numbered as stored); read and write with `vector_inspect` and the commands, whose names are the ones above |
 | `vector_run` | Runs a list of command steps as one call |

@@ -106,3 +106,22 @@ async fn an_svg_made_here_is_written() {
     assert_eq!(read["details"]["layers"][0]["children"].as_array().unwrap().len(), 1, "{read}");
     ws.close().await;
 }
+
+/// An SVG made here and then changed by another program opens as the art it shows, without the
+/// drawing it carries: the agent that reads it is told (regressions/issue-editing-data-unused-told).
+#[tokio::test(flavor = "multi_thread")]
+async fn a_read_says_that_the_editing_data_was_not_used() {
+    let ws = Workspace::new("unused");
+    ws.ok("vector_create", json!({ "path": "Badge.svg" })).await;
+    ws.ok("vector_run", json!({ "path": "Badge.svg", "steps": [square(5.0)] })).await;
+    let whole = ws.ok("vector_inspect", json!({ "path": "Badge.svg" })).await;
+    assert_eq!(whole["details"].get("warnings"), None, "{whole}");
+    let file = std::fs::read_to_string(ws.dir.join("Badge.svg")).unwrap();
+    let changed = file.replacen("</svg>", "<rect x=\"100\" y=\"10\" width=\"20\" height=\"20\"/></svg>", 1);
+    assert_ne!(changed, file);
+    std::fs::write(ws.dir.join("Changed.svg"), changed).unwrap();
+    let read = ws.ok("vector_inspect", json!({ "path": "Changed.svg" })).await;
+    let warnings = read["details"]["warnings"].as_array().unwrap_or_else(|| panic!("says nothing: {read}"));
+    assert!(warnings.iter().any(|text| text.as_str().unwrap().contains("changed in another app")), "{read}");
+    ws.close().await;
+}

@@ -8,7 +8,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { copyTypes, copiedText, dragHasFiles, dropCenters, extensionOf, fingerprint, flavourOf, formatBytes, fromBase64, importOf, isNative, isPlaceable, isSvgText, nativeName, saveNative, savesInPlace, toBase64, workspaceLink, OPEN_ACCEPT, PLACE_ACCEPT } from './files.ts'
+import { copyTypes, copiedText, dragHasFiles, dropCenters, extensionOf, fingerprint, flavourOf, formatBytes, fromBase64, importOf, isNative, isPlaceable, isSvgText, nativeName, opensWritten, savesInPlace, toBase64, workspaceLink, OPEN_ACCEPT, PLACE_ACCEPT } from './files.ts'
 import { FORMAT_LABELS, PICTURE_TYPES, answerSize, base64Size, defaultParams, exportScopes, exportedFilesOf, previewParams, scopeParams } from './exportOptions.ts'
 import { Busy } from './busy.ts'
 import { explainError } from './errors.ts'
@@ -39,40 +39,13 @@ test('a drawing whose own file is an SVG with its editing data saves over it; on
   assert.ok(!savesInPlace('Scan.pdf', 'svg') && !savesInPlace('Scan.pdf', 'kvector'))
 })
 
-test('Save on a drawing read from another format goes on in the .kvector it wrote (regressions/issue-foreign-svg-save)', async () => {
-  const files = new Map([['brand/Badge.svg', 'svg'], ['brand/Badge.kvector', 'an older drawing']])
-  const opened = []
-  let revision = 7
-  const host = (more = {}) => ({
-    path: 'brand/Badge.svg',
-    revision: () => revision,
-    bytes: async () => new Uint8Array([80, 75]),
-    // As the host writes an export: at a free name.
-    write: async (path, bytes) => {
-      const free = files.has(path) ? path.replace('.kvector', ' 2.kvector') : path
-      files.set(free, bytes)
-      return free
-    },
-    goOn: async (path) => opened.push(path),
-    ...more,
-  })
-  assert.deepEqual(await saveNative(host()), { path: 'brand/Badge 2.kvector', moved: true })
-  assert.deepEqual(opened, ['brand/Badge 2.kvector'], 'the file written, at the name the host gave it')
-  assert.deepEqual([files.get('brand/Badge.svg'), files.get('brand/Badge.kvector')], ['svg', 'an older drawing'], 'nothing is written over')
-
-  // Edited while it was written: the new file lacks that edit, so the drawing stays open.
-  const during = await saveNative(host({ bytes: async () => { revision += 1; return new Uint8Array([80, 75]) } }))
-  assert.equal(during.moved, false)
-  // A host that opens no files, one that refuses, and a save the person cancelled.
-  assert.equal((await saveNative(host({ goOn: null }))).moved, false)
-  assert.equal((await saveNative(host({ goOn: async () => { throw new Error('refused') } }))).moved, false)
-  assert.equal(await saveNative(host({ bytes: async () => null, write: async () => assert.fail('written') })), null)
-  assert.equal(opened.length, 1)
-})
-
-test('a file is opened by its place in the workspace, not in the open drawing\'s folder', () => {
+test('the notice of the .kvector written beside another program\'s file offers to open it (regressions/issue-foreign-svg-save)', () => {
+  assert.equal(nativeName('brand/Badge.svg'), 'brand/Badge.kvector')
+  // By its place in the workspace: without the leading slash a link starts at the open drawing's folder.
   assert.deepEqual(workspaceLink('brand/Badge.kvector'), { path: '/brand/Badge.kvector' })
   assert.deepEqual(workspaceLink('/Badge.kvector'), { path: '/Badge.kvector' })
+  assert.ok(opensWritten(['export-file', 'open-file']), 'a host that opens files and picks none still opens this one')
+  assert.ok(!opensWritten(['export-file', 'pick-file']))
 })
 
 test('a paste takes the best flavour: SVG, then PDF, then a picture, then text', () => {

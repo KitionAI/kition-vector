@@ -1,7 +1,8 @@
 //! What a `.kvector` holds beside its artwork (comments, other programs' entries, an ICC profile, the
 //! pictures' bytes) and where a save, a copy and a file changed by another program take it from
 //! (regressions/issue-reread-file-parts, regressions/issue-copy-keeps-comments,
-//! regressions/issue-embedded-profile-kept, regressions/issue-pictures-missing-copy); and that the
+//! regressions/issue-embedded-profile-kept, regressions/issue-pictures-missing-copy,
+//! regressions/issue-missing-picture-alone, regressions/issue-svg-reread-comments); and that the
 //! KDM state a host stored never stands in for a file that does not open
 //! (regressions/issue-newer-file-kept).
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
@@ -143,8 +144,9 @@ fn a_profile_the_file_carries_is_written_back() {
     assert_eq!(kdm_model::file::decode(&saved).unwrap().profiles, profiles);
 }
 
-/// The bytes of two pictures are with the host still, a third is placed here: a copy would hold one
-/// of three, so none is written, and the drawing's own file goes on naming all of them.
+/// The bytes of two pictures are with the host still, a third is placed here: a copy would lack two of
+/// three, so none is written; the drawing's own file names them all and, asked to carry them,
+/// carries the one that is here.
 #[test]
 fn a_copy_is_refused_while_pictures_have_not_loaded() {
     let (file, blobs, hashes) = {
@@ -159,17 +161,87 @@ fn a_copy_is_refused_while_pictures_have_not_loaded() {
     let named = |bytes: &[u8]| kdm_model::file::named_assets(&kition_vector_format::read(bytes).unwrap().content);
     for (command, params) in [("file.saveCopy", json!({})), ("file.serialize", json!({ "format": "kvector" }))] {
         let error = doc.execute(command, params).expect_err("a copy without its pictures");
-        assert!(error.contains("missing 2 of its pictures"), "{command}: {error}");
+        assert!(error.contains("2 images whose pixels are not here"), "{command}: {error}");
     }
     let all = [&hashes[..], &[sha256_hex(&here)]].concat().into_iter().collect();
     assert_eq!(named(&doc.save(None).unwrap()), all, "the drawing's own file names every picture");
-    assert_eq!(named(&doc.save_package().unwrap()), all, "so does one asked to carry them");
-    assert!(VectorDocument::open(FILE, &doc.save_package().unwrap()).is_ok(), "which opens");
+    let package = doc.save_package().unwrap();
+    assert_eq!(named(&package), all, "so does one asked to carry them");
+    let (carried, mut missing) = carried_and_missing(&package);
+    missing.sort();
+    let mut gone = hashes.to_vec();
+    gone.sort();
+    assert_eq!((carried, missing), (vec![sha256_hex(&here)], gone), "which holds the picture that is here");
+    assert!(VectorDocument::open(FILE, &package).is_ok(), "and opens");
     // Once they are here, a copy holds the three.
     doc.add_blobs(&blobs).unwrap();
     let answer = run(&mut doc, "file.saveCopy", json!({}));
     let copy = kition_vector_format::base64_decode(answer["dataBase64"].as_str().unwrap()).unwrap();
     assert_eq!(entries(&copy).into_keys().filter(|name| name.starts_with("assets/")).count(), 3);
+}
+
+/// The hashes of the pictures whose bytes the file holds, and of those it only names.
+fn carried_and_missing(file: &[u8]) -> (Vec<String>, Vec<String>) {
+    let parts = kition_vector_format::read(file).unwrap();
+    let carried: Vec<String> = kition_vector_format::packed_assets(&parts.extra).into_iter().map(|(hash, _)| hash).collect();
+    let missing = kdm_model::file::named_assets(&parts.content).into_iter().filter(|hash| !carried.contains(hash)).collect();
+    (carried, missing)
+}
+
+/// One picture is with the host still and the other one here: the drawing's own file, where it
+/// carries its pictures (a package, an SVG with its editing data), is written all the same, holds
+/// the one that is here and goes on naming the other.
+#[test]
+fn a_picture_nobody_has_does_not_hold_back_the_drawings_own_file() {
+    let (file, gone) = {
+        let mut made = VectorDocument::create(FILE, 400, 300).unwrap();
+        place(&mut made, &picture(16));
+        (made.save(None).unwrap(), sha256_hex(&picture(16)))
+    };
+    let (package, here) = {
+        let mut doc = VectorDocument::open(FILE, &file).unwrap();
+        place(&mut doc, &picture(17));
+        (doc.save_package().unwrap(), sha256_hex(&picture(17)))
+    };
+    let whole = (vec![here], vec![gone]);
+    assert_eq!(carried_and_missing(&package), whole);
+    let drawing = kdm_model::file::load(&package).unwrap();
+    let svg = kition_vector_engine::cmd::fileio::svg_with_editing_data(&drawing, &package).unwrap();
+    drop(drawing);
+    for (name, own) in [(FILE, &package), ("Poster.svg", &svg)] {
+        let mut doc = VectorDocument::open(name, own).unwrap();
+        run(&mut doc, "layer.new", json!({ "name": "Notes" }));
+        assert_eq!(doc.inspect().unwrap()["imagesMissing"], 1, "{name}: the page can say so");
+        let found: Vec<_> = doc.check().into_iter().filter(|found| found.code == "vector.missing-image").collect();
+        assert!(matches!(&found[..], [one] if one.message.contains("the drawing's file lacks")), "{name}: {found:?}");
+        let saved = doc.save(None).unwrap_or_else(|error| panic!("{name} is not held back: {error}"));
+        doc.mark_saved();
+        assert!(!doc.dirty(), "{name}");
+        drop(doc);
+        let again = VectorDocument::open(name, &saved).unwrap();
+        assert_eq!(carried_and_missing(&again.save_package().unwrap()), whole, "{name}");
+    }
+}
+
+/// The comments of an SVG are in the comments part beside it (`collaboration.comments.home` in
+/// `kit.json`), not in the file: a reread of the SVG leaves the discussion alone.
+#[test]
+fn a_reread_of_an_svg_keeps_the_comments_beside_it() {
+    let file = {
+        let mut made = VectorDocument::create("Badge.svg", 400, 300).unwrap();
+        run(&mut made, "shape.rectangle", json!({ "x": 20, "y": 20, "width": 80, "height": 60 }));
+        made.save(None).unwrap()
+    };
+    let mut live = VectorDocument::open("Badge.svg", &file).unwrap();
+    let id = add_comment(&mut live, "Which blue?");
+    run(&mut live, "comment.reply", json!({ "id": id, "body": "The dark one." }));
+    live.mark_saved();
+    let mut other = VectorDocument::open("Badge.svg", &file).unwrap();
+    run(&mut other, "layer.new", json!({ "name": "Notes" }));
+    let elsewhere = other.save(None).unwrap();
+    assert!(live.reconcile_reread(&VectorDocument::open("Badge.svg", &elsewhere).unwrap()).unwrap());
+    assert_eq!(live.inspect().unwrap()["layers"].as_array().unwrap().len(), 2, "the file's edit is here");
+    assert_eq!(comments(&mut live), ["The dark one.", "Which blue?"], "and so is the discussion");
 }
 
 /// A file a newer Kition Vector wrote, or a damaged one, is refused with its own reason: the KDM

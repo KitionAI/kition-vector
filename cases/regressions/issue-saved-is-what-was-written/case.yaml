@@ -1,0 +1,20 @@
+format: 1
+id: regressions/issue-saved-is-what-was-written
+feature: vector.file.documents
+intent: >-
+  What counts as saved is the document whose bytes the save took, kept with it: a drag given up, a
+  shape drawn or a comment written before the host says that the file is there leaves the drawing
+  unsaved. What the drawing was at that later moment counted, so it could differ from its file and
+  say Saved.
+layer: gate
+dimension: data-safety
+source:
+  kind: issue
+  from: a review of saving during a drag (2026-12-26)
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-vector-kit, test: save_during_edit }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-26"
